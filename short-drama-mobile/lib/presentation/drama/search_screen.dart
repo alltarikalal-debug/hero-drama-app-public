@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
@@ -19,17 +21,55 @@ class SearchScreen extends ConsumerStatefulWidget {
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _controller = TextEditingController();
   Timer? _debounce;
+  List<String> _recent = [];
 
   @override
   void initState() {
     super.initState();
     _controller.text = ref.read(searchQueryProvider);
+    _loadRecent();
+  }
+
+  Future<void> _loadRecent() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) setState(() => _recent = prefs.getStringList('recent_searches') ?? []);
+  }
+
+  Future<void> _remember(String q) async {
+    if (q.length < 2) return;
+    final prefs = await SharedPreferences.getInstance();
+    final list = [q, ..._recent.where((e) => e != q)].take(8).toList();
+    await prefs.setStringList('recent_searches', list);
+    if (mounted) setState(() => _recent = list);
+  }
+
+  Future<void> _clearRecent() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('recent_searches');
+    if (mounted) setState(() => _recent = []);
+  }
+
+  void _use(String q) {
+    _controller.text = q;
+    _controller.selection = TextSelection.collapsed(offset: q.length);
+    ref.read(searchQueryProvider.notifier).state = q;
+    setState(() {});
+  }
+
+  Future<void> _surprise() async {
+    try {
+      final all = await ref.read(discoverListProvider.future);
+      if (all.isEmpty || !mounted) return;
+      DramaNav.openSeries(context, all[Random().nextInt(all.length)]);
+    } catch (_) {}
   }
 
   void _onChanged(String value) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), () {
-      ref.read(searchQueryProvider.notifier).state = value.trim();
+      final q = value.trim();
+      ref.read(searchQueryProvider.notifier).state = q;
+      if (q.length >= 3) _remember(q);
     });
   }
 
@@ -98,12 +138,39 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
             Expanded(
               child: query.isEmpty
-                  ? Center(
-                      child: Text(
-                        'Find your next binge',
-                        style: TextStyle(
-                            color: textColor.withValues(alpha: 0.5), fontSize: 11.sp),
-                      ),
+                  ? ListView(
+                      padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 4.h),
+                      children: [
+                        FilledButton.icon(
+                          key: const Key('surprise_me_button'),
+                          onPressed: _surprise,
+                          icon: const Icon(Icons.casino_rounded),
+                          label: const Text('Surprise me'),
+                        ),
+                        SizedBox(height: 2.h),
+                        if (_recent.isNotEmpty) ...[
+                          Row(children: [
+                            Text('Recent searches',
+                                style: TextStyle(
+                                    color: textColor, fontWeight: FontWeight.w700)),
+                            const Spacer(),
+                            TextButton(
+                                onPressed: _clearRecent, child: const Text('Clear')),
+                          ]),
+                          Wrap(spacing: 2.w, children: [
+                            for (final r in _recent)
+                              ActionChip(label: Text(r), onPressed: () => _use(r)),
+                          ]),
+                        ] else
+                          Center(
+                            child: Text(
+                              'Find your next binge',
+                              style: TextStyle(
+                                  color: textColor.withValues(alpha: 0.5),
+                                  fontSize: 11.sp),
+                            ),
+                          ),
+                      ],
                     )
                   : resultsAsync.when(
                       loading: () =>

@@ -109,7 +109,7 @@ function seedLibrary(lib, now) {
       id, slugify(t.title, i + 1), t.title, t.synopsis || (t.episodes ? t.episodes + ' episodes' : ''), t.platform || '', cover, cover,
       '#1b1e26', '#E63A6E', guessGenre(t), 2025, total, 1, 'en', '[]', i < 12 ? 1 : 0, i < 8 ? 1 : 0, 1,
       0, 0, 0, 0, Math.max(0, 100 - i), i < 5 ? 1 : 0, i + 1, JSON.stringify([t.platform, t.section].filter(Boolean)), now);
-    run('UPDATE series SET sourceLinks=? WHERE id=?', JSON.stringify({ resolution: t.resolution, size: t.size, quark: t.quark, baidu: t.baidu, uc: t.uc }), id);
+    run('UPDATE series SET sourceLinks=? WHERE id=?', JSON.stringify({ resolution: t.resolution, size: t.size }), id);
     run('INSERT INTO seasons(id,seriesId,seasonNumber,title,episodeCount) VALUES(?,?,?,?,?)', id + '-s1', id, 1, 'Season 1', total);
     // One shared sample video as episode 1 of every series until real
     // episodes are hosted. Override with SAMPLE_VIDEO_URL.

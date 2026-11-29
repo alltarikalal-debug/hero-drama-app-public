@@ -19,6 +19,7 @@ import '../purchase_history/purchase_history_screen.dart';
 import '../app_settings/widgets/email_auth_bottom_sheet.dart';
 import '../app_settings/widgets/sign_in_options_bottom_sheet.dart';
 import 'widgets/coin_balance_header.dart';
+import 'widgets/viewer_badges_card.dart';
 
 /// Profile tab — the account hub.
 class ProfileContent extends ConsumerStatefulWidget {
@@ -294,7 +295,8 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
             ],
           ),
         ),
-        SizedBox(height: 2.h),
+        const ViewerBadgesCard(),
+        SizedBox(height: 1.h),
 
         // ── Account menu ─────────────────────────────────────────────────
         _menuCard(context, textColor, isDark, [
