@@ -102,6 +102,7 @@ flutter:
     - assets/images/paywall/
     - assets/images/paywall/avatar/
     - assets/avatars/
+    - assets/mock/
   # CRITICAL ASSET MANAGEMENT RULES:
   # - DO NOT ADD NEW ASSET DIRECTORIES (assets/svg/, assets/icons/, etc.)
   # - ONLY USE EXISTING AND ITEMS AVAILABLE IN THE DIRECTORIES LISTED ABOVE (assets/, assets/images/)

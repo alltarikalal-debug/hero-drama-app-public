@@ -24,6 +24,7 @@ const GENRES = [
   ['genre-urban', 'urban', 'Urban', 'City life, real stakes', '#1565C0'],
   ['genre-fantasy', 'fantasy', 'Fantasy', 'Magic, fate and other worlds', '#00838F'],
   ['genre-suspense', 'suspense', 'Suspense', 'Twists you will not see coming', '#37474F'],
+  ['genre-kids', 'kids-family', 'Kids / Family', 'Family-friendly stories', '#F9A825'],
   ['genre-werewolf', 'werewolf', 'Werewolf', 'Fated mates and full moons', '#4E342E'],
 ];
 // slug,title,genreId,year,flags,views,likes,rating,rank,tags,gradients
@@ -68,6 +69,7 @@ function seedMissions() {
   if (get('SELECT COUNT(*) c FROM missions').c > 0) return;
   MISSIONS.forEach((ms) => run('INSERT INTO missions(slug,title,description,metric,target,coins,sortOrder,active) VALUES(?,?,?,?,?,?,?,1)', ...ms));
 }
+const SAMPLE_VIDEO = process.env.SAMPLE_VIDEO_URL || 'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
 // Real library (backend/data/library.json, imported from the user's Master
 // Series Library). Catalog metadata only: the source gives zip packs on
 // Gofile, not streamable video URLs, so these series have no episodes yet.
@@ -80,6 +82,7 @@ function loadLibrary() {
   } catch (e) { return null; }
 }
 function guessGenre(t) {
+  if (t.section === 'kids') return 'genre-kids';
   const x = (t.title + ' ' + (t.synopsis || '')).toLowerCase();
   if (/ceo|billionaire|tycoon|president|boss/.test(x)) return 'genre-ceo';
   if (/reveng|betray|divorce|avenge/.test(x)) return 'genre-revenge';
@@ -98,10 +101,15 @@ function seedLibrary(lib, now) {
     const total = t.episodes || 0;
     run(`INSERT INTO series(id,slug,title,synopsis,tagline,coverImageUrl,heroImageUrl,gradientStart,gradientEnd,genreId,releaseYear,totalEpisodes,totalSeasons,language,dubLanguages,isNew,isHot,isCompleted,viewCount,likeCount,ratingAvg,ratingCount,rankScore,isFeatured,sortOrder,tags,createdAt)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      id, slugify(t.title, i + 1), t.title, t.synopsis || '', t.platform || '', t.cover || null, t.cover || null,
+      id, slugify(t.title, i + 1), t.title, t.synopsis || [t.episodes + ' episodes', t.resolution, t.size].filter(Boolean).join(' \u00b7 '), t.platform || '', t.cover || null, t.cover || null,
       '#1b1e26', '#E63A6E', guessGenre(t), 2025, total, 1, 'en', '[]', i < 12 ? 1 : 0, i < 8 ? 1 : 0, 1,
-      0, 0, 0, 0, Math.max(0, 100 - i), i < 5 ? 1 : 0, i + 1, JSON.stringify(t.platform ? [t.platform] : []), now);
+      0, 0, 0, 0, Math.max(0, 100 - i), i < 5 ? 1 : 0, i + 1, JSON.stringify([t.platform, t.section].filter(Boolean)), now);
     run('INSERT INTO seasons(id,seriesId,seasonNumber,title,episodeCount) VALUES(?,?,?,?,?)', id + '-s1', id, 1, 'Season 1', total);
+    // One shared sample video as episode 1 of every series until real
+    // episodes are hosted. Override with SAMPLE_VIDEO_URL.
+    run(`INSERT INTO episodes(id,seriesId,seasonId,seasonNumber,episodeNumber,title,description,videoUrl,thumbnailUrl,durationSeconds,isFree,coinCost,isVipOnly,publishedAt,viewCount,sortOrder)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      id + '-ep1', id, id + '-s1', 1, 1, 'Episode 1 (sample)', 'Sample episode.', SAMPLE_VIDEO, null, 60, 1, 0, 0, now, 0, 1);
   });
 }
 function libSections(ids) {
@@ -187,6 +195,6 @@ function seedInner() {
     [1, 2].forEach((n) => captions.generateDemoTracksSync(`${firstSeriesId}-ep${n}`));
   }
   run("INSERT INTO meta(key,value) VALUES('seeded','1')");
-  console.log(`[seed] genres=${GENRES.length} series=${LIB ? LIB.length : SERIES.length} episodes=${LIB ? 0 : SERIES.length * 10} tasks=${TASKS.length} checkin=${CHECKIN.join(',')}`);
+  console.log(`[seed] genres=${GENRES.length} series=${LIB ? LIB.length : SERIES.length} episodes=${LIB ? LIB.length : SERIES.length * 10} tasks=${TASKS.length} checkin=${CHECKIN.join(',')}`);
 }
 module.exports = { seed, CHECKIN, VIDEOS };

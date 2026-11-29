@@ -1,3 +1,4 @@
+import 'package:drama_now/services/api/video_controller_factory.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
@@ -185,7 +186,7 @@ class _ShortPageState extends State<_ShortPage> {
       setState(() => _failed = true);
       return;
     }
-    final controller = VideoPlayerController.networkUrl(Uri.parse(url));
+    final controller = videoControllerFor(url);
     _controller = controller;
     controller.addListener(_syncWakelock);
     try {

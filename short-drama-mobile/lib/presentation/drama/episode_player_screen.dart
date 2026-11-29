@@ -1,3 +1,4 @@
+import 'package:drama_now/services/api/video_controller_factory.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -558,7 +559,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         url = playback.urlForLabel(_qualityLabel) ?? url;
       }
       if (!mounted || _index + 1 != nextIndex) return;
-      final controller = VideoPlayerController.networkUrl(Uri.parse(url));
+      final controller = videoControllerFor(url);
       try {
         await controller.initialize();
       } catch (_) {
@@ -588,7 +589,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
 
   Future<bool> _initController(String url,
       {Duration? seekTo, bool autoPlay = true}) async {
-    final controller = VideoPlayerController.networkUrl(Uri.parse(url));
+    final controller = videoControllerFor(url);
     _controller = controller;
     try {
       await controller.initialize();

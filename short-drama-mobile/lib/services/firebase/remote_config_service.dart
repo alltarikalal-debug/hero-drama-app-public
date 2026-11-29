@@ -126,7 +126,11 @@ class RemoteConfigService {
 
   String get oneSignalAppId => _getString('onesignal_app_id');
 
-  bool get isBackendConfigReady => apiBaseUrl.isNotEmpty;
+  /// Always true: with no server address the API client serves the bundled
+  /// library (see mock_api.dart), so the app still starts a session.
+  bool get isBackendConfigReady => true;
+
+  bool get isMockMode => apiBaseUrl.isEmpty;
 
   bool get isRevenueCatConfigReady {
     final entitlement = revenueCatProEntitlementId.trim();

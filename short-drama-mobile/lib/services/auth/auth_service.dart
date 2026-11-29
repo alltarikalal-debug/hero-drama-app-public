@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:drama_now/services/firebase/remote_config_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
@@ -121,7 +122,30 @@ class AuthService {
       return true;
     }
     final cred = await signInAnonymously();
-    return cred != null;
+    if (cred == null) return _offlineGuestSession();
+    return true;
+  }
+
+  /// Offline library mode (no server address): start a local guest session
+  /// served by the bundled data when Firebase sign-in is unavailable.
+  Future<bool> _offlineGuestSession() async {
+    if (!RemoteConfigService.instance.isMockMode) return false;
+    try {
+      final data = await ApiClient.instance
+          .postUnauthenticated('/auth/firebase', data: {'idToken': 'offline'});
+      final tokens = data['tokens'] as Map<String, dynamic>;
+      final profileJson = data['user'] as Map<String, dynamic>;
+      await TokenStore.instance.save(
+        accessToken: tokens['accessToken'] as String,
+        refreshToken: tokens['refreshToken'] as String,
+        webUserId: profileJson['id'] as String,
+      );
+      _webProfile = UserModel.fromApi(profileJson, firebaseUid: 'offline');
+      return true;
+    } catch (e) {
+      debugPrint('Offline guest session failed: $e');
+      return false;
+    }
   }
 
   Future<UserCredential?> signInAnonymously() async {
@@ -641,7 +665,7 @@ class AuthService {
   Future<bool> signInAsGuest() async {
     try {
       final cred = await signInAnonymously();
-      if (cred == null) return false;
+      if (cred == null) return await _offlineGuestSession();
       // signInAnonymously already exchanges via _onFirebaseUser; make
       // sure the web session exists before reporting success.
       if (TokenStore.instance.accessToken == null) {

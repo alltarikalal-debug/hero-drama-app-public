@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:drama_now/services/api/api_exception.dart';
+import 'package:drama_now/services/api/mock_api.dart';
 import 'package:drama_now/services/api/token_store.dart';
 import 'package:drama_now/services/device_id_service.dart';
 import 'package:drama_now/services/firebase/remote_config_service.dart';
@@ -95,6 +96,8 @@ class ApiClient {
       ),
     );
 
+    dio.httpClientAdapter = FallbackAdapter(dio.httpClientAdapter);
+
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
@@ -164,6 +167,7 @@ class ApiClient {
               },
             ),
           );
+          bare.httpClientAdapter = FallbackAdapter(bare.httpClientAdapter);
           final res = await bare.post(
             '/auth/refresh',
             data: {'refreshToken': refresh},
@@ -277,6 +281,7 @@ class ApiClient {
         },
       ),
     );
+    bare.httpClientAdapter = FallbackAdapter(bare.httpClientAdapter);
     try {
       final res = await bare.post(path, data: data);
       return _unwrap(res.data);
