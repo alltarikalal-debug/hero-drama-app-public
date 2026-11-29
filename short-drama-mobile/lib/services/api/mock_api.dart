@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import '../checkin_streak.dart';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -33,6 +34,9 @@ class MockApi {
   final Map<String, Map<String, Map<String, dynamic>>> _prog = {}; // seriesId -> episodeId -> progress
   final Map<String, List<Map<String, dynamic>>> _comments = {};
   final Map<String, int> _ratings = {};
+  String? _ciLast;
+  int _ciStreak = 0, _ciBonus = 0;
+  DateTime Function() clock = DateTime.now;
 
   void _restore() {
     try {
@@ -50,6 +54,9 @@ class MockApi {
         _comments['$k'] = [for (final c in (v as List)) Map<String, dynamic>.from(c as Map)];
       });
       ((m['ratings'] as Map?) ?? const {}).forEach((k, v) => _ratings['$k'] = (v as num).toInt());
+      _ciLast = m['ciLast'] as String?;
+      _ciStreak = (m['ciStreak'] as num?)?.toInt() ?? 0;
+      _ciBonus = (m['ciBonus'] as num?)?.toInt() ?? 0;
     } catch (_) {}
   }
 
@@ -58,6 +65,7 @@ class MockApi {
       _prefs?.setString('mock_state', jsonEncode({
         'fav': _fav.toList(), 'liked': _liked.toList(), 'follow': _follow.toList(),
         'hist': _hist, 'prog': _prog, 'comments': _comments, 'ratings': _ratings,
+        'ciLast': _ciLast, 'ciStreak': _ciStreak, 'ciBonus': _ciBonus,
       }));
     } catch (_) {}
   }
@@ -118,6 +126,28 @@ class MockApi {
     return [for (var n = 1; n <= total; n++) _episode(seriesId, n)];
   }
 
+  Map<String, dynamic> _rewardsNow() {
+    final now = clock();
+    final claimed = _ciLast == dayKey(now);
+    final streak = liveStreak(_ciLast, _ciStreak, now);
+    final idx = claimed ? dayIndexFor(_ciStreak) : dayIndexFor(streak + 1);
+    final r = Map<String, dynamic>.from(_raw['rewards'] as Map);
+    r['coinBalance'] = 30 + _ciBonus;
+    r['claimedToday'] = claimed;
+    r['currentDay'] = idx;
+    r['currentStreak'] = streak;
+    r['days'] = [
+      for (var i = 1; i <= 7; i++)
+        {
+          'dayIndex': i,
+          'coins': kCheckinCoins[i - 1],
+          'claimed': claimed ? i <= idx : i < idx,
+          'isToday': i == idx,
+        }
+    ];
+    return r;
+  }
+
   List<Map<String, dynamic>> _take(Iterable<Map<String, dynamic>> it, int n) =>
       it.take(n).toList();
 
@@ -133,7 +163,18 @@ class MockApi {
         return ok(_raw['auth']);
       }
       if (p == '/auth/logout') return ok({'ok': true});
-      if (p == '/rewards/checkin') return ok({'coins': 10, 'balance': 40});
+      if (p == '/rewards/checkin') {
+        final now = clock();
+        if (_ciLast == dayKey(now)) {
+          return ok({'coins': 0, 'balance': 30 + _ciBonus, 'alreadyClaimed': true, 'streak': _ciStreak});
+        }
+        _ciStreak = nextStreak(_ciLast, _ciStreak, now);
+        _ciLast = dayKey(now);
+        final c = kCheckinCoins[dayIndexFor(_ciStreak) - 1];
+        _ciBonus += c;
+        _save();
+        return ok({'coins': c, 'balance': 30 + _ciBonus, 'streak': _ciStreak});
+      }
       final sm = RegExp(r'^/series/([^/]+)/(favorite|like|follow|rate|comments)$').firstMatch(p);
       if (sm != null) {
         final id = sm.group(1)!;
@@ -211,9 +252,9 @@ class MockApi {
       case '/auth/me':
         return ok(_raw['me']);
       case '/me/coins':
-        return ok({'balance': 30});
+        return ok({'balance': 30 + _ciBonus});
       case '/rewards':
-        return ok(_raw['rewards']);
+        return ok(_rewardsNow());
       case '/notifications':
         return ok(_raw['notifications']);
       case '/shorts':

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
@@ -9,6 +10,7 @@ import '../../models/drama/series_model.dart';
 import '../../providers/drama/drama_providers.dart';
 import '../../widgets/async_refresh_builder.dart';
 import '../../widgets/tile_image.dart';
+import '../../services/drama/drama_service.dart';
 import 'drama_navigation.dart';
 import 'widgets/discover_filter_tabs.dart';
 import 'widgets/drama_section.dart';
@@ -16,6 +18,9 @@ import 'widgets/featured_hero_card.dart';
 import 'widgets/genre_grid.dart';
 import 'widgets/ranking_list_tile.dart';
 import 'widgets/series_poster_card.dart';
+
+/// Genre chip selected on the Popular feed (null = All).
+final discoverGenreChipProvider = StateProvider<String?>((_) => null);
 
 class DiscoverContent extends ConsumerWidget {
   const DiscoverContent({super.key});
@@ -88,7 +93,15 @@ class DiscoverContent extends ConsumerWidget {
         return ListView(
           padding: EdgeInsets.only(bottom: 3.h),
           children: [
-            for (final section in sections) _section(context, ref, section),
+            const _GenreChips(),
+            if (ref.watch(discoverGenreChipProvider) != null)
+              _GenreResults(genreId: ref.watch(discoverGenreChipProvider)!)
+            else ...[
+              for (var i = 0; i < sections.length; i++) ...[
+                _section(context, ref, sections[i]),
+                if (i == 0) const _BecauseYouWatched(),
+              ],
+            ],
           ],
         );
       },
@@ -445,6 +458,143 @@ class _FeaturedPagerState extends State<_FeaturedPager> {
         ),
         SizedBox(height: 2.h),
       ],
+    );
+  }
+}
+
+/// Horizontal genre filter chips (All + every genre from the server/library).
+class _GenreChips extends ConsumerWidget {
+  const _GenreChips();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final genres = ref.watch(dramaGenresProvider).asData?.value ?? const [];
+    final sel = ref.watch(discoverGenreChipProvider);
+    if (genres.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: 5.h,
+      child: ListView(
+        key: const Key('genre_chips'),
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(horizontal: 4.w),
+        children: [
+          Padding(
+            padding: EdgeInsets.only(right: 2.w),
+            child: ChoiceChip(
+              label: const Text('All'),
+              selected: sel == null,
+              onSelected: (_) =>
+                  ref.read(discoverGenreChipProvider.notifier).state = null,
+            ),
+          ),
+          for (final g in genres)
+            Padding(
+              padding: EdgeInsets.only(right: 2.w),
+              child: ChoiceChip(
+                label: Text(g.name),
+                selected: sel == g.id,
+                onSelected: (_) =>
+                    ref.read(discoverGenreChipProvider.notifier).state = g.id,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GenreResults extends ConsumerWidget {
+  const _GenreResults({required this.genreId});
+  final String genreId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(categorySeriesProvider(genreId));
+    return async.when(
+      loading: () => Padding(
+        padding: EdgeInsets.all(8.w),
+        child: const Center(child: CircularProgressIndicator()),
+      ),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (items) => items.isEmpty
+          ? Padding(
+              padding: EdgeInsets.all(8.w),
+              child: const Center(child: Text('Nothing in this genre yet')),
+            )
+          : Padding(
+              padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+              child: Wrap(
+                key: const Key('genre_results'),
+                spacing: 3.w,
+                runSpacing: 2.h,
+                children: [
+                  for (final s in items)
+                    SeriesPosterCard(
+                      series: s,
+                      width: 43.w,
+                      onTap: () => DramaNav.openSeries(context, s),
+                    ),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+/// "Because you watched X" shelf: same-genre series based on the latest
+/// watch-history entry. Hidden until the viewer has watched something.
+class _BecauseYouWatched extends StatelessWidget {
+  const _BecauseYouWatched();
+
+  Future<HomeSectionModel?> _load() async {
+    final hist = await DramaService.instance.fetchWatchHistory(limit: 1);
+    if (hist.isEmpty) return null;
+    final last = hist.first.series;
+    final gid = last.genreId;
+    if (gid == null) return null;
+    final items = (await DramaService.instance.fetchSeriesByGenre(gid))
+        .where((x) => x.id != last.id)
+        .take(20)
+        .toList();
+    if (items.isEmpty) return null;
+    return HomeSectionModel(
+      id: 'because-you-watched',
+      slug: 'because-you-watched',
+      title: 'Because you watched ${last.title}',
+      sectionType: SectionType.seriesCarousel,
+      items: items,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<HomeSectionModel?>(
+      future: _load(),
+      builder: (context, snap) {
+        final section = snap.data;
+        if (section == null) return const SizedBox.shrink();
+        return Column(
+          key: const Key('because_you_watched'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            DramaSectionHeader(title: section.title),
+            SizedBox(
+              height: posterCarouselHeight(context),
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.symmetric(horizontal: 4.w),
+                itemCount: section.items.length,
+                separatorBuilder: (_, __) => SizedBox(width: 3.w),
+                itemBuilder: (_, i) => SeriesPosterCard(
+                  series: section.items[i],
+                  onTap: () => DramaNav.openSeries(context, section.items[i]),
+                ),
+              ),
+            ),
+            SizedBox(height: dramaSectionSpacing(context)),
+          ],
+        );
+      },
     );
   }
 }

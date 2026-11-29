@@ -2,30 +2,31 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../services/drama/drama_service.dart';
+import 'viewer_achievements.dart';
 
 /// Viewer level + badges, computed from the viewer's own watch history and
 /// My List. Works offline and with the server (no external accounts).
 class ViewerBadgesCard extends StatelessWidget {
   const ViewerBadgesCard({super.key});
 
-  Future<({int eps, int favs, int series})> _load() async {
+  Future<({int eps, int favs, int series, int mins})> _load() async {
     final hist = await DramaService.instance.fetchWatchHistory(limit: 200);
     final favs = await DramaService.instance.fetchFavorites();
     var eps = 0;
     for (final h in hist) {
       eps += h.episodeNumber;
     }
-    return (eps: eps, favs: favs.length, series: hist.length);
+    return (eps: eps, favs: favs.length, series: hist.length, mins: watchedMinutes(hist));
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final fg = isDark ? Colors.white : Colors.black87;
-    return FutureBuilder<({int eps, int favs, int series})>(
+    return FutureBuilder<({int eps, int favs, int series, int mins})>(
       future: _load(),
       builder: (context, snap) {
-        final d = snap.data ?? (eps: 0, favs: 0, series: 0);
+        final d = snap.data ?? (eps: 0, favs: 0, series: 0, mins: 0);
         final level = 1 + d.eps ~/ 5;
         final into = d.eps % 5;
         final badges = <(String, String, bool)>[
@@ -34,6 +35,7 @@ class ViewerBadgesCard extends StatelessWidget {
           ('🔥', 'Marathoner (50 eps)', d.eps >= 50),
           ('❤️', 'Collector (5 in My List)', d.favs >= 5),
           ('🧭', 'Explorer (5 series)', d.series >= 5),
+          ...watchTimeAchievements(d.mins),
         ];
         return Container(
           key: const Key('viewer_badges_card'),
@@ -51,7 +53,7 @@ class ViewerBadgesCard extends StatelessWidget {
                     style: TextStyle(
                         color: fg, fontSize: 14.sp, fontWeight: FontWeight.w800)),
                 const Spacer(),
-                Text('${d.eps} episodes · ${d.series} series',
+                Text('${d.eps} episodes · ${d.series} series · ${d.mins} min',
                     style: TextStyle(color: fg.withValues(alpha: 0.6), fontSize: 9.sp)),
               ]),
               SizedBox(height: 1.h),
