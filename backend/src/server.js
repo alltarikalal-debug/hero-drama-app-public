@@ -49,6 +49,13 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ ok: true, service: 'hero-drama-backend', version: '1.0.0' }));
     }
+    if (url.pathname.startsWith('/posters/')) {
+      const dir = path.join(__dirname, '..', 'public', 'posters');
+      const file = path.join(dir, path.basename(decodeURIComponent(url.pathname)));
+      if (!/\.(jpe?g|png|webp)$/i.test(file) || !fs.existsSync(file)) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' });
+      return fs.createReadStream(file).pipe(res);
+    }
     if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
       const rel = url.pathname === '/admin' ? 'index.html' : decodeURIComponent(url.pathname.slice('/admin/'.length));
       const file = path.join(ADMIN_DIR, rel);

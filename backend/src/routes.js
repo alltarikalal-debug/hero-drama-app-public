@@ -154,14 +154,17 @@ function userJson(u) {
     createdAt: u.createdAt, updatedAt: u.updatedAt, linkedAt: u.linkedAt || u.updatedAt };
 }
 function genreJson(g) { return { id: g.id, slug: g.slug, name: g.name, description: g.description, iconUrl: g.iconUrl, colorHex: g.colorHex, sortOrder: g.sortOrder }; }
+const PUBLIC_BASE = (process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
+const absUrl = (u) => (u && u.startsWith('/') && PUBLIC_BASE ? PUBLIC_BASE + u : u);
 function seriesJson(s) {
   const g = s.genreId ? get('SELECT * FROM genres WHERE id=?', s.genreId) : null;
-  return { id: s.id, slug: s.slug, title: s.title, synopsis: s.synopsis, tagline: s.tagline, coverImageUrl: s.coverImageUrl, heroImageUrl: s.heroImageUrl,
+  return { id: s.id, slug: s.slug, title: s.title, synopsis: s.synopsis, tagline: s.tagline, coverImageUrl: absUrl(s.coverImageUrl), heroImageUrl: absUrl(s.heroImageUrl),
     trailerUrl: s.trailerUrl, gradientStart: s.gradientStart, gradientEnd: s.gradientEnd, genreId: s.genreId,
     genre: g ? genreJson(g) : null, genreName: g ? g.name : null, releaseYear: s.releaseYear, totalEpisodes: s.totalEpisodes, totalSeasons: s.totalSeasons,
     language: s.language || 'en', dubLanguages: J(s.dubLanguages), isVipOnly: !!s.isVipOnly, isExclusive: !!s.isExclusive, isNew: !!s.isNew, isHot: !!s.isHot,
     isCompleted: !!s.isCompleted, isDubbed: !!s.isDubbed, viewCount: s.viewCount, likeCount: s.likeCount, ratingAvg: s.ratingAvg, ratingCount: s.ratingCount,
-    rankScore: s.rankScore, isFeatured: !!s.isFeatured, sortOrder: s.sortOrder, tags: J(s.tags) };
+    rankScore: s.rankScore, isFeatured: !!s.isFeatured, sortOrder: s.sortOrder, tags: J(s.tags),
+    titleAr: s.titleAr || null, titleEn: s.titleEn || null, synopsisAr: s.synopsisAr || null, synopsisEn: s.synopsisEn || null };
 }
 function episodeJson(e, user, seriesRow) {
   // isUnlocked must mirror the playback gate EXACTLY: an episode the server
@@ -810,9 +813,9 @@ async function handle(req, res, url, body) {
     // existing (insertion) order is preserved within each group.
     const rawQ = String(q.get('q') || '');
     const needle = rawQ.toLowerCase();
-    const matched = all('SELECT * FROM series WHERE title LIKE ? OR synopsis LIKE ? OR tags LIKE ?', term, term, term);
+    const matched = all('SELECT * FROM series WHERE title LIKE ? OR titleAr LIKE ? OR titleEn LIKE ? OR synopsis LIKE ? OR synopsisAr LIKE ? OR tags LIKE ?', term, term, term, term, term, term);
     const rankOf = (s) => {
-      if (needle && (s.title || '').toLowerCase().includes(needle)) return 0;
+      if (needle && [s.title, s.titleAr, s.titleEn].some((x) => (x || '').toLowerCase().includes(needle))) return 0;
       let tags = [];
       try { tags = JSON.parse(s.tags || '[]'); } catch { tags = []; }
       if (needle && ((Array.isArray(tags) && tags.some((t) => String(t).toLowerCase().includes(needle))) || (s.tags || '').toLowerCase().includes(needle))) return 1;
@@ -1532,7 +1535,7 @@ function adminHandle(req, res, url, body) {
     }
     return null;
   };
-  const SER_FIELDS = ['slug', 'title', 'synopsis', 'tagline', 'coverImageUrl', 'heroImageUrl', 'trailerUrl', 'gradientStart', 'gradientEnd', 'genreId', 'releaseYear', 'totalEpisodes', 'totalSeasons', 'language', 'dubLanguages', 'isVipOnly', 'isExclusive', 'isNew', 'isHot', 'isCompleted', 'isDubbed', 'viewCount', 'likeCount', 'ratingAvg', 'ratingCount', 'rankScore', 'isFeatured', 'sortOrder', 'tags'];
+  const SER_FIELDS = ['slug', 'title', 'synopsis', 'tagline', 'coverImageUrl', 'heroImageUrl', 'trailerUrl', 'gradientStart', 'gradientEnd', 'genreId', 'releaseYear', 'totalEpisodes', 'totalSeasons', 'language', 'dubLanguages', 'isVipOnly', 'isExclusive', 'isNew', 'isHot', 'isCompleted', 'isDubbed', 'viewCount', 'likeCount', 'ratingAvg', 'ratingCount', 'rankScore', 'isFeatured', 'sortOrder', 'tags', 'titleAr', 'titleEn', 'synopsisAr', 'synopsisEn'];
   const normSeries = (b) => { const o = { ...b }; for (const k of ['isVipOnly', 'isExclusive', 'isNew', 'isHot', 'isCompleted', 'isDubbed', 'isFeatured']) if (o[k] !== undefined) o[k] = o[k] ? 1 : 0; for (const k of ['dubLanguages', 'tags']) if (Array.isArray(o[k])) o[k] = JSON.stringify(o[k]); return o; };
   // genres / series / episodes need body normalization; handle series separately
   if (p.startsWith('/genres')) { const r = crud('genres', genreJson, ['slug', 'name', 'description', 'iconUrl', 'colorHex', 'sortOrder']); if (r !== null) return; }
@@ -1577,7 +1580,58 @@ function adminHandle(req, res, url, body) {
         if (req.method === 'DELETE') { run('DELETE FROM cast_members WHERE id=?', castId); return ok(res, { success: true }); }
       }
     }
-    if (req.method === 'GET' && p === '/series') return ok(res, { items: all('SELECT * FROM series ORDER BY sortOrder').map(seriesJson) });
+
+  // ----- Subtitles: admin uploads .srt/.vtt per episode and language (ar/en/...) -----
+  if (req.method === 'POST' && (m = /^\/episodes\/([^/]+)\/subtitles$/.exec(p))) {
+    const ep = get('SELECT * FROM episodes WHERE id=?', decodeURIComponent(m[1]));
+    if (!ep) return err(res, 404, 'NOT_FOUND', 'Episode not found');
+    const lang = String(body.lang || '').trim().toLowerCase();
+    if (!captions.LANG_RE.test(lang)) return err(res, 400, 'VALIDATION', 'lang must be a language code such as ar or en');
+    const vtt = captions.subtitleToVtt(body.content);
+    if (!vtt) return err(res, 400, 'VALIDATION', 'No subtitle cues found (expected SRT or WebVTT)');
+    captions.upsertTrack(ep.id, lang, 'upload', 'ready', vtt);
+    return ok(res, { episodeId: ep.id, lang, source: 'upload' });
+  }
+  // Bulk: files[] = {name, content}; episode number and language come from the file name
+  // (e.g. "12.ar.srt", "ep12_en.vtt", "EP 12 - ar.srt"); body.lang is the default language.
+  if (req.method === 'POST' && (m = /^\/series\/([^/]+)\/subtitles$/.exec(p))) {
+    const sid = decodeURIComponent(m[1]);
+    if (!get('SELECT 1 x FROM series WHERE id=?', sid)) return err(res, 404, 'NOT_FOUND', 'Series not found');
+    const results = [];
+    for (const f of (Array.isArray(body.files) ? body.files : []).slice(0, 400)) {
+      const name = String((f && f.name) || '');
+      const base = name.replace(/\.(srt|vtt)$/i, '');
+      const nm = /(\d+)/.exec(base);
+      const lm = /(?:^|[^a-z])(ar|en|fr|es|tr|de|pt|ru|zh|ja|ko|it|hi|ur|fa|id)(?:[^a-z]|$)/i.exec(base);
+      const lang = (lm ? lm[1] : String(body.lang || '')).toLowerCase();
+      const row = nm ? get('SELECT id FROM episodes WHERE seriesId=? AND episodeNumber=?', sid, Number(nm[1])) : null;
+      const vtt = captions.subtitleToVtt(f && f.content);
+      if (!row || !captions.LANG_RE.test(lang) || !vtt) { results.push({ name, ok: false, reason: !nm ? 'no episode number in name' : !row ? 'episode ' + nm[1] + ' not found' : !lang ? 'no language' : 'no cues' }); continue; }
+      captions.upsertTrack(row.id, lang, 'upload', 'ready', vtt);
+      results.push({ name, ok: true, episode: Number(nm[1]), lang });
+    }
+    return ok(res, { results, saved: results.filter((r) => r.ok).length });
+  }
+  // Bulk episode import: items[] = {episodeNumber, videoUrl, title?, thumbnailUrl?, isFree?, coinCost?}
+  if (req.method === 'POST' && (m = /^\/series\/([^/]+)\/episodes\/import$/.exec(p))) {
+    const sid = decodeURIComponent(m[1]);
+    const sr = get('SELECT * FROM series WHERE id=?', sid);
+    if (!sr) return err(res, 404, 'NOT_FOUND', 'Series not found');
+    let created = 0; let updated = 0;
+    for (const it of (Array.isArray(body.items) ? body.items : []).slice(0, 1000)) {
+      const n = parseInt(it.episodeNumber, 10);
+      if (!Number.isInteger(n) || n < 1 || !it.videoUrl || !/^https?:\/\//i.test(String(it.videoUrl))) continue;
+      const ex = get('SELECT id FROM episodes WHERE seriesId=? AND episodeNumber=?', sid, n);
+      const free = it.isFree === undefined ? (n <= 3 ? 1 : 0) : (it.isFree ? 1 : 0);
+      const cost = Math.max(0, parseInt(it.coinCost, 10) || (free ? 0 : 10));
+      if (ex) { run('UPDATE episodes SET videoUrl=?, title=COALESCE(?,title), thumbnailUrl=COALESCE(?,thumbnailUrl) WHERE id=?', it.videoUrl, it.title || null, it.thumbnailUrl || null, ex.id); updated++; }
+      else { run('INSERT INTO episodes(id,seriesId,seasonId,seasonNumber,episodeNumber,title,videoUrl,thumbnailUrl,isFree,coinCost,isVipOnly,publishedAt,sortOrder) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', auth.uid(), sid, null, 1, n, it.title || ('Episode ' + n), it.videoUrl, it.thumbnailUrl || null, free, cost, 0, now(), n); created++; }
+    }
+    const cnt = get('SELECT COUNT(*) c FROM episodes WHERE seriesId=?', sid).c;
+    if (cnt > (sr.totalEpisodes || 0)) run('UPDATE series SET totalEpisodes=? WHERE id=?', cnt, sid);
+    return ok(res, { created, updated, totalEpisodes: Math.max(cnt, sr.totalEpisodes || 0) });
+  }
+    if (req.method === 'GET' && p === '/series') return ok(res, { items: all('SELECT * FROM series ORDER BY sortOrder').map((r) => ({ ...seriesJson(r), sourceLinks: r.sourceLinks ? J(r.sourceLinks) : null })) });
     if (req.method === 'POST' && p === '/series') { const b = normSeries(body); const id = b.id || 'series-' + (b.slug || auth.uid()); const cols = SER_FIELDS.filter((f) => b[f] !== undefined); run(`INSERT INTO series(id,${cols.join(',')},createdAt) VALUES(?,${cols.map(() => '?').join(',')},?)`, id, ...cols.map((c) => b[c]), now()); return ok(res, seriesJson(get('SELECT * FROM series WHERE id=?', id)), 201); }
     if ((m = /^\/series\/([^/]+)$/.exec(p))) { const id = decodeURIComponent(m[1]); const b = normSeries(body);
       if (!get('SELECT 1 x FROM series WHERE id=?', id)) return err(res, 404, 'NOT_FOUND', 'Series not found');

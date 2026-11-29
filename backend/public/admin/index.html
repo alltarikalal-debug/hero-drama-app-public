@@ -168,7 +168,12 @@ main h2{margin:0 0 16px;font-size:22px}
             <div><label>Slug *</label><input id="s_slug" required placeholder="my-series"></div>
             <div><label>Genre</label><select id="s_genreId"><option value="">— none —</option></select></div>
             <div><label>Tagline</label><input id="s_tagline"></div>
+            <div><label>Arabic title</label><input id="s_titleAr" dir="rtl"></div>
+            <div><label>English title</label><input id="s_titleEn"></div>
             <div class="wide"><label>Synopsis</label><textarea id="s_synopsis" rows="3"></textarea></div>
+            <div class="wide"><label>Arabic synopsis</label><textarea id="s_synopsisAr" rows="2" dir="rtl"></textarea></div>
+            <div class="wide"><label>English synopsis</label><textarea id="s_synopsisEn" rows="2"></textarea></div>
+            <div class="wide muted small" id="s_sourceLinks"></div>
             <div class="wide"><label>Cover Image URL</label><input id="s_coverImageUrl"></div>
             <div class="wide"><label>Hero Image URL</label><input id="s_heroImageUrl"></div>
             <div class="wide"><label>Trailer URL</label><input id="s_trailerUrl"></div>
@@ -221,6 +226,19 @@ main h2{margin:0 0 16px;font-size:22px}
         </form>
       </div>
       <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Title</th><th>Duration</th><th>Access</th><th>Coins</th><th>Views</th><th>Dubs</th><th></th></tr></thead><tbody id="epRows"></tbody></table></div></div>
+      <div class="card">
+        <h3 style="margin-top:0">Subtitles (Arabic / English) — selected series</h3>
+        <div class="note" style="margin-bottom:10px">Upload .srt or .vtt files. The episode number and language come from the file name (examples: <code>12.ar.srt</code>, <code>ep12_en.vtt</code>). Players then choose Arabic or English while watching. Pick a default language for files that do not name one.</div>
+        <div class="row"><select id="subDefLang" style="max-width:160px"><option value="ar">Arabic (ar)</option><option value="en">English (en)</option></select>
+        <input type="file" id="subFiles" multiple accept=".srt,.vtt"><button class="btn" id="subUpload" type="button">Upload subtitles</button></div>
+        <div id="subResult" class="small muted" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Bulk import episode links — selected series</h3>
+        <div class="note" style="margin-bottom:10px">One episode per line: <code>episodeNumber, videoUrl</code> (direct video link, https). Existing episodes get their link updated. Episodes 1-3 are free, the rest cost 10 coins (change them afterwards in the table above).</div>
+        <textarea id="bulkLinks" rows="5" placeholder="1, https://.../ep1.mp4&#10;2, https://.../ep2.mp4"></textarea>
+        <div class="row" style="margin-top:8px"><button class="btn" id="bulkImport" type="button">Import episodes</button><span id="bulkResult" class="small muted"></span></div>
+      </div>
       <div class="card">
         <h3 style="margin-top:0">Cast — <span id="castSeriesName" class="muted">pick a series above</span></h3>
         <form id="castForm"><input type="hidden" id="c_id">
@@ -608,7 +626,7 @@ function resetSeriesForm() { $('seriesForm').reset(); $('s_id').value = ''; $('s
 $('seriesReset').addEventListener('click', resetSeriesForm);
 $('seriesForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const body = { title: str('s_title'), slug: str('s_slug'), synopsis: str('s_synopsis') || null, tagline: str('s_tagline') || null,
+  const body = { title: str('s_title'), slug: str('s_slug'), synopsis: str('s_synopsis') || null, titleAr: str('s_titleAr') || null, titleEn: str('s_titleEn') || null, synopsisAr: str('s_synopsisAr') || null, synopsisEn: str('s_synopsisEn') || null, tagline: str('s_tagline') || null,
     coverImageUrl: str('s_coverImageUrl') || null, heroImageUrl: str('s_heroImageUrl') || null, trailerUrl: str('s_trailerUrl') || null,
     genreId: $('s_genreId').value || null, releaseYear: num('s_releaseYear'), totalEpisodes: num('s_totalEpisodes') || 0, totalSeasons: num('s_totalSeasons') || 1,
     language: str('s_language') || 'en', ratingAvg: num('s_ratingAvg'), rankScore: num('s_rankScore'), sortOrder: num('s_sortOrder') || 0,
@@ -624,6 +642,7 @@ $('seriesRows').addEventListener('click', async (e) => {
   const ed = e.target.closest('[data-edit-series]'), dl = e.target.closest('[data-del-series]');
   if (ed) { const s = cache.series.find((x) => x.id === ed.dataset.editSeries); if (!s) return;
     $('s_id').value = s.id; $('s_title').value = s.title || ''; $('s_slug').value = s.slug || ''; $('s_genreId').innerHTML = genreOptions(s.genreId); $('s_genreId').value = s.genreId || '';
+    $('s_titleAr').value = s.titleAr || ''; $('s_titleEn').value = s.titleEn || ''; $('s_synopsisAr').value = s.synopsisAr || ''; $('s_synopsisEn').value = s.synopsisEn || ''; { const L = s.sourceLinks || {}; $('s_sourceLinks').innerHTML = s.sourceLinks ? 'Source: ' + esc(L.resolution || '') + ' ' + esc(L.size || '') + ' ' + ['quark','baidu','uc'].filter((k) => L[k]).map((k) => `<a href="${esc(L[k])}" target="_blank" rel="noopener" style="color:var(--accent,#E63A6E)">${k}</a>`).join(' · ') : ''; }
     $('s_tagline').value = s.tagline || ''; $('s_synopsis').value = s.synopsis || ''; $('s_coverImageUrl').value = s.coverImageUrl || ''; $('s_heroImageUrl').value = s.heroImageUrl || ''; $('s_trailerUrl').value = s.trailerUrl || '';
     $('s_releaseYear').value = s.releaseYear ?? ''; $('s_totalEpisodes').value = s.totalEpisodes ?? 0; $('s_totalSeasons').value = s.totalSeasons ?? 1; $('s_language').value = s.language || 'en';
     $('s_ratingAvg').value = s.ratingAvg ?? ''; $('s_rankScore').value = s.rankScore ?? ''; $('s_sortOrder').value = s.sortOrder ?? 0;
@@ -1041,6 +1060,29 @@ $('capRows').addEventListener('click', async (e) => {
   const gen = e.target.closest('[data-gen-cap]'), dt = e.target.closest('[data-del-track]');
   if (gen) { try { const r = await post('/episodes/' + encodeURIComponent(gen.dataset.genCap) + '/captions/generate', { targets: capTargets }); toast('Caption job queued: ' + (r.jobId || '')); loadCaptionsMatrix(); } catch (err) { toast(err.message, true); } }
   if (dt) { if (!confirm('Delete this caption track?')) return; try { await del('/captions/' + encodeURIComponent(dt.dataset.delTrack)); toast('Caption track deleted'); loadCaptionsMatrix(); } catch (err) { toast(err.message, true); } }
+});
+
+
+/* ---------- Subtitle upload + bulk episode import ---------- */
+$('subUpload').addEventListener('click', async () => {
+  const sid = $('epSeriesPick').value; const files = [...$('subFiles').files];
+  if (!sid) return toast('Pick a series first', true); if (!files.length) return toast('Choose subtitle files first', true);
+  try {
+    let saved = 0; const bad = [];
+    for (let i = 0; i < files.length; i += 20) {
+      const chunk = await Promise.all(files.slice(i, i + 20).map(async (f) => ({ name: f.name, content: await f.text() })));
+      const r = await post('/series/' + encodeURIComponent(sid) + '/subtitles', { lang: $('subDefLang').value, files: chunk });
+      saved += r.saved; (r.results || []).filter((x) => !x.ok).forEach((x) => bad.push(x.name + ' (' + x.reason + ')'));
+    }
+    $('subResult').textContent = 'Saved ' + saved + ' of ' + files.length + (bad.length ? '. Skipped: ' + bad.join(', ') : '');
+    toast('Subtitles uploaded: ' + saved);
+  } catch (err) { toast(err.message, true); }
+});
+$('bulkImport').addEventListener('click', async () => {
+  const sid = $('epSeriesPick').value; if (!sid) return toast('Pick a series first', true);
+  const items = $('bulkLinks').value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const m = /^(\d+)\s*[,;\t ]\s*(https?:\/\/\S+)/i.exec(l); return m ? { episodeNumber: Number(m[1]), videoUrl: m[2] } : null; }).filter(Boolean);
+  if (!items.length) return toast('No valid lines (episodeNumber, https link)', true);
+  try { const r = await post('/series/' + encodeURIComponent(sid) + '/episodes/import', { items }); $('bulkResult').textContent = 'Created ' + r.created + ', updated ' + r.updated; toast('Imported'); loadEpisodes(); } catch (err) { toast(err.message, true); }
 });
 
 /* boot */

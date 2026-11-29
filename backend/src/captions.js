@@ -368,7 +368,35 @@ async function processJob(jobId) {
   }
 }
 
+
+/** Convert an uploaded SRT / WebVTT file into clean WebVTT. Returns null when no cue is found. */
+function subtitleToVtt(raw) {
+  let t = String(raw || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const cues = [];
+  const toSec = (x) => {
+    const m = /^(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})$/.exec(x.trim());
+    if (!m) return null;
+    return (Number(m[1] || 0) * 3600) + Number(m[2]) * 60 + Number(m[3]) + Number(m[4].padEnd(3, '0')) / 1000;
+  };
+  for (const block of t.split(/\n{2,}/)) {
+    const lines = block.split('\n').filter((l) => l.trim() !== '');
+    const i = lines.findIndex((l) => l.includes('-->'));
+    if (i < 0) continue;
+    const [a, b] = lines[i].split('-->');
+    const start = toSec(a); const end = toSec((b || '').trim().split(/\s+/)[0] || '');
+    if (start === null || end === null) continue;
+    const text = lines.slice(i + 1).join('\n').replace(/<(?!\/?(?:b|i|u)>)[^>]*>/g, '').replace(/\{\\[^}]*\}/g, '').trim();
+    if (text) cues.push({ start, end: Math.max(end, start + 0.3), text });
+  }
+  if (!cues.length) return null;
+  cues.sort((x, y) => x.start - y.start);
+  let out = 'WEBVTT\n\n';
+  for (const c of cues) out += `${fmtTime(c.start)} --> ${fmtTime(c.end)}\n${c.text}\n\n`;
+  return out;
+}
+
 module.exports = {
+  subtitleToVtt,
   renderVtt, cleanSegments, demoAsrSegments, generateDemoTracksSync,
   enqueueCaptionJob, processJob, kickWorker, recoverOnStartup, readyLanguages, upsertTrack,
   sanitizeTargets, LANG_RE, assertPublicHttpUrl,

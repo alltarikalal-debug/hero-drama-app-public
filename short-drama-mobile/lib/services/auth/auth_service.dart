@@ -338,7 +338,12 @@ class AuthService {
     return _auth.signInWithProvider(provider);
   }
 
+  /// Human-readable reason the last Google/Apple attempt failed (null when it
+  /// succeeded or the user just cancelled). The login screen shows it.
+  String? lastSocialError;
+
   Future<bool> signInWithGoogle() async {
+    lastSocialError = null;
     try {
       debugPrint('🔐 Google sign-in via Firebase Auth provider...');
       _handlingAuthChange = true;
@@ -367,9 +372,14 @@ class AuthService {
         return false;
       }
       debugPrint('❌ Google sign-in error: $e');
+      lastSocialError = 'Google sign-in failed (${e.code}). The app\'s signing '
+          'fingerprint (SHA-1) must be added in Firebase for Google to work. '
+          'You can continue as Guest meanwhile.';
       return false;
     } catch (e) {
       debugPrint('❌ Google sign-in error: $e');
+      lastSocialError = 'Google sign-in is not set up for this build yet '
+          '(Firebase needs the app SHA-1). Continue as Guest meanwhile.';
       return false;
     } finally {
       _handlingAuthChange = false;
@@ -377,6 +387,12 @@ class AuthService {
   }
 
   Future<bool> signInWithApple() async {
+    lastSocialError = null;
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      lastSocialError = 'Apple sign-in on Android needs an Apple Developer '
+          'Services ID set up first. Use Google or Continue as Guest.';
+      return false;
+    }
     try {
       _handlingAuthChange = true;
       final wasAnonymous = _auth.currentUser?.isAnonymous ?? false;
@@ -410,6 +426,10 @@ class AuthService {
       return true;
     } catch (e) {
       debugPrint('❌ Apple sign-in error: $e');
+      if (!(e is SignInWithAppleAuthorizationException &&
+          e.code == AuthorizationErrorCode.canceled)) {
+        lastSocialError = 'Apple sign-in failed. Try Guest or Google.';
+      }
       return false;
     } finally {
       _handlingAuthChange = false;

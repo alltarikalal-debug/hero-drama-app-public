@@ -84,6 +84,10 @@ function loadLibrary() {
 function guessGenre(t) {
   if (t.section === 'kids') return 'genre-kids';
   const x = (t.title + ' ' + (t.synopsis || '')).toLowerCase();
+  if (/总裁|霸总|首富|千金|豪门|少爷/.test(x)) return 'genre-ceo';
+  if (/复仇|重生|逆袭|离婚|恨|报复|打脸/.test(x)) return 'genre-revenge';
+  if (/狼|兽|魔|龙|妖|仙|神|帝|王妃|穿越|修/.test(x)) return 'genre-fantasy';
+  if (/谜|案|探|杀|凶|悬/.test(x)) return 'genre-suspense';
   if (/ceo|billionaire|tycoon|president|boss/.test(x)) return 'genre-ceo';
   if (/reveng|betray|divorce|avenge/.test(x)) return 'genre-revenge';
   if (/werewolf|alpha|mate|wolf/.test(x)) return 'genre-werewolf';
@@ -99,11 +103,13 @@ function seedLibrary(lib, now) {
   lib.forEach((t, i) => {
     const id = 'series-lib-' + (i + 1);
     const total = t.episodes || 0;
+    const cover = t.cover || ('/posters/p' + String(i + 1).padStart(4, '0') + '.jpg');
     run(`INSERT INTO series(id,slug,title,synopsis,tagline,coverImageUrl,heroImageUrl,gradientStart,gradientEnd,genreId,releaseYear,totalEpisodes,totalSeasons,language,dubLanguages,isNew,isHot,isCompleted,viewCount,likeCount,ratingAvg,ratingCount,rankScore,isFeatured,sortOrder,tags,createdAt)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      id, slugify(t.title, i + 1), t.title, t.synopsis || [t.episodes + ' episodes', t.resolution, t.size].filter(Boolean).join(' \u00b7 '), t.platform || '', t.cover || null, t.cover || null,
+      id, slugify(t.title, i + 1), t.title, t.synopsis || (t.episodes ? t.episodes + ' episodes' : ''), t.platform || '', cover, cover,
       '#1b1e26', '#E63A6E', guessGenre(t), 2025, total, 1, 'en', '[]', i < 12 ? 1 : 0, i < 8 ? 1 : 0, 1,
       0, 0, 0, 0, Math.max(0, 100 - i), i < 5 ? 1 : 0, i + 1, JSON.stringify([t.platform, t.section].filter(Boolean)), now);
+    run('UPDATE series SET sourceLinks=? WHERE id=?', JSON.stringify({ resolution: t.resolution, size: t.size, quark: t.quark, baidu: t.baidu, uc: t.uc }), id);
     run('INSERT INTO seasons(id,seriesId,seasonNumber,title,episodeCount) VALUES(?,?,?,?,?)', id + '-s1', id, 1, 'Season 1', total);
     // One shared sample video as episode 1 of every series until real
     // episodes are hosted. Override with SAMPLE_VIDEO_URL.

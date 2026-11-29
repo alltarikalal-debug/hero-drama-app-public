@@ -70,6 +70,21 @@ class SeriesModel {
     this.tags = const [],
   });
 
+  /// Language the app UI is in; picks the Arabic / English title when the
+  /// dashboard has one, otherwise falls back to the original title.
+  static String preferredLang = 'en';
+
+  static String _pickTitle(Map<String, dynamic> json) {
+    String? v(String k) {
+      final x = json[k];
+      return x is String && x.trim().isNotEmpty ? x : null;
+    }
+
+    final base = (json['title'] ?? '') as String;
+    if (preferredLang == 'ar') return v('titleAr') ?? v('titleEn') ?? base;
+    return v('titleEn') ?? base;
+  }
+
   factory SeriesModel.fromJson(Map<String, dynamic> json) {
     // genre may arrive nested as `Genre: { name: ... }` from a join,
     // or as a flat `genreName` field from the web API.
@@ -94,7 +109,7 @@ class SeriesModel {
     return SeriesModel(
       id: json['id'] as String,
       slug: (json['slug'] ?? '') as String,
-      title: (json['title'] ?? '') as String,
+      title: SeriesModel._pickTitle(json),
       synopsis: json['synopsis'] as String?,
       tagline: json['tagline'] as String?,
       coverImageUrl: rewriteMediaUrl(json['coverImageUrl'] as String?),

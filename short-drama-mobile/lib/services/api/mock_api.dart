@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:drama_now/services/firebase/remote_config_service.dart';
 
@@ -24,6 +25,45 @@ class MockApi {
   List<Map<String, dynamic>> _home = const [];
   final Map<String, dynamic> _raw = {};
   bool _loaded = false;
+  final Map<String, String> _vtt = {};
+  SharedPreferences? _prefs;
+  // Local user state so favorites, history, comments and ratings work offline.
+  final Set<String> _fav = {}, _liked = {}, _follow = {};
+  final Map<String, Map<String, dynamic>> _hist = {}; // seriesId -> last watch
+  final Map<String, Map<String, Map<String, dynamic>>> _prog = {}; // seriesId -> episodeId -> progress
+  final Map<String, List<Map<String, dynamic>>> _comments = {};
+  final Map<String, int> _ratings = {};
+
+  void _restore() {
+    try {
+      final raw = _prefs?.getString('mock_state');
+      if (raw == null) return;
+      final m = jsonDecode(raw) as Map<String, dynamic>;
+      _fav.addAll(((m['fav'] as List?) ?? const []).cast<String>());
+      _liked.addAll(((m['liked'] as List?) ?? const []).cast<String>());
+      _follow.addAll(((m['follow'] as List?) ?? const []).cast<String>());
+      ((m['hist'] as Map?) ?? const {}).forEach((k, v) => _hist['$k'] = Map<String, dynamic>.from(v as Map));
+      ((m['prog'] as Map?) ?? const {}).forEach((k, v) {
+        _prog['$k'] = {for (final e in (v as Map).entries) '${e.key}': Map<String, dynamic>.from(e.value as Map)};
+      });
+      ((m['comments'] as Map?) ?? const {}).forEach((k, v) {
+        _comments['$k'] = [for (final c in (v as List)) Map<String, dynamic>.from(c as Map)];
+      });
+      ((m['ratings'] as Map?) ?? const {}).forEach((k, v) => _ratings['$k'] = (v as num).toInt());
+    } catch (_) {}
+  }
+
+  void _save() {
+    try {
+      _prefs?.setString('mock_state', jsonEncode({
+        'fav': _fav.toList(), 'liked': _liked.toList(), 'follow': _follow.toList(),
+        'hist': _hist, 'prog': _prog, 'comments': _comments, 'ratings': _ratings,
+      }));
+    } catch (_) {}
+  }
+
+  /// Subtitle text for the offline sample (Arabic / English demo tracks).
+  String? vttFor(String lang) => _vtt[lang];
   Future<void>? _loading;
 
   Future<void> ensureLoaded() => _loading ??= _load();
@@ -44,17 +84,24 @@ class MockApi {
     ]) {
       _raw[n] = await _asset(n);
     }
+    for (final l in ['ar', 'en']) {
+      _vtt[l] = await rootBundle.loadString('assets/mock/sub_$l.vtt');
+    }
+    try {
+      _prefs = await SharedPreferences.getInstance();
+      _restore();
+    } catch (_) {}
     _loaded = true;
   }
 
-  Map<String, dynamic> _episode(String seriesId) => {
-        'id': '$seriesId-ep1',
+  Map<String, dynamic> _episode(String seriesId, [int n = 1]) => {
+        'id': '$seriesId-ep$n',
         'seriesId': seriesId,
         'seasonId': '$seriesId-s1',
         'seasonNumber': 1,
-        'episodeNumber': 1,
-        'title': 'Episode 1 (sample)',
-        'description': 'Sample episode.',
+        'episodeNumber': n,
+        'title': 'Episode $n',
+        'description': 'Demo video until the real episode file is uploaded.',
         'thumbnailUrl': null,
         'durationSeconds': 50,
         'isFree': true,
@@ -63,15 +110,21 @@ class MockApi {
         'isUnlocked': true,
         'publishedAt': '2026-11-29T00:00:00.000Z',
         'viewCount': 0,
-        'sortOrder': 1,
+        'sortOrder': n,
       };
+
+  List<Map<String, dynamic>> _episodes(String seriesId) {
+    final total = ((_byId[seriesId]?['totalEpisodes'] as num?)?.toInt() ?? 1).clamp(1, 120);
+    return [for (var n = 1; n <= total; n++) _episode(seriesId, n)];
+  }
 
   List<Map<String, dynamic>> _take(Iterable<Map<String, dynamic>> it, int n) =>
       it.take(n).toList();
 
   /// Returns the JSON body for [method] [path], or null when unknown.
   Map<String, dynamic>? respond(
-      String method, String path, Map<String, dynamic> query) {
+      String method, String path, Map<String, dynamic> query,
+      [Map<String, dynamic> data = const {}]) {
     if (!_loaded) return null;
     final p = path.startsWith('/') ? path : '/$path';
     Map<String, dynamic> ok(Object data) => {'data': data};
@@ -81,8 +134,72 @@ class MockApi {
       }
       if (p == '/auth/logout') return ok({'ok': true});
       if (p == '/rewards/checkin') return ok({'coins': 10, 'balance': 40});
-      if (p.endsWith('/rate')) return ok({'myRating': 5, 'ratingAvg': 5, 'ratingCount': 1});
-      if (p.endsWith('/comments')) return ok({'comment': null});
+      final sm = RegExp(r'^/series/([^/]+)/(favorite|like|follow|rate|comments)$').firstMatch(p);
+      if (sm != null) {
+        final id = sm.group(1)!;
+        switch (sm.group(2)) {
+          case 'favorite':
+            data['add'] == false ? _fav.remove(id) : _fav.add(id);
+            _save();
+            return ok({'success': true});
+          case 'like':
+            data['like'] == false ? _liked.remove(id) : _liked.add(id);
+            _save();
+            return ok({'success': true, 'likeCount': _liked.contains(id) ? 1 : 0});
+          case 'follow':
+            data['follow'] == false ? _follow.remove(id) : _follow.add(id);
+            _save();
+            return ok({'success': true});
+          case 'rate':
+            final st = ((data['stars'] as num?)?.toInt() ?? 0).clamp(0, 5);
+            _ratings[id] = st;
+            _save();
+            return ok({'myRating': st, 'ratingAvg': st.toDouble(), 'ratingCount': 1});
+          case 'comments':
+            final body = '${data['body'] ?? ''}'.trim();
+            if (body.isNotEmpty) {
+              (_comments[id] ??= []).insert(0, {
+                'id': 'c${DateTime.now().microsecondsSinceEpoch}',
+                'body': body,
+                'userName': 'You',
+                'mine': true,
+                'createdAt': DateTime.now().toUtc().toIso8601String(),
+              });
+              _save();
+            }
+            return ok({'comment': null});
+        }
+      }
+      if (p.startsWith('/comments/') && method == 'DELETE') {
+        final cid = p.substring('/comments/'.length);
+        for (final l in _comments.values) {
+          l.removeWhere((c) => c['id'] == cid);
+        }
+        _save();
+        return ok({'ok': true});
+      }
+      if (p == '/me/watch-history') {
+        final sid = '${data['seriesId'] ?? ''}';
+        if (sid.isNotEmpty) {
+          final epId = '${data['episodeId'] ?? '$sid-ep${data['episodeNumber'] ?? 1}'}';
+          final row = {
+            'episodeId': epId,
+            'episodeNumber': data['episodeNumber'] ?? 1,
+            'positionSeconds': data['positionSeconds'] ?? 0,
+            'durationSeconds': data['durationSeconds'] ?? 0,
+            'completed': data['completed'] == true,
+            'watchedAt': DateTime.now().toUtc().toIso8601String(),
+          };
+          _hist[sid] = row;
+          final old = _prog[sid]?[epId];
+          (_prog[sid] ??= {})[epId] = {
+            ...row,
+            'completed': row['completed'] == true || old?['completed'] == true,
+          };
+          _save();
+        }
+        return ok({'ok': true});
+      }
       return ok({'ok': true});
     }
     final limit = int.tryParse('${query['limit'] ?? ''}') ?? 40;
@@ -123,6 +240,9 @@ class MockApi {
           'series': _take(
               _series.where((s) =>
                   '${s['title']}'.toLowerCase().contains(q) ||
+                  '${s['titleAr'] ?? ''}'.toLowerCase().contains(q) ||
+                  '${s['titleEn'] ?? ''}'.toLowerCase().contains(q) ||
+                  '${s['genreName'] ?? ''}'.toLowerCase().contains(q) ||
                   '${s['synopsis']}'.toLowerCase().contains(q)),
               limit)
         });
@@ -138,14 +258,16 @@ class MockApi {
           'series': s,
           'cast': [],
           'related': _take(_series.skip(i + 1), 6),
-          'isFavorite': false,
-          'isFollowing': false,
-          'isLiked': false,
+          'isFavorite': _fav.contains(id),
+          'isFollowing': _follow.contains(id),
+          'isLiked': _liked.contains(id),
+          if (_hist[id] != null) 'resumeEpisodeNumber': _hist[id]!['episodeNumber'],
+          if (_hist[id] != null) 'resumeEpisodeId': _hist[id]!['episodeId'],
         });
       }
-      if (parts[3] == 'episodes') return ok({'episodes': [_episode(id)]});
-      if (parts[3] == 'comments') return ok({'items': []});
-      if (parts[3] == 'my-rating') return ok({'myRating': 0});
+      if (parts[3] == 'episodes') return ok({'episodes': _episodes(id)});
+      if (parts[3] == 'comments') return ok({'items': _comments[id] ?? []});
+      if (parts[3] == 'my-rating') return ok({'myRating': _ratings[id] ?? 0});
     }
     if (p.startsWith('/episodes/') && p.endsWith('/playback')) {
       return ok({
@@ -153,15 +275,27 @@ class MockApi {
         'qualities': [
           {'label': '720p', 'url': kSampleVideoUrl}
         ],
-        'captionLanguages': [],
+        'captionLanguages': ['ar', 'en'],
       });
     }
     if (p.startsWith('/series') || p.startsWith('/genres')) {
       return ok({'series': _take(_series, limit)});
     }
-    if (p == '/me/library/my-list') return ok({'series': []});
-    if (p.startsWith('/me/library/history')) return ok({'episodes': []});
-    if (p == '/me/library/history' || p == '/me/watch-history') return ok({'items': []});
+    if (p == '/me/library/my-list') {
+      return ok({'series': [for (final id in _fav) if (_byId[id] != null) _byId[id]]});
+    }
+    if (p.startsWith('/me/library/history/series/')) {
+      final sid = p.substring('/me/library/history/series/'.length);
+      return ok({'episodes': (_prog[sid] ?? {}).values.toList()});
+    }
+    if (p == '/me/library/history' || p == '/me/library/continue') {
+      final rows = [
+        for (final e in _hist.entries)
+          if (_byId[e.key] != null && (p == '/me/library/history' || e.value['completed'] != true))
+            {...e.value, 'series': _byId[e.key]}
+      ]..sort((a, b) => '${b['watchedAt']}'.compareTo('${a['watchedAt']}'));
+      return ok({'history': rows.take(limit).toList()});
+    }
     if (p == '/user/orders') return ok({'orders': []});
     return null;
   }
@@ -180,8 +314,24 @@ class FallbackAdapter implements HttpClientAdapter {
     final path = o.path.startsWith('http')
         ? Uri.parse(o.path).path.replaceFirst('/api/v1', '')
         : o.path;
+    final cm = RegExp(r'^/episodes/[^/]+/captions/([a-z]+)$').firstMatch(path);
+    if (cm != null) {
+      final text = MockApi.instance.vttFor(cm.group(1)!);
+      if (text != null) {
+        return ResponseBody.fromBytes(
+          Uint8List.fromList(utf8.encode(text)),
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['text/vtt']
+          },
+        );
+      }
+    }
+    final data = o.data is Map
+        ? Map<String, dynamic>.from(o.data as Map)
+        : <String, dynamic>{};
     final body = MockApi.instance
-        .respond(o.method.toUpperCase(), path, o.queryParameters);
+        .respond(o.method.toUpperCase(), path, o.queryParameters, data);
     final status = body == null ? 404 : 200;
     final map = body ??
         {

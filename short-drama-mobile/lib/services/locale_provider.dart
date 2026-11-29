@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:ui' as ui;
 import 'language_service.dart';
+import 'package:drama_now/models/drama/series_model.dart';
 
 /// Provider for managing app locale
 class LocaleProvider extends ChangeNotifier {
@@ -13,6 +14,12 @@ class LocaleProvider extends ChangeNotifier {
   }
 
   Locale? get locale => _locale;
+
+  @override
+  void notifyListeners() {
+    SeriesModel.preferredLang = _locale?.languageCode ?? 'en';
+    super.notifyListeners();
+  }
 
   /// Load saved locale or use device locale
   Future<void> _loadLocale() async {

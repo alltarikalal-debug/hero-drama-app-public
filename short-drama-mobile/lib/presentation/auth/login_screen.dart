@@ -227,8 +227,10 @@ class _LoginScreenState extends State<LoginScreen> {
         if (ok) {
           _goHome();
         }
-        // ok == false with no exception = user cancelled the provider
-        // flow: just stop loading, no error banner.
+        // ok == false with no exception = cancelled, or the provider is not
+        // configured yet: AuthService.lastSocialError says which.
+        final why = AuthService.instance.lastSocialError;
+        if (!ok && why != null && mounted) setState(() => _error = why);
       },
       onError: (e) {
         if (mounted) setState(() => _error = _messageFor(e));
