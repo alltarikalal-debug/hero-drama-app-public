@@ -1,4 +1,4 @@
-Server booted on http://127.0.0.1:45947 with temp DB /tmp/dramanow-test-6OFOIZ/app.db
+Server booted on http://127.0.0.1:39711 with temp DB /tmp/dramanow-test-AkOaos/app.db
 PASS 1. health/root responds
 PASS 2. dev firebase auth creates user + welcome coin bonus (30)
 PASS 3. refresh flow: new tokens issued; old refresh token rejected

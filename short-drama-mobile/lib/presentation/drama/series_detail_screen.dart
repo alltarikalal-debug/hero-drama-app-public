@@ -20,6 +20,7 @@ import 'drama_navigation.dart';
 import 'widgets/drama_section.dart';
 import 'widgets/episode_tiles.dart';
 import 'widgets/series_badge.dart';
+import 'widgets/series_feedback.dart';
 import 'widgets/series_poster_card.dart';
 
 class SeriesDetailScreen extends ConsumerStatefulWidget {
@@ -159,6 +160,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                       SizedBox(height: 1.5.h),
                       _tagWrap(s, textColor),
                     ],
+                    SizedBox(height: 1.5.h),
+                    SeriesFeedback(seriesId: widget.seriesId, textColor: textColor),
                   ],
                 ),
               ),

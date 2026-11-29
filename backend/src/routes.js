@@ -1008,6 +1008,48 @@ async function handle(req, res, url, body) {
     });
     return ok(res, { success: true, coins: cost, balance });
   }
+  // ---------- COMMENTS + RATINGS ----------
+  if (req.method === 'GET' && (m = /^\/series\/([^/]+)\/comments$/.exec(p))) {
+    const s = get('SELECT id FROM series WHERE id=? OR slug=?', decodeURIComponent(m[1]), decodeURIComponent(m[1]));
+    if (!s) return err(res, 404, 'NOT_FOUND', 'Series not found');
+    const items = all('SELECT c.id, c.body, c.createdAt, c.userId, u.name FROM series_comments c LEFT JOIN users u ON u.id=c.userId WHERE c.seriesId=? ORDER BY c.createdAt DESC LIMIT 100', s.id)
+      .map((c) => ({ id: c.id, body: c.body, createdAt: c.createdAt, userName: c.name || 'Viewer', mine: !!user && c.userId === user.id }));
+    return ok(res, { items });
+  }
+  if (req.method === 'POST' && (m = /^\/series\/([^/]+)\/comments$/.exec(p))) {
+    const s = get('SELECT id FROM series WHERE id=? OR slug=?', decodeURIComponent(m[1]), decodeURIComponent(m[1]));
+    if (!s) return err(res, 404, 'NOT_FOUND', 'Series not found');
+    const text = typeof body.body === 'string' ? body.body.trim() : '';
+    if (text.length < 1 || text.length > 500) return err(res, 400, 'VALIDATION', 'Comment must be 1-500 characters');
+    const recent = get("SELECT COUNT(*) n FROM series_comments WHERE userId=? AND createdAt > ?", user.id, new Date(Date.now() - 60000).toISOString());
+    if (recent && recent.n >= 5) return err(res, 429, 'RATE_LIMITED', 'Too many comments, try again in a minute');
+    const id = auth.uid();
+    run('INSERT INTO series_comments(id,seriesId,userId,body,createdAt) VALUES(?,?,?,?,?)', id, s.id, user.id, text, now());
+    return ok(res, { success: true, comment: { id, body: text, createdAt: now(), userName: user.name || 'Viewer', mine: true } }, 201);
+  }
+  if (req.method === 'DELETE' && (m = /^\/comments\/([^/]+)$/.exec(p))) {
+    const c = get('SELECT * FROM series_comments WHERE id=?', decodeURIComponent(m[1]));
+    if (!c || c.userId !== user.id) return err(res, 404, 'NOT_FOUND', 'Comment not found');
+    run('DELETE FROM series_comments WHERE id=?', c.id);
+    return ok(res, { success: true });
+  }
+  if (req.method === 'POST' && (m = /^\/series\/([^/]+)\/rate$/.exec(p))) {
+    const s = get('SELECT id FROM series WHERE id=? OR slug=?', decodeURIComponent(m[1]), decodeURIComponent(m[1]));
+    if (!s) return err(res, 404, 'NOT_FOUND', 'Series not found');
+    const stars = body.stars;
+    if (!Number.isInteger(stars) || stars < 1 || stars > 5) return err(res, 400, 'VALIDATION', 'stars must be an integer 1-5');
+    run('INSERT INTO series_ratings(userId,seriesId,stars,updatedAt) VALUES(?,?,?,?) ON CONFLICT(userId,seriesId) DO UPDATE SET stars=excluded.stars, updatedAt=excluded.updatedAt', user.id, s.id, stars, now());
+    const agg = get('SELECT AVG(stars) a, COUNT(*) n FROM series_ratings WHERE seriesId=?', s.id);
+    const avg = Math.round(agg.a * 10) / 10;
+    run('UPDATE series SET ratingAvg=?, ratingCount=? WHERE id=?', avg, agg.n, s.id);
+    return ok(res, { success: true, ratingAvg: avg, ratingCount: agg.n, myRating: stars });
+  }
+  if (req.method === 'GET' && (m = /^\/series\/([^/]+)\/my-rating$/.exec(p))) {
+    const s = get('SELECT id FROM series WHERE id=? OR slug=?', decodeURIComponent(m[1]), decodeURIComponent(m[1]));
+    if (!s) return err(res, 404, 'NOT_FOUND', 'Series not found');
+    const r = get('SELECT stars FROM series_ratings WHERE userId=? AND seriesId=?', user.id, s.id);
+    return ok(res, { myRating: r ? r.stars : 0 });
+  }
   // ---------- SOCIAL ----------
   for (const [action, field, key] of [['like', 'liked', 'like'], ['favorite', 'favorite', 'add'], ['follow', 'following', 'follow']]) {
     if (req.method === 'POST' && (m = new RegExp(`^/series/([^/]+)/${action}$`).exec(p))) {

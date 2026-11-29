@@ -58,6 +58,11 @@ CREATE TABLE IF NOT EXISTS home_sections(
   sectionType TEXT NOT NULL, sortOrder INTEGER DEFAULT 0, locale TEXT DEFAULT 'en');
 CREATE TABLE IF NOT EXISTS home_section_items(
   sectionId TEXT NOT NULL, seriesId TEXT NOT NULL, sortOrder INTEGER DEFAULT 0, PRIMARY KEY(sectionId, seriesId));
+CREATE TABLE IF NOT EXISTS series_comments(
+  id TEXT PRIMARY KEY, seriesId TEXT NOT NULL, userId TEXT NOT NULL, body TEXT NOT NULL, createdAt TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_series_comments ON series_comments(seriesId, createdAt);
+CREATE TABLE IF NOT EXISTS series_ratings(
+  userId TEXT NOT NULL, seriesId TEXT NOT NULL, stars INTEGER NOT NULL, updatedAt TEXT NOT NULL, PRIMARY KEY(userId, seriesId));
 CREATE TABLE IF NOT EXISTS user_series(
   userId TEXT NOT NULL, seriesId TEXT NOT NULL, liked INTEGER DEFAULT 0, favorite INTEGER DEFAULT 0,
   following INTEGER DEFAULT 0, PRIMARY KEY(userId, seriesId));
