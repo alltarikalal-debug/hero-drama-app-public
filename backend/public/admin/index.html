@@ -213,7 +213,8 @@ main h2{margin:0 0 16px;font-size:22px}
             <div><label>Title</label><input id="e_title"></div>
             <div><label>Duration (seconds)</label><input id="e_durationSeconds" type="number"></div>
             <div class="wide"><label>Description</label><textarea id="e_description" rows="2"></textarea></div>
-            <div class="wide"><label>Video URL (server-side)</label><input id="e_videoUrl"></div>
+            <div class="wide"><label>Video URL (server-side; an .m3u8 HLS link gives automatic adaptive quality)</label><input id="e_videoUrl"></div>
+            <div class="wide"><label>Quality files (optional, one per line: <code>1080p, https://...</code> also 720p, 480p, 360p). Viewers then get a quality picker.</label><textarea id="e_qualityUrls" rows="3"></textarea></div>
             <div class="wide"><label>Thumbnail URL</label><input id="e_thumbnailUrl"></div>
             <div><label>Coin Cost</label><input id="e_coinCost" type="number" value="0"></div>
             <div><label>Sort Order</label><input id="e_sortOrder" type="number"></div>
@@ -708,7 +709,7 @@ $('epForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const sid = $('epSeriesPick').value; if (!sid) { toast('Pick a series first', true); return; }
   const body = { seriesId: sid, episodeNumber: num('e_episodeNumber'), seasonNumber: num('e_seasonNumber') || 1, title: str('e_title') || null,
-    description: str('e_description') || null, videoUrl: str('e_videoUrl') || null, thumbnailUrl: str('e_thumbnailUrl') || null,
+    description: str('e_description') || null, videoUrl: str('e_videoUrl') || null, qualityUrls: (() => { const o = {}; $('e_qualityUrls').value.split('\n').forEach((l) => { const m = /^\s*(\d{3,4}p)\s*[,= ]\s*(https?:\/\/\S+)/i.exec(l); if (m) o[m[1].toLowerCase()] = m[2]; }); return o; })(), thumbnailUrl: str('e_thumbnailUrl') || null,
     durationSeconds: num('e_durationSeconds'), coinCost: num('e_coinCost') || 0, sortOrder: num('e_sortOrder'), isFree: $('e_isFree').checked, isVipOnly: $('e_isVipOnly').checked, dubs: collectDubs() };
   Object.keys(body).forEach((k) => body[k] === undefined && delete body[k]);
   try { if ($('e_id').value) { await patch('/episodes/' + encodeURIComponent($('e_id').value), body); toast('Episode updated'); } else { await post('/episodes', body); toast('Episode created'); } resetEpForm(); loadEpisodes(); }
@@ -718,7 +719,7 @@ $('epRows').addEventListener('click', async (e) => {
   const ed = e.target.closest('[data-edit-ep]'), dl = e.target.closest('[data-del-ep]');
   if (ed) { const ep = epCache.find((x) => x.id === ed.dataset.editEp); if (!ep) return;
     $('e_id').value = ep.id; $('e_episodeNumber').value = ep.episodeNumber ?? 1; $('e_seasonNumber').value = ep.seasonNumber ?? 1; $('e_title').value = ep.title || ''; $('e_description').value = ep.description || '';
-    $('e_videoUrl').value = ep.videoUrl || ''; $('e_thumbnailUrl').value = ep.thumbnailUrl || ''; $('e_durationSeconds').value = ep.durationSeconds ?? ''; $('e_coinCost').value = ep.coinCost ?? 0; $('e_sortOrder').value = ep.sortOrder ?? '';
+    $('e_videoUrl').value = ep.videoUrl || ''; try { const qm = ep.qualityUrls ? JSON.parse(ep.qualityUrls) : {}; $('e_qualityUrls').value = Object.entries(qm).map(([k, v]) => k + ', ' + v).join('\n'); } catch (e) { $('e_qualityUrls').value = ''; } $('e_thumbnailUrl').value = ep.thumbnailUrl || ''; $('e_durationSeconds').value = ep.durationSeconds ?? ''; $('e_coinCost').value = ep.coinCost ?? 0; $('e_sortOrder').value = ep.sortOrder ?? '';
     $('e_isFree').checked = !!ep.isFree; $('e_isVipOnly').checked = !!ep.isVipOnly; $('dubRows').innerHTML = ''; (ep.dubs || []).forEach((d) => $('dubRows').appendChild(dubRow(d.lang, d.videoUrl)));
     $('epFormTitle').textContent = 'Edit Episode'; window.scrollTo({top:0,behavior:'smooth'}); }
   if (dl) { if (!confirm('Delete this episode?')) return; try { await del('/episodes/' + encodeURIComponent(dl.dataset.delEp)); toast('Episode deleted'); loadEpisodes(); } catch (err) { toast(err.message, true); } }

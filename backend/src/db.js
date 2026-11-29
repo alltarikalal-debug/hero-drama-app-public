@@ -160,6 +160,7 @@ try { db.exec('ALTER TABLE series ADD COLUMN titleEn TEXT'); } catch { /* alread
 try { db.exec('ALTER TABLE series ADD COLUMN synopsisAr TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE series ADD COLUMN synopsisEn TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE series ADD COLUMN sourceLinks TEXT'); } catch { /* already present */ }
+try { db.exec('ALTER TABLE episodes ADD COLUMN qualityUrls TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE users ADD COLUMN xp INTEGER DEFAULT 0'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE users ADD COLUMN referralCode TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE users ADD COLUMN referredBy TEXT'); } catch { /* already present */ }

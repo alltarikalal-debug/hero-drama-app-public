@@ -1766,12 +1766,11 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   onTap: _showEpisodeSheet,
                 ),
                 SizedBox(height: 2.h),
-                if (_cfg.captionsEnabled &&
-                    (_playback?.captionLanguages.isNotEmpty ?? false)) ...[
+                if (_cfg.captionsEnabled) ...[
                   _RailButton(
                     icon: Icons.closed_caption_rounded,
                     label: _captionLang == 'off'
-                        ? 'CC'
+                        ? 'Subtitles'
                         : _captionLang.toUpperCase(),
                     onTap: _showCaptionSheet,
                   ),
@@ -1957,6 +1956,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     final langs = _playback?.captionLanguages ?? const <String>[];
     // Order: orig, ar, en first (when present), then the rest as offered.
     final ordered = <String>[];
+    // Only languages that were uploaded for this episode are listed.
     for (final preferred in const ['orig', 'ar', 'en']) {
       if (langs.contains(preferred)) ordered.add(preferred);
     }
@@ -2002,6 +2002,13 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                         Navigator.of(ctx).pop();
                         _applyCaptionLang(lang);
                       },
+                    ),
+                  if (ordered.isEmpty)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 1.h),
+                      child: Text('No subtitles uploaded for this episode yet.',
+                          style: TextStyle(
+                              color: Colors.white60, fontSize: 10.sp)),
                     ),
                   SizedBox(height: 1.h),
                   Text('Caption size',
