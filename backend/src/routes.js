@@ -876,7 +876,7 @@ async function handle(req, res, url, body) {
       // items keep their videoUrl byte-identical.
       return { ...ej,
         seriesTitle: e.sTitle, posterUrl: e.sCover, likeCount: e.sLikes,
-        videoUrl: ej.isUnlocked ? (e.videoUrl || null) : null };
+        videoUrl: ej.isUnlocked ? (absUrl(e.videoUrl) || null) : null };
     });
     const nextCursor = hasMore ? Buffer.from(String(offset + page.length), 'utf8').toString('base64url') : null;
     return ok(res, { items, nextCursor });
@@ -930,7 +930,7 @@ async function handle(req, res, url, body) {
       return err(res, 403, 'EPISODE_LOCKED', 'Unlock this episode with coins first');
     const lang = q.get('lang');
     const dub = lang ? get('SELECT * FROM episode_dubs WHERE episodeId=? AND lang=?', e.id, lang) : null;
-    const resolvedUrl = dub ? dub.videoUrl : e.videoUrl;
+    const resolvedUrl = absUrl(dub ? dub.videoUrl : e.videoUrl);
     // Quality ladder: all entries currently point at the resolved videoUrl/dub URL —
     // real per-quality transcodes plug in here when a transcoder is added.
     let qualities = ['1080p', '720p', '480p', '360p'].map((label) => ({ label, url: resolvedUrl }));

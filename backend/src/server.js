@@ -49,6 +49,24 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ ok: true, service: 'hero-drama-backend', version: '1.0.0' }));
     }
+    if (url.pathname.startsWith('/media/')) {
+      const file = path.join(__dirname, '..', 'public', 'media', path.basename(decodeURIComponent(url.pathname)));
+      if (!/\.(mp4|webm|m3u8|ts|vtt)$/i.test(file) || !fs.existsSync(file)) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+      const size = fs.statSync(file).size;
+      const type = /\.mp4$/i.test(file) ? 'video/mp4' : /\.webm$/i.test(file) ? 'video/webm' : /\.m3u8$/i.test(file) ? 'application/vnd.apple.mpegurl' : /\.vtt$/i.test(file) ? 'text/vtt' : 'video/mp2t';
+      const base = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' };
+      const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (m && (m[1] || m[2])) {
+        let start = m[1] ? parseInt(m[1], 10) : size - parseInt(m[2], 10);
+        let end = m[1] && m[2] ? parseInt(m[2], 10) : size - 1;
+        if (start < 0) start = 0; if (end >= size) end = size - 1;
+        if (start > end) { res.writeHead(416, { 'Content-Range': 'bytes */' + size }); return res.end(); }
+        res.writeHead(206, { ...base, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
+        return fs.createReadStream(file, { start, end }).pipe(res);
+      }
+      res.writeHead(200, { ...base, 'Content-Length': size });
+      return fs.createReadStream(file).pipe(res);
+    }
     if (url.pathname.startsWith('/posters/')) {
       const dir = path.join(__dirname, '..', 'public', 'posters');
       const file = path.join(dir, path.basename(decodeURIComponent(url.pathname)));

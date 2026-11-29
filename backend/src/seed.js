@@ -69,7 +69,8 @@ function seedMissions() {
   if (get('SELECT COUNT(*) c FROM missions').c > 0) return;
   MISSIONS.forEach((ms) => run('INSERT INTO missions(slug,title,description,metric,target,coins,sortOrder,active) VALUES(?,?,?,?,?,?,?,1)', ...ms));
 }
-const SAMPLE_VIDEO = process.env.SAMPLE_VIDEO_URL || 'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+// The user's own sample video, hosted by this backend (public/media/sample.mp4).
+const SAMPLE_VIDEO = process.env.SAMPLE_VIDEO_URL || '/media/sample.mp4';
 // Real library (backend/data/library.json, imported from the user's Master
 // Series Library). Catalog metadata only: the source gives zip packs on
 // Gofile, not streamable video URLs, so these series have no episodes yet.
