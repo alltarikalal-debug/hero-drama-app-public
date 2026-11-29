@@ -147,12 +147,14 @@ class _ConfettiPainter extends CustomPainter {
       canvas.translate(pos.dx, pos.dy);
       canvas.rotate(p.rotation + p.spin * t);
       // Squash on one axis to fake a tumbling 3D flip.
-      canvas.scale(1, (math.sin(p.rotation + p.spin * t * 1.7)).abs() * 0.7 + 0.3);
+      canvas.scale(
+          1, (math.sin(p.rotation + p.spin * t * 1.7)).abs() * 0.7 + 0.3);
       if (p.isCircle) {
         canvas.drawCircle(Offset.zero, p.size / 2, paint);
       } else {
         canvas.drawRect(
-          Rect.fromCenter(center: Offset.zero, width: p.size, height: p.size * 0.62),
+          Rect.fromCenter(
+              center: Offset.zero, width: p.size, height: p.size * 0.62),
           paint,
         );
       }

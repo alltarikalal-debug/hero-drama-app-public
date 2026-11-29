@@ -45,7 +45,8 @@ class ContinueWatchingCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     TileImage(
-                      imageUrl: entry.series.bannerUrl ?? entry.series.posterUrl,
+                      imageUrl:
+                          entry.series.bannerUrl ?? entry.series.posterUrl,
                       fallbackIcon: Icons.movie_rounded,
                       isDark: isDark,
                     ),
@@ -69,8 +70,8 @@ class ContinueWatchingCard extends StatelessWidget {
                       left: 2.w,
                       bottom: 1.w,
                       child: Container(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 2.w, vertical: 0.3.h),
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.55),
                           borderRadius: BorderRadius.circular(6),
@@ -91,7 +92,9 @@ class ContinueWatchingCard extends StatelessWidget {
                       right: 0,
                       bottom: 0,
                       child: LinearProgressIndicator(
-                        value: entry.episodeProgress > 0 ? entry.episodeProgress : 0.02,
+                        value: entry.episodeProgress > 0
+                            ? entry.episodeProgress
+                            : 0.02,
                         minHeight: 3,
                         backgroundColor: Colors.white.withValues(alpha: 0.25),
                         valueColor:

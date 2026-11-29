@@ -87,7 +87,8 @@ class _RevenueCatPaywallViewState extends State<RevenueCatPaywallView> {
     StoreTransaction storeTransaction,
   ) async {
     debugPrint('✅ Purchase completed!');
-    debugPrint('   Active entitlements: ${customerInfo.entitlements.active.keys.toList()}');
+    debugPrint(
+        '   Active entitlements: ${customerInfo.entitlements.active.keys.toList()}');
     debugPrint('   Transaction ID: ${storeTransaction.transactionIdentifier}');
 
     try {
@@ -106,9 +107,12 @@ class _RevenueCatPaywallViewState extends State<RevenueCatPaywallView> {
       }
 
       if (mounted) {
-        showTopToastSuccess(context, 'Purchase successful! Pro features unlocked.', useOverlay: true);
+        showTopToastSuccess(
+            context, 'Purchase successful! Pro features unlocked.',
+            useOverlay: true);
         widget.onPurchaseComplete?.call();
-        if (widget.onPurchaseComplete == null && Navigator.of(context).canPop()) {
+        if (widget.onPurchaseComplete == null &&
+            Navigator.of(context).canPop()) {
           Navigator.of(context).pop();
         }
       }
@@ -117,7 +121,8 @@ class _RevenueCatPaywallViewState extends State<RevenueCatPaywallView> {
       debugPrint('Stack trace: $stackTrace');
 
       if (mounted) {
-        showTopToastError(context, 'Purchase completed but error saving data: $e');
+        showTopToastError(
+            context, 'Purchase completed but error saving data: $e');
       }
     }
   }
@@ -144,63 +149,63 @@ class _RevenueCatPaywallViewState extends State<RevenueCatPaywallView> {
       return Theme(
         data: AppTheme.darkTheme,
         child: Scaffold(
-        backgroundColor: AppTheme.paywallShell,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppTheme.textPrimaryDark,
-                    fontSize: 15,
+          backgroundColor: AppTheme.paywallShell,
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppTheme.textPrimaryDark,
+                      fontSize: 15,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    TextButton(
-                      onPressed: () {
-                        setState(() {
-                          _isLoading = true;
-                          _loadError = null;
-                        });
-                        _loadOffering();
-                      },
-                      child: Text(l10n?.paywallRetry ?? 'Retry'),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        if (widget.onDismiss != null) {
-                          widget.onDismiss!();
-                        } else if (Navigator.of(context).canPop()) {
-                          Navigator.of(context).pop();
-                        }
-                      },
-                      child: Text(l10n?.paywallClose ?? 'Close'),
-                    ),
-                    TextButton(
-                      onPressed: () => LegalUrlLauncher.openTerms(context),
-                      child: Text(l10n?.paywallTerms ?? 'Terms of Use'),
-                    ),
-                    TextButton(
-                      onPressed: () => LegalUrlLauncher.openPrivacy(context),
-                      child: Text(l10n?.paywallPrivacy ?? 'Privacy Policy'),
-                    ),
-                  ],
-                ),
-              ],
+                  const SizedBox(height: 20),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            _isLoading = true;
+                            _loadError = null;
+                          });
+                          _loadOffering();
+                        },
+                        child: Text(l10n?.paywallRetry ?? 'Retry'),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          if (widget.onDismiss != null) {
+                            widget.onDismiss!();
+                          } else if (Navigator.of(context).canPop()) {
+                            Navigator.of(context).pop();
+                          }
+                        },
+                        child: Text(l10n?.paywallClose ?? 'Close'),
+                      ),
+                      TextButton(
+                        onPressed: () => LegalUrlLauncher.openTerms(context),
+                        child: Text(l10n?.paywallTerms ?? 'Terms of Use'),
+                      ),
+                      TextButton(
+                        onPressed: () => LegalUrlLauncher.openPrivacy(context),
+                        child: Text(l10n?.paywallPrivacy ?? 'Privacy Policy'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
     }
 
     return PaywallRouter(

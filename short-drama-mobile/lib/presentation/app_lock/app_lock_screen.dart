@@ -43,8 +43,8 @@ class _AppLockScreenState extends State<AppLockScreen> {
       final canCheck = await _localAuth.canCheckBiometrics;
       final available = await _localAuth.getAvailableBiometrics();
       if (mounted) {
-        setState(() =>
-            _biometricAvailable = supported && canCheck && available.isNotEmpty);
+        setState(() => _biometricAvailable =
+            supported && canCheck && available.isNotEmpty);
       }
     } catch (_) {
       // No biometrics → PIN pad only.
@@ -257,15 +257,12 @@ class _AppLockScreenState extends State<AppLockScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.lock_reset_rounded,
-              color: Colors.white, size: 44),
+          const Icon(Icons.lock_reset_rounded, color: Colors.white, size: 44),
           const SizedBox(height: 16),
           const Text(
             'Reset app lock?',
             style: TextStyle(
-                color: Colors.white,
-                fontSize: 17,
-                fontWeight: FontWeight.w700),
+                color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
           const Text(
@@ -279,8 +276,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
             onPressed: _busy ? null : _onForgotConfirmed,
             style: FilledButton.styleFrom(
               backgroundColor: const Color(0xFFE53935),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 28, vertical: 13),
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 13),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24)),
             ),
@@ -289,8 +285,8 @@ class _AppLockScreenState extends State<AppLockScreen> {
           const SizedBox(height: 10),
           TextButton(
             onPressed: () => setState(() => _confirmingForgot = false),
-            child: const Text('Cancel',
-                style: TextStyle(color: Colors.white70)),
+            child:
+                const Text('Cancel', style: TextStyle(color: Colors.white70)),
           ),
         ],
       ),

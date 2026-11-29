@@ -99,8 +99,8 @@ class _OnboardingBroadcastHeroState extends State<OnboardingBroadcastHero>
     return List.generate(3, (i) {
       final phase = _loopController.value + i * 0.2;
       final scale = 0.55 + i * 0.18 + 0.06 * math.sin(phase * 2 * math.pi);
-      final opacity = (0.35 - i * 0.08) *
-          (0.6 + 0.4 * math.sin(phase * 2 * math.pi));
+      final opacity =
+          (0.35 - i * 0.08) * (0.6 + 0.4 * math.sin(phase * 2 * math.pi));
       return Positioned(
         child: Transform.scale(
           scale: scale,
@@ -157,7 +157,8 @@ class _OnboardingBroadcastHeroState extends State<OnboardingBroadcastHero>
 
     return List.generate(_genres.length, (i) {
       final angle = (i / _genres.length) * 2 * math.pi - math.pi / 2;
-      final orbit = 38.w + 4 * math.sin(_loopController.value * 2 * math.pi + i);
+      final orbit =
+          38.w + 4 * math.sin(_loopController.value * 2 * math.pi + i);
       return Positioned(
         left: 42.w + math.cos(angle) * orbit * 0.55 - 8.w,
         top: 22.h + math.sin(angle) * orbit * 0.35,

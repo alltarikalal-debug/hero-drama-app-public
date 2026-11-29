@@ -197,7 +197,8 @@ class _WheelWidgetState extends State<WheelWidget>
               ),
               child: Text(
                 buttonLabel,
-                style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w800),
+                style:
+                    TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w800),
               ),
             ),
           ),

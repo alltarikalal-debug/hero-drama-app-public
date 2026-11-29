@@ -169,7 +169,8 @@ class _DayTile extends StatelessWidget {
       padding: EdgeInsets.symmetric(vertical: 1.h),
       decoration: BoxDecoration(
         gradient: highlight
-            ? const LinearGradient(colors: [Color(0xFFFFD54F), Color(0xFFFFB300)])
+            ? const LinearGradient(
+                colors: [Color(0xFFFFD54F), Color(0xFFFFB300)])
             : null,
         color: highlight
             ? null

@@ -23,7 +23,8 @@ class ChestRow extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 4.w),
         itemCount: chests.length,
         separatorBuilder: (_, __) => SizedBox(width: 2.5.w),
-        itemBuilder: (context, i) => _ChestCard(chest: chests[i], onClaim: onClaim),
+        itemBuilder: (context, i) =>
+            _ChestCard(chest: chests[i], onClaim: onClaim),
       ),
     );
   }
@@ -102,7 +103,8 @@ class _ChestCardState extends State<_ChestCard> {
             ),
             SizedBox(height: 0.3.h),
             if (chest.claimed)
-              Text('Claimed', style: TextStyle(color: subColor, fontSize: 8.5.sp))
+              Text('Claimed',
+                  style: TextStyle(color: subColor, fontSize: 8.5.sp))
             else if (claimable)
               SizedBox(
                 height: 3.4.h,
@@ -118,7 +120,8 @@ class _ChestCardState extends State<_ChestCard> {
                   ),
                   child: Text(
                     'Claim',
-                    style: TextStyle(fontSize: 9.sp, fontWeight: FontWeight.w800),
+                    style:
+                        TextStyle(fontSize: 9.sp, fontWeight: FontWeight.w800),
                   ),
                 ),
               )

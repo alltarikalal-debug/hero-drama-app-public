@@ -41,7 +41,8 @@ class UserNotificationModel {
       body: j['body'] as String?,
       imageUrl: j['imageUrl'] as String?,
       payload: j['payload'] as Map<String, dynamic>?,
-      readAt: j['readAt'] != null ? DateTime.parse(j['readAt'] as String) : null,
+      readAt:
+          j['readAt'] != null ? DateTime.parse(j['readAt'] as String) : null,
       createdAt: DateTime.parse(j['createdAt'] as String),
     );
   }

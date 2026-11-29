@@ -40,7 +40,8 @@ class TileImage extends StatelessWidget {
         : AppTheme.textSecondaryLight.withValues(alpha: 0.7);
 
     if (imageUrl == null || imageUrl!.isEmpty) {
-      return _Fallback(surface: surface, icon: fallbackIcon, iconColor: iconColor);
+      return _Fallback(
+          surface: surface, icon: fallbackIcon, iconColor: iconColor);
     }
 
     if (style == TileImageStyle.logo) {
@@ -54,8 +55,10 @@ class TileImage extends StatelessWidget {
             alignment: Alignment.center,
             fadeInDuration: const Duration(milliseconds: 200),
             placeholder: (_, __) => const TileImageShimmer(),
-            errorWidget: (_, __, ___) =>
-                _Fallback(surface: Colors.transparent, icon: fallbackIcon, iconColor: iconColor),
+            errorWidget: (_, __, ___) => _Fallback(
+                surface: Colors.transparent,
+                icon: fallbackIcon,
+                iconColor: iconColor),
           ),
         ),
       );

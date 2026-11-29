@@ -53,7 +53,8 @@ void main() {
 
   group('DailyMission.progressFraction', () {
     test('partial progress', () {
-      const m = DailyMission(slug: 'watch3', title: 'Watch', progress: 1, target: 4);
+      const m =
+          DailyMission(slug: 'watch3', title: 'Watch', progress: 1, target: 4);
       expect(m.progressFraction, 0.25);
     });
 

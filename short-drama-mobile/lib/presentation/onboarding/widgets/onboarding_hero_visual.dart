@@ -108,7 +108,8 @@ class _OnboardingHeroVisualState extends State<OnboardingHeroVisual>
 
   Widget _buildImage() {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(widget.type == OnboardingHeroType.liveRadio ? 999 : 20),
+      borderRadius: BorderRadius.circular(
+          widget.type == OnboardingHeroType.liveRadio ? 999 : 20),
       child: Image.asset(
         widget.imageAsset,
         width: widget.type == OnboardingHeroType.liveRadio ? 62.w : 78.w,
@@ -139,7 +140,8 @@ class _OnboardingHeroVisualState extends State<OnboardingHeroVisual>
         decoration: BoxDecoration(
           color: Colors.black.withValues(alpha: 0.55),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFFFD700).withValues(alpha: 0.4)),
+          border:
+              Border.all(color: const Color(0xFFFFD700).withValues(alpha: 0.4)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -212,7 +214,8 @@ class _OnboardingHeroVisualState extends State<OnboardingHeroVisual>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: AppTheme.accentBlue.withValues(alpha: 0.6 + pulse * 0.4),
+                    color: AppTheme.accentBlue
+                        .withValues(alpha: 0.6 + pulse * 0.4),
                     width: 3,
                   ),
                 ),
@@ -278,7 +281,8 @@ class _OnboardingHeroVisualState extends State<OnboardingHeroVisual>
             border: Border.all(color: Colors.white, width: 2),
             color: AppTheme.surface,
           ),
-          child: Icon(Icons.auto_awesome, color: AppTheme.accentBlue, size: 14.sp),
+          child:
+              Icon(Icons.auto_awesome, color: AppTheme.accentBlue, size: 14.sp),
         ),
       ),
     );

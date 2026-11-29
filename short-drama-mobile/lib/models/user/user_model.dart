@@ -48,15 +48,16 @@ class UserModel {
     final now = DateTime.now().toUtc();
     return UserModel(
       id: json['id'] as String,
-      uid: firebaseUid ?? (json['firebaseUid'] as String?) ?? (json['id'] as String),
+      uid: firebaseUid ??
+          (json['firebaseUid'] as String?) ??
+          (json['id'] as String),
       email: json['email'] as String?,
       displayName: (json['name'] ?? json['displayName']) as String?,
       photoUrl: (json['image'] ?? json['photoUrl']) as String?,
       deviceId: json['deviceId'] as String?,
       subscriptionExpirationDate: json['subscriptionExpirationDate'] as String?,
-      isAnonymous: (json['isGuest'] as bool?) ??
-          (json['isAnonymous'] as bool?) ??
-          true,
+      isAnonymous:
+          (json['isGuest'] as bool?) ?? (json['isAnonymous'] as bool?) ?? true,
       isPro: (json['isPro'] as bool?) ?? false,
       coinBalance: (json['coinBalance'] as num?)?.toInt() ?? 0,
       autoplayNext: (json['autoplayNext'] as bool?) ?? true,
@@ -75,8 +76,8 @@ class UserModel {
     final displayName = json['displayName'] ?? json['display_name'];
     final photoUrl = json['photoUrl'] ?? json['photo_url'];
     final deviceId = json['deviceId'] ?? json['device_id'];
-    final subscriptionExpirationDate =
-        json['subscriptionExpirationDate'] ?? json['subscription_expiration_date'];
+    final subscriptionExpirationDate = json['subscriptionExpirationDate'] ??
+        json['subscription_expiration_date'];
     final isAnonymous = json['isAnonymous'] ?? json['is_anonymous'];
     final isPro = json['isPro'] ?? json['is_pro'];
     final coinBalance = json['coinBalance'] ?? json['coin_balance'];

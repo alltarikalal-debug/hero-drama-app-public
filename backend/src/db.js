@@ -161,6 +161,12 @@ try { db.exec('ALTER TABLE series ADD COLUMN synopsisAr TEXT'); } catch { /* alr
 try { db.exec('ALTER TABLE series ADD COLUMN synopsisEn TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE series ADD COLUMN sourceLinks TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE episodes ADD COLUMN qualityUrls TEXT'); } catch { /* already present */ }
+db.exec(`CREATE TABLE IF NOT EXISTS sponsors(
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, logoUrl TEXT, linkUrl TEXT,
+  area TEXT NOT NULL DEFAULT 'both', seriesId TEXT, sortOrder INTEGER DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1, createdAt TEXT)`);
+try { db.exec('ALTER TABLE sponsors ADD COLUMN body TEXT'); } catch { /* already present */ }
+try { db.exec('ALTER TABLE sponsors ADD COLUMN showInPlayer INTEGER NOT NULL DEFAULT 0'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE users ADD COLUMN xp INTEGER DEFAULT 0'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE users ADD COLUMN referralCode TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE users ADD COLUMN referredBy TEXT'); } catch { /* already present */ }

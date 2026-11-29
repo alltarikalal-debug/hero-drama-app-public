@@ -57,9 +57,8 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
   Future<void> _confirm() async {
     if (!_canConfirm) return;
     setState(() => _busy = true);
-    final password = _passwordController.text.isEmpty
-        ? null
-        : _passwordController.text;
+    final password =
+        _passwordController.text.isEmpty ? null : _passwordController.text;
     await widget.onConfirm(password);
     if (mounted) Navigator.of(context).pop();
   }

@@ -8,7 +8,7 @@ import '../legal/legal_screens.dart';
 import 'privacy_settings_screen.dart';
 import 'shared/onboarding_flow_controller.dart';
 
-/// Privacy Consent Screen - "Customize your experience" 
+/// Privacy Consent Screen - "Customize your experience"
 /// Dark theme with Accept All, Refuse, and Customize Preferences options
 class PrivacyConsentScreen extends StatefulWidget {
   const PrivacyConsentScreen({super.key});
@@ -105,7 +105,8 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                         Row(
                           children: [
                             Text(
-                              AppLocalizations.of(context)!.welcomeToAiMusicMaker,
+                              AppLocalizations.of(context)!
+                                  .welcomeToAiMusicMaker,
                               style: GoogleFonts.inter(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w400,
@@ -312,4 +313,3 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
     );
   }
 }
-

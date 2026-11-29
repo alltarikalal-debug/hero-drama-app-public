@@ -41,7 +41,8 @@ class AsyncRefreshBuilder<T> extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Something went wrong', textAlign: TextAlign.center),
+                  const Text('Something went wrong',
+                      textAlign: TextAlign.center),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: onRetry ?? () => onRefresh(),

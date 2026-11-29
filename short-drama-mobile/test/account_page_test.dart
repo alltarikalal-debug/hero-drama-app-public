@@ -142,8 +142,8 @@ void main() {
             createdAt: DateTime.utc(2026, 11, 21),
           ),
         ];
-      await tester.pumpWidget(
-          _wrap(CoinHistoryScreen(balance: 120, service: fake)));
+      await tester
+          .pumpWidget(_wrap(CoinHistoryScreen(balance: 120, service: fake)));
       await tester.pump();
       await tester.pump();
 
@@ -156,8 +156,8 @@ void main() {
 
     testWidgets('empty state when there are no transactions', (tester) async {
       final fake = FakeAccountService();
-      await tester.pumpWidget(
-          _wrap(CoinHistoryScreen(balance: 0, service: fake)));
+      await tester
+          .pumpWidget(_wrap(CoinHistoryScreen(balance: 0, service: fake)));
       await tester.pump();
       await tester.pump();
       expect(find.textContaining('No transactions yet'), findsOneWidget);
@@ -165,8 +165,8 @@ void main() {
 
     testWidgets('error state offers retry', (tester) async {
       final fake = FakeAccountService()..txError = Exception('boom');
-      await tester.pumpWidget(
-          _wrap(CoinHistoryScreen(balance: 0, service: fake)));
+      await tester
+          .pumpWidget(_wrap(CoinHistoryScreen(balance: 0, service: fake)));
       await tester.pump();
       await tester.pump();
       expect(find.text('Retry'), findsOneWidget);

@@ -40,10 +40,9 @@ class PosterPaletteService {
       return null;
     }
     try {
-      final color =
-          await _extractor(posterUrl.startsWith('asset:')
-              ? AssetImage(posterUrl.substring(6))
-              : CachedNetworkImageProvider(posterUrl));
+      final color = await _extractor(posterUrl.startsWith('asset:')
+          ? AssetImage(posterUrl.substring(6))
+          : CachedNetworkImageProvider(posterUrl));
       if (color == null) {
         _misses.add(seriesId);
         return null;

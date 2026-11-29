@@ -217,7 +217,8 @@ class _Paywall4ScaffoldState extends State<Paywall4Scaffold> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
                     child: Row(
                       children: [
                         PaywallChromeButton(
@@ -522,13 +523,15 @@ class _Paywall4ScaffoldState extends State<Paywall4Scaffold> {
           boxShadow: selected
               ? [
                   BoxShadow(
-                    color: PaywallVariantPalette.p4Accent.withValues(alpha: 0.5),
+                    color:
+                        PaywallVariantPalette.p4Accent.withValues(alpha: 0.5),
                     blurRadius: 22,
                     spreadRadius: 0,
                     offset: const Offset(0, 2),
                   ),
                   BoxShadow(
-                    color: PaywallVariantPalette.p4Accent.withValues(alpha: 0.22),
+                    color:
+                        PaywallVariantPalette.p4Accent.withValues(alpha: 0.22),
                     blurRadius: 8,
                     spreadRadius: 1,
                   ),
@@ -591,8 +594,8 @@ class _Paywall4ScaffoldState extends State<Paywall4Scaffold> {
                   ),
                 ),
                 Padding(
-                  padding:
-                      EdgeInsets.only(bottom: model.showCountdown ? 0.8.h : 1.2.h),
+                  padding: EdgeInsets.only(
+                      bottom: model.showCountdown ? 0.8.h : 1.2.h),
                   child: Text(
                     model.footerLabel,
                     textAlign: TextAlign.center,
@@ -677,7 +680,8 @@ class _Paywall4ScaffoldState extends State<Paywall4Scaffold> {
     final number = match?.group(2) ?? amount;
     final rest = match?.group(3) ?? '';
 
-    final color = emphasized ? Colors.white : Colors.white.withValues(alpha: 0.9);
+    final color =
+        emphasized ? Colors.white : Colors.white.withValues(alpha: 0.9);
 
     return RichText(
       textAlign: TextAlign.center,
@@ -815,8 +819,8 @@ class _GoldWavePainter extends CustomPainter {
     ];
 
     for (var i = 0; i < paths.length; i++) {
-      paint.color = PaywallVariantPalette.p4Accent
-          .withValues(alpha: 0.22 - i * 0.04);
+      paint.color =
+          PaywallVariantPalette.p4Accent.withValues(alpha: 0.22 - i * 0.04);
       final path = Path();
       path.moveTo(0, size.height * paths[i].$1);
       path.quadraticBezierTo(

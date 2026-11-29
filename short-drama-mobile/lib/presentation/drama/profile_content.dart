@@ -81,15 +81,15 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
       if (!mounted) return;
       if (ok) {
         showTopToastSuccess(context, 'Account linked');
-        await Provider.of<UserProvider>(context, listen: false).refreshUser(syncProStatus: true);
+        await Provider.of<UserProvider>(context, listen: false)
+            .refreshUser(syncProStatus: true);
         if (Navigator.of(context).canPop()) Navigator.of(context).pop();
       } else {
         showTopToastError(context, 'Google sign-in cancelled or failed');
       }
     } catch (e) {
       if (mounted) {
-        showTopToastError(
-            context, AuthService.instance.getAuthErrorMessage(e));
+        showTopToastError(context, AuthService.instance.getAuthErrorMessage(e));
       }
     } finally {
       _googleBusy.value = false;
@@ -108,15 +108,15 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
       if (!mounted) return;
       if (ok) {
         showTopToastSuccess(context, 'Account linked');
-        await Provider.of<UserProvider>(context, listen: false).refreshUser(syncProStatus: true);
+        await Provider.of<UserProvider>(context, listen: false)
+            .refreshUser(syncProStatus: true);
         if (Navigator.of(context).canPop()) Navigator.of(context).pop();
       } else {
         showTopToastError(context, 'Apple sign-in cancelled or failed');
       }
     } catch (e) {
       if (mounted) {
-        showTopToastError(
-            context, AuthService.instance.getAuthErrorMessage(e));
+        showTopToastError(context, AuthService.instance.getAuthErrorMessage(e));
       }
     } finally {
       _appleBusy.value = false;
@@ -168,8 +168,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
       await AuthService.instance.signOutToLogin();
     } catch (e) {
       if (mounted) {
-        showTopToastError(
-            context, AuthService.instance.getAuthErrorMessage(e));
+        showTopToastError(context, AuthService.instance.getAuthErrorMessage(e));
       }
       return;
     }
@@ -317,16 +316,16 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
           _MenuItem(Icons.receipt_long_outlined, 'Purchase history', () {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                  builder: (_) => const PurchaseHistoryScreen()),
+              MaterialPageRoute(builder: (_) => const PurchaseHistoryScreen()),
             );
           }),
           if (isGuest)
-            _MenuItem(Icons.link_rounded, 'Link account', _showLinkAccountSheet),
+            _MenuItem(
+                Icons.link_rounded, 'Link account', _showLinkAccountSheet),
           _MenuItem(Icons.card_giftcard_rounded, 'Rewards & coins',
               widget.onGoToRewards),
-          _MenuItem(Icons.bookmark_border_rounded, 'My List',
-              widget.onGoToMyList),
+          _MenuItem(
+              Icons.bookmark_border_rounded, 'My List', widget.onGoToMyList),
           _MenuItem(Icons.settings_rounded, 'Settings',
               () => Navigator.pushNamed(context, '/app-settings')),
           _MenuItem(Icons.privacy_tip_outlined, 'Account & privacy',
@@ -378,8 +377,8 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
     );
   }
 
-  Widget _menuCard(
-      BuildContext context, Color textColor, bool isDark, List<_MenuItem> items) {
+  Widget _menuCard(BuildContext context, Color textColor, bool isDark,
+      List<_MenuItem> items) {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w),
       decoration: BoxDecoration(
@@ -390,7 +389,8 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
         children: [
           for (int i = 0; i < items.length; i++) ...[
             ListTile(
-              leading: Icon(items[i].icon, color: textColor.withValues(alpha: 0.8)),
+              leading:
+                  Icon(items[i].icon, color: textColor.withValues(alpha: 0.8)),
               title: Text(items[i].label,
                   style: TextStyle(
                       color: textColor,
@@ -422,7 +422,10 @@ class _MenuItem {
 
 class _StatTile extends StatelessWidget {
   const _StatTile(
-      {required this.icon, required this.value, required this.label, this.onTap});
+      {required this.icon,
+      required this.value,
+      required this.label,
+      this.onTap});
   final IconData icon;
   final String value;
   final String label;

@@ -20,7 +20,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('ConsentGate (round 4, item 5: first-launch matrix)', () {
-    test('first launch: no onboarding, no consent record, no session -> chain', () {
+    test('first launch: no onboarding, no consent record, no session -> chain',
+        () {
       expect(
         ConsentGate.shouldShowChain(
           onboardingCompleted: false,
@@ -66,7 +67,8 @@ void main() {
   });
 
   group('OnboardingService consent record (round 4, item 5)', () {
-    test('lifecycle: none -> accept-all stamps version+timestamp+choices; '
+    test(
+        'lifecycle: none -> accept-all stamps version+timestamp+choices; '
         'granular save rewrites choices; reset clears', () async {
       SharedPreferences.setMockInitialValues({});
       final svc = OnboardingService.instance;
@@ -138,7 +140,8 @@ void main() {
       expect(item.isUnlocked, isFalse);
     });
 
-    test('fromJson defaults: missing title falls back to Episode N, '
+    test(
+        'fromJson defaults: missing title falls back to Episode N, '
         'missing flags default to free/unlocked', () {
       final item = ShortItem.fromJson(const {
         'id': 'e1',
@@ -153,14 +156,25 @@ void main() {
       expect(item.posterUrl, isNull);
     });
 
-    test('parseShortsPage: items + cursor; malformed rows skipped; '
+    test(
+        'parseShortsPage: items + cursor; malformed rows skipped; '
         'empty cursor means exhausted', () {
       final page = parseShortsPage({
         'items': [
-          {'id': 'e1', 'seriesId': 's1', 'seriesTitle': 'A', 'episodeNumber': 1},
+          {
+            'id': 'e1',
+            'seriesId': 's1',
+            'seriesTitle': 'A',
+            'episodeNumber': 1
+          },
           {'seriesId': 's1'}, // no id -> skipped
           'not-a-map',
-          {'id': 'e2', 'seriesId': 's1', 'seriesTitle': 'A', 'episodeNumber': 2},
+          {
+            'id': 'e2',
+            'seriesId': 's1',
+            'seriesTitle': 'A',
+            'episodeNumber': 2
+          },
         ],
         'nextCursor': 'NQ',
       });

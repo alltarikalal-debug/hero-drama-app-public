@@ -215,8 +215,8 @@ class AuthService {
           // session snapshot when it belongs to the pending guest).
           var guestAccess =
               await TokenStore.instance.consumePendingRelinkGuestAccessToken();
-          var guestRefresh = await TokenStore.instance
-              .consumePendingRelinkGuestRefreshToken();
+          var guestRefresh =
+              await TokenStore.instance.consumePendingRelinkGuestRefreshToken();
           if ((guestAccess == null || guestAccess.isEmpty) &&
               preSaveWebUserId == pending) {
             guestAccess = preSaveAccessToken;
@@ -710,8 +710,7 @@ class AuthService {
       await ApiClient.instance.post(
         '/auth/logout',
         data: {
-          if (refresh != null && refresh.isNotEmpty)
-            'refreshToken': refresh,
+          if (refresh != null && refresh.isNotEmpty) 'refreshToken': refresh,
         },
       );
     } catch (e) {

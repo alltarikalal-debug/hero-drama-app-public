@@ -45,8 +45,8 @@ class AnimatedPaywallCollage extends StatefulWidget {
   static void precacheImages([List<String>? urls]) {
     for (final url in urls ?? _defaultPosters) {
       final rewritten = rewriteMediaUrl(url) ?? url;
-      final stream =
-          CachedNetworkImageProvider(rewritten).resolve(ImageConfiguration.empty);
+      final stream = CachedNetworkImageProvider(rewritten)
+          .resolve(ImageConfiguration.empty);
       late final ImageStreamListener listener;
       listener = ImageStreamListener(
         (_, __) => stream.removeListener(listener),
@@ -95,7 +95,10 @@ class _AnimatedPaywallCollageState extends State<AnimatedPaywallCollage>
     // Split posters across three columns, offsetting the start so adjacent
     // columns never show the same poster side-by-side.
     final columns = List.generate(3, (c) {
-      return [for (var i = 0; i < source.length; i++) source[(i * 3 + c) % source.length]];
+      return [
+        for (var i = 0; i < source.length; i++)
+          source[(i * 3 + c) % source.length]
+      ];
     });
 
     return ClipRect(
@@ -300,7 +303,8 @@ class _CollageTile extends StatelessWidget {
             memCacheWidth: (width * 2).round(),
             fadeInDuration: const Duration(milliseconds: 400),
             placeholder: (_, __) => ColoredBox(color: AppTheme.cardDarkBlue),
-            errorWidget: (_, __, ___) => ColoredBox(color: AppTheme.cardDarkBlue),
+            errorWidget: (_, __, ___) =>
+                ColoredBox(color: AppTheme.cardDarkBlue),
           ),
         ),
       ),

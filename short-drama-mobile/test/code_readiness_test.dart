@@ -52,10 +52,10 @@ void main() {
       );
     });
 
-    test('stored state: shown just now suppresses the launch paywall', () async {
+    test('stored state: shown just now suppresses the launch paywall',
+        () async {
       SharedPreferences.setMockInitialValues({
-        PaywallFrequency.lastShownKey:
-            DateTime.now().millisecondsSinceEpoch,
+        PaywallFrequency.lastShownKey: DateTime.now().millisecondsSinceEpoch,
         PaywallFrequency.everShownKey: true,
       });
       // AppConfigService not loaded -> paywallDailyCap defaults ON.

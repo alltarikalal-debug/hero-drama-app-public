@@ -127,190 +127,191 @@ class _Paywall6ScaffoldState extends State<Paywall6Scaffold>
               ),
             ),
             Column(
-          children: [
-            SizedBox(
-              height: heroH,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Positioned(
-                    top: MediaQuery.paddingOf(context).top + 8,
-                    left: 16,
-                    child: AnimatedOpacity(
-                      opacity: _closeVisible ? 1 : 0,
-                      duration: const Duration(milliseconds: 280),
-                      child: IgnorePointer(
-                        ignoring: !_closeVisible,
-                        child: PaywallChromeButton(
-                          icon: Icons.close,
-                          onTap: _handleClose,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 20,
-                    child: Column(
-                      children: [
-                        Text(
-                          appName,
-                          style: GoogleFonts.inter(
-                            fontSize: 22.sp,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                          ),
-                        ),
-                        Text(
-                          '${l10n.paywallUnlockLine1} ${l10n.paywallUnlockLine2}',
-                          style: GoogleFonts.inter(
-                            fontSize: 11.sp,
-                            color: Colors.white70,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              height: 13.h,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.symmetric(horizontal: 4.w),
-                itemCount: _showcaseIcons.length,
-                separatorBuilder: (_, __) => SizedBox(width: 2.5.w),
-                itemBuilder: (context, i) {
-                  return Container(
-                    width: 28.w,
-                    decoration: BoxDecoration(
-                      color: PaywallVariantPalette.p6Card,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.08),
-                      ),
-                    ),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 2.5.w,
-                      vertical: 1.2.h,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          _showcaseIcons[i],
-                          color: PaywallVariantPalette.p6Accent,
-                          size: 20,
-                        ),
-                        SizedBox(height: 0.6.h),
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.bottomLeft,
-                            child: Text(
-                              showcaseLabels[i],
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                fontSize: 8.sp,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                                height: 1.15,
-                              ),
+              children: [
+                SizedBox(
+                  height: heroH,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Positioned(
+                        top: MediaQuery.paddingOf(context).top + 8,
+                        left: 16,
+                        child: AnimatedOpacity(
+                          opacity: _closeVisible ? 1 : 0,
+                          duration: const Duration(milliseconds: 280),
+                          child: IgnorePointer(
+                            ignoring: !_closeVisible,
+                            child: PaywallChromeButton(
+                              icon: Icons.close,
+                              onTap: _handleClose,
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 2.h),
-                child: Column(
-                  children: [
-                    if (_packages.annual != null)
-                      _radioSelectPlanRow(
-                        l10n: l10n,
-                        title: l10n.paywallPlanYearly,
-                        subtitle: l10n.paywallBillingJustYear(
-                          _packages.annual!.storeProduct.priceString,
-                        ),
-                        rightPrice: paywallAnnualPerWeekPrice(
-                          _packages.annual!,
-                        ),
-                        selected: _selected == PaywallSelectedPlan.annual,
-                        highlight: true,
-                        onTap: () => setState(
-                          () => _selected = PaywallSelectedPlan.annual,
-                        ),
                       ),
-                    if (_packages.annual != null && _packages.weekly != null)
-                      SizedBox(height: 1.2.h),
-                    if (_packages.weekly != null)
-                      _radioSelectPlanRow(
-                        l10n: l10n,
-                        title: l10n.paywallPlanWeekly,
-                        subtitle: l10n.paywallPerWeekLabel,
-                        rightPrice:
-                            _packages.weekly!.storeProduct.priceString,
-                        selected: _selected == PaywallSelectedPlan.weekly,
-                        highlight: false,
-                        onTap: () => setState(
-                          () => _selected = PaywallSelectedPlan.weekly,
-                        ),
-                      ),
-                    if (_packages.monthly != null) ...[
-                      SizedBox(height: 1.2.h),
-                      _radioSelectPlanRow(
-                        l10n: l10n,
-                        title: l10n.paywallPlanMonthly,
-                        subtitle: null,
-                        rightPrice:
-                            _packages.monthly!.storeProduct.priceString,
-                        selected: _selected == PaywallSelectedPlan.monthly,
-                        highlight: false,
-                        onTap: () => setState(
-                          () => _selected = PaywallSelectedPlan.monthly,
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 20,
+                        child: Column(
+                          children: [
+                            Text(
+                              appName,
+                              style: GoogleFonts.inter(
+                                fontSize: 22.sp,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                            Text(
+                              '${l10n.paywallUnlockLine1} ${l10n.paywallUnlockLine2}',
+                              style: GoogleFonts.inter(
+                                fontSize: 11.sp,
+                                color: Colors.white70,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                    const Spacer(),
-                    PaywallContinueButton(
-                      label: l10n.paywallContinue,
-                      gradient: PaywallVariantPalette.p6Cta,
-                      busy: _busy,
-                      pulseScale: _pulseScale,
-                      onTap: () => _handler.subscribe(
-                        package: _packages.packageFor(_selected),
-                        l10n: l10n,
-                        busy: _busy,
-                      ),
-                    ),
-                    SizedBox(height: 1.5.h),
-                    Text(
-                      l10n.paywallSocialProof,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(
-                        fontSize: 8.5.sp,
-                        color: Colors.white60,
-                      ),
-                    ),
-                    SizedBox(height: 2.h),
-                    PaywallFooterLinks(
-                      l10n: l10n,
-                      handler: _handler,
-                      busy: _busy,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                SizedBox(
+                  height: 13.h,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: EdgeInsets.symmetric(horizontal: 4.w),
+                    itemCount: _showcaseIcons.length,
+                    separatorBuilder: (_, __) => SizedBox(width: 2.5.w),
+                    itemBuilder: (context, i) {
+                      return Container(
+                        width: 28.w,
+                        decoration: BoxDecoration(
+                          color: PaywallVariantPalette.p6Card,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
+                        ),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 2.5.w,
+                          vertical: 1.2.h,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              _showcaseIcons[i],
+                              color: PaywallVariantPalette.p6Accent,
+                              size: 20,
+                            ),
+                            SizedBox(height: 0.6.h),
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.bottomLeft,
+                                child: Text(
+                                  showcaseLabels[i],
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 8.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                    height: 1.15,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 2.h),
+                    child: Column(
+                      children: [
+                        if (_packages.annual != null)
+                          _radioSelectPlanRow(
+                            l10n: l10n,
+                            title: l10n.paywallPlanYearly,
+                            subtitle: l10n.paywallBillingJustYear(
+                              _packages.annual!.storeProduct.priceString,
+                            ),
+                            rightPrice: paywallAnnualPerWeekPrice(
+                              _packages.annual!,
+                            ),
+                            selected: _selected == PaywallSelectedPlan.annual,
+                            highlight: true,
+                            onTap: () => setState(
+                              () => _selected = PaywallSelectedPlan.annual,
+                            ),
+                          ),
+                        if (_packages.annual != null &&
+                            _packages.weekly != null)
+                          SizedBox(height: 1.2.h),
+                        if (_packages.weekly != null)
+                          _radioSelectPlanRow(
+                            l10n: l10n,
+                            title: l10n.paywallPlanWeekly,
+                            subtitle: l10n.paywallPerWeekLabel,
+                            rightPrice:
+                                _packages.weekly!.storeProduct.priceString,
+                            selected: _selected == PaywallSelectedPlan.weekly,
+                            highlight: false,
+                            onTap: () => setState(
+                              () => _selected = PaywallSelectedPlan.weekly,
+                            ),
+                          ),
+                        if (_packages.monthly != null) ...[
+                          SizedBox(height: 1.2.h),
+                          _radioSelectPlanRow(
+                            l10n: l10n,
+                            title: l10n.paywallPlanMonthly,
+                            subtitle: null,
+                            rightPrice:
+                                _packages.monthly!.storeProduct.priceString,
+                            selected: _selected == PaywallSelectedPlan.monthly,
+                            highlight: false,
+                            onTap: () => setState(
+                              () => _selected = PaywallSelectedPlan.monthly,
+                            ),
+                          ),
+                        ],
+                        const Spacer(),
+                        PaywallContinueButton(
+                          label: l10n.paywallContinue,
+                          gradient: PaywallVariantPalette.p6Cta,
+                          busy: _busy,
+                          pulseScale: _pulseScale,
+                          onTap: () => _handler.subscribe(
+                            package: _packages.packageFor(_selected),
+                            l10n: l10n,
+                            busy: _busy,
+                          ),
+                        ),
+                        SizedBox(height: 1.5.h),
+                        Text(
+                          l10n.paywallSocialProof,
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.inter(
+                            fontSize: 8.5.sp,
+                            color: Colors.white60,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        PaywallFooterLinks(
+                          l10n: l10n,
+                          handler: _handler,
+                          busy: _busy,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
           ],
         ),
       ),
@@ -326,9 +327,8 @@ class _Paywall6ScaffoldState extends State<Paywall6Scaffold>
     required bool highlight,
     required VoidCallback onTap,
   }) {
-    final accent = highlight && selected
-        ? PaywallVariantPalette.p6Accent
-        : Colors.white54;
+    final accent =
+        highlight && selected ? PaywallVariantPalette.p6Accent : Colors.white54;
 
     return Material(
       color: Colors.transparent,

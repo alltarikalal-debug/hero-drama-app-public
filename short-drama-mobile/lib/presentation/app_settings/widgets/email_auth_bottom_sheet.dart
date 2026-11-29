@@ -47,139 +47,143 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
-    final secondaryTextColor = isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight;
+    final textColor =
+        isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
+    final secondaryTextColor =
+        isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight;
     final dividerColor = isDark ? AppTheme.dividerDark : AppTheme.dividerLight;
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: Container(
-        decoration: AppTheme.settingsSheetDecoration(
-          isDark: isDark,
-          secondaryTextColor: secondaryTextColor,
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Drag handle
-            Container(
-              margin: EdgeInsets.only(top: 1.5.h),
-              width: 12.w,
-              height: 0.5.h,
-              decoration: BoxDecoration(
-                color: dividerColor,
-                borderRadius: BorderRadius.circular(10),
+        child: Container(
+          decoration: AppTheme.settingsSheetDecoration(
+            isDark: isDark,
+            secondaryTextColor: secondaryTextColor,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Drag handle
+              Container(
+                margin: EdgeInsets.only(top: 1.5.h),
+                width: 12.w,
+                height: 0.5.h,
+                decoration: BoxDecoration(
+                  color: dividerColor,
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
-            ),
 
-            SizedBox(height: 2.h),
+              SizedBox(height: 2.h),
 
-            // Header
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4.w),
-              child: Row(
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(2.w),
-                    decoration: BoxDecoration(
-                      color: AppTheme.accentBlue.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(999),
+              // Header
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4.w),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(2.w),
+                      decoration: BoxDecoration(
+                        color: AppTheme.accentBlue.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Icon(
+                        Icons.email_outlined,
+                        color: AppTheme.accentBlue,
+                        size: 6.w,
+                      ),
                     ),
-                    child: Icon(
-                      Icons.email_outlined,
-                      color: AppTheme.accentBlue,
-                      size: 6.w,
-                    ),
-                  ),
-                  SizedBox(width: 3.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.emailAuthentication,
-                          style: GoogleFonts.inter(
-                            color: textColor,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                    SizedBox(width: 3.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.emailAuthentication,
+                            style: GoogleFonts.inter(
+                              color: textColor,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 0.3.h),
-                        Text(
-                          l10n.signInOrCreateNewAccount,
-                          style: GoogleFonts.inter(
-                            color: secondaryTextColor,
-                            fontSize: 13,
+                          SizedBox(height: 0.3.h),
+                          Text(
+                            l10n.signInOrCreateNewAccount,
+                            style: GoogleFonts.inter(
+                              color: secondaryTextColor,
+                              fontSize: 13,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: Icon(
-                      Icons.close,
-                      color: secondaryTextColor,
-                      size: 22,
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: Icon(
+                        Icons.close,
+                        color: secondaryTextColor,
+                        size: 22,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
 
-            SizedBox(height: 2.h),
+              SizedBox(height: 2.h),
 
-            // Tab bar
-            Container(
-              margin: EdgeInsets.symmetric(horizontal: 4.w),
-              decoration: BoxDecoration(
-                color: isDark ? AppTheme.cardDarkBlue : AppTheme.dividerLight.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: TabBar(
-                controller: _tabController,
-                indicator: BoxDecoration(
-                  color: AppTheme.accentBlue.withValues(alpha: 0.15),
+              // Tab bar
+              Container(
+                margin: EdgeInsets.symmetric(horizontal: 4.w),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppTheme.cardDarkBlue
+                      : AppTheme.dividerLight.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                indicatorSize: TabBarIndicatorSize.tab,
-                dividerColor: Colors.transparent,
-                labelColor: AppTheme.accentBlue,
-                unselectedLabelColor: secondaryTextColor,
-                labelStyle: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+                child: TabBar(
+                  controller: _tabController,
+                  indicator: BoxDecoration(
+                    color: AppTheme.accentBlue.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  dividerColor: Colors.transparent,
+                  labelColor: AppTheme.accentBlue,
+                  unselectedLabelColor: secondaryTextColor,
+                  labelStyle: GoogleFonts.inter(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  unselectedLabelStyle: GoogleFonts.inter(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  tabs: [
+                    Tab(text: l10n.signIn.toUpperCase()),
+                    Tab(text: l10n.register.toUpperCase()),
+                  ],
                 ),
-                unselectedLabelStyle: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
+              ),
+
+              SizedBox(height: 1.h),
+
+              // Tab content
+              Flexible(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _buildSignInForm(isDark, textColor, secondaryTextColor),
+                    _buildRegisterForm(isDark, textColor, secondaryTextColor),
+                  ],
                 ),
-                tabs: [
-                  Tab(text: l10n.signIn.toUpperCase()),
-                  Tab(text: l10n.register.toUpperCase()),
-                ],
               ),
-            ),
-
-            SizedBox(height: 1.h),
-
-            // Tab content
-            Flexible(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildSignInForm(isDark, textColor, secondaryTextColor),
-                  _buildRegisterForm(isDark, textColor, secondaryTextColor),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -197,7 +201,8 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
       labelText: label,
       hintText: hint,
       labelStyle: GoogleFonts.inter(color: secondaryTextColor, fontSize: 14),
-      hintStyle: GoogleFonts.inter(color: secondaryTextColor.withValues(alpha: 0.6), fontSize: 14),
+      hintStyle: GoogleFonts.inter(
+          color: secondaryTextColor.withValues(alpha: 0.6), fontSize: 14),
       prefixIcon: Icon(prefixIcon, color: AppTheme.accentBlue, size: 20),
       suffixIcon: suffixIcon,
       filled: true,
@@ -261,7 +266,8 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
     );
   }
 
-  Widget _buildSignInForm(bool isDark, Color textColor, Color secondaryTextColor) {
+  Widget _buildSignInForm(
+      bool isDark, Color textColor, Color secondaryTextColor) {
     final l10n = AppLocalizations.of(context)!;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 4.h),
@@ -284,14 +290,13 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
                 secondaryTextColor: secondaryTextColor,
               ),
               validator: (value) {
-                if (value == null || value.isEmpty) return l10n.pleaseEnterYourEmail;
+                if (value == null || value.isEmpty)
+                  return l10n.pleaseEnterYourEmail;
                 if (!value.contains('@')) return l10n.pleaseEnterValidEmail;
                 return null;
               },
             ),
-
             SizedBox(height: 2.h),
-
             TextFormField(
               controller: _passwordController,
               obscureText: _obscurePassword,
@@ -310,18 +315,19 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
                     color: secondaryTextColor,
                     size: 20,
                   ),
-                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
                 ),
               ),
               validator: (value) {
-                if (value == null || value.isEmpty) return l10n.pleaseEnterYourPassword;
-                if (value.length < 6) return l10n.passwordMustBeAtLeast6Characters;
+                if (value == null || value.isEmpty)
+                  return l10n.pleaseEnterYourPassword;
+                if (value.length < 6)
+                  return l10n.passwordMustBeAtLeast6Characters;
                 return null;
               },
             ),
-
             SizedBox(height: 0.5.h),
-
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
@@ -335,9 +341,7 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
                 ),
               ),
             ),
-
             SizedBox(height: 1.h),
-
             ElevatedButton(
               onPressed: _isLoading ? null : _handleSignIn,
               style: _actionButtonStyle(),
@@ -349,7 +353,8 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
     );
   }
 
-  Widget _buildRegisterForm(bool isDark, Color textColor, Color secondaryTextColor) {
+  Widget _buildRegisterForm(
+      bool isDark, Color textColor, Color secondaryTextColor) {
     final l10n = AppLocalizations.of(context)!;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 4.h),
@@ -372,14 +377,13 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
                 secondaryTextColor: secondaryTextColor,
               ),
               validator: (value) {
-                if (value == null || value.isEmpty) return l10n.pleaseEnterYourEmail;
+                if (value == null || value.isEmpty)
+                  return l10n.pleaseEnterYourEmail;
                 if (!value.contains('@')) return l10n.pleaseEnterValidEmail;
                 return null;
               },
             ),
-
             SizedBox(height: 2.h),
-
             TextFormField(
               controller: _passwordController,
               obscureText: _obscurePassword,
@@ -398,18 +402,19 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
                     color: secondaryTextColor,
                     size: 20,
                   ),
-                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
                 ),
               ),
               validator: (value) {
-                if (value == null || value.isEmpty) return l10n.pleaseEnterAPassword;
-                if (value.length < 6) return l10n.passwordMustBeAtLeast6Characters;
+                if (value == null || value.isEmpty)
+                  return l10n.pleaseEnterAPassword;
+                if (value.length < 6)
+                  return l10n.passwordMustBeAtLeast6Characters;
                 return null;
               },
             ),
-
             SizedBox(height: 2.h),
-
             TextFormField(
               controller: _confirmPasswordController,
               obscureText: _obscureConfirmPassword,
@@ -424,30 +429,31 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
                 secondaryTextColor: secondaryTextColor,
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _obscureConfirmPassword ? Icons.visibility_off : Icons.visibility,
+                    _obscureConfirmPassword
+                        ? Icons.visibility_off
+                        : Icons.visibility,
                     color: secondaryTextColor,
                     size: 20,
                   ),
-                  onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                  onPressed: () => setState(
+                      () => _obscureConfirmPassword = !_obscureConfirmPassword),
                 ),
               ),
               validator: (value) {
-                if (value == null || value.isEmpty) return 'Please confirm your password';
-                if (value != _passwordController.text) return 'Passwords do not match';
+                if (value == null || value.isEmpty)
+                  return 'Please confirm your password';
+                if (value != _passwordController.text)
+                  return 'Passwords do not match';
                 return null;
               },
             ),
-
             SizedBox(height: 3.h),
-
             ElevatedButton(
               onPressed: _isLoading ? null : _handleRegister,
               style: _actionButtonStyle(),
               child: _buildLoadingOrLabel(l10n.register),
             ),
-
             SizedBox(height: 2.h),
-
             Text(
               'By creating an account, you agree to our Terms of Service and Privacy Policy',
               textAlign: TextAlign.center,
@@ -471,7 +477,8 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
       final email = _emailController.text.trim();
       final password = _passwordController.text;
 
-      final userCredential = await AuthService.instance.signInWithEmailAndPassword(
+      final userCredential =
+          await AuthService.instance.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
@@ -507,7 +514,8 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
       final email = _emailController.text.trim();
       final password = _passwordController.text;
 
-      final userCredential = await AuthService.instance.signUpWithEmailAndPassword(
+      final userCredential =
+          await AuthService.instance.signUpWithEmailAndPassword(
         email: email,
         password: password,
       );

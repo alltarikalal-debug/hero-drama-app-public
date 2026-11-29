@@ -54,17 +54,19 @@ class LanguageService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final savedLanguage = prefs.getString(_languageKey);
-      
-      if (savedLanguage != null && supportedLanguages.containsKey(savedLanguage)) {
+
+      if (savedLanguage != null &&
+          supportedLanguages.containsKey(savedLanguage)) {
         return savedLanguage;
       }
-      
+
       // Try to detect device language
       final deviceLanguage = _getDeviceLanguage();
-      if (deviceLanguage != null && supportedLanguages.containsKey(deviceLanguage)) {
+      if (deviceLanguage != null &&
+          supportedLanguages.containsKey(deviceLanguage)) {
         return deviceLanguage;
       }
-      
+
       // Return default
       return _defaultLanguage;
     } catch (e) {
@@ -81,7 +83,7 @@ class LanguageService {
       if (!supportedLanguages.containsKey(languageCode)) {
         throw Exception('Unsupported language: $languageCode');
       }
-      
+
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_languageKey, languageCode);
       debugPrint('✅ Language preference saved: $languageCode');
@@ -113,4 +115,3 @@ class LanguageService {
     return supportedLanguages;
   }
 }
-

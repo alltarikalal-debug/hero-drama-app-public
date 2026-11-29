@@ -6,7 +6,8 @@ import '../../../models/drama/genre_model.dart';
 
 /// A colored genre pill.
 class GenreChip extends StatelessWidget {
-  const GenreChip({super.key, required this.genre, this.onTap, this.selected = false});
+  const GenreChip(
+      {super.key, required this.genre, this.onTap, this.selected = false});
 
   final GenreModel genre;
   final VoidCallback? onTap;
@@ -22,11 +23,15 @@ class GenreChip extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [accent.withValues(alpha: 0.85), accent.withValues(alpha: 0.55)],
+            colors: [
+              accent.withValues(alpha: 0.85),
+              accent.withValues(alpha: 0.55)
+            ],
           ),
           borderRadius: BorderRadius.circular(12),
           border: selected
-              ? Border.all(color: Colors.white.withValues(alpha: 0.9), width: 1.5)
+              ? Border.all(
+                  color: Colors.white.withValues(alpha: 0.9), width: 1.5)
               : null,
         ),
         child: Text(
@@ -146,7 +151,8 @@ class GenreCard extends StatelessWidget {
 
 /// A 2-column grid of category cards (Discover → Categories).
 class GenreCardGrid extends StatelessWidget {
-  const GenreCardGrid({super.key, required this.genres, required this.onSelected});
+  const GenreCardGrid(
+      {super.key, required this.genres, required this.onSelected});
 
   final List<GenreModel> genres;
   final void Function(GenreModel genre) onSelected;

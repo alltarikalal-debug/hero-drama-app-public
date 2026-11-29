@@ -39,7 +39,8 @@ class CoinGlyph extends StatelessWidget {
 /// changes, so a claim visibly lands in the balance. Public API is unchanged
 /// (`balance`, `label`) so existing call sites keep working.
 class CoinBalanceHeader extends StatefulWidget {
-  const CoinBalanceHeader({super.key, required this.balance, this.label = 'Your coins'});
+  const CoinBalanceHeader(
+      {super.key, required this.balance, this.label = 'Your coins'});
 
   final int balance;
   final String label;

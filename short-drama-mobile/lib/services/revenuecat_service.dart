@@ -13,7 +13,8 @@ class RevenueCatService {
   static bool _isConfigured = false;
   static String? _linkedAppUserId;
 
-  static const String _debugRevenueCatApiKey = 'test_BHQcYdcAUoviVPPYESXaPHkqQzW';
+  static const String _debugRevenueCatApiKey =
+      'test_BHQcYdcAUoviVPPYESXaPHkqQzW';
 
   static bool get _useRevenueCatTestKey =>
       kDebugMode || TestFlags.useRevenueCatTestKey;
@@ -292,7 +293,8 @@ class RevenueCatService {
     StoreTransaction? storeTransaction,
   ) async {
     try {
-      debugPrint('💾 Purchase complete — Subscription INSERT is server/webhook only.');
+      debugPrint(
+          '💾 Purchase complete — Subscription INSERT is server/webhook only.');
       if (!await linkPurchasesToAuth()) {
         debugPrint('⚠️ Post-purchase sync: linkPurchasesToAuth failed');
       }
@@ -304,7 +306,8 @@ class RevenueCatService {
           debugPrint('✅ Profile isPro after purchase (attempt ${attempt + 1})');
           return;
         }
-        await Future<void>.delayed(Duration(milliseconds: 400 + (attempt * 150)));
+        await Future<void>.delayed(
+            Duration(milliseconds: 400 + (attempt * 150)));
       }
       await crossCheckProStatus();
     } catch (e, stackTrace) {

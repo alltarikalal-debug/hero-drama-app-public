@@ -52,7 +52,8 @@ class SubscriptionBenefitsWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildBenefitCard(String title, String description, String iconName, Color color) {
+  Widget _buildBenefitCard(
+      String title, String description, String iconName, Color color) {
     return Container(
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(

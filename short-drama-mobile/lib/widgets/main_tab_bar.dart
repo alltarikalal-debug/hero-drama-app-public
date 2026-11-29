@@ -34,7 +34,8 @@ class MainTabBar extends StatelessWidget {
       builder: (context, _, __) {
         const labels = ['Discover', 'Shorts', 'Rewards', 'My List', 'Profile'];
 
-        final barColor = isDark ? const Color(0xFF000000) : AppTheme.surfaceLight;
+        final barColor =
+            isDark ? const Color(0xFF000000) : AppTheme.surfaceLight;
         final activeColor = isDark ? Colors.white : AppTheme.textPrimaryLight;
         final inactiveColor = isDark
             ? Colors.white.withValues(alpha: 0.38)
@@ -66,7 +67,8 @@ class MainTabBar extends StatelessWidget {
                           style: TextStyle(
                             color: selected ? activeColor : inactiveColor,
                             fontSize: 7.sp,
-                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
                             letterSpacing: 0.3,
                           ),
                         ),

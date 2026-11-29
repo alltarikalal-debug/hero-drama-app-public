@@ -20,7 +20,12 @@ class QualityOption {
 /// URLs. A menu whose every entry plays the identical file is dishonest —
 /// while the backend serves a single URL for all labels, the menu hides.
 bool qualityMenuVisible(List<QualityOption> qualities) {
-  return qualities.map((q) => q.url).where((u) => u.isNotEmpty).toSet().length >= 2;
+  return qualities
+          .map((q) => q.url)
+          .where((u) => u.isNotEmpty)
+          .toSet()
+          .length >=
+      2;
 }
 
 /// Result of `GET /episodes/:id/playback`.
@@ -41,8 +46,7 @@ class EpisodePlayback {
     if (rawQualities is List) {
       for (final q in rawQualities) {
         if (q is Map) {
-          final opt =
-              QualityOption.fromJson(Map<String, dynamic>.from(q));
+          final opt = QualityOption.fromJson(Map<String, dynamic>.from(q));
           if (opt.url.isNotEmpty && opt.label.isNotEmpty) qualities.add(opt);
         }
       }

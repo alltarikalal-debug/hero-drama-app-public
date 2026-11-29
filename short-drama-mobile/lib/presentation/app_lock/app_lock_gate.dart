@@ -22,8 +22,7 @@ class AppLockGate extends StatefulWidget {
   State<AppLockGate> createState() => _AppLockGateState();
 }
 
-class _AppLockGateState extends State<AppLockGate>
-    with WidgetsBindingObserver {
+class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   final AppLockService _service = AppLockService.instance;
 
   @override
@@ -63,8 +62,7 @@ class _AppLockGateState extends State<AppLockGate>
     return Stack(
       children: [
         widget.child,
-        if (_service.isLocked)
-          const Positioned.fill(child: AppLockScreen()),
+        if (_service.isLocked) const Positioned.fill(child: AppLockScreen()),
       ],
     );
   }

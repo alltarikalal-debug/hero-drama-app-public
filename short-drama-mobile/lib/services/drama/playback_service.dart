@@ -13,8 +13,7 @@ class PlaybackService {
   ApiClient get _api => ApiClient.instance;
 
   /// Full playback payload: default URL, quality renditions, caption langs.
-  Future<EpisodePlayback?> getPlayback(String episodeId,
-      {String? lang}) async {
+  Future<EpisodePlayback?> getPlayback(String episodeId, {String? lang}) async {
     try {
       final data = await _api.get(
         '/episodes/$episodeId/playback',

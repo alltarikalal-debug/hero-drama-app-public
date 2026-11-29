@@ -38,7 +38,8 @@ const Map<String, String> kLangNames = {
 };
 
 String flagFor(String code) => kLangFlags[code.toLowerCase()] ?? '🏳️';
-String langName(String code) => kLangNames[code.toLowerCase()] ?? code.toUpperCase();
+String langName(String code) =>
+    kLangNames[code.toLowerCase()] ?? code.toUpperCase();
 
 /// A compact translucent chip of dubbing language flags (max [max], then +N).
 class LangFlags extends StatelessWidget {
@@ -70,8 +71,10 @@ class LangFlags extends StatelessWidget {
         children: [
           for (var i = 0; i < shown.length; i++)
             Padding(
-              padding: EdgeInsets.only(right: i == shown.length - 1 && extra == 0 ? 0 : 0.6.w),
-              child: Text(flagFor(shown[i]), style: TextStyle(fontSize: fontSize)),
+              padding: EdgeInsets.only(
+                  right: i == shown.length - 1 && extra == 0 ? 0 : 0.6.w),
+              child:
+                  Text(flagFor(shown[i]), style: TextStyle(fontSize: fontSize)),
             ),
           if (extra > 0)
             Text(

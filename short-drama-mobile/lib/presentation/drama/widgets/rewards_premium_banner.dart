@@ -17,7 +17,10 @@ class RewardsPremiumBanner extends StatelessWidget {
   String? _yearlyPrice() {
     final offering = PaywallPreloadService.instance.cachedOffering;
     if (offering == null) return null;
-    return PaywallResolvedPackages.from(offering).annual?.storeProduct.priceString;
+    return PaywallResolvedPackages.from(offering)
+        .annual
+        ?.storeProduct
+        .priceString;
   }
 
   @override

@@ -65,9 +65,8 @@ Widget accountAvatar({
 }
 
 Widget _initials(String displayName) {
-  final letter = displayName.trim().isNotEmpty
-      ? displayName.trim()[0].toUpperCase()
-      : 'G';
+  final letter =
+      displayName.trim().isNotEmpty ? displayName.trim()[0].toUpperCase() : 'G';
   return Center(
     child: Text(
       letter,

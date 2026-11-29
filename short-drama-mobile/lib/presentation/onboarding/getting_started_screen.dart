@@ -178,8 +178,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
           animation: _floatController,
           builder: (context, child) {
             return Transform.translate(
-              offset: Offset(
-                  math.cos(_floatController.value * math.pi) * 3,
+              offset: Offset(math.cos(_floatController.value * math.pi) * 3,
                   math.sin(_floatController.value * math.pi * 0.5) * 4),
               child: child,
             );
@@ -227,8 +226,8 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
           animation: _floatController,
           builder: (context, child) {
             return Transform.rotate(
-              angle:
-                  math.pi / 4 + (math.sin(_floatController.value * math.pi) * 0.1),
+              angle: math.pi / 4 +
+                  (math.sin(_floatController.value * math.pi) * 0.1),
               child: child,
             );
           },
@@ -269,8 +268,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
           animation: _floatController,
           builder: (context, child) {
             return Transform.translate(
-              offset: Offset(
-                  math.sin(_floatController.value * math.pi) * 3,
+              offset: Offset(math.sin(_floatController.value * math.pi) * 3,
                   math.cos(_floatController.value * math.pi * 0.7) * 5),
               child: child,
             );
@@ -503,4 +501,3 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
     );
   }
 }
-

@@ -20,7 +20,8 @@ class SeriesBadge extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.symmetric(
-          horizontal: compact ? 1.6.w : 2.w, vertical: compact ? 0.25.h : 0.35.h),
+          horizontal: compact ? 1.6.w : 2.w,
+          vertical: compact ? 0.25.h : 0.35.h),
       decoration: BoxDecoration(
         gradient: LinearGradient(colors: colors),
         borderRadius: BorderRadius.circular(6),
@@ -48,15 +49,35 @@ class SeriesBadge extends StatelessWidget {
   static (String, List<Color>, Color) _style(SeriesBadgeKind kind) {
     switch (kind) {
       case SeriesBadgeKind.newRelease:
-        return ('NEW', const [Color(0xFF10B981), Color(0xFF059669)], Colors.white);
+        return (
+          'NEW',
+          const [Color(0xFF10B981), Color(0xFF059669)],
+          Colors.white
+        );
       case SeriesBadgeKind.hot:
-        return ('HOT', const [Color(0xFFFF5252), Color(0xFFD32F2F)], Colors.white);
+        return (
+          'HOT',
+          const [Color(0xFFFF5252), Color(0xFFD32F2F)],
+          Colors.white
+        );
       case SeriesBadgeKind.vip:
-        return ('VIP', const [Color(0xFFFFD54F), Color(0xFFFFB300)], Colors.black87);
+        return (
+          'VIP',
+          const [Color(0xFFFFD54F), Color(0xFFFFB300)],
+          Colors.black87
+        );
       case SeriesBadgeKind.exclusive:
-        return ('EXCLUSIVE', const [Color(0xFFFF6E40), Color(0xFFE64A19)], Colors.white);
+        return (
+          'EXCLUSIVE',
+          const [Color(0xFFFF6E40), Color(0xFFE64A19)],
+          Colors.white
+        );
       case SeriesBadgeKind.dubbed:
-        return ('DUBBED', const [Color(0xFFFF7EB3), Color(0xFFFF5E9E)], Colors.white);
+        return (
+          'DUBBED',
+          const [Color(0xFFFF7EB3), Color(0xFFFF5E9E)],
+          Colors.white
+        );
     }
   }
 }

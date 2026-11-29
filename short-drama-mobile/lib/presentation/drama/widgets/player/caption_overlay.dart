@@ -9,8 +9,7 @@ class CaptionCue {
   const CaptionCue(
       {required this.start, required this.end, required this.text});
 
-  bool contains(Duration position) =>
-      position >= start && position < end;
+  bool contains(Duration position) => position >= start && position < end;
 }
 
 /// Minimal pure-Dart WebVTT parser.
@@ -43,10 +42,8 @@ List<CaptionCue> parseWebVtt(String source) {
       i++;
     }
     if (start != null && end != null && textLines.isNotEmpty) {
-      final text = textLines
-          .join('\n')
-          .replaceAll(RegExp(r'<[^>]*>'), '')
-          .trim();
+      final text =
+          textLines.join('\n').replaceAll(RegExp(r'<[^>]*>'), '').trim();
       if (text.isNotEmpty) {
         cues.add(CaptionCue(start: start, end: end, text: text));
       }
@@ -56,8 +53,7 @@ List<CaptionCue> parseWebVtt(String source) {
 }
 
 Duration? _parseTimestamp(String raw) {
-  final match = RegExp(
-          r'^(?:(\d+):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?$')
+  final match = RegExp(r'^(?:(\d+):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?$')
       .firstMatch(raw.trim());
   if (match == null) return null;
   final hours = int.tryParse(match.group(1) ?? '0') ?? 0;
@@ -98,8 +94,7 @@ class CaptionOverlay extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.only(bottom: 96, left: 24, right: 24),
           child: Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
               color: Colors.black.withValues(alpha: 0.65),
               borderRadius: BorderRadius.circular(8),

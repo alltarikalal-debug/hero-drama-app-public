@@ -53,22 +53,27 @@ class PricingPlanCard extends StatelessWidget {
                       children: [
                         Text(
                           plan['name'],
-                          style: AppTheme.darkTheme.textTheme.titleMedium?.copyWith(
+                          style: AppTheme.darkTheme.textTheme.titleMedium
+                              ?.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: isSelected ? plan['color'] : AppTheme.textPrimary,
+                            color: isSelected
+                                ? plan['color']
+                                : AppTheme.textPrimary,
                           ),
                         ),
                         if (plan['originalPrice'] != null) ...[
                           SizedBox(height: 0.5.h),
                           Container(
-                            padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 0.3.h),
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 1.5.w, vertical: 0.3.h),
                             decoration: BoxDecoration(
                               color: AppTheme.success.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               plan['discount'],
-                              style: AppTheme.darkTheme.textTheme.labelSmall?.copyWith(
+                              style: AppTheme.darkTheme.textTheme.labelSmall
+                                  ?.copyWith(
                                 color: AppTheme.success,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -86,14 +91,18 @@ class PricingPlanCard extends StatelessWidget {
                       children: [
                         Text(
                           plan['price'],
-                          style: AppTheme.darkTheme.textTheme.headlineSmall?.copyWith(
+                          style: AppTheme.darkTheme.textTheme.headlineSmall
+                              ?.copyWith(
                             fontWeight: FontWeight.w800,
-                            color: isSelected ? plan['color'] : AppTheme.textPrimary,
+                            color: isSelected
+                                ? plan['color']
+                                : AppTheme.textPrimary,
                           ),
                         ),
                         Text(
                           plan['period'],
-                          style: AppTheme.darkTheme.textTheme.bodySmall?.copyWith(
+                          style:
+                              AppTheme.darkTheme.textTheme.bodySmall?.copyWith(
                             color: AppTheme.textSecondary,
                           ),
                         ),

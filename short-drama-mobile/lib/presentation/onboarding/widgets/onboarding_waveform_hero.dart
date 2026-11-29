@@ -246,8 +246,8 @@ class _WaveformPainter extends CustomPainter {
 
     for (var i = 0; i < barCount; i++) {
       final phase = progress * speedMult + i * 0.12;
-      final h = (12 + 40 * (0.5 + 0.5 * math.sin(phase * 2 * math.pi))) *
-          heightMult;
+      final h =
+          (12 + 40 * (0.5 + 0.5 * math.sin(phase * 2 * math.pi))) * heightMult;
       final x = i * (barWidth + gap);
       final paint = Paint()
         ..color = accent.withValues(
@@ -271,7 +271,6 @@ class _WaveformPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _WaveformPainter oldDelegate) {
-    return oldDelegate.progress != progress ||
-        oldDelegate.pageKey != pageKey;
+    return oldDelegate.progress != progress || oldDelegate.pageKey != pageKey;
   }
 }

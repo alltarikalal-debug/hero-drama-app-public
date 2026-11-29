@@ -175,6 +175,7 @@ main h2{font-size:0;margin:0;height:0;overflow:hidden}
       <button data-section="home">Home Sections</button>
       <button data-section="users">Users</button>
       <button data-section="rewards">Rewards &amp; Economy</button>
+      <button data-section="sponsors">Sponsors &amp; Promos</button>
       <button data-section="notifications">Notifications</button>
       <button data-section="settings">App Settings</button>
       <button data-section="engagement">Engagement Lab</button>
@@ -277,7 +278,9 @@ main h2{font-size:0;margin:0;height:0;overflow:hidden}
             <div class="wide"><label>Description</label><textarea id="e_description" rows="2"></textarea></div>
             <div class="wide"><label>Video URL (server-side; an .m3u8 HLS link gives automatic adaptive quality)</label><input id="e_videoUrl"></div>
             <div class="wide"><label>Quality files (optional, one per line: <code>1080p, https://...</code> also 720p, 480p, 360p). Viewers then get a quality picker.</label><textarea id="e_qualityUrls" rows="3"></textarea></div>
-            <div class="wide"><label>Thumbnail URL</label><input id="e_thumbnailUrl"></div>
+            <div class="wide"><label>Episode picture (upload a frame from the episode or an attractive image; shown to viewers in the app)</label>
+              <div class="row"><input type="file" id="e_thumbFile" accept="image/jpeg,image/png,image/webp" style="max-width:340px"><img id="e_thumbPreview" class="thumb hidden" alt="preview" style="width:60px;height:80px"></div>
+              <label style="margin-top:8px">...or Thumbnail URL</label><input id="e_thumbnailUrl"></div>
             <div><label>Coin Cost</label><input id="e_coinCost" type="number" value="0"></div>
             <div><label>Sort Order</label><input id="e_sortOrder" type="number"></div>
             <div class="check"><input type="checkbox" id="e_isFree"><label for="e_isFree">Free</label></div>
@@ -342,6 +345,42 @@ main h2{font-size:0;margin:0;height:0;overflow:hidden}
         </form>
       </div>
       <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Title</th><th>Slug</th><th>Type</th><th>Sort</th><th>Series</th><th></th></tr></thead><tbody id="homeRows"></tbody></table></div></div>
+    </section>
+
+    <!-- SPONSORS & PROMOS -->
+    <section id="sec-sponsors" class="hidden">
+      <h2>Sponsors &amp; Promos</h2>
+      <div class="card" style="max-width:760px">
+        <h3 style="margin-top:0">Switches</h3>
+        <div style="display:grid;gap:12px">
+          <div class="check" style="padding:0"><input type="checkbox" id="sp_enabled"><label for="sp_enabled"><strong>Sponsor strips</strong> &mdash; show sponsor logos in the app (home, series pages, player)</label></div>
+          <div class="check" style="padding:0"><input type="checkbox" id="sp_promoOn"><label for="sp_promoOn"><strong>Promo banner</strong> &mdash; small dismissible ad that appears outside the player</label></div>
+          <div style="max-width:260px"><label>Promo banner every (seconds, min 5)</label><input id="sp_interval" type="number" min="5" value="10"></div>
+          <div><button class="btn" type="button" id="sp_saveSettings">Save switches</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 id="spFormTitle" style="margin-top:0">New Sponsor / Promo</h3>
+        <form id="spForm"><input type="hidden" id="sp_id">
+          <div class="form-grid">
+            <div><label>Name / headline *</label><input id="sp_name" required placeholder="Acme Cola"></div>
+            <div><label>Type / where it shows</label><select id="sp_area">
+              <option value="both">Sponsor: home + series pages</option><option value="home">Sponsor: home only</option>
+              <option value="series">Sponsor: series pages only</option><option value="promo">Promo banner (timed ad)</option></select></div>
+            <div><label>Only for series (optional)</label><select id="sp_series"><option value="">All series / app-wide</option></select></div>
+            <div><label>Link (opens when tapped) </label><input id="sp_link" placeholder="https://brand.com/offer"></div>
+            <div><label>Promo text (promo only)</label><input id="sp_body" placeholder="Short line under the headline"></div>
+            <div><label>Order</label><input id="sp_sort" type="number" value="0"></div>
+            <div><label>Logo / image</label><input id="sp_file" type="file" accept="image/png,image/jpeg,image/webp"><img id="sp_prev" alt="" style="display:none;max-height:56px;margin-top:6px;background:#fff;border-radius:8px;padding:4px"></div>
+          </div>
+          <div class="row" style="margin-top:10px;gap:22px">
+            <div class="check" style="padding:0"><input type="checkbox" id="sp_active" checked><label for="sp_active">On</label></div>
+            <div class="check" style="padding:0"><input type="checkbox" id="sp_player"><label for="sp_player">Also show in the video player (slim strip under the controls)</label></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save</button><button class="btn secondary" type="button" id="spReset">Clear</button></div>
+        </form>
+      </div>
+      <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Logo</th><th>Name</th><th>Where</th><th>Link</th><th>Order</th><th>On</th><th></th></tr></thead><tbody id="spRows"></tbody></table></div></div>
     </section>
 
     <!-- USERS -->
@@ -628,8 +667,8 @@ $('loginForm').addEventListener('submit', async (e) => {
 $('logoutBtn').addEventListener('click', () => { showLogin(''); $('tokenInput').value = ''; });
 
 /* navigation */
-const loaders = { overview: loadStats, genres: loadGenres, series: loadSeriesSection, episodes: loadEpisodesSection, home: loadHome, users: loadUsers, rewards: loadRewards, notifications: loadNotifications, settings: loadAppSettings, engagement: loadEngagement, flags: loadFlags, visual: loadVisual, captions: loadCaptionsSection, transactions: loadTransactions };
-const SECTIONS = ['overview','genres','series','episodes','home','users','rewards','notifications','settings','engagement','flags','visual','captions','transactions'];
+const loaders = { overview: loadStats, genres: loadGenres, series: loadSeriesSection, episodes: loadEpisodesSection, home: loadHome, sponsors: loadSponsors, users: loadUsers, rewards: loadRewards, notifications: loadNotifications, settings: loadAppSettings, engagement: loadEngagement, flags: loadFlags, visual: loadVisual, captions: loadCaptionsSection, transactions: loadTransactions };
+const SECTIONS = ['overview','genres','series','episodes','home','sponsors','users','rewards','notifications','settings','engagement','flags','visual','captions','transactions'];
 function loadSection(name) {
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.section === name));
   SECTIONS.forEach((s) => $('sec-' + s).classList.toggle('hidden', s !== name));
@@ -730,11 +769,11 @@ async function loadEpisodesSection() {
 async function loadEpisodes() {
   const sid = $('epSeriesPick').value; if (!sid) { $('epRows').innerHTML = '<tr><td colspan="8" class="muted">Create a series first.</td></tr>'; return; }
   const r = await get('/episodes?seriesId=' + encodeURIComponent(sid)); epCache = r.items || [];
-  $('epRows').innerHTML = epCache.map((ep) => `<tr><td>${esc(ep.episodeNumber)}</td><td><strong>${esc(ep.title || '')}</strong><div class="muted small">${esc(ep.videoUrl || '')}</div></td>
+  $('epRows').innerHTML = epCache.map((ep) => `<tr><td>${esc(ep.episodeNumber)}</td><td class="row" style="flex-wrap:nowrap">${ep.thumbnailUrl ? `<img class="thumb" src="${esc(ep.thumbnailUrl)}" alt="">` : '<div class="thumb" style="display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted)">none</div>'}<span><strong>${esc(ep.title || '')}</strong><div class="muted small">${esc(ep.videoUrl || '')}</div></span></td>
     <td>${ep.durationSeconds ? esc(ep.durationSeconds) + 's' : ''}</td>
     <td>${ep.isFree ? '<span class="badge free">Free</span>' : ''} ${ep.isVipOnly ? '<span class="badge vip">VIP</span>' : ''}</td>
     <td>${esc(ep.coinCost)}</td><td>${esc(ep.viewCount)}</td><td>${(ep.dubs || []).map((d) => esc(d.lang)).join(', ')}</td>
-    <td class="row"><button class="btn secondary small" data-edit-ep="${esc(ep.id)}">Edit</button><button class="btn danger small" data-del-ep="${esc(ep.id)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">No episodes for this series.</td></tr>';
+    <td class="row"><button class="btn secondary small" data-pic-ep="${esc(ep.id)}">Picture</button><button class="btn secondary small" data-edit-ep="${esc(ep.id)}">Edit</button><button class="btn danger small" data-del-ep="${esc(ep.id)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">No episodes for this series.</td></tr>';
 }
 $('epSeriesPick').addEventListener('change', () => { loadEpisodes().catch((e) => toast(e.message, true)); loadCast().catch((e) => toast(e.message, true)); });
 
@@ -765,7 +804,20 @@ $('castRows').addEventListener('click', async (e) => {
   if (dl) { if (!confirm('Remove this cast member from the series?')) return; try { await del('/series/' + encodeURIComponent(sid) + '/cast/' + encodeURIComponent(dl.dataset.delCast)); toast('Cast member removed'); loadCast(); } catch (err) { toast(err.message, true); } }
 });
 $('epReload').addEventListener('click', () => loadEpisodesSection().catch((e) => toast(e.message, true)));
-function resetEpForm() { $('epForm').reset(); $('e_id').value = ''; $('e_episodeNumber').value = 1; $('e_seasonNumber').value = 1; $('dubRows').innerHTML = ''; $('epFormTitle').textContent = 'New Episode'; }
+/* Episode pictures: shrink in the browser (max 720px wide JPEG) then upload. */
+async function shrinkImage(file, png, maxW) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Could not read that image')); i.src = url; });
+    const k = Math.min(1, (maxW || 720) / img.width); const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return png ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.86);
+  } finally { URL.revokeObjectURL(url); }
+}
+async function uploadEpPicture(epId, file) { return post('/episodes/' + encodeURIComponent(epId) + '/thumbnail', { dataBase64: await shrinkImage(file) }); }
+$('e_thumbFile').addEventListener('change', async (e) => { const f = e.target.files[0]; const pv = $('e_thumbPreview'); if (!f) { pv.classList.add('hidden'); return; } try { pv.src = await shrinkImage(f); pv.classList.remove('hidden'); } catch (err) { toast(err.message, true); } });
+function resetEpForm() { $('e_thumbPreview').classList.add('hidden'); $('epForm').reset(); $('e_id').value = ''; $('e_episodeNumber').value = 1; $('e_seasonNumber').value = 1; $('dubRows').innerHTML = ''; $('epFormTitle').textContent = 'New Episode'; }
 $('epReset').addEventListener('click', resetEpForm);
 $('epForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -774,11 +826,14 @@ $('epForm').addEventListener('submit', async (e) => {
     description: str('e_description') || null, videoUrl: str('e_videoUrl') || null, qualityUrls: (() => { const o = {}; $('e_qualityUrls').value.split('\n').forEach((l) => { const m = /^\s*(\d{3,4}p)\s*[,= ]\s*(https?:\/\/\S+)/i.exec(l); if (m) o[m[1].toLowerCase()] = m[2]; }); return o; })(), thumbnailUrl: str('e_thumbnailUrl') || null,
     durationSeconds: num('e_durationSeconds'), coinCost: num('e_coinCost') || 0, sortOrder: num('e_sortOrder'), isFree: $('e_isFree').checked, isVipOnly: $('e_isVipOnly').checked, dubs: collectDubs() };
   Object.keys(body).forEach((k) => body[k] === undefined && delete body[k]);
-  try { if ($('e_id').value) { await patch('/episodes/' + encodeURIComponent($('e_id').value), body); toast('Episode updated'); } else { await post('/episodes', body); toast('Episode created'); } resetEpForm(); loadEpisodes(); }
+  try { let epId = $('e_id').value; if (epId) { await patch('/episodes/' + encodeURIComponent(epId), body); toast('Episode updated'); } else { const created = await post('/episodes', body); epId = created && created.id; toast('Episode created'); }
+    const f = $('e_thumbFile').files[0]; if (f && epId) { await uploadEpPicture(epId, f); toast('Episode picture uploaded'); }
+    resetEpForm(); loadEpisodes(); }
   catch (err) { toast(err.message, true); }
 });
 $('epRows').addEventListener('click', async (e) => {
-  const ed = e.target.closest('[data-edit-ep]'), dl = e.target.closest('[data-del-ep]');
+  const ed = e.target.closest('[data-edit-ep]'), dl = e.target.closest('[data-del-ep]'), pic = e.target.closest('[data-pic-ep]');
+  if (pic) { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/jpeg,image/png,image/webp'; inp.onchange = async () => { if (!inp.files[0]) return; try { await uploadEpPicture(pic.dataset.picEp, inp.files[0]); toast('Episode picture uploaded'); loadEpisodes(); } catch (err) { toast(err.message, true); } }; inp.click(); return; }
   if (ed) { const ep = epCache.find((x) => x.id === ed.dataset.editEp); if (!ep) return;
     $('e_id').value = ep.id; $('e_episodeNumber').value = ep.episodeNumber ?? 1; $('e_seasonNumber').value = ep.seasonNumber ?? 1; $('e_title').value = ep.title || ''; $('e_description').value = ep.description || '';
     $('e_videoUrl').value = ep.videoUrl || ''; try { const qm = ep.qualityUrls ? JSON.parse(ep.qualityUrls) : {}; $('e_qualityUrls').value = Object.entries(qm).map(([k, v]) => k + ', ' + v).join('\n'); } catch (e) { $('e_qualityUrls').value = ''; } $('e_thumbnailUrl').value = ep.thumbnailUrl || ''; $('e_durationSeconds').value = ep.durationSeconds ?? ''; $('e_coinCost').value = ep.coinCost ?? 0; $('e_sortOrder').value = ep.sortOrder ?? '';
@@ -825,6 +880,50 @@ $('homeRows').addEventListener('click', async (e) => {
     $('h_id').value = s.id; $('h_title').value = s.title || ''; $('h_slug').value = s.slug || ''; $('h_subtitle').value = s.subtitle || ''; $('h_sectionType').value = s.sectionType; $('h_sortOrder').value = s.sortOrder ?? 0;
     cache.homePicked = (s.seriesIds || []).slice(); renderHomePicked(); $('homeFormTitle').textContent = 'Edit Home Section'; window.scrollTo({top:0,behavior:'smooth'}); }
   if (dl) { if (!confirm('Delete this home section?')) return; try { await del('/home-sections/' + encodeURIComponent(dl.dataset.delHome)); toast('Section deleted'); loadHome(); } catch (err) { toast(err.message, true); } }
+});
+
+/* ---------- Sponsors & Promos ---------- */
+async function loadSponsors() {
+  await refreshSeries();
+  $('sp_series').innerHTML = '<option value="">All series / app-wide</option>' + cache.series.map((s) => `<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('');
+  const st = (await get('/settings')).settings;
+  $('sp_enabled').checked = !!st.sponsors_enabled; $('sp_promoOn').checked = !!st.promo_enabled; $('sp_interval').value = st.promo_interval_seconds ?? 10;
+  const r = await get('/sponsors'); const items = r.items || [];
+  const areaName = { both: 'Home + series', home: 'Home', series: 'Series pages', promo: 'Promo banner' };
+  $('spRows').innerHTML = items.map((s) => `<tr><td>${s.logoUrl ? `<img src="${esc(s.logoUrl)}" alt="" style="height:34px;max-width:90px;object-fit:contain;background:#fff;border-radius:6px;padding:2px">` : '<span class="muted">none</span>'}</td>
+    <td><strong>${esc(s.name)}</strong><div class="muted small">${esc(s.body || '')}</div></td>
+    <td class="small">${esc(areaName[s.area] || s.area)}${s.seriesId ? '<div class="muted">' + esc(seriesTitle(s.seriesId)) + '</div>' : ''}${s.showInPlayer ? '<div class="muted">+ player strip</div>' : ''}</td>
+    <td class="small">${s.linkUrl ? `<a href="${esc(s.linkUrl)}" target="_blank" rel="noopener" style="color:inherit">${esc(s.linkUrl)}</a>` : '<span class="muted">no link</span>'}</td>
+    <td>${esc(s.sortOrder)}</td><td><span class="badge">${s.active ? 'on' : 'off'}</span></td>
+    <td class="row"><button class="btn secondary small" data-edit-sp="${esc(s.id)}">Edit</button><button class="btn secondary small" data-tog-sp="${esc(s.id)}">${s.active ? 'Turn off' : 'Turn on'}</button><button class="btn danger small" data-del-sp="${esc(s.id)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No sponsors yet.</td></tr>';
+  $('spRows').dataset.json = JSON.stringify(items);
+}
+function resetSpForm() { $('spForm').reset(); $('sp_id').value = ''; $('sp_active').checked = true; $('sp_prev').style.display = 'none'; $('spFormTitle').textContent = 'New Sponsor / Promo'; }
+$('spReset').addEventListener('click', resetSpForm);
+$('sp_file').addEventListener('change', () => { const f = $('sp_file').files[0]; if (f) { $('sp_prev').src = URL.createObjectURL(f); $('sp_prev').style.display = 'block'; } });
+$('sp_saveSettings').addEventListener('click', async () => {
+  try { await patch('/settings', { sponsors_enabled: $('sp_enabled').checked, promo_enabled: $('sp_promoOn').checked, promo_interval_seconds: Math.max(5, num('sp_interval') || 10) }); toast('Switches saved'); } catch (err) { toast(err.message, true); }
+});
+$('spForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = { name: str('sp_name'), area: $('sp_area').value, seriesId: $('sp_series').value, linkUrl: str('sp_link'), body: str('sp_body'), sortOrder: num('sp_sort') || 0, active: $('sp_active').checked, showInPlayer: $('sp_player').checked };
+  try {
+    let row; if ($('sp_id').value) row = await patch('/sponsors/' + encodeURIComponent($('sp_id').value), body); else row = await post('/sponsors', body);
+    const f = $('sp_file').files[0];
+    if (f) await post('/sponsors/' + encodeURIComponent(row.id) + '/logo', { dataBase64: await shrinkImage(f, true, 600) });
+    toast('Saved'); resetSpForm(); loadSponsors();
+  } catch (err) { toast(err.message, true); }
+});
+$('spRows').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-edit-sp]'), tg = e.target.closest('[data-tog-sp]'), dl = e.target.closest('[data-del-sp]');
+  const items = JSON.parse($('spRows').dataset.json || '[]');
+  try {
+    if (ed) { const s = items.find((x) => x.id === ed.dataset.editSp); if (!s) return;
+      $('sp_id').value = s.id; $('sp_name').value = s.name || ''; $('sp_area').value = s.area; $('sp_series').value = s.seriesId || ''; $('sp_link').value = s.linkUrl || ''; $('sp_body').value = s.body || ''; $('sp_sort').value = s.sortOrder ?? 0; $('sp_active').checked = !!s.active; $('sp_player').checked = !!s.showInPlayer;
+      if (s.logoUrl) { $('sp_prev').src = s.logoUrl; $('sp_prev').style.display = 'block'; } $('spFormTitle').textContent = 'Edit Sponsor / Promo'; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (tg) { const s = items.find((x) => x.id === tg.dataset.togSp); await patch('/sponsors/' + encodeURIComponent(s.id), { active: !s.active }); loadSponsors(); }
+    if (dl) { if (!confirm('Delete this sponsor?')) return; await del('/sponsors/' + encodeURIComponent(dl.dataset.delSp)); toast('Deleted'); loadSponsors(); }
+  } catch (err) { toast(err.message, true); }
 });
 
 /* ---------- Users ---------- */
@@ -1161,6 +1260,7 @@ if (token()) { get('/stats').then(() => { showApp(); loadSection('overview'); })
     home: '<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/>',
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M17 4.5a3.5 3.5 0 0 1 0 7M21.5 20c0-2.6-1.4-4.5-3.5-5.4"/>',
     rewards: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1.1-1.7 2.5-1.7s2.5.7 2.5 1.7-1.1 1.5-2.5 1.8-2.5.8-2.5 1.8 1.1 1.7 2.5 1.7 2.5-.7 2.5-1.7"/>',
+    sponsors: '<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
     notifications: '<path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     engagement: '<path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7.5 15h9"/>',

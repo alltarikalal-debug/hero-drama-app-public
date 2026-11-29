@@ -9,7 +9,8 @@ import 'package:provider/provider.dart';
 import '../../core/app_export.dart';
 import '../../bootstrap.dart';
 import '../../services/marketing/marketing_analytics_service.dart';
-import '../../services/marketing/marketing_event_names.dart' show PaywallTrigger;
+import '../../services/marketing/marketing_event_names.dart'
+    show PaywallTrigger;
 import '../../services/marketing/marketing_funnel_events.dart';
 import '../../services/firebase/remote_config_service.dart';
 import '../../services/app_config_service.dart';
@@ -69,7 +70,9 @@ class _SplashScreenState extends State<SplashScreen>
       c.addListener(() {
         final v = c.value;
         if (v.hasError ||
-            (v.isInitialized && v.duration > Duration.zero && v.position >= v.duration)) {
+            (v.isInitialized &&
+                v.duration > Duration.zero &&
+                v.position >= v.duration)) {
           _finishIntro();
         }
       });
@@ -138,8 +141,7 @@ class _SplashScreenState extends State<SplashScreen>
 
       // Preload paywall offerings + user pro status in parallel (non-blocking for UI)
       if (mounted) {
-        final userProvider =
-            Provider.of<UserProvider>(context, listen: false);
+        final userProvider = Provider.of<UserProvider>(context, listen: false);
         unawaited(PaywallPreloadService.instance.preload());
         unawaited(userProvider.refreshUserInBackground(syncProStatus: true));
         // Auto-claim today's daily check-in in the background (no manual claim).
@@ -255,7 +257,8 @@ class _SplashScreenState extends State<SplashScreen>
     }
 
     // Check if onboarding is completed
-    final isOnboardingCompleted = await OnboardingService.instance.isOnboardingCompleted();
+    final isOnboardingCompleted =
+        await OnboardingService.instance.isOnboardingCompleted();
 
     // Remote kill-switch: when onboarding is disabled, the first launch goes
     // straight to Home (no onboarding, no paywall). It's marked complete so the
@@ -323,8 +326,7 @@ class _SplashScreenState extends State<SplashScreen>
 
       // Returning user — show paywall each launch until subscribed.
       try {
-        final userProvider =
-            Provider.of<UserProvider>(context, listen: false);
+        final userProvider = Provider.of<UserProvider>(context, listen: false);
         await userProvider.waitForBackgroundRefresh();
         final isPro = userProvider.isPro;
 
@@ -360,22 +362,23 @@ class _SplashScreenState extends State<SplashScreen>
   /// Debug: Handle logo tap to reset onboarding (tap 5 times within 2 seconds)
   Future<void> _handleLogoTap() async {
     final now = DateTime.now();
-    
+
     // Reset counter if more than 2 seconds have passed since last tap
     if (_lastTapTime != null && now.difference(_lastTapTime!).inSeconds > 2) {
       _logoTapCount = 0;
     }
-    
+
     _logoTapCount++;
     _lastTapTime = now;
-    
+
     if (_logoTapCount >= 5) {
       // Reset onboarding
       await OnboardingService.instance.reset();
       _logoTapCount = 0;
-      
+
       if (mounted) {
-        showTopToastSuccess(context, 'Onboarding reset! Restart the app to see onboarding.');
+        showTopToastSuccess(
+            context, 'Onboarding reset! Restart the app to see onboarding.');
       }
     }
   }
@@ -394,30 +397,30 @@ class _SplashScreenState extends State<SplashScreen>
           builder: (context) {
             final l10n = AppLocalizations.of(context)!;
             return AlertDialog(
-            backgroundColor: AppTheme.darkTheme.colorScheme.surface,
-            title: Text(
-              l10n.splashInitErrorTitle,
-              style: AppTheme.darkTheme.textTheme.titleLarge?.copyWith(
-                color: AppTheme.error,
-              ),
-            ),
-            content: Text(
-              l10n.splashInitErrorMessage,
-              style: AppTheme.darkTheme.textTheme.bodyMedium,
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  _initializeApp(); // Retry initialization
-                },
-                child: Text(
-                  l10n.retry,
-                  style: TextStyle(color: AppTheme.primary),
+              backgroundColor: AppTheme.darkTheme.colorScheme.surface,
+              title: Text(
+                l10n.splashInitErrorTitle,
+                style: AppTheme.darkTheme.textTheme.titleLarge?.copyWith(
+                  color: AppTheme.error,
                 ),
               ),
-            ],
-          );
+              content: Text(
+                l10n.splashInitErrorMessage,
+                style: AppTheme.darkTheme.textTheme.bodyMedium,
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    _initializeApp(); // Retry initialization
+                  },
+                  child: Text(
+                    l10n.retry,
+                    style: TextStyle(color: AppTheme.primary),
+                  ),
+                ),
+              ],
+            );
           },
         );
       }
@@ -487,61 +490,60 @@ class _SplashScreenState extends State<SplashScreen>
             children: [
               const Spacer(flex: 2),
 
-                    // App Logo with Animation
-                    AnimatedBuilder(
-                      animation: _logoAnimationController,
-                      builder: (context, child) {
-                        return FadeTransition(
-                          opacity: _logoFadeAnimation,
-                          child: ScaleTransition(
-                            scale: _logoScaleAnimation,
-                            child: GestureDetector(
-                              onTap: _handleLogoTap,
-                              child: _buildAppLogo(),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-
-                    SizedBox(height: 8.h),
-
-                    // App Name
-                    FadeTransition(
-                      opacity: _logoFadeAnimation,
-                      child: Text(
-                        AppLocalizations.of(context)!.appTitle,
-                        style:
-                            AppTheme.darkTheme.textTheme.headlineMedium?.copyWith(
-                          color: AppTheme.textPrimary,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.2,
-                        ),
+              // App Logo with Animation
+              AnimatedBuilder(
+                animation: _logoAnimationController,
+                builder: (context, child) {
+                  return FadeTransition(
+                    opacity: _logoFadeAnimation,
+                    child: ScaleTransition(
+                      scale: _logoScaleAnimation,
+                      child: GestureDetector(
+                        onTap: _handleLogoTap,
+                        child: _buildAppLogo(),
                       ),
                     ),
+                  );
+                },
+              ),
 
-                    SizedBox(height: 2.h),
+              SizedBox(height: 8.h),
 
-                    // Tagline
-                    FadeTransition(
-                      opacity: _logoFadeAnimation,
-                      child: Text(
-                        AppLocalizations.of(context)!.splashTagline,
-                        style: AppTheme.darkTheme.textTheme.bodyMedium?.copyWith(
-                          color: AppTheme.textSecondary,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ),
-
-                    const Spacer(flex: 2),
-
-                    // Loading Section
-                    _buildLoadingSection(),
-
-                    SizedBox(height: 8.h),
-                  ],
+              // App Name
+              FadeTransition(
+                opacity: _logoFadeAnimation,
+                child: Text(
+                  AppLocalizations.of(context)!.appTitle,
+                  style: AppTheme.darkTheme.textTheme.headlineMedium?.copyWith(
+                    color: AppTheme.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
                 ),
+              ),
+
+              SizedBox(height: 2.h),
+
+              // Tagline
+              FadeTransition(
+                opacity: _logoFadeAnimation,
+                child: Text(
+                  AppLocalizations.of(context)!.splashTagline,
+                  style: AppTheme.darkTheme.textTheme.bodyMedium?.copyWith(
+                    color: AppTheme.textSecondary,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+
+              const Spacer(flex: 2),
+
+              // Loading Section
+              _buildLoadingSection(),
+
+              SizedBox(height: 8.h),
+            ],
+          ),
         ),
       ),
     );

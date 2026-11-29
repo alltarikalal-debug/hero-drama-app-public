@@ -152,8 +152,9 @@ class SeriesModel {
   String? get bannerUrl => heroImageUrl ?? coverImageUrl;
 
   /// e.g. "60 episodes" / "Completed"
-  String get episodeLabel =>
-      totalEpisodes > 0 ? '$totalEpisodes EP' : (isCompleted ? 'Completed' : 'Ongoing');
+  String get episodeLabel => totalEpisodes > 0
+      ? '$totalEpisodes EP'
+      : (isCompleted ? 'Completed' : 'Ongoing');
 
   /// Compact view count, e.g. 4.8M, 231K, 950.
   String get viewCountLabel => formatCount(viewCount);

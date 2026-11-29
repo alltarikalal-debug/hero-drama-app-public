@@ -24,11 +24,15 @@ class MissionsSection extends StatelessWidget {
       return Icons.play_circle_outline;
     }
     if (slug.contains('share')) return Icons.share_outlined;
-    if (slug.contains('checkin') || slug.contains('login') || slug.contains('daily')) {
+    if (slug.contains('checkin') ||
+        slug.contains('login') ||
+        slug.contains('daily')) {
       return Icons.calendar_today_outlined;
     }
     if (slug.contains('follow')) return Icons.person_add_outlined;
-    if (slug.contains('like') || slug.contains('favorite') || slug.contains('favourite')) {
+    if (slug.contains('like') ||
+        slug.contains('favorite') ||
+        slug.contains('favourite')) {
       return Icons.favorite_border;
     }
     if (slug.contains('referral') || slug.contains('invite')) {
@@ -176,7 +180,8 @@ class _MissionRowState extends State<_MissionRow> {
               ),
               SizedBox(height: 0.7.h),
               if (mission.claimed)
-                const Icon(Icons.check_circle, color: AppTheme.success, size: 20)
+                const Icon(Icons.check_circle,
+                    color: AppTheme.success, size: 20)
               else
                 SizedBox(
                   height: 3.4.h,
@@ -194,8 +199,8 @@ class _MissionRowState extends State<_MissionRow> {
                     ),
                     child: Text(
                       'Claim',
-                      style:
-                          TextStyle(fontSize: 9.sp, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                          fontSize: 9.sp, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ),

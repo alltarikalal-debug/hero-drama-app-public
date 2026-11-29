@@ -75,7 +75,9 @@ class FeaturedHeroCard extends StatelessWidget {
                         fontSize: 17.sp,
                         fontWeight: FontWeight.w800,
                         height: 1.1,
-                        shadows: const [Shadow(color: Colors.black87, blurRadius: 6)],
+                        shadows: const [
+                          Shadow(color: Colors.black87, blurRadius: 6)
+                        ],
                       ),
                     ),
                     if (series.tagline != null) ...[
@@ -87,7 +89,9 @@ class FeaturedHeroCard extends StatelessWidget {
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.85),
                           fontSize: 10.sp,
-                          shadows: const [Shadow(color: Colors.black87, blurRadius: 6)],
+                          shadows: const [
+                            Shadow(color: Colors.black87, blurRadius: 6)
+                          ],
                         ),
                       ),
                     ],

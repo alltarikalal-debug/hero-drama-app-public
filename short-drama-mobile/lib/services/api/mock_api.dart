@@ -31,7 +31,8 @@ class MockApi {
   // Local user state so favorites, history, comments and ratings work offline.
   final Set<String> _fav = {}, _liked = {}, _follow = {};
   final Map<String, Map<String, dynamic>> _hist = {}; // seriesId -> last watch
-  final Map<String, Map<String, Map<String, dynamic>>> _prog = {}; // seriesId -> episodeId -> progress
+  final Map<String, Map<String, Map<String, dynamic>>> _prog =
+      {}; // seriesId -> episodeId -> progress
   final Map<String, List<Map<String, dynamic>>> _comments = {};
   final Map<String, int> _ratings = {};
   String? _ciLast;
@@ -46,14 +47,21 @@ class MockApi {
       _fav.addAll(((m['fav'] as List?) ?? const []).cast<String>());
       _liked.addAll(((m['liked'] as List?) ?? const []).cast<String>());
       _follow.addAll(((m['follow'] as List?) ?? const []).cast<String>());
-      ((m['hist'] as Map?) ?? const {}).forEach((k, v) => _hist['$k'] = Map<String, dynamic>.from(v as Map));
+      ((m['hist'] as Map?) ?? const {})
+          .forEach((k, v) => _hist['$k'] = Map<String, dynamic>.from(v as Map));
       ((m['prog'] as Map?) ?? const {}).forEach((k, v) {
-        _prog['$k'] = {for (final e in (v as Map).entries) '${e.key}': Map<String, dynamic>.from(e.value as Map)};
+        _prog['$k'] = {
+          for (final e in (v as Map).entries)
+            '${e.key}': Map<String, dynamic>.from(e.value as Map)
+        };
       });
       ((m['comments'] as Map?) ?? const {}).forEach((k, v) {
-        _comments['$k'] = [for (final c in (v as List)) Map<String, dynamic>.from(c as Map)];
+        _comments['$k'] = [
+          for (final c in (v as List)) Map<String, dynamic>.from(c as Map)
+        ];
       });
-      ((m['ratings'] as Map?) ?? const {}).forEach((k, v) => _ratings['$k'] = (v as num).toInt());
+      ((m['ratings'] as Map?) ?? const {})
+          .forEach((k, v) => _ratings['$k'] = (v as num).toInt());
       _ciLast = m['ciLast'] as String?;
       _ciStreak = (m['ciStreak'] as num?)?.toInt() ?? 0;
       _ciBonus = (m['ciBonus'] as num?)?.toInt() ?? 0;
@@ -62,11 +70,20 @@ class MockApi {
 
   void _save() {
     try {
-      _prefs?.setString('mock_state', jsonEncode({
-        'fav': _fav.toList(), 'liked': _liked.toList(), 'follow': _follow.toList(),
-        'hist': _hist, 'prog': _prog, 'comments': _comments, 'ratings': _ratings,
-        'ciLast': _ciLast, 'ciStreak': _ciStreak, 'ciBonus': _ciBonus,
-      }));
+      _prefs?.setString(
+          'mock_state',
+          jsonEncode({
+            'fav': _fav.toList(),
+            'liked': _liked.toList(),
+            'follow': _follow.toList(),
+            'hist': _hist,
+            'prog': _prog,
+            'comments': _comments,
+            'ratings': _ratings,
+            'ciLast': _ciLast,
+            'ciStreak': _ciStreak,
+            'ciBonus': _ciBonus,
+          }));
     } catch (_) {}
   }
 
@@ -88,7 +105,13 @@ class MockApi {
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();
     for (final n in [
-      'config', 'genres', 'rewards', 'notifications', 'shorts', 'me', 'auth'
+      'config',
+      'genres',
+      'rewards',
+      'notifications',
+      'shorts',
+      'me',
+      'auth'
     ]) {
       _raw[n] = await _asset(n);
     }
@@ -122,7 +145,8 @@ class MockApi {
       };
 
   List<Map<String, dynamic>> _episodes(String seriesId) {
-    final total = ((_byId[seriesId]?['totalEpisodes'] as num?)?.toInt() ?? 1).clamp(1, 1000);
+    final total = ((_byId[seriesId]?['totalEpisodes'] as num?)?.toInt() ?? 1)
+        .clamp(1, 1000);
     return [for (var n = 1; n <= total; n++) _episode(seriesId, n)];
   }
 
@@ -159,14 +183,21 @@ class MockApi {
     final p = path.startsWith('/') ? path : '/$path';
     Map<String, dynamic> ok(Object data) => {'data': data};
     if (method != 'GET') {
-      if (p == '/auth/firebase' || p == '/auth/refresh' || p == '/auth/relink') {
+      if (p == '/auth/firebase' ||
+          p == '/auth/refresh' ||
+          p == '/auth/relink') {
         return ok(_raw['auth']);
       }
       if (p == '/auth/logout') return ok({'ok': true});
       if (p == '/rewards/checkin') {
         final now = clock();
         if (_ciLast == dayKey(now)) {
-          return ok({'coins': 0, 'balance': 30 + _ciBonus, 'alreadyClaimed': true, 'streak': _ciStreak});
+          return ok({
+            'coins': 0,
+            'balance': 30 + _ciBonus,
+            'alreadyClaimed': true,
+            'streak': _ciStreak
+          });
         }
         _ciStreak = nextStreak(_ciLast, _ciStreak, now);
         _ciLast = dayKey(now);
@@ -175,7 +206,9 @@ class MockApi {
         _save();
         return ok({'coins': c, 'balance': 30 + _ciBonus, 'streak': _ciStreak});
       }
-      final sm = RegExp(r'^/series/([^/]+)/(favorite|like|follow|rate|comments)$').firstMatch(p);
+      final sm =
+          RegExp(r'^/series/([^/]+)/(favorite|like|follow|rate|comments)$')
+              .firstMatch(p);
       if (sm != null) {
         final id = sm.group(1)!;
         switch (sm.group(2)) {
@@ -186,7 +219,8 @@ class MockApi {
           case 'like':
             data['like'] == false ? _liked.remove(id) : _liked.add(id);
             _save();
-            return ok({'success': true, 'likeCount': _liked.contains(id) ? 1 : 0});
+            return ok(
+                {'success': true, 'likeCount': _liked.contains(id) ? 1 : 0});
           case 'follow':
             data['follow'] == false ? _follow.remove(id) : _follow.add(id);
             _save();
@@ -195,7 +229,8 @@ class MockApi {
             final st = ((data['stars'] as num?)?.toInt() ?? 0).clamp(0, 5);
             _ratings[id] = st;
             _save();
-            return ok({'myRating': st, 'ratingAvg': st.toDouble(), 'ratingCount': 1});
+            return ok(
+                {'myRating': st, 'ratingAvg': st.toDouble(), 'ratingCount': 1});
           case 'comments':
             final body = '${data['body'] ?? ''}'.trim();
             if (body.isNotEmpty) {
@@ -222,7 +257,8 @@ class MockApi {
       if (p == '/me/watch-history') {
         final sid = '${data['seriesId'] ?? ''}';
         if (sid.isNotEmpty) {
-          final epId = '${data['episodeId'] ?? '$sid-ep${data['episodeNumber'] ?? 1}'}';
+          final epId =
+              '${data['episodeId'] ?? '$sid-ep${data['episodeNumber'] ?? 1}'}';
           final row = {
             'episodeId': epId,
             'episodeNumber': data['episodeNumber'] ?? 1,
@@ -247,6 +283,8 @@ class MockApi {
     switch (p) {
       case '/config':
         return ok(_raw['config']);
+      case '/sponsors':
+        return ok({'sponsors': []});
       case '/categories':
         return ok(_raw['genres']);
       case '/auth/me':
@@ -302,7 +340,8 @@ class MockApi {
           'isFavorite': _fav.contains(id),
           'isFollowing': _follow.contains(id),
           'isLiked': _liked.contains(id),
-          if (_hist[id] != null) 'resumeEpisodeNumber': _hist[id]!['episodeNumber'],
+          if (_hist[id] != null)
+            'resumeEpisodeNumber': _hist[id]!['episodeNumber'],
           if (_hist[id] != null) 'resumeEpisodeId': _hist[id]!['episodeId'],
         });
       }
@@ -323,7 +362,12 @@ class MockApi {
       return ok({'series': _take(_series, limit)});
     }
     if (p == '/me/library/my-list') {
-      return ok({'series': [for (final id in _fav) if (_byId[id] != null) _byId[id]]});
+      return ok({
+        'series': [
+          for (final id in _fav)
+            if (_byId[id] != null) _byId[id]
+        ]
+      });
     }
     if (p.startsWith('/me/library/history/series/')) {
       final sid = p.substring('/me/library/history/series/'.length);
@@ -332,7 +376,8 @@ class MockApi {
     if (p == '/me/library/history' || p == '/me/library/continue') {
       final rows = [
         for (final e in _hist.entries)
-          if (_byId[e.key] != null && (p == '/me/library/history' || e.value['completed'] != true))
+          if (_byId[e.key] != null &&
+              (p == '/me/library/history' || e.value['completed'] != true))
             {...e.value, 'series': _byId[e.key]}
       ]..sort((a, b) => '${b['watchedAt']}'.compareTo('${a['watchedAt']}'));
       return ok({'history': rows.take(limit).toList()});
@@ -376,7 +421,10 @@ class FallbackAdapter implements HttpClientAdapter {
     final status = body == null ? 404 : 200;
     final map = body ??
         {
-          'error': {'code': 'NOT_FOUND', 'message': 'Offline library: no data for $path'}
+          'error': {
+            'code': 'NOT_FOUND',
+            'message': 'Offline library: no data for $path'
+          }
         };
     return ResponseBody.fromBytes(
       Uint8List.fromList(utf8.encode(jsonEncode(map))),

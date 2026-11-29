@@ -133,7 +133,8 @@ class _OptionsBottomSheetState extends State<OptionsBottomSheet> {
         margin: EdgeInsets.only(bottom: 2.h),
         padding: EdgeInsets.all(3.w),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.primary.withOpacity(0.1) : AppTheme.surface,
+          color:
+              isSelected ? AppTheme.primary.withOpacity(0.1) : AppTheme.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected ? AppTheme.primary : AppTheme.divider,
@@ -313,4 +314,3 @@ class _InputPromptBottomSheetState extends State<InputPromptBottomSheet> {
     );
   }
 }
-

@@ -53,110 +53,110 @@ class _AppHeaderState extends State<AppHeader> {
     final content = Padding(
       padding: AppHeader.pagePadding(context),
       child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                'assets/images/app_icon.png',
-                width: 7.w,
-                height: 7.w,
-                fit: BoxFit.cover,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.asset(
+              'assets/images/app_icon.png',
+              width: 7.w,
+              height: 7.w,
+              fit: BoxFit.cover,
+            ),
+          ),
+          const Spacer(),
+          IntrinsicWidth(
+            child: HeaderGlassChip(
+              isDark: isDark,
+              height: badgeHeight,
+              borderRadius: BorderRadius.circular(badgeHeight / 2),
+              padding: EdgeInsets.symmetric(horizontal: 2.5.w),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CoinGlyph(size: 14),
+                  SizedBox(width: 1.w),
+                  Text(
+                    '$coins',
+                    style: TextStyle(
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w800,
+                      color: isDark
+                          ? AppTheme.textPrimaryDark
+                          : AppTheme.textPrimaryLight,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const Spacer(),
-            IntrinsicWidth(
-              child: HeaderGlassChip(
-                isDark: isDark,
-                height: badgeHeight,
-                borderRadius: BorderRadius.circular(badgeHeight / 2),
-                padding: EdgeInsets.symmetric(horizontal: 2.5.w),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const CoinGlyph(size: 14),
-                    SizedBox(width: 1.w),
-                    Text(
-                      '$coins',
-                      style: TextStyle(
-                        fontSize: 10.sp,
-                        fontWeight: FontWeight.w800,
-                        color: isDark
-                            ? AppTheme.textPrimaryDark
-                            : AppTheme.textPrimaryLight,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          ),
+          SizedBox(width: 2.w),
+          if (!isPro) ...[
+            HeaderGlassProChip(
+              isDark: isDark,
+              height: badgeHeight,
+              onTap: () async {
+                await presentPaywallWithDiscount(
+                  context,
+                  trigger: PaywallTrigger.header,
+                );
+                if (!context.mounted) return;
+                await context.read<UserProvider>().refreshUser(
+                      syncProStatus: true,
+                    );
+              },
             ),
             SizedBox(width: 2.w),
-            if (!isPro) ...[
-              HeaderGlassProChip(
+          ],
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              HeaderGlassIconButton(
                 isDark: isDark,
-                height: badgeHeight,
-                onTap: () async {
-                  await presentPaywallWithDiscount(
+                badgeHeight: badgeHeight,
+                icon: Icons.notifications_outlined,
+                onTap: () {
+                  Navigator.push(
                     context,
-                    trigger: PaywallTrigger.header,
-                  );
-                  if (!context.mounted) return;
-                  await context.read<UserProvider>().refreshUser(
-                        syncProStatus: true,
-                      );
+                    MaterialPageRoute(
+                      builder: (_) => const NotificationsScreen(),
+                    ),
+                  ).then((_) => _loadNotifications());
                 },
               ),
-              SizedBox(width: 2.w),
-            ],
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                HeaderGlassIconButton(
-                  isDark: isDark,
-                  badgeHeight: badgeHeight,
-                  icon: Icons.notifications_outlined,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const NotificationsScreen(),
-                      ),
-                    ).then((_) => _loadNotifications());
-                  },
-                ),
-                if (_notificationCount > 0)
-                  Positioned(
-                    right: -1,
-                    top: -1,
-                    child: CircleAvatar(
-                      radius: 7,
-                      backgroundColor: AppTheme.accentBlue,
-                      child: Text(
-                        _notificationCount > 9 ? '9+' : '$_notificationCount',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                        ),
+              if (_notificationCount > 0)
+                Positioned(
+                  right: -1,
+                  top: -1,
+                  child: CircleAvatar(
+                    radius: 7,
+                    backgroundColor: AppTheme.accentBlue,
+                    child: Text(
+                      _notificationCount > 9 ? '9+' : '$_notificationCount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-              ],
-            ),
-            SizedBox(width: 2.w),
-            HeaderGlassIconButton(
-              isDark: isDark,
-              badgeHeight: badgeHeight,
-              icon: Icons.settings_rounded,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AppSettings()),
-                );
-              },
-            ),
-          ],
-        ),
+                ),
+            ],
+          ),
+          SizedBox(width: 2.w),
+          HeaderGlassIconButton(
+            isDark: isDark,
+            badgeHeight: badgeHeight,
+            icon: Icons.settings_rounded,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AppSettings()),
+              );
+            },
+          ),
+        ],
+      ),
     );
 
     if (!widget.includeTopSafeArea) return content;

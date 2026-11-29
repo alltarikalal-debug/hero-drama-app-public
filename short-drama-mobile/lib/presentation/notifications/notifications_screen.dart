@@ -220,8 +220,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     );
   }
 
-  Widget _buildList(
-      bool isDark, Color textColor, Color secondaryTextColor) {
+  Widget _buildList(bool isDark, Color textColor, Color secondaryTextColor) {
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
     final weekStart = todayStart.subtract(const Duration(days: 6));
@@ -232,9 +231,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         .where((n) =>
             n.createdAt.isAfter(weekStart) && !n.createdAt.isAfter(todayStart))
         .toList();
-    final earlier = _notifications
-        .where((n) => !n.createdAt.isAfter(weekStart))
-        .toList();
+    final earlier =
+        _notifications.where((n) => !n.createdAt.isAfter(weekStart)).toList();
 
     final dividerColor = isDark ? AppTheme.dividerDark : AppTheme.dividerLight;
     final bottomPadding = MediaQuery.of(context).padding.bottom;

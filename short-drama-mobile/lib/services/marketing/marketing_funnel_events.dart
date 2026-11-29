@@ -6,9 +6,10 @@ import 'meta_app_events_service.dart';
 
 /// Typed funnel helpers for RadioPod marketing analytics.
 abstract final class MarketingFunnelEvents {
-  static Future<void> trackOnboardingStarted() => MarketingAnalyticsService
-      .instance
-      .trackOnce(MarketingDedupKeys.onboardingStarted, MarketingEventNames.onboardingStarted);
+  static Future<void> trackOnboardingStarted() =>
+      MarketingAnalyticsService.instance.trackOnce(
+          MarketingDedupKeys.onboardingStarted,
+          MarketingEventNames.onboardingStarted);
 
   static Future<void> trackOnboardingCompleted({int? durationMs}) =>
       MarketingAnalyticsService.instance.trackMarketingEvent(
@@ -161,7 +162,8 @@ abstract final class MarketingFunnelEvents {
         params: {'success': success},
       );
 
-  static Future<void> trackError(String errorType, {Map<String, Object?>? extra}) =>
+  static Future<void> trackError(String errorType,
+          {Map<String, Object?>? extra}) =>
       MarketingAnalyticsService.instance.trackMarketingEvent(
         MarketingEventNames.errorOccurred,
         params: {'error_type': errorType, ...?extra},

@@ -23,7 +23,8 @@ class AnalyticsService {
       _analytics = FirebaseAnalytics.instance;
       _observer = FirebaseAnalyticsObserver(analytics: _analytics!);
       await _analytics!.setAnalyticsCollectionEnabled(false);
-      debugPrint('✅ Analytics Service initialized (collection disabled until consent)');
+      debugPrint(
+          '✅ Analytics Service initialized (collection disabled until consent)');
     } catch (e) {
       debugPrint('❌ Analytics Service initialization error: $e');
     }

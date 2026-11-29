@@ -54,8 +54,7 @@ class SignInOptionsBottomSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dividerColor =
-        isDark ? AppTheme.dividerDark : AppTheme.dividerLight;
+    final dividerColor = isDark ? AppTheme.dividerDark : AppTheme.dividerLight;
     final primaryText =
         isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
     final secondaryText =
@@ -196,14 +195,14 @@ class SignInOptionsBottomSheet extends StatelessWidget {
                           width: 1.2,
                         ),
                         icon: SvgPicture.string(
-                                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
-                                '<path d="$_kEmailPath"/>'
-                                '</svg>',
-                                width: 16,
-                                height: 16,
-                                colorFilter: ColorFilter.mode(
-                                    AppTheme.accentBlue, BlendMode.srcIn),
-                              ),
+                          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+                          '<path d="$_kEmailPath"/>'
+                          '</svg>',
+                          width: 16,
+                          height: 16,
+                          colorFilter: ColorFilter.mode(
+                              AppTheme.accentBlue, BlendMode.srcIn),
+                        ),
                         label: l10n.continueWithEmail,
                         labelColor: primaryText,
                       ),
@@ -241,10 +240,8 @@ class _ScalePressPillButtonState extends State<_ScalePressPillButton> {
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown:
-          widget.enabled ? (_) => setState(() => _pressed = true) : null,
-      onTapUp:
-          widget.enabled ? (_) => setState(() => _pressed = false) : null,
+      onTapDown: widget.enabled ? (_) => setState(() => _pressed = true) : null,
+      onTapUp: widget.enabled ? (_) => setState(() => _pressed = false) : null,
       onTapCancel:
           widget.enabled ? () => setState(() => _pressed = false) : null,
       onTap: widget.enabled ? widget.onTap : null,

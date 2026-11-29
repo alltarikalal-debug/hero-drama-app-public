@@ -26,24 +26,24 @@ class LocaleProvider extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       final savedLocaleCode = prefs.getString(_localeKey);
-      
+
       if (savedLocaleCode != null) {
         _locale = Locale(savedLocaleCode);
         notifyListeners();
         return;
       }
-      
+
       // Try to detect device language
       final deviceLocale = ui.PlatformDispatcher.instance.locale;
       final languageCode = deviceLocale.languageCode;
-      
+
       // Check if device language is supported
       if (LanguageService.supportedLanguages.containsKey(languageCode)) {
         _locale = Locale(languageCode);
         notifyListeners();
         return;
       }
-      
+
       // Default to English
       _locale = const Locale('en');
       notifyListeners();
@@ -60,17 +60,17 @@ class LocaleProvider extends ChangeNotifier {
       if (!LanguageService.supportedLanguages.containsKey(languageCode)) {
         throw Exception('Unsupported locale: $languageCode');
       }
-      
+
       _locale = Locale(languageCode);
       notifyListeners();
-      
+
       // Save to preferences
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_localeKey, languageCode);
-      
+
       // Also update LanguageService for consistency
       await LanguageService.instance.setLanguage(languageCode);
-      
+
       debugPrint('✅ Locale set to: $languageCode');
     } catch (e) {
       debugPrint('❌ Error setting locale: $e');
@@ -83,20 +83,19 @@ class LocaleProvider extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_localeKey);
-      
+
       final deviceLocale = ui.PlatformDispatcher.instance.locale;
       final languageCode = deviceLocale.languageCode;
-      
+
       if (LanguageService.supportedLanguages.containsKey(languageCode)) {
         _locale = Locale(languageCode);
       } else {
         _locale = const Locale('en');
       }
-      
+
       notifyListeners();
     } catch (e) {
       debugPrint('❌ Error clearing locale: $e');
     }
   }
 }
-

@@ -131,4 +131,3 @@ class PhotoPermissionService {
     return info.version.sdkInt;
   }
 }
-

@@ -80,8 +80,10 @@ class _OnboardingCarouselHeroState extends State<OnboardingCarouselHero>
           alignment: Alignment.center,
           clipBehavior: Clip.none,
           children: [
-            _DeckSilhouette(offsetX: -10.w, offsetY: 1.2.h, width: 48.w, height: 28.h),
-            _DeckSilhouette(offsetX: 10.w, offsetY: 1.2.h, width: 48.w, height: 28.h),
+            _DeckSilhouette(
+                offsetX: -10.w, offsetY: 1.2.h, width: 48.w, height: 28.h),
+            _DeckSilhouette(
+                offsetX: 10.w, offsetY: 1.2.h, width: 48.w, height: 28.h),
             _FeaturedCard(
               page: widget.page,
               pageKey: widget.pageKey,

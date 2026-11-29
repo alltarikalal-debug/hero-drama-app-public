@@ -21,7 +21,8 @@ class MetaAppEventsService {
     _initialized = true;
     try {
       await _meta.setAutoLogAppEventsEnabled(false);
-      debugPrint('✅ Meta App Events initialized (collection disabled until consent)');
+      debugPrint(
+          '✅ Meta App Events initialized (collection disabled until consent)');
     } catch (e) {
       debugPrint('❌ Meta App Events init error: $e');
     }
@@ -170,7 +171,8 @@ class MetaAppEventsService {
         orderId: orderId,
       );
     } else {
-      await _meta.logPurchase(amount: amount, currency: currency, parameters: p);
+      await _meta.logPurchase(
+          amount: amount, currency: currency, parameters: p);
     }
   }
 

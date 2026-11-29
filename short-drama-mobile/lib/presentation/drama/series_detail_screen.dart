@@ -22,6 +22,8 @@ import 'widgets/episode_tiles.dart';
 import 'widgets/series_badge.dart';
 import 'widgets/series_feedback.dart';
 import 'widgets/series_poster_card.dart';
+import 'widgets/promo_banner.dart';
+import 'widgets/sponsor_strip.dart';
 
 class SeriesDetailScreen extends ConsumerStatefulWidget {
   const SeriesDetailScreen({super.key, required this.seriesId, this.initial});
@@ -71,6 +73,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
 
     return Scaffold(
       backgroundColor: AppTheme.pageBackground(isDark),
+      bottomNavigationBar: PromoBanner(seriesId: widget.seriesId),
       body: detailAsync.when(
         loading: () => _scaffoldWithInitial(isDark),
         error: (e, _) => _errorView(isDark),
@@ -99,9 +102,19 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
     if (s == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    return _content(s, const [], const [], const [], const [],
-        _favOverride ?? false, _likeOverride ?? false, _followOverride ?? false,
-        isDark, null, null, true);
+    return _content(
+        s,
+        const [],
+        const [],
+        const [],
+        const [],
+        _favOverride ?? false,
+        _likeOverride ?? false,
+        _followOverride ?? false,
+        isDark,
+        null,
+        null,
+        true);
   }
 
   Widget _errorView(bool isDark) => SafeArea(
@@ -141,7 +154,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
     return Stack(
       children: [
         RefreshIndicator(
-          onRefresh: () => ref.refresh(seriesDetailProvider(widget.seriesId).future),
+          onRefresh: () =>
+              ref.refresh(seriesDetailProvider(widget.seriesId).future),
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
@@ -161,7 +175,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                       _tagWrap(s, textColor),
                     ],
                     SizedBox(height: 1.5.h),
-                    SeriesFeedback(seriesId: widget.seriesId, textColor: textColor),
+                    SeriesFeedback(
+                        seriesId: widget.seriesId, textColor: textColor),
                   ],
                 ),
               ),
@@ -287,8 +302,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
     );
   }
 
-  Widget _playButton(SeriesModel s, List<EpisodeModel> episodes,
-      int? resumeEp, String? resumeId) {
+  Widget _playButton(SeriesModel s, List<EpisodeModel> episodes, int? resumeEp,
+      String? resumeId) {
     // S3 (round 2): the hero button used to always start at episode 1 even
     // though the resume episode was fetched and highlighted in the grid.
     // Resolve the resume target exactly (id) or by unique number; the
@@ -316,13 +331,14 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
           resuming
               ? 'Continue  ·  EP ${target.episodeNumber}'
               : 'Play  ·  ${episodes.length} EP',
-          style: const TextStyle(
-              color: Colors.black, fontWeight: FontWeight.w800),
+          style:
+              const TextStyle(color: Colors.black, fontWeight: FontWeight.w800),
         ),
         style: FilledButton.styleFrom(
           backgroundColor: Colors.white,
           padding: EdgeInsets.symmetric(vertical: 1.4.h),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
         ),
       ),
     );
@@ -360,7 +376,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
           },
         ),
         _action(
-          icon: isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+          icon:
+              isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
           label: likeCount > 0 ? _fmtK(likeCount) : 'Like',
           active: isLiked,
           activeColor: const Color(0xFFFF4D6D),
@@ -461,7 +478,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
           Icon(icon, color: color, size: 24),
           SizedBox(height: 0.5.h),
           Text(label,
-              style: TextStyle(color: color.withValues(alpha: 0.85), fontSize: 8.5.sp)),
+              style: TextStyle(
+                  color: color.withValues(alpha: 0.85), fontSize: 8.5.sp)),
         ],
       ),
     );
@@ -487,7 +505,9 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
           Text(
             _expandedSynopsis ? 'Show less' : 'Show more',
             style: TextStyle(
-                color: AppTheme.accentBlue, fontSize: 9.sp, fontWeight: FontWeight.w600),
+                color: AppTheme.accentBlue,
+                fontSize: 9.sp,
+                fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -532,6 +552,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        SponsorStrip(seriesId: s.id),
         DramaSectionHeader(
           title: 'Episodes',
           subtitle: multiSeason
@@ -564,8 +585,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
               onTap: () => DramaNav.openPlayer(context,
                   series: s,
                   episodes: episodes,
-                  startIndex:
-                      episodes.indexWhere((e) => e.id == shown[i].id)),
+                  startIndex: episodes.indexWhere((e) => e.id == shown[i].id)),
             ),
           ),
         ),
@@ -610,7 +630,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
     );
   }
 
-  Widget _skeletonBox(bool isDark, {double? width, double? height, double radius = 8}) {
+  Widget _skeletonBox(bool isDark,
+      {double? width, double? height, double radius = 8}) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: SizedBox(
@@ -701,10 +722,11 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                               m.personImageUrl!.isNotEmpty
                           ? NetworkImage(m.personImageUrl!)
                           : null,
-                      child: m.personImageUrl == null ||
-                              m.personImageUrl!.isEmpty
-                          ? Icon(Icons.person, color: textColor.withValues(alpha: 0.5))
-                          : null,
+                      child:
+                          m.personImageUrl == null || m.personImageUrl!.isEmpty
+                              ? Icon(Icons.person,
+                                  color: textColor.withValues(alpha: 0.5))
+                              : null,
                     ),
                     SizedBox(height: 0.8.h),
                     Text(
@@ -718,8 +740,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                         color: textColor,
                       ),
                     ),
-                    if (m.characterName != null &&
-                        m.characterName!.isNotEmpty)
+                    if (m.characterName != null && m.characterName!.isNotEmpty)
                       Text(
                         m.characterName!,
                         maxLines: 1,
@@ -773,5 +794,6 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
     return list;
   }
 
-  String _fmtK(int v) => v >= 1000 ? '${(v / 1000).toStringAsFixed(v >= 10000 ? 0 : 1)}K' : '$v';
+  String _fmtK(int v) =>
+      v >= 1000 ? '${(v / 1000).toStringAsFixed(v >= 10000 ? 0 : 1)}K' : '$v';
 }

@@ -1,6 +1,9 @@
 'use strict';
 const crypto = require('node:crypto');
-const { all, get, run, tx } = require('./db');
+const { all, get, run, tx, DB_PATH } = require('./db');
+const fs = require('node:fs');
+const path = require('node:path');
+const THUMBS_DIR = path.join(path.dirname(DB_PATH), 'thumbs');
 const auth = require('./auth');
 const settings = require('./settings');
 const captions = require('./captions');
@@ -153,6 +156,22 @@ function userJson(u) {
     referralCode: u.referralCode || referralCodeFor(u.id), xp, level: levelFromXp(xp), consent,
     createdAt: u.createdAt, updatedAt: u.updatedAt, linkedAt: u.linkedAt || u.updatedAt };
 }
+// Validates (by magic bytes) and stores an uploaded JPEG/PNG/WebP in the thumbs folder.
+function saveImage(dataBase64, prefix) {
+  const mm = /^(?:data:image\/(?:jpeg|png|webp);base64,)?([A-Za-z0-9+/=\s]+)$/.exec(String(dataBase64 || ''));
+  if (!mm) return { error: 'dataBase64 must be a base64 JPEG, PNG or WebP image' };
+  const buf = Buffer.from(mm[1], 'base64');
+  const kind = buf.length > 12 && buf[0] === 0xff && buf[1] === 0xd8 ? 'jpg'
+    : buf.length > 12 && buf.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? 'png'
+    : buf.length > 12 && buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP' ? 'webp' : null;
+  if (!kind) return { error: 'File is not a JPEG, PNG or WebP image' };
+  if (buf.length > 3.5e6) return { error: 'Image is too large (max 3.5MB)' };
+  fs.mkdirSync(THUMBS_DIR, { recursive: true });
+  const name = prefix.replace(/[^A-Za-z0-9_-]/g, '') + '-' + Date.now().toString(36) + '.' + kind;
+  fs.writeFileSync(path.join(THUMBS_DIR, name), buf);
+  return { url: '/thumbs/' + name };
+}
+function sponsorJson(s) { return { id: s.id, name: s.name, logoUrl: absUrl(s.logoUrl), linkUrl: s.linkUrl || null, area: s.area, seriesId: s.seriesId || null, sortOrder: s.sortOrder, active: !!s.active, showInPlayer: !!s.showInPlayer, body: s.body || null }; }
 function genreJson(g) { return { id: g.id, slug: g.slug, name: g.name, description: g.description, iconUrl: g.iconUrl, colorHex: g.colorHex, sortOrder: g.sortOrder }; }
 const PUBLIC_BASE = (process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
 const absUrl = (u) => (u && u.startsWith('/') && PUBLIC_BASE ? PUBLIC_BASE + u : u);
@@ -184,7 +203,7 @@ function episodeJson(e, user, seriesRow) {
     else unlocked = !!e.isFree || !!(user && get('SELECT 1 x FROM episode_unlocks WHERE userId=? AND episodeId=?', user.id, e.id));
   }
   return { id: e.id, seriesId: e.seriesId, seasonId: e.seasonId, seasonNumber: e.seasonNumber, episodeNumber: e.episodeNumber, title: e.title,
-    description: e.description, thumbnailUrl: e.thumbnailUrl, durationSeconds: e.durationSeconds, isFree: !!e.isFree, coinCost: e.coinCost,
+    description: e.description, thumbnailUrl: absUrl(e.thumbnailUrl), durationSeconds: e.durationSeconds, isFree: !!e.isFree, coinCost: e.coinCost,
     isVipOnly: !!e.isVipOnly, isUnlocked: !!unlocked, publishedAt: e.publishedAt, viewCount: e.viewCount, sortOrder: e.sortOrder };
 }
 function grantCoins(userId, amount, type, refId) {
@@ -431,7 +450,9 @@ async function handle(req, res, url, body) {
         wheel: !!S.wheel_enabled, chests: !!S.chests_enabled, missions: !!S.missions_enabled,
         referrals: !!S.referrals_enabled, watch_time: !!S.watch_time_enabled, ads: !!S.ads_enabled,
         paywall_daily_cap: !!S.paywall_daily_cap, shorts: !!S.shorts_enabled,
+        sponsors: !!S.sponsors_enabled, promo: !!S.promo_enabled,
       },
+      promo: { intervalSeconds: Math.max(5, S.promo_interval_seconds || 10) },
       player: { skipIntroWindowSeconds: S.skip_intro_window_seconds, skipIntroToSeconds: S.skip_intro_to_seconds, autoNextCountdownSeconds: S.auto_next_countdown_seconds },
       visual: { defaultThemePreset: S.default_theme_preset, confettiEnabled: !!S.confetti_enabled, hapticsEnabled: !!S.haptics_enabled, accentColorOverride: S.accent_color_override },
       economy: { episodeUnlockCoinCost: S.episode_unlock_coin_cost, wheelFreeSpinsPerDay: S.wheel_free_spins_per_day },
@@ -587,7 +608,7 @@ async function handle(req, res, url, body) {
     return ok(res, { tokens, user: userJson(user) });
   }
   // all routes below need auth except public catalog GETs (still accept optional auth)
-  const PUBLIC = req.method === 'GET' && ['/categories', '/discover', '/for-you', '/search', '/home', '/shorts'].includes(p) || (req.method === 'GET' && /^\/genres\/[^/]+\/series$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+\/episodes$/.test(p));
+  const PUBLIC = req.method === 'GET' && ['/categories', '/discover', '/for-you', '/search', '/home', '/shorts', '/sponsors'].includes(p) || (req.method === 'GET' && /^\/genres\/[^/]+\/series$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+\/episodes$/.test(p));
   let user = PUBLIC ? optionalAuth(req) : requireAuth(req, res);
   if (!PUBLIC && !user) return;
   if (req.method === 'POST' && p === '/auth/relink') {
@@ -776,6 +797,13 @@ async function handle(req, res, url, body) {
     return ok(res, { success: true });
   }
   // ---------- CATALOG ----------
+  // Sponsors strip: area=home -> sponsors for the home screen; area=series&seriesId=X -> that series page.
+  if (req.method === 'GET' && p === '/sponsors') {
+    const area = q.get('area') || 'home', sid = q.get('seriesId') || '';
+    const rows = all('SELECT * FROM sponsors WHERE active=1 ORDER BY sortOrder, name').filter((s) =>
+      area === 'promo' ? s.area === 'promo' && (!s.seriesId || !sid || s.seriesId === sid) : s.area === 'promo' ? false : area === 'player' ? !!s.showInPlayer && (!s.seriesId || s.seriesId === sid) : area === 'series' ? (s.area === 'series' || s.area === 'both') && (!s.seriesId || s.seriesId === sid) : (s.area === 'home' || s.area === 'both'));
+    return ok(res, { sponsors: rows.map(sponsorJson) });
+  }
   if (req.method === 'GET' && p === '/categories') return ok(res, { genres: all('SELECT * FROM genres ORDER BY sortOrder').map(genreJson) });
   let m;
   if (req.method === 'GET' && (m = /^\/genres\/([^/]+)\/series$/.exec(p)))
@@ -1545,7 +1573,7 @@ function adminHandle(req, res, url, body) {
   const normSeries = (b) => { const o = { ...b }; for (const k of ['isVipOnly', 'isExclusive', 'isNew', 'isHot', 'isCompleted', 'isDubbed', 'isFeatured']) if (o[k] !== undefined) o[k] = o[k] ? 1 : 0; for (const k of ['dubLanguages', 'tags']) if (Array.isArray(o[k])) o[k] = JSON.stringify(o[k]); return o; };
   // genres / series / episodes need body normalization; handle series separately
   if (p.startsWith('/genres')) { const r = crud('genres', genreJson, ['slug', 'name', 'description', 'iconUrl', 'colorHex', 'sortOrder']); if (r !== null) return; }
-  if (p.startsWith('/series') || /^\/episodes\/[^/]+\/subtitles$/.test(p)) {
+  if (p.startsWith('/series') || p.startsWith('/sponsors') || /^\/episodes\/[^/]+\/(subtitles|thumbnail)$/.test(p)) {
     // ----- Cast CRUD: /admin/series/:id/cast[/:castId] (persons + cast_members) -----
     if ((m = /^\/series\/([^/]+)\/cast(?:\/([^/]+))?$/.exec(p))) {
       const sid = decodeURIComponent(m[1]); const castId = m[2] ? decodeURIComponent(m[2]) : null;
@@ -1587,6 +1615,48 @@ function adminHandle(req, res, url, body) {
       }
     }
 
+  // ----- Sponsors: name, logo upload, link, area (home/series/both), optional series, order, on/off -----
+  if (p === '/sponsors' || /^\/sponsors\/[^/]+(\/logo)?$/.test(p)) {
+    if (req.method === 'GET' && p === '/sponsors') return ok(res, { items: all('SELECT * FROM sponsors ORDER BY sortOrder, name').map(sponsorJson) });
+    const areas = ['home', 'series', 'both', 'promo'];
+    if (req.method === 'POST' && p === '/sponsors') {
+      const name = String(body.name || '').trim(); if (!name) return err(res, 400, 'VALIDATION', 'name is required');
+      const area = areas.includes(body.area) ? body.area : 'both';
+      const id = auth.uid();
+      run('INSERT INTO sponsors(id,name,logoUrl,linkUrl,area,seriesId,sortOrder,active,showInPlayer,body,createdAt) VALUES(?,?,?,?,?,?,?,?,?,?,?)', id, name, body.logoUrl || null, body.linkUrl || null, area, body.seriesId || null, parseInt(body.sortOrder, 10) || 0, body.active === false ? 0 : 1, body.showInPlayer ? 1 : 0, body.body || null, now());
+      return ok(res, sponsorJson(get('SELECT * FROM sponsors WHERE id=?', id)), 201);
+    }
+    const sm = /^\/sponsors\/([^/]+)(\/logo)?$/.exec(p); const sid2 = sm && decodeURIComponent(sm[1]);
+    const row = sid2 ? get('SELECT * FROM sponsors WHERE id=?', sid2) : null;
+    if (!row) return err(res, 404, 'NOT_FOUND', 'Sponsor not found');
+    if (req.method === 'DELETE' && !sm[2]) { run('DELETE FROM sponsors WHERE id=?', row.id); return ok(res, { deleted: true }); }
+    if (req.method === 'PATCH' && !sm[2]) {
+      const cols = []; const vals = [];
+      for (const f of ['name', 'logoUrl', 'linkUrl', 'seriesId', 'body']) if (body[f] !== undefined) { cols.push(f); vals.push(body[f] === '' ? null : body[f]); }
+      if (body.area !== undefined) { if (!areas.includes(body.area)) return err(res, 400, 'VALIDATION', 'area must be home, series, both or promo'); cols.push('area'); vals.push(body.area); }
+      if (body.sortOrder !== undefined) { cols.push('sortOrder'); vals.push(parseInt(body.sortOrder, 10) || 0); }
+      if (body.active !== undefined) { cols.push('active'); vals.push(body.active ? 1 : 0); }
+      if (body.showInPlayer !== undefined) { cols.push('showInPlayer'); vals.push(body.showInPlayer ? 1 : 0); }
+      if (cols.length) run(`UPDATE sponsors SET ${cols.map((c) => c + '=?').join(',')} WHERE id=?`, ...vals, row.id);
+      return ok(res, sponsorJson(get('SELECT * FROM sponsors WHERE id=?', row.id)));
+    }
+    if (req.method === 'POST' && sm[2]) {
+      const saved = saveImage(body.dataBase64, 'sp-' + row.id);
+      if (saved.error) return err(res, 400, 'VALIDATION', saved.error);
+      run('UPDATE sponsors SET logoUrl=? WHERE id=?', saved.url, row.id);
+      return ok(res, sponsorJson(get('SELECT * FROM sponsors WHERE id=?', row.id)));
+    }
+    return err(res, 405, 'METHOD_NOT_ALLOWED', 'Unsupported');
+  }
+  // ----- Episode picture: admin uploads a JPEG/PNG/WebP (base64) shown to viewers in the app -----
+  if (req.method === 'POST' && (m = /^\/episodes\/([^/]+)\/thumbnail$/.exec(p))) {
+    const ep = get('SELECT * FROM episodes WHERE id=?', decodeURIComponent(m[1]));
+    if (!ep) return err(res, 404, 'NOT_FOUND', 'Episode not found');
+    const saved = saveImage(body.dataBase64, 'ep-' + ep.id);
+    if (saved.error) return err(res, 400, 'VALIDATION', saved.error);
+    run('UPDATE episodes SET thumbnailUrl=? WHERE id=?', saved.url, ep.id);
+    return ok(res, { episodeId: ep.id, thumbnailUrl: absUrl(saved.url) });
+  }
   // ----- Subtitles: admin uploads .srt/.vtt per episode and language (ar/en/...) -----
   if (req.method === 'POST' && (m = /^\/episodes\/([^/]+)\/subtitles$/.exec(p))) {
     const ep = get('SELECT * FROM episodes WHERE id=?', decodeURIComponent(m[1]));

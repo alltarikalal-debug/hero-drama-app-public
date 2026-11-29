@@ -11,7 +11,8 @@ class EpisodeModel {
   final int episodeNumber;
   final String? title;
   final String? description;
-  final String? videoUrl; // not exposed by EpisodeList; fetched via get_episode_video()
+  final String?
+      videoUrl; // not exposed by EpisodeList; fetched via get_episode_video()
   final String? thumbnailUrl;
   final int? durationSeconds;
   final bool isFree;
@@ -57,7 +58,8 @@ class EpisodeModel {
       isFree: (json['isFree'] as bool?) ?? true,
       coinCost: (json['coinCost'] as int?) ?? 0,
       isVipOnly: (json['isVipOnly'] as bool?) ?? false,
-      isUnlocked: (json['isUnlocked'] as bool?) ?? ((json['isFree'] as bool?) ?? true),
+      isUnlocked:
+          (json['isUnlocked'] as bool?) ?? ((json['isFree'] as bool?) ?? true),
       publishedAt: json['publishedAt'] != null
           ? DateTime.tryParse(json['publishedAt'] as String)
           : null,

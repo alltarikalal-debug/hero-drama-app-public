@@ -50,7 +50,8 @@ class _MyListContentState extends ConsumerState<MyListContent> {
           children: [
             Text(label.toUpperCase(),
                 style: TextStyle(
-                    color: active ? textColor : textColor.withValues(alpha: 0.5),
+                    color:
+                        active ? textColor : textColor.withValues(alpha: 0.5),
                     fontSize: active ? 12.5.sp : 12.sp,
                     fontWeight: active ? FontWeight.w800 : FontWeight.w500,
                     letterSpacing: 0.3)),
@@ -120,7 +121,8 @@ class _MyListContentState extends ConsumerState<MyListContent> {
       onRefresh: () => ref.refresh(myListProvider.future),
       builder: (context, series) {
         if (series.isEmpty) {
-          return _empty('Your collection is empty', 'Tap "My List" on any drama to save it');
+          return _empty('Your collection is empty',
+              'Tap "My List" on any drama to save it');
         }
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 3.h),
@@ -158,7 +160,9 @@ class _MyListContentState extends ConsumerState<MyListContent> {
         Text(title,
             textAlign: TextAlign.center,
             style: TextStyle(
-                color: textColor, fontSize: 12.sp, fontWeight: FontWeight.w700)),
+                color: textColor,
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w700)),
         SizedBox(height: 1.h),
         Text(subtitle,
             textAlign: TextAlign.center,

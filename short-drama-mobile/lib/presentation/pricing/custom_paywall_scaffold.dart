@@ -177,8 +177,7 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
   }
 
   String _socialProofAvatarAt(int offset) {
-    final index =
-        (_avatarWindowStart + offset) % _socialProofAvatars.length;
+    final index = (_avatarWindowStart + offset) % _socialProofAvatars.length;
     return _socialProofAvatars[index];
   }
 
@@ -210,30 +209,26 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
     final product = annual.storeProduct;
     if (product.price <= 0) return null;
     final weekly = product.price / 52;
-    return NumberFormat.simpleCurrency(name: product.currencyCode).format(weekly);
+    return NumberFormat.simpleCurrency(name: product.currencyCode)
+        .format(weekly);
   }
 
   String? _monthlyPerWeekPrice(Package monthly) {
     final product = monthly.storeProduct;
     if (product.price <= 0) return null;
     final weekly = product.price / (52 / 12);
-    return NumberFormat.simpleCurrency(name: product.currencyCode).format(weekly);
+    return NumberFormat.simpleCurrency(name: product.currencyCode)
+        .format(weekly);
   }
 
   Package? _selectedPackage() {
     switch (_selectedPlan) {
       case _SelectedPlan.annual:
-        return _packages.annual ??
-            _packages.monthly ??
-            _packages.weekly;
+        return _packages.annual ?? _packages.monthly ?? _packages.weekly;
       case _SelectedPlan.monthly:
-        return _packages.monthly ??
-            _packages.annual ??
-            _packages.weekly;
+        return _packages.monthly ?? _packages.annual ?? _packages.weekly;
       case _SelectedPlan.weekly:
-        return _packages.weekly ??
-            _packages.monthly ??
-            _packages.annual;
+        return _packages.weekly ?? _packages.monthly ?? _packages.annual;
     }
   }
 
@@ -266,11 +261,14 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
       if (!mounted) return;
       final code = PurchasesErrorHelper.getErrorCode(e);
       if (code == PurchasesErrorCode.purchaseCancelledError) return;
-      MarketingFunnelEvents.trackError('purchase_failed', extra: {'code': code.name});
-      showTopToastError(context, '${l10n.paywallPurchaseFailed}: ${e.message ?? code}');
+      MarketingFunnelEvents.trackError('purchase_failed',
+          extra: {'code': code.name});
+      showTopToastError(
+          context, '${l10n.paywallPurchaseFailed}: ${e.message ?? code}');
     } catch (e) {
       if (!mounted) return;
-      MarketingFunnelEvents.trackError('purchase_failed', extra: {'message': e.toString()});
+      MarketingFunnelEvents.trackError('purchase_failed',
+          extra: {'message': e.toString()});
       showTopToastError(context, '${l10n.paywallPurchaseFailed}: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -303,8 +301,7 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
     }
   }
 
-  static Color get _chromeButtonBg =>
-      Colors.black.withValues(alpha: 0.48);
+  static Color get _chromeButtonBg => Colors.black.withValues(alpha: 0.48);
 
   void _showProHelp(AppLocalizations l10n) {
     final features = [
@@ -643,7 +640,8 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
                                     l10n: l10n,
                                     title: l10n.paywallPlanYearly,
                                     subtitleLine: l10n.paywallBillingJustYear(
-                                      _packages.annual!.storeProduct.priceString,
+                                      _packages
+                                          .annual!.storeProduct.priceString,
                                     ),
                                     rightPrice: _annualPerWeekPrice(
                                       _packages.annual!,
@@ -654,7 +652,8 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
                                     isAnnual: true,
                                     savingsPercent: savings,
                                     onTap: () => setState(
-                                      () => _selectedPlan = _SelectedPlan.annual,
+                                      () =>
+                                          _selectedPlan = _SelectedPlan.annual,
                                     ),
                                   ),
                                 ],
@@ -699,7 +698,8 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
                                     isAnnual: false,
                                     savingsPercent: null,
                                     onTap: () => setState(
-                                      () => _selectedPlan = _SelectedPlan.weekly,
+                                      () =>
+                                          _selectedPlan = _SelectedPlan.weekly,
                                     ),
                                   ),
                                 SizedBox(height: 1.6.h),
@@ -922,9 +922,8 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
     required int? savingsPercent,
     required VoidCallback onTap,
   }) {
-    final titleColor = selected
-        ? AppTheme.textPrimaryDark
-        : AppTheme.textSecondaryDark;
+    final titleColor =
+        selected ? AppTheme.textPrimaryDark : AppTheme.textSecondaryDark;
     final showSaveBadge =
         isAnnual && savingsPercent != null && savingsPercent > 0;
 

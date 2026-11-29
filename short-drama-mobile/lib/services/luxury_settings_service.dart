@@ -61,8 +61,7 @@ class LuxurySettingsService extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       _keepScreenOn = prefs.getBool(_kKeepScreenOn) ?? true;
       _hapticsEnabled = prefs.getBool(_kHaptics) ?? true;
-      _protectionLevel =
-          _levelFromInt(prefs.getInt(_kProtectionLevel) ?? 1);
+      _protectionLevel = _levelFromInt(prefs.getInt(_kProtectionLevel) ?? 1);
       _appLockEnabled = prefs.getBool(_kAppLock) ?? false;
       _loaded = true;
       notifyListeners();

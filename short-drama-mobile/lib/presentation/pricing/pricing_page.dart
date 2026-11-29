@@ -10,7 +10,8 @@ class PricingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return RevenueCatPaywallView(
       onDismiss: () => Navigator.pushReplacementNamed(context, '/home'),
-      onPurchaseComplete: () => Navigator.pushReplacementNamed(context, '/home'),
+      onPurchaseComplete: () =>
+          Navigator.pushReplacementNamed(context, '/home'),
     );
   }
 }

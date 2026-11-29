@@ -101,7 +101,8 @@ class _OnboardingSplitHeroState extends State<OnboardingSplitHero>
             right: 0,
             bottom: 0,
             child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(28)),
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
                 child: Container(
@@ -180,10 +181,8 @@ class _OnboardingSplitHeroState extends State<OnboardingSplitHero>
         else
           ColoredBox(color: accent.withValues(alpha: 0.35)),
         ColoredBox(color: Colors.black.withValues(alpha: 0.4)),
-        if (widget.pageKey == 1)
-          Center(child: _buildFrequencySweep(accent)),
-        if (widget.pageKey == 2)
-          Center(child: _buildHeadphoneWave(accent)),
+        if (widget.pageKey == 1) Center(child: _buildFrequencySweep(accent)),
+        if (widget.pageKey == 2) Center(child: _buildHeadphoneWave(accent)),
       ],
     );
   }
@@ -254,7 +253,8 @@ class _ProTeaser extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.workspace_premium_rounded, color: Colors.white, size: 14.sp),
+          Icon(Icons.workspace_premium_rounded,
+              color: Colors.white, size: 14.sp),
           SizedBox(width: 1.w),
           Text(
             'Pro',

@@ -66,31 +66,27 @@ class SubscriptionModel {
     return SubscriptionModel(
       id: json['id'] as String,
       userId: (json['userId'] ?? json['user_id']) as String,
-      paymentProvider:
-          (json['paymentProvider'] ?? json['payment_provider'] ?? 'revenuecat')
-              as String,
+      paymentProvider: (json['paymentProvider'] ??
+          json['payment_provider'] ??
+          'revenuecat') as String,
       planId: (json['planId'] ?? json['plan_id'] ?? '') as String,
       status: (json['status'] ?? '') as String,
-      currentPeriodStart: parseTs(
-          json['currentPeriodStart'] ?? json['current_period_start']),
+      currentPeriodStart:
+          parseTs(json['currentPeriodStart'] ?? json['current_period_start']),
       currentPeriodEnd:
           parseTs(json['currentPeriodEnd'] ?? json['current_period_end']),
       cancelAtPeriodEnd: (json['cancelAtPeriodEnd'] ??
-              json['cancel_at_period_end'] ??
-              false) as bool,
+          json['cancel_at_period_end'] ??
+          false) as bool,
       email: json['email'] as String?,
       paymentMethod:
           (json['paymentMethod'] ?? json['payment_method']) as String?,
-      revenueCatTransactionId:
-          (json['revenueCatTransactionId'] ??
-                  json['revenue_cat_transaction_id'])
-              as String?,
-      createdAt: createdRaw != null
-          ? parseTs(createdRaw)
-          : DateTime.now().toUtc(),
-      updatedAt: updatedRaw != null
-          ? parseTs(updatedRaw)
-          : DateTime.now().toUtc(),
+      revenueCatTransactionId: (json['revenueCatTransactionId'] ??
+          json['revenue_cat_transaction_id']) as String?,
+      createdAt:
+          createdRaw != null ? parseTs(createdRaw) : DateTime.now().toUtc(),
+      updatedAt:
+          updatedRaw != null ? parseTs(updatedRaw) : DateTime.now().toUtc(),
     );
   }
 

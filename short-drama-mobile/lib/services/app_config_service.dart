@@ -16,6 +16,7 @@ class AppConfigService {
   bool _maintenanceMode = false;
   String? _maintenanceMessage;
   String _premiumPlaybackMode = '';
+  Map<String, dynamic> _promo = const {};
   bool _loaded = false;
 
   bool get isLoaded => _loaded;
@@ -26,8 +27,7 @@ class AppConfigService {
       _maintenanceMode = (data['maintenanceMode'] as bool?) ?? false;
       final msg = data['maintenanceMessage'];
       _maintenanceMessage = (msg is String && msg.isNotEmpty) ? msg : null;
-      _premiumPlaybackMode =
-          (data['premiumPlaybackMode'] as String?) ?? '';
+      _premiumPlaybackMode = (data['premiumPlaybackMode'] as String?) ?? '';
       final features = data['features'];
       if (features is Map) {
         _features = Map<String, dynamic>.from(features);
@@ -36,6 +36,8 @@ class AppConfigService {
       if (player is Map) _player = Map<String, dynamic>.from(player);
       final visual = data['visual'];
       if (visual is Map) _visual = Map<String, dynamic>.from(visual);
+      final promo = data['promo'];
+      if (promo is Map) _promo = Map<String, dynamic>.from(promo);
       final economy = data['economy'];
       if (economy is Map) _economy = Map<String, dynamic>.from(economy);
       _loaded = true;
@@ -49,6 +51,16 @@ class AppConfigService {
     final v = _features[key];
     if (v is bool) return v;
     return true;
+  }
+
+  bool get sponsorsEnabled => feature('sponsors');
+  bool get promoEnabled => feature('promo');
+
+  /// Seconds between promo banners (dashboard setting, default 10, min 5).
+  int get promoIntervalSeconds {
+    final v = _promo['intervalSeconds'];
+    final n = v is num ? v.toInt() : 10;
+    return n < 5 ? 5 : n;
   }
 
   bool get captionsEnabled => feature('captions');

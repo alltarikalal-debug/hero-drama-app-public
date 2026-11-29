@@ -33,8 +33,9 @@ class StorageService {
   }) async {
     final path = 'users/$userId/chats/$chatId/$fileName';
     try {
-      debugPrint('📤 Uploading file to: $path (size: ${fileBytes.length} bytes)');
-      
+      debugPrint(
+          '📤 Uploading file to: $path (size: ${fileBytes.length} bytes)');
+
       final ref = _storage.ref().child(path);
 
       final metadata = SettableMetadata(
@@ -49,7 +50,8 @@ class StorageService {
 
       // Monitor upload progress
       uploadTask.snapshotEvents.listen((snapshot) {
-        final progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+        final progress =
+            (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
         debugPrint('📊 Upload progress: ${progress.toStringAsFixed(1)}%');
       });
 
@@ -77,7 +79,7 @@ class StorageService {
     try {
       final fileBytes = await file.readAsBytes();
       final name = fileName ?? file.path.split('/').last;
-      
+
       return await uploadFile(
         userId: userId,
         chatId: chatId,
@@ -108,13 +110,13 @@ class StorageService {
     try {
       final path = 'users/$userId/chats/$chatId';
       final ref = _storage.ref().child(path);
-      
+
       final listResult = await ref.listAll();
-      
+
       await Future.wait(
         listResult.items.map((item) => item.delete()),
       );
-      
+
       debugPrint('✅ Chat files deleted: $path');
     } catch (e) {
       debugPrint('❌ Error deleting chat files: $e');
@@ -122,4 +124,3 @@ class StorageService {
     }
   }
 }
-

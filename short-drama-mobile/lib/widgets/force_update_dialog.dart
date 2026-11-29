@@ -32,97 +32,97 @@ class ForceUpdateDialog extends StatelessWidget {
       child: Scaffold(
         backgroundColor: AppTheme.backgroundDark,
         body: SafeArea(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 6.w),
-                child: Column(
-                  children: [
-                    SizedBox(height: 6.h),
-                    Container(
-                      width: 20.w,
-                      height: 20.w,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.18),
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.system_update_rounded,
-                        size: 10.w,
-                        color: Colors.white,
-                      ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 6.w),
+            child: Column(
+              children: [
+                SizedBox(height: 6.h),
+                Container(
+                  width: 20.w,
+                  height: 20.w,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.18),
                     ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      title,
-                      style: GoogleFonts.inter(
-                        fontSize: 22.sp,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                      textAlign: TextAlign.center,
+                  ),
+                  child: Icon(
+                    Icons.system_update_rounded,
+                    size: 10.w,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  title,
+                  style: GoogleFonts.inter(
+                    fontSize: 22.sp,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                  message,
+                  style: GoogleFonts.inter(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w400,
+                    color: AppTheme.textSecondary,
+                    height: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const Spacer(),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: () => _openStore(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.accentBlue,
+                      foregroundColor: Colors.white,
+                      shape: const StadiumBorder(),
+                      elevation: 0,
                     ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      message,
-                      style: GoogleFonts.inter(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w400,
-                        color: AppTheme.textSecondary,
-                        height: 1.5,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const Spacer(),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed: () => _openStore(context),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.accentBlue,
-                          foregroundColor: Colors.white,
-                          shape: const StadiumBorder(),
-                          elevation: 0,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.download_rounded, size: 18),
-                            SizedBox(width: 2.w),
-                            Text(
-                              l10n.updateNow,
-                              style: GoogleFonts.inter(
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (!status.isMandatory && onLater != null) ...[
-                      SizedBox(height: 1.5.h),
-                      SizedBox(
-                        width: double.infinity,
-                        child: TextButton(
-                          onPressed: onLater,
-                          child: Text(
-                            l10n.maybeLater,
-                            style: GoogleFonts.inter(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w500,
-                              color: AppTheme.textSecondary,
-                            ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.download_rounded, size: 18),
+                        SizedBox(width: 2.w),
+                        Text(
+                          l10n.updateNow,
+                          style: GoogleFonts.inter(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ),
-                    ],
-                    SizedBox(height: 4.h),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+                if (!status.isMandatory && onLater != null) ...[
+                  SizedBox(height: 1.5.h),
+                  SizedBox(
+                    width: double.infinity,
+                    child: TextButton(
+                      onPressed: onLater,
+                      child: Text(
+                        l10n.maybeLater,
+                        style: GoogleFonts.inter(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w500,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                SizedBox(height: 4.h),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -132,7 +132,8 @@ class ForceUpdateDialog extends StatelessWidget {
     ForceUpdateService.instance.openStore(status.storeUrl);
   }
 
-  static Future<void> show(BuildContext context, ForceUpdateStatus status) async {
+  static Future<void> show(
+      BuildContext context, ForceUpdateStatus status) async {
     await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         builder: (ctx) => ForceUpdateDialog(

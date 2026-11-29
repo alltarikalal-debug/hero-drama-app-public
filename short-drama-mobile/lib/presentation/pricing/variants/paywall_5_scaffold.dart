@@ -117,167 +117,169 @@ class _Paywall5ScaffoldState extends State<Paywall5Scaffold> {
               ),
             ),
             SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.only(bottom: 1.h),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 4.w),
-                        child: Row(
-                          children: [
-                            AnimatedOpacity(
-                              opacity: _closeVisible ? 1 : 0,
-                              duration: const Duration(milliseconds: 280),
-                              child: IgnorePointer(
-                                ignoring: !_closeVisible,
-                                child: PaywallChromeButton(
-                                  icon: Icons.close,
-                                  onTap: _handleClose,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.only(bottom: 1.h),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 4.w),
+                            child: Row(
+                              children: [
+                                AnimatedOpacity(
+                                  opacity: _closeVisible ? 1 : 0,
+                                  duration: const Duration(milliseconds: 280),
+                                  child: IgnorePointer(
+                                    ignoring: !_closeVisible,
+                                    child: PaywallChromeButton(
+                                      icon: Icons.close,
+                                      onTap: _handleClose,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: heroH),
-                      SizedBox(height: 1.6.h),
-                      Text(
-                        l10n.paywallHeadline(appName),
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.inter(
-                          fontSize: 17.sp,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                      SizedBox(height: 0.6.h),
-                      Text(
-                        l10n.paywallUnlockLine1,
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.inter(
-                          fontSize: 9.sp,
-                          color: Colors.white60,
-                        ),
-                      ),
-                      Text(
-                        _countdownText(),
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.inter(
-                          fontSize: 20.sp,
-                          fontWeight: FontWeight.w800,
-                          color: PaywallVariantPalette.p5Accent,
-                        ),
-                      ),
-                      SizedBox(height: 1.6.h),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 5.w),
-                        child: Column(
-                          children: [
-                            if (_packages.annual != null)
-                              _dualPricePlanCard(
-                                l10n: l10n,
-                                title: l10n.paywallPlanYearly,
-                                leftPrice:
-                                    _packages.annual!.storeProduct.priceString,
-                                rightPrice: paywallAnnualPerWeekPrice(
-                                  _packages.annual!,
-                                ),
-                                selected:
-                                    _selected == PaywallSelectedPlan.annual,
-                                savings: savings,
-                                onTap: () => setState(
-                                  () => _selected = PaywallSelectedPlan.annual,
-                                ),
-                              ),
-                            if (_packages.annual != null &&
-                                _packages.weekly != null)
-                              SizedBox(height: 1.2.h),
-                            if (_packages.weekly != null)
-                              _dualPricePlanCard(
-                                l10n: l10n,
-                                title: l10n.paywallPlanWeekly,
-                                leftPrice:
-                                    _packages.weekly!.storeProduct.priceString,
-                                rightPrice:
-                                    _packages.weekly!.storeProduct.priceString,
-                                selected:
-                                    _selected == PaywallSelectedPlan.weekly,
-                                savings: null,
-                                onTap: () => setState(
-                                  () => _selected = PaywallSelectedPlan.weekly,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: 2.h),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 5.w),
-                        child: Text(
-                          l10n.paywallHelpTitle,
-                          style: GoogleFonts.inter(
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
                           ),
-                        ),
+                          SizedBox(height: heroH),
+                          SizedBox(height: 1.6.h),
+                          Text(
+                            l10n.paywallHeadline(appName),
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.inter(
+                              fontSize: 17.sp,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                          SizedBox(height: 0.6.h),
+                          Text(
+                            l10n.paywallUnlockLine1,
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.inter(
+                              fontSize: 9.sp,
+                              color: Colors.white60,
+                            ),
+                          ),
+                          Text(
+                            _countdownText(),
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.inter(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.w800,
+                              color: PaywallVariantPalette.p5Accent,
+                            ),
+                          ),
+                          SizedBox(height: 1.6.h),
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 5.w),
+                            child: Column(
+                              children: [
+                                if (_packages.annual != null)
+                                  _dualPricePlanCard(
+                                    l10n: l10n,
+                                    title: l10n.paywallPlanYearly,
+                                    leftPrice: _packages
+                                        .annual!.storeProduct.priceString,
+                                    rightPrice: paywallAnnualPerWeekPrice(
+                                      _packages.annual!,
+                                    ),
+                                    selected:
+                                        _selected == PaywallSelectedPlan.annual,
+                                    savings: savings,
+                                    onTap: () => setState(
+                                      () => _selected =
+                                          PaywallSelectedPlan.annual,
+                                    ),
+                                  ),
+                                if (_packages.annual != null &&
+                                    _packages.weekly != null)
+                                  SizedBox(height: 1.2.h),
+                                if (_packages.weekly != null)
+                                  _dualPricePlanCard(
+                                    l10n: l10n,
+                                    title: l10n.paywallPlanWeekly,
+                                    leftPrice: _packages
+                                        .weekly!.storeProduct.priceString,
+                                    rightPrice: _packages
+                                        .weekly!.storeProduct.priceString,
+                                    selected:
+                                        _selected == PaywallSelectedPlan.weekly,
+                                    savings: null,
+                                    onTap: () => setState(
+                                      () => _selected =
+                                          PaywallSelectedPlan.weekly,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(height: 2.h),
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 5.w),
+                            child: Text(
+                              l10n.paywallHelpTitle,
+                              style: GoogleFonts.inter(
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: 1.h),
+                          SizedBox(
+                            height: 9.h,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                _overlappingBenefitCard(
+                                  offset: -48,
+                                  scale: 0.82,
+                                  label: l10n.paywallHelpFeature2,
+                                ),
+                                _overlappingBenefitCard(
+                                  offset: 48,
+                                  scale: 0.82,
+                                  label: l10n.paywallHelpFeature3,
+                                ),
+                                _overlappingBenefitCard(
+                                  offset: 0,
+                                  scale: 1,
+                                  label: l10n.paywallHelpFeature1,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      SizedBox(height: 1.h),
-                      SizedBox(
-                        height: 9.h,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            _overlappingBenefitCard(
-                              offset: -48,
-                              scale: 0.82,
-                              label: l10n.paywallHelpFeature2,
-                            ),
-                            _overlappingBenefitCard(
-                              offset: 48,
-                              scale: 0.82,
-                              label: l10n.paywallHelpFeature3,
-                            ),
-                            _overlappingBenefitCard(
-                              offset: 0,
-                              scale: 1,
-                              label: l10n.paywallHelpFeature1,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 0),
-                child: PaywallContinueButton(
-                  label: l10n.paywallContinue,
-                  gradient: PaywallVariantPalette.p5Cta,
-                  busy: _busy,
-                  onTap: () => _handler.subscribe(
-                    package: _packages.packageFor(_selected),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 0),
+                    child: PaywallContinueButton(
+                      label: l10n.paywallContinue,
+                      gradient: PaywallVariantPalette.p5Cta,
+                      busy: _busy,
+                      onTap: () => _handler.subscribe(
+                        package: _packages.packageFor(_selected),
+                        l10n: l10n,
+                        busy: _busy,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 1.2.h),
+                  PaywallFooterLinks(
                     l10n: l10n,
+                    handler: _handler,
                     busy: _busy,
                   ),
-                ),
+                  SizedBox(height: 0.6.h),
+                ],
               ),
-              SizedBox(height: 1.2.h),
-              PaywallFooterLinks(
-                l10n: l10n,
-                handler: _handler,
-                busy: _busy,
-              ),
-              SizedBox(height: 0.6.h),
-            ],
-          ),
-        ),
+            ),
           ],
         ),
       ),

@@ -102,8 +102,7 @@ class RemoteConfigService {
   // ==================== BACKEND / INTEGRATIONS ====================
 
   /// DEBUG ONLY — local API under test. Set to '' (or delete) before shipping.
-  static const String _debugApiBaseUrl =
-      '';
+  static const String _debugApiBaseUrl = '';
 
   /// Base URL for the DramaNow web API (e.g. https://example.com). Trailing slash optional.
   String get apiBaseUrl {
@@ -198,7 +197,8 @@ class RemoteConfigService {
   /// `disabled` | `premium_content` | `all_playback`
   String get premiumPlaybackMode => _getString('premium_playback_mode');
 
-  bool get featureHighQualityStreams => _getBool('feature_high_quality_streams');
+  bool get featureHighQualityStreams =>
+      _getBool('feature_high_quality_streams');
 
   int get maxRadioPresets {
     final n = _getInt('max_radio_presets');
@@ -281,7 +281,8 @@ class RemoteConfigService {
 
   // ==================== FORCE UPDATE — Android ====================
 
-  bool get androidForceUpdateEnabled => _getBool('android_force_update_enabled');
+  bool get androidForceUpdateEnabled =>
+      _getBool('android_force_update_enabled');
 
   int get androidMinBuildNumber => _getInt('android_min_build_number');
 

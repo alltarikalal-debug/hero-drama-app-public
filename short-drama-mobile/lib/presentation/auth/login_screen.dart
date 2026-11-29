@@ -251,8 +251,10 @@ class _LoginScreenState extends State<LoginScreen> {
         if (sent) {
           _showSnack('Password reset email sent — check your inbox.');
         } else {
-          _showSnack('Could not send the reset email. Check the address '
-              'and try again.', isError: true);
+          _showSnack(
+              'Could not send the reset email. Check the address '
+              'and try again.',
+              isError: true);
         }
       },
       onError: (e) => _showSnack(_messageFor(e), isError: true),
@@ -396,8 +398,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       value: _termsAccepted,
                       onChanged: _busy
                           ? null
-                          : (v) =>
-                              setState(() => _termsAccepted = v ?? false),
+                          : (v) => setState(() => _termsAccepted = v ?? false),
                     ),
                     Expanded(
                       child: Padding(
@@ -427,8 +428,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 recognizer: _privacyRecognizer,
                               ),
                               const TextSpan(
-                                text:
-                                    ' and confirm I am 13 or older.',
+                                text: ' and confirm I am 13 or older.',
                               ),
                             ],
                           ),

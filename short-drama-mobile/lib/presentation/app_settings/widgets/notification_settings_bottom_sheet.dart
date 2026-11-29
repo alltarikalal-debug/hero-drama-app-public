@@ -96,8 +96,7 @@ class _NotificationSettingsBottomSheetState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dividerColor =
-        isDark ? AppTheme.dividerDark : AppTheme.dividerLight;
+    final dividerColor = isDark ? AppTheme.dividerDark : AppTheme.dividerLight;
     final primaryText =
         isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
     final secondaryText =

@@ -62,7 +62,8 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(rewardsProvider);
-    final isPro = TestFlags.forceProForTest || context.watch<UserProvider>().isPro;
+    final isPro =
+        TestFlags.forceProForTest || context.watch<UserProvider>().isPro;
     final config = AppConfigService.instance;
 
     Future<void> refresh() async {
@@ -90,111 +91,81 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
             // verbs (`watch_episodes`, `connect_email`, …) — so the old filter put
             // every task in the starter list and left Series Rewards permanently
             // empty. A target above 1 is what actually makes a task goal-shaped.
-            final seriesTasks = state.tasks.where((t) => t.isMilestone).toList();
-            final starterTasks = state.tasks.where((t) => !t.isMilestone).toList();
+            final seriesTasks =
+                state.tasks.where((t) => t.isMilestone).toList();
+            final starterTasks =
+                state.tasks.where((t) => !t.isMilestone).toList();
             final event = state.activeEvent;
             return ListView(
               padding: EdgeInsets.only(top: 1.h, bottom: 4.h),
               children: [
-              CoinBalanceHeader(balance: state.coinBalance),
-              SizedBox(height: 1.6.h),
-              StreakLevelHeader(
-                streak: state.currentStreak,
-                level: state.level,
-                xp: state.xp,
-                nextLevelXp: state.nextLevelXp,
-              ),
-              if (event != null) ...[
-                SizedBox(height: 1.4.h),
-                _EventBanner(event: event),
-              ],
-              // Round 2 wiring: the backend's streak-grace fields (round 1
-              // item 5) were never parsed by the app, so this warning could
-              // never show. streakAtRisk = the streak dies without a
-              // check-in today.
-              if (state.streakAtRisk && !state.claimedToday) ...[
-                SizedBox(height: 1.4.h),
-                const _StreakRiskBanner(),
-              ],
-              SizedBox(height: 2.h),
-              DailyCheckinStrip(
-                days: state.days,
-                bonusCoins: RemoteConfigService.instance.rewardAdCoins,
-                onBonus: () async {
-                  final amount = RemoteConfigService.instance.rewardAdCoins;
-                  final earned = await AdmobService.instance.showRewardedAd();
-                  if (!context.mounted) return;
-                  if (!earned) {
-                    showTopToastInfo(context, 'Ad not available, try again later');
-                    return;
-                  }
-                  final coins = await DramaService.instance.claimAdReward(amount);
-                  if (!context.mounted) return;
-                  if (coins != null) {
-                    _celebrate();
-                    showTopToastSuccess(context, '+$coins bonus coins!');
-                    context.read<UserProvider>().refreshUserInBackground();
-                  } else {
-                    showTopToastInfo(context, 'Daily bonus limit reached');
-                  }
-                  await refresh();
-                },
-              ),
-              SizedBox(height: 1.h),
-              if (!isPro) ...[
-                Center(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4.w),
-                    child: const AdBannerWidget(),
-                  ),
+                CoinBalanceHeader(balance: state.coinBalance),
+                SizedBox(height: 1.6.h),
+                StreakLevelHeader(
+                  streak: state.currentStreak,
+                  level: state.level,
+                  xp: state.xp,
+                  nextLevelXp: state.nextLevelXp,
                 ),
-                SizedBox(height: 1.h),
-              ],
-              const DramaSectionHeader(
-                  title: 'Starter tasks', subtitle: 'Complete once for bonus coins'),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4.w),
-                child: Column(
-                  children: [
-                    for (final RewardTaskModel task in starterTasks)
-                      RewardTaskTile(
-                        task: task,
-                        onAction: () async {
-                          final coins = await DramaService.instance
-                              .completeRewardTask(task.slug);
-                          if (!context.mounted) return;
-                          if (coins != null) {
-                            _celebrate();
-                            showTopToastSuccess(context, '+$coins coins!');
-                            context.read<UserProvider>().refreshUserInBackground();
-                          } else {
-                            showTopToastInfo(context, 'Already completed');
-                          }
-                          await refresh();
-                        },
-                      ),
-                  ],
-                ),
-              ),
-              if (!isPro) ...[
+                if (event != null) ...[
+                  SizedBox(height: 1.4.h),
+                  _EventBanner(event: event),
+                ],
+                // Round 2 wiring: the backend's streak-grace fields (round 1
+                // item 5) were never parsed by the app, so this warning could
+                // never show. streakAtRisk = the streak dies without a
+                // check-in today.
+                if (state.streakAtRisk && !state.claimedToday) ...[
+                  SizedBox(height: 1.4.h),
+                  const _StreakRiskBanner(),
+                ],
                 SizedBox(height: 2.h),
-                const RewardsPremiumBanner(),
-              ],
-              if (seriesTasks.isNotEmpty) ...[
+                DailyCheckinStrip(
+                  days: state.days,
+                  bonusCoins: RemoteConfigService.instance.rewardAdCoins,
+                  onBonus: () async {
+                    final amount = RemoteConfigService.instance.rewardAdCoins;
+                    final earned = await AdmobService.instance.showRewardedAd();
+                    if (!context.mounted) return;
+                    if (!earned) {
+                      showTopToastInfo(
+                          context, 'Ad not available, try again later');
+                      return;
+                    }
+                    final coins =
+                        await DramaService.instance.claimAdReward(amount);
+                    if (!context.mounted) return;
+                    if (coins != null) {
+                      _celebrate();
+                      showTopToastSuccess(context, '+$coins bonus coins!');
+                      context.read<UserProvider>().refreshUserInBackground();
+                    } else {
+                      showTopToastInfo(context, 'Daily bonus limit reached');
+                    }
+                    await refresh();
+                  },
+                ),
                 SizedBox(height: 1.h),
+                if (!isPro) ...[
+                  Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4.w),
+                      child: const AdBannerWidget(),
+                    ),
+                  ),
+                  SizedBox(height: 1.h),
+                ],
                 const DramaSectionHeader(
-                    title: 'Series Rewards',
-                    subtitle: 'Keep watching to earn more coins'),
+                    title: 'Starter tasks',
+                    subtitle: 'Complete once for bonus coins'),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 4.w),
                   child: Column(
                     children: [
-                      for (final RewardTaskModel task in seriesTasks)
-                        SeriesRewardTile(
+                      for (final RewardTaskModel task in starterTasks)
+                        RewardTaskTile(
                           task: task,
-                          target: task.target,
-                          progress: task.progress,
-                          onClaim: () async {
+                          onAction: () async {
                             final coins = await DramaService.instance
                                 .completeRewardTask(task.slug);
                             if (!context.mounted) return;
@@ -205,7 +176,7 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                                   .read<UserProvider>()
                                   .refreshUserInBackground();
                             } else {
-                              showTopToastInfo(context, 'Already claimed');
+                              showTopToastInfo(context, 'Already completed');
                             }
                             await refresh();
                           },
@@ -213,122 +184,164 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                     ],
                   ),
                 ),
-              ],
-              // ── Phase 2 sections ──────────────────────────────────────────
-              if (config.feature('wheel') &&
-                  state.wheel.enabled &&
-                  state.wheel.segments.isNotEmpty) ...[
-                SizedBox(height: 1.h),
-                const DramaSectionHeader(
-                    title: 'Lucky Wheel', subtitle: 'Spin daily for bonus coins'),
-                WheelWidget(
-                  wheel: state.wheel,
-                  onWin: (coins) {
-                    _celebrate();
-                    showTopToastSuccess(context, '+$coins coins from the wheel!');
-                    context.read<UserProvider>().refreshUserInBackground();
-                  },
-                  onRefresh: refresh,
-                ),
-              ],
-              if (config.feature('chests') && state.chests.isNotEmpty) ...[
-                SizedBox(height: 1.h),
-                const DramaSectionHeader(
-                    title: 'Treasure Chests',
-                    subtitle: 'Watch episodes to unlock chests'),
-                ChestRow(
-                  chests: state.chests,
-                  onClaim: (chest) async {
-                    final coins =
-                        await DramaService.instance.claimChest(chest.id);
-                    if (!context.mounted) return;
-                    if (coins != null) {
+                if (!isPro) ...[
+                  SizedBox(height: 2.h),
+                  const RewardsPremiumBanner(),
+                ],
+                if (seriesTasks.isNotEmpty) ...[
+                  SizedBox(height: 1.h),
+                  const DramaSectionHeader(
+                      title: 'Series Rewards',
+                      subtitle: 'Keep watching to earn more coins'),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4.w),
+                    child: Column(
+                      children: [
+                        for (final RewardTaskModel task in seriesTasks)
+                          SeriesRewardTile(
+                            task: task,
+                            target: task.target,
+                            progress: task.progress,
+                            onClaim: () async {
+                              final coins = await DramaService.instance
+                                  .completeRewardTask(task.slug);
+                              if (!context.mounted) return;
+                              if (coins != null) {
+                                _celebrate();
+                                showTopToastSuccess(context, '+$coins coins!');
+                                context
+                                    .read<UserProvider>()
+                                    .refreshUserInBackground();
+                              } else {
+                                showTopToastInfo(context, 'Already claimed');
+                              }
+                              await refresh();
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                // ── Phase 2 sections ──────────────────────────────────────────
+                if (config.feature('wheel') &&
+                    state.wheel.enabled &&
+                    state.wheel.segments.isNotEmpty) ...[
+                  SizedBox(height: 1.h),
+                  const DramaSectionHeader(
+                      title: 'Lucky Wheel',
+                      subtitle: 'Spin daily for bonus coins'),
+                  WheelWidget(
+                    wheel: state.wheel,
+                    onWin: (coins) {
                       _celebrate();
-                      showTopToastSuccess(context, '+$coins coins!');
-                      context.read<UserProvider>().refreshUserInBackground();
-                    } else {
-                      showTopToastInfo(context, 'Chest not ready yet');
-                    }
-                    await refresh();
-                  },
-                ),
-              ],
-              if (config.feature('watch_time') && state.watchTime.enabled) ...[
-                SizedBox(height: 1.h),
-                const DramaSectionHeader(
-                    title: 'Watch Time Rewards',
-                    subtitle: 'Earn coins just for watching'),
-                _WatchTimeCard(
-                  watchTime: state.watchTime,
-                  onClaim: () async {
-                    final coins = await DramaService.instance.claimWatchTime();
-                    if (!context.mounted) return;
-                    if (coins != null) {
-                      _celebrate();
-                      showTopToastSuccess(context, '+$coins coins!');
-                      context.read<UserProvider>().refreshUserInBackground();
-                    } else {
-                      showTopToastInfo(context, 'Nothing to claim yet');
-                    }
-                    await refresh();
-                  },
-                ),
-              ],
-              if (config.feature('missions') && state.missions.isNotEmpty) ...[
-                SizedBox(height: 1.h),
-                const DramaSectionHeader(
-                    title: 'Daily Missions',
-                    subtitle: 'Finish missions, claim coins'),
-                MissionsSection(
-                  missions: state.missions,
-                  onClaim: (mission) async {
-                    final coins =
-                        await DramaService.instance.claimMission(mission.slug);
-                    if (!context.mounted) return;
-                    if (coins != null) {
-                      _celebrate();
-                      showTopToastSuccess(context, '+$coins coins!');
-                      context.read<UserProvider>().refreshUserInBackground();
-                    } else {
-                      showTopToastInfo(context, 'Mission not completed yet');
-                    }
-                    await refresh();
-                  },
-                ),
-              ],
-              if (config.feature('referrals')) ...[
-                SizedBox(height: 1.h),
-                const DramaSectionHeader(
-                    title: 'Invite Friends',
-                    subtitle: 'Share your code, both of you earn coins'),
-                _ReferralCard(
-                  referralCode: state.referralCode,
-                  controller: _referralController,
-                  busy: _referralBusy,
-                  applyBy: state.referralApplyBy,
-                  hasReferred: state.hasReferred,
-                  onApply: () async {
-                    final code = _referralController.text.trim();
-                    if (code.isEmpty || _referralBusy) return;
-                    setState(() => _referralBusy = true);
-                    final coins =
-                        await DramaService.instance.applyReferral(code);
-                    if (!context.mounted) return;
-                    setState(() => _referralBusy = false);
-                    if (coins != null) {
-                      _celebrate();
-                      _referralController.clear();
                       showTopToastSuccess(
-                          context, '+$coins referral bonus coins!');
+                          context, '+$coins coins from the wheel!');
                       context.read<UserProvider>().refreshUserInBackground();
-                    } else {
-                      showTopToastInfo(context, 'Invalid referral code');
-                    }
-                    await refresh();
-                  },
-                ),
+                    },
+                    onRefresh: refresh,
+                  ),
+                ],
+                if (config.feature('chests') && state.chests.isNotEmpty) ...[
+                  SizedBox(height: 1.h),
+                  const DramaSectionHeader(
+                      title: 'Treasure Chests',
+                      subtitle: 'Watch episodes to unlock chests'),
+                  ChestRow(
+                    chests: state.chests,
+                    onClaim: (chest) async {
+                      final coins =
+                          await DramaService.instance.claimChest(chest.id);
+                      if (!context.mounted) return;
+                      if (coins != null) {
+                        _celebrate();
+                        showTopToastSuccess(context, '+$coins coins!');
+                        context.read<UserProvider>().refreshUserInBackground();
+                      } else {
+                        showTopToastInfo(context, 'Chest not ready yet');
+                      }
+                      await refresh();
+                    },
+                  ),
+                ],
+                if (config.feature('watch_time') &&
+                    state.watchTime.enabled) ...[
+                  SizedBox(height: 1.h),
+                  const DramaSectionHeader(
+                      title: 'Watch Time Rewards',
+                      subtitle: 'Earn coins just for watching'),
+                  _WatchTimeCard(
+                    watchTime: state.watchTime,
+                    onClaim: () async {
+                      final coins =
+                          await DramaService.instance.claimWatchTime();
+                      if (!context.mounted) return;
+                      if (coins != null) {
+                        _celebrate();
+                        showTopToastSuccess(context, '+$coins coins!');
+                        context.read<UserProvider>().refreshUserInBackground();
+                      } else {
+                        showTopToastInfo(context, 'Nothing to claim yet');
+                      }
+                      await refresh();
+                    },
+                  ),
+                ],
+                if (config.feature('missions') &&
+                    state.missions.isNotEmpty) ...[
+                  SizedBox(height: 1.h),
+                  const DramaSectionHeader(
+                      title: 'Daily Missions',
+                      subtitle: 'Finish missions, claim coins'),
+                  MissionsSection(
+                    missions: state.missions,
+                    onClaim: (mission) async {
+                      final coins = await DramaService.instance
+                          .claimMission(mission.slug);
+                      if (!context.mounted) return;
+                      if (coins != null) {
+                        _celebrate();
+                        showTopToastSuccess(context, '+$coins coins!');
+                        context.read<UserProvider>().refreshUserInBackground();
+                      } else {
+                        showTopToastInfo(context, 'Mission not completed yet');
+                      }
+                      await refresh();
+                    },
+                  ),
+                ],
+                if (config.feature('referrals')) ...[
+                  SizedBox(height: 1.h),
+                  const DramaSectionHeader(
+                      title: 'Invite Friends',
+                      subtitle: 'Share your code, both of you earn coins'),
+                  _ReferralCard(
+                    referralCode: state.referralCode,
+                    controller: _referralController,
+                    busy: _referralBusy,
+                    applyBy: state.referralApplyBy,
+                    hasReferred: state.hasReferred,
+                    onApply: () async {
+                      final code = _referralController.text.trim();
+                      if (code.isEmpty || _referralBusy) return;
+                      setState(() => _referralBusy = true);
+                      final coins =
+                          await DramaService.instance.applyReferral(code);
+                      if (!context.mounted) return;
+                      setState(() => _referralBusy = false);
+                      if (coins != null) {
+                        _celebrate();
+                        _referralController.clear();
+                        showTopToastSuccess(
+                            context, '+$coins referral bonus coins!');
+                        context.read<UserProvider>().refreshUserInBackground();
+                      } else {
+                        showTopToastInfo(context, 'Invalid referral code');
+                      }
+                      await refresh();
+                    },
+                  ),
+                ],
               ],
-            ],
             );
           },
         ),
@@ -496,8 +509,7 @@ class _WatchTimeCardState extends State<_WatchTimeCard> {
                 value: watchTime.blockProgress,
                 minHeight: 6,
                 backgroundColor: textColor.withValues(alpha: 0.10),
-                valueColor:
-                    AlwaysStoppedAnimation<Color>(AppTheme.accentBlue),
+                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accentBlue),
               ),
             ),
             SizedBox(height: 0.5.h),
@@ -585,8 +597,7 @@ class _ReferralCard extends StatelessWidget {
             onTap: referralCode.isEmpty
                 ? null
                 : () async {
-                    await Clipboard.setData(
-                        ClipboardData(text: referralCode));
+                    await Clipboard.setData(ClipboardData(text: referralCode));
                     if (!context.mounted) return;
                     HapticsService.instance.light();
                     showTopToastSuccess(context, 'Referral code copied');
@@ -633,8 +644,8 @@ class _ReferralCard extends StatelessWidget {
                     hintText: 'Enter code',
                     hintStyle: TextStyle(color: subColor, fontSize: 11.sp),
                     isDense: true,
-                    contentPadding: EdgeInsets.symmetric(
-                        horizontal: 3.w, vertical: 1.2.h),
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -647,8 +658,8 @@ class _ReferralCard extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.accentBlue,
                   foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(
-                      horizontal: 4.w, vertical: 1.2.h),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),

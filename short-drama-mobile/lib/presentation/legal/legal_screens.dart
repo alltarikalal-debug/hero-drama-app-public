@@ -54,8 +54,7 @@ class LegalHubScreen extends StatelessWidget {
             icon: Icons.privacy_tip_outlined,
             title: 'Privacy Policy',
             subtitle: 'What data we collect and how we use it',
-            onTap: () =>
-                Navigator.of(context).pushNamed(LegalRoutes.privacy),
+            onTap: () => Navigator.of(context).pushNamed(LegalRoutes.privacy),
           ),
           _LegalRow(
             icon: Icons.description_outlined,
@@ -74,8 +73,7 @@ class LegalHubScreen extends StatelessWidget {
             icon: Icons.info_outline,
             title: 'Licenses & About',
             subtitle: 'Open source licenses and app information',
-            onTap: () =>
-                Navigator.of(context).pushNamed(LegalRoutes.licenses),
+            onTap: () => Navigator.of(context).pushNamed(LegalRoutes.licenses),
           ),
           const Divider(height: 1),
           Padding(

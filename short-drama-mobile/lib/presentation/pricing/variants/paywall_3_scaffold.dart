@@ -130,7 +130,8 @@ class _Paywall3ScaffoldState extends State<Paywall3Scaffold>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.6.h),
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.6.h),
                     child: Align(
                       alignment: Alignment.centerRight,
                       child: AnimatedOpacity(
@@ -218,7 +219,8 @@ class _Paywall3ScaffoldState extends State<Paywall3Scaffold>
                               ),
                             ),
                           ],
-                          if (_packages.annual != null && _packages.weekly != null)
+                          if (_packages.annual != null &&
+                              _packages.weekly != null)
                             SizedBox(height: 1.2.h),
                           if (_packages.weekly != null)
                             _planCard(

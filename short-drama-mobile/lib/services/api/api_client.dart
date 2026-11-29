@@ -86,13 +86,17 @@ class ApiClient {
   }
 
   Dio _createDio() {
-    final baseUrl = RemoteConfigService.instance.apiBaseUrl.replaceAll(RegExp(r'/$'), '');
+    final baseUrl =
+        RemoteConfigService.instance.apiBaseUrl.replaceAll(RegExp(r'/$'), '');
     final dio = Dio(
       BaseOptions(
         baseUrl: '$baseUrl/api/v1',
         connectTimeout: const Duration(seconds: 20),
         receiveTimeout: const Duration(seconds: 30),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
       ),
     );
 
@@ -156,8 +160,8 @@ class ApiClient {
       final refresh = TokenStore.instance.refreshToken;
       if (refresh != null && refresh.isNotEmpty) {
         try {
-          final baseUrl =
-              RemoteConfigService.instance.apiBaseUrl.replaceAll(RegExp(r'/$'), '');
+          final baseUrl = RemoteConfigService.instance.apiBaseUrl
+              .replaceAll(RegExp(r'/$'), '');
           final bare = Dio(
             BaseOptions(
               baseUrl: '$baseUrl/api/v1',

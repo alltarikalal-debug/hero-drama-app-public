@@ -39,15 +39,13 @@ class _ChapterProgressBarState extends State<ChapterProgressBar> {
       if (f > bufferedFraction) bufferedFraction = f.clamp(0.0, 1.0);
     }
 
-    final dragPos = Duration(
-        milliseconds: (playedFraction * totalMs).round());
+    final dragPos = Duration(milliseconds: (playedFraction * totalMs).round());
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         void updateDrag(double dx) {
-          setState(
-              () => _dragFraction = (dx / width).clamp(0.0, 1.0));
+          setState(() => _dragFraction = (dx / width).clamp(0.0, 1.0));
         }
 
         return GestureDetector(
@@ -137,8 +135,7 @@ class _ChapterProgressBarState extends State<ChapterProgressBar> {
                 // Tooltip while scrubbing
                 if (_dragFraction != null)
                   Positioned(
-                    left: (width * playedFraction - 44)
-                        .clamp(0.0, width - 88),
+                    left: (width * playedFraction - 44).clamp(0.0, width - 88),
                     top: -22,
                     child: Container(
                       width: 88,
@@ -150,8 +147,8 @@ class _ChapterProgressBarState extends State<ChapterProgressBar> {
                       ),
                       child: Text(
                         '${_fmt(dragPos)} / ${_fmt(duration)}',
-                        style: const TextStyle(
-                            color: Colors.white, fontSize: 10),
+                        style:
+                            const TextStyle(color: Colors.white, fontSize: 10),
                       ),
                     ),
                   ),

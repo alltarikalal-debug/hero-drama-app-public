@@ -22,10 +22,8 @@ class CaptchaService {
       return null;
     }
 
-    final turnstile = CloudflareTurnstile.invisible(
-      siteKey: siteKey,
-        baseUrl: rc.appUrl
-    );
+    final turnstile =
+        CloudflareTurnstile.invisible(siteKey: siteKey, baseUrl: rc.appUrl);
     try {
       final token = await turnstile.getToken();
       if (token == null || token.isEmpty) {

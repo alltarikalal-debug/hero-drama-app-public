@@ -42,8 +42,7 @@ class ContentProtectionService {
     switch (call.method) {
       case 'captureChanged':
         final args = call.arguments;
-        final captured =
-            args is Map ? args['captured'] == true : false;
+        final captured = args is Map ? args['captured'] == true : false;
         _captureController.add(captured);
         break;
       case 'screenshotTaken':
@@ -57,8 +56,8 @@ class ContentProtectionService {
   /// platform side is unavailable.
   Future<bool> setSecure(bool enabled) async {
     try {
-      final v = await _channel.invokeMethod<bool>(
-          'setSecure', {'enabled': enabled});
+      final v =
+          await _channel.invokeMethod<bool>('setSecure', {'enabled': enabled});
       return v ?? false;
     } catch (_) {
       return false;

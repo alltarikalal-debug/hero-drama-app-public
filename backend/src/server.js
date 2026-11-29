@@ -16,7 +16,7 @@ for (const [name, dflt] of [['JWT_SECRET', 'dev-only-change-me-jwt-secret'], ['A
 seed();
 captions.recoverOnStartup();
 const ADMIN_DIR = path.join(__dirname, '..', 'public', 'admin');
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.jpg': 'image/jpeg' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let data = ''; let settled = false;
@@ -65,6 +65,13 @@ const server = http.createServer(async (req, res) => {
         return fs.createReadStream(file, { start, end }).pipe(res);
       }
       res.writeHead(200, { ...base, 'Content-Length': size });
+      return fs.createReadStream(file).pipe(res);
+    }
+    if (url.pathname.startsWith('/thumbs/')) {
+      const dir = path.join(path.dirname(require('./db').DB_PATH), 'thumbs');
+      const file = path.join(dir, path.basename(decodeURIComponent(url.pathname)));
+      if (!/\.(jpe?g|png|webp)$/i.test(file) || !fs.existsSync(file)) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*' });
       return fs.createReadStream(file).pipe(res);
     }
     if (url.pathname.startsWith('/posters/')) {

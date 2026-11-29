@@ -6,7 +6,8 @@ import '../../../services/api/api_client.dart';
 ///   POST /series/:id/rate, GET /series/:id/my-rating,
 ///   GET/POST /series/:id/comments, DELETE /comments/:id
 class SeriesFeedback extends StatefulWidget {
-  const SeriesFeedback({super.key, required this.seriesId, required this.textColor});
+  const SeriesFeedback(
+      {super.key, required this.seriesId, required this.textColor});
 
   final String seriesId;
   final Color textColor;
@@ -44,7 +45,8 @@ class _SeriesFeedbackState extends State<SeriesFeedback> {
       _myRating = stars;
     });
     try {
-      final d = await _api.post('/series/${widget.seriesId}/rate', data: {'stars': stars});
+      final d = await _api
+          .post('/series/${widget.seriesId}/rate', data: {'stars': stars});
       if (!mounted) return;
       setState(() {
         _avg = (d['ratingAvg'] as num?)?.toDouble();
@@ -53,7 +55,9 @@ class _SeriesFeedbackState extends State<SeriesFeedback> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not save your rating. Please sign in and try again.')),
+          const SnackBar(
+              content: Text(
+                  'Could not save your rating. Please sign in and try again.')),
         );
       }
     } finally {
@@ -80,7 +84,9 @@ class _SeriesFeedbackState extends State<SeriesFeedback> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          _avg == null ? 'Rate this series' : 'Rating ${_avg!.toStringAsFixed(1)} ($_count)',
+          _avg == null
+              ? 'Rate this series'
+              : 'Rating ${_avg!.toStringAsFixed(1)} ($_count)',
           style: TextStyle(color: c, fontWeight: FontWeight.w600, fontSize: 15),
         ),
         const SizedBox(height: 6),
@@ -92,7 +98,9 @@ class _SeriesFeedbackState extends State<SeriesFeedback> {
                 child: Padding(
                   padding: const EdgeInsets.only(right: 4),
                   child: Icon(
-                    i <= _myRating ? Icons.star_rounded : Icons.star_outline_rounded,
+                    i <= _myRating
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
                     color: const Color(0xFFFFB400),
                     size: 32,
                   ),
@@ -168,13 +176,16 @@ class _CommentsSheetState extends State<_CommentsSheet> {
     if (text.isEmpty || _sending) return;
     setState(() => _sending = true);
     try {
-      await _api.post('/series/${widget.seriesId}/comments', data: {'body': text});
+      await _api
+          .post('/series/${widget.seriesId}/comments', data: {'body': text});
       _controller.clear();
       await _load();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not post your comment. Please sign in and try again.')),
+          const SnackBar(
+              content: Text(
+                  'Could not post your comment. Please sign in and try again.')),
         );
       }
     } finally {
@@ -199,7 +210,8 @@ class _CommentsSheetState extends State<_CommentsSheet> {
         child: Column(
           children: [
             const SizedBox(height: 12),
-            const Text('Comments', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            const Text('Comments',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             const Divider(),
             Expanded(
               child: _loading
@@ -207,19 +219,23 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                   : _error != null
                       ? Center(child: Text(_error!))
                       : _items.isEmpty
-                          ? const Center(child: Text('No comments yet. Be the first.'))
+                          ? const Center(
+                              child: Text('No comments yet. Be the first.'))
                           : ListView.builder(
                               itemCount: _items.length,
                               itemBuilder: (_, i) {
                                 final it = _items[i];
                                 final mine = it['mine'] == true;
                                 return ListTile(
-                                  title: Text((it['userName'] as String?) ?? 'Viewer'),
+                                  title: Text(
+                                      (it['userName'] as String?) ?? 'Viewer'),
                                   subtitle: Text((it['body'] as String?) ?? ''),
                                   trailing: mine
                                       ? IconButton(
-                                          icon: const Icon(Icons.delete_outline_rounded),
-                                          onPressed: () => _delete(it['id'] as String),
+                                          icon: const Icon(
+                                              Icons.delete_outline_rounded),
+                                          onPressed: () =>
+                                              _delete(it['id'] as String),
                                         )
                                       : null,
                                 );

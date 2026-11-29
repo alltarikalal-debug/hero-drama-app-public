@@ -77,7 +77,8 @@ class MarketingAnalyticsService {
     }
 
     if (isPro != null) {
-      await AnalyticsService.instance.setUserProperty('is_pro', isPro.toString());
+      await AnalyticsService.instance
+          .setUserProperty('is_pro', isPro.toString());
     }
     if (isAnonymous != null) {
       await AnalyticsService.instance.setUserProperty(
@@ -204,7 +205,8 @@ class MarketingAnalyticsService {
           currency: params['currency'] as String? ?? 'USD',
           value: (params['value'] as num?)?.toDouble() ?? 0,
           transactionId: params['transaction_id'] as String?,
-          itemId: params['package_id'] as String? ?? params['plan_id'] as String?,
+          itemId:
+              params['package_id'] as String? ?? params['plan_id'] as String?,
           itemName: params['plan_name'] as String?,
         );
         break;
@@ -212,7 +214,8 @@ class MarketingAnalyticsService {
         await AnalyticsService.instance.logBeginCheckout(
           currency: params['currency'] as String? ?? 'USD',
           value: (params['value'] as num?)?.toDouble() ?? 0,
-          itemId: params['plan_id'] as String? ?? params['package_id'] as String?,
+          itemId:
+              params['plan_id'] as String? ?? params['package_id'] as String?,
           itemName: params['plan_name'] as String?,
         );
         break;
@@ -222,7 +225,8 @@ class MarketingAnalyticsService {
         );
         break;
       default:
-        await AnalyticsService.instance.logCustomEvent(eventName, parameters: params);
+        await AnalyticsService.instance
+            .logCustomEvent(eventName, parameters: params);
     }
   }
 

@@ -18,6 +18,8 @@ import 'widgets/featured_hero_card.dart';
 import 'widgets/genre_grid.dart';
 import 'widgets/ranking_list_tile.dart';
 import 'widgets/series_poster_card.dart';
+import 'widgets/promo_banner.dart';
+import 'widgets/sponsor_strip.dart';
 
 /// Genre chip selected on the Popular feed (null = All).
 final discoverGenreChipProvider = StateProvider<String?>((_) => null);
@@ -36,10 +38,12 @@ class DiscoverContent extends ConsumerWidget {
         SizedBox(height: 1.h),
         DiscoverFilterTabs(
           selected: filter,
-          onSelected: (f) => ref.read(discoverFilterProvider.notifier).state = f,
+          onSelected: (f) =>
+              ref.read(discoverFilterProvider.notifier).state = f,
         ),
         SizedBox(height: 1.h),
         Expanded(child: _body(context, ref, filter)),
+        const PromoBanner(),
       ],
     );
   }
@@ -64,7 +68,8 @@ class DiscoverContent extends ConsumerWidget {
               SizedBox(width: 2.w),
               Text('Search dramas…',
                   style: TextStyle(
-                      color: textColor.withValues(alpha: 0.5), fontSize: 11.sp)),
+                      color: textColor.withValues(alpha: 0.5),
+                      fontSize: 11.sp)),
             ],
           ),
         ),
@@ -94,6 +99,7 @@ class DiscoverContent extends ConsumerWidget {
           padding: EdgeInsets.only(bottom: 3.h),
           children: [
             const _GenreChips(),
+            const SponsorStrip(),
             if (ref.watch(discoverGenreChipProvider) != null)
               _GenreResults(genreId: ref.watch(discoverGenreChipProvider)!)
             else ...[
@@ -108,7 +114,8 @@ class DiscoverContent extends ConsumerWidget {
     );
   }
 
-  Widget _section(BuildContext context, WidgetRef ref, HomeSectionModel section) {
+  Widget _section(
+      BuildContext context, WidgetRef ref, HomeSectionModel section) {
     switch (section.sectionType) {
       case SectionType.featuredHero:
         return _FeaturedPager(items: section.items);

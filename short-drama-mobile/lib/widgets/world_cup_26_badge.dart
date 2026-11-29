@@ -109,9 +109,8 @@ class _WorldCup26BadgeState extends State<WorldCup26Badge>
 
   @override
   Widget build(BuildContext context) {
-    final textColor = widget.isDark
-        ? AppTheme.textPrimaryDark
-        : AppTheme.textPrimaryLight;
+    final textColor =
+        widget.isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
 
     return AnimatedBuilder(
       animation: _gradientController,

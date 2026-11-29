@@ -39,6 +39,7 @@ import 'widgets/player/edge_hud.dart';
 import 'widgets/player/lock_overlay.dart';
 import 'widgets/player/player_platform_service.dart';
 import 'widgets/player/seek_ripple.dart';
+import 'widgets/sponsor_strip.dart';
 import 'widgets/player_tutorial_overlay.dart';
 
 class EpisodePlayerScreen extends ConsumerStatefulWidget {
@@ -264,9 +265,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
             context, 'Screenshots are disabled for protected content');
       }
     });
-    unawaited(ContentProtectionService.instance
-        .isCaptured()
-        .then((captured) {
+    unawaited(ContentProtectionService.instance.isCaptured().then((captured) {
       if (captured && mounted) setState(() => _captureBlocked = true);
     }));
     PlayerPlatformService.instance.setPipModeListener((inPip) {
@@ -280,9 +279,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   void _syncPlaybackSideEffects(bool playing) {
     unawaited(WakelockService.instance.sync(isPlaying: playing));
     final c = _controller;
-    final aspect = (c != null && c.value.aspectRatio > 0)
-        ? c.value.aspectRatio
-        : 9 / 16;
+    final aspect =
+        (c != null && c.value.aspectRatio > 0) ? c.value.aspectRatio : 9 / 16;
     unawaited(PlayerPlatformService.instance
         .setPlaybackState(playing: playing, aspectRatio: aspect));
   }
@@ -366,8 +364,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     // playback for it, nor for the transition right after a PiP tap.
     if (_inPip) return;
     if (_pipIntentAt != null &&
-        DateTime.now().difference(_pipIntentAt!) <
-            const Duration(seconds: 2)) {
+        DateTime.now().difference(_pipIntentAt!) < const Duration(seconds: 2)) {
       return;
     }
     if (state == AppLifecycleState.paused ||
@@ -533,8 +530,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     }
     try {
       final results = await Connectivity().checkConnectivity();
-      final known = results.isNotEmpty &&
-          !results.contains(ConnectivityResult.none);
+      final known =
+          results.isNotEmpty && !results.contains(ConnectivityResult.none);
       final onUnmetered = results.contains(ConnectivityResult.wifi) ||
           results.contains(ConnectivityResult.ethernet);
       if (known && !onUnmetered) return; // mobile data → skip preload
@@ -1286,263 +1283,264 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         if (!didPop) _onBackIntent();
       },
       child: Scaffold(
-      backgroundColor: Colors.black,
-      body: GestureDetector(
-        onTap: () {
-          if (_controlsLocked) return;
-          setState(() => _controlsVisible = !_controlsVisible);
-        },
-        onDoubleTapDown: (d) => _onDoubleTapDown(d, size),
-        onDoubleTap: _onDoubleTap,
-        onLongPressStart: (_) => _onLongPressStart(),
-        onLongPressEnd: (_) => _onLongPressEnd(),
-        onLongPressCancel: _onLongPressEnd,
-        onVerticalDragStart: (d) => _onVerticalDragStart(d, size),
-        onVerticalDragUpdate: _onVerticalDragUpdate,
-        onVerticalDragEnd: _onVerticalDragEnd,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Video / poster
-            if (c != null && c.value.isInitialized)
-              Center(
-                child: AspectRatio(
-                  aspectRatio:
-                      c.value.aspectRatio == 0 ? 9 / 16 : c.value.aspectRatio,
-                  child: VideoPlayer(c),
+        backgroundColor: Colors.black,
+        body: GestureDetector(
+          onTap: () {
+            if (_controlsLocked) return;
+            setState(() => _controlsVisible = !_controlsVisible);
+          },
+          onDoubleTapDown: (d) => _onDoubleTapDown(d, size),
+          onDoubleTap: _onDoubleTap,
+          onLongPressStart: (_) => _onLongPressStart(),
+          onLongPressEnd: (_) => _onLongPressEnd(),
+          onLongPressCancel: _onLongPressEnd,
+          onVerticalDragStart: (d) => _onVerticalDragStart(d, size),
+          onVerticalDragUpdate: _onVerticalDragUpdate,
+          onVerticalDragEnd: _onVerticalDragEnd,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Video / poster
+              if (c != null && c.value.isInitialized)
+                Center(
+                  child: AspectRatio(
+                    aspectRatio:
+                        c.value.aspectRatio == 0 ? 9 / 16 : c.value.aspectRatio,
+                    child: VideoPlayer(c),
+                  ),
+                )
+              else
+                // Hero pair with the series detail hero (round 5, item
+                // 11): same tag, so detail → player animates the poster.
+                Hero(
+                  tag: 'series-poster-${widget.series.id}',
+                  child: _PosterBackdrop(
+                      url: _current.thumbnailUrl ?? widget.series.posterUrl),
                 ),
-              )
-            else
-              // Hero pair with the series detail hero (round 5, item
-              // 11): same tag, so detail → player animates the poster.
-              Hero(
-                tag: 'series-poster-${widget.series.id}',
-                child: _PosterBackdrop(
-                    url: _current.thumbnailUrl ?? widget.series.posterUrl),
-              ),
 
-            // Brightness fallback dim overlay
-            if (_dimOpacity > 0)
-              IgnorePointer(
-                child: ColoredBox(
-                    color: Colors.black.withValues(alpha: _dimOpacity)),
-              ),
+              // Brightness fallback dim overlay
+              if (_dimOpacity > 0)
+                IgnorePointer(
+                  child: ColoredBox(
+                      color: Colors.black.withValues(alpha: _dimOpacity)),
+                ),
 
-            if (_initializing)
-              const Center(
-                  child: CircularProgressIndicator(color: Colors.white)),
+              if (_initializing)
+                const Center(
+                    child: CircularProgressIndicator(color: Colors.white)),
 
-            if (_locked) _lockOverlay(),
+              if (_locked) _lockOverlay(),
 
-            if (!_locked && (_loadFailed || _needsSignIn)) _loadErrorOverlay(),
+              if (!_locked && (_loadFailed || _needsSignIn))
+                _loadErrorOverlay(),
 
-            // Double-tap seek ripple
-            if (_showRipple && _cfg.feature('double_tap_seek'))
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: Align(
-                    alignment: _rippleForward
-                        ? Alignment.centerRight
-                        : Alignment.centerLeft,
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 10.w),
-                      child: SeekRipple(
-                        label: _rippleLabel,
-                        isForward: _rippleForward,
-                        animation: _rippleAnim,
+              // Double-tap seek ripple
+              if (_showRipple && _cfg.feature('double_tap_seek'))
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Align(
+                      alignment: _rippleForward
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 10.w),
+                        child: SeekRipple(
+                          label: _rippleLabel,
+                          isForward: _rippleForward,
+                          animation: _rippleAnim,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
 
-            // 2x badge
-            if (_show2xBadge)
-              Positioned(
-                top: 9.h,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Container(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(16),
+              // 2x badge
+              if (_show2xBadge)
+                Positioned(
+                  top: 9.h,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 3.w, vertical: 0.6.h),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Text('2×',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800)),
                     ),
-                    child: const Text('2×',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800)),
                   ),
                 ),
-              ),
 
-            // Swipe toast chip
-            if (_swipeToast != null)
-              Center(
-                child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.7),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(_swipeToast!,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700)),
-                ),
-              ),
-
-            // Edge HUD
-            if (_hudVisible && _hudKind != null)
-              EdgeHud(kind: _hudKind!, value: _hudValue),
-
-            // Captions
-            if (caption != null)
-              CaptionOverlay(text: caption, fontSize: _captionFontSizePx),
-
-            if (_controlsVisible &&
-                !_locked &&
-                !_loadFailed &&
-                !_needsSignIn &&
-                !_controlsLocked)
-              _controls(c),
-
-            // Skip intro
-            if (!_locked &&
-                !_loadFailed &&
-                !_controlsLocked &&
-                _cfg.feature('skip_intro') &&
-                c != null &&
-                c.value.isInitialized &&
-                c.value.position.inSeconds <= _cfg.skipIntroWindowSeconds &&
-                c.value.position.inSeconds < _cfg.skipIntroToSeconds)
-              Positioned(
-                right: 4.w,
-                bottom: 12.h,
-                child: FilledButton(
-                  onPressed: () =>
-                      c.seekTo(Duration(seconds: _cfg.skipIntroToSeconds)),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black87,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20)),
-                  ),
-                  child: const Text('Skip Intro',
-                      style: TextStyle(fontWeight: FontWeight.w800)),
-                ),
-              ),
-
-            // Resume banner
-            if (_showResumeBanner && _resumeBannerSeconds != null)
-              Positioned(
-                top: 11.h,
-                left: 4.w,
-                right: 4.w,
-                child: Center(
+              // Swipe toast chip
+              if (_swipeToast != null)
+                Center(
                   child: Container(
                     padding:
-                        EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
+                        EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.75),
+                      color: Colors.black.withValues(alpha: 0.7),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Row(
+                    child: Text(_swipeToast!,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700)),
+                  ),
+                ),
+
+              // Edge HUD
+              if (_hudVisible && _hudKind != null)
+                EdgeHud(kind: _hudKind!, value: _hudValue),
+
+              // Captions
+              if (caption != null)
+                CaptionOverlay(text: caption, fontSize: _captionFontSizePx),
+
+              if (_controlsVisible &&
+                  !_locked &&
+                  !_loadFailed &&
+                  !_needsSignIn &&
+                  !_controlsLocked)
+                _controls(c),
+
+              // Skip intro
+              if (!_locked &&
+                  !_loadFailed &&
+                  !_controlsLocked &&
+                  _cfg.feature('skip_intro') &&
+                  c != null &&
+                  c.value.isInitialized &&
+                  c.value.position.inSeconds <= _cfg.skipIntroWindowSeconds &&
+                  c.value.position.inSeconds < _cfg.skipIntroToSeconds)
+                Positioned(
+                  right: 4.w,
+                  bottom: 12.h,
+                  child: FilledButton(
+                    onPressed: () =>
+                        c.seekTo(Duration(seconds: _cfg.skipIntroToSeconds)),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: Colors.black87,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20)),
+                    ),
+                    child: const Text('Skip Intro',
+                        style: TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ),
+
+              // Resume banner
+              if (_showResumeBanner && _resumeBannerSeconds != null)
+                Positioned(
+                  top: 11.h,
+                  left: 4.w,
+                  right: 4.w,
+                  child: Center(
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 3.w, vertical: 0.8.h),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.75),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Resume from ${_fmt(Duration(seconds: _resumeBannerSeconds!))}',
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 12),
+                          ),
+                          SizedBox(width: 2.w),
+                          GestureDetector(
+                            onTap: () {
+                              _controller?.seekTo(Duration.zero);
+                              _controller?.play();
+                              setState(() => _showResumeBanner = false);
+                            },
+                            child: const Text('Restart',
+                                style: TextStyle(
+                                    color: Color(0xFFFF4D6D),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800)),
+                          ),
+                          SizedBox(width: 2.w),
+                          GestureDetector(
+                            onTap: () =>
+                                setState(() => _showResumeBanner = false),
+                            child: const Icon(Icons.close_rounded,
+                                color: Colors.white70, size: 16),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+              // Auto-next overlay
+              if (_showAutoNext && _index < _episodes.length - 1)
+                AutoNextOverlay(
+                  nextLabel:
+                      'EP ${_episodes[_index + 1].episodeNumber} · ${_episodes[_index + 1].displayTitle}',
+                  progress: _autoNextProgress,
+                  secondsLeft: _autoNextSecondsLeft,
+                  posterUrl: _episodes[_index + 1].thumbnailUrl ??
+                      widget.series.posterUrl,
+                  onNext: () {
+                    HapticsService.instance.light();
+                    _cancelAutoNext();
+                    _playNext();
+                  },
+                  onCancel: () {
+                    HapticsService.instance.selection();
+                    _cancelAutoNext();
+                  },
+                ),
+
+              // Controls lock overlay
+              if (_controlsLocked && _cfg.feature('lock_controls'))
+                LockOverlay(
+                  onUnlock: () {
+                    _haptic();
+                    setState(() => _controlsLocked = false);
+                  },
+                ),
+
+              // iOS capture privacy cover (round 5, item 3): while the
+              // screen is being recorded/mirrored the video is hidden.
+              if (_captureBlocked)
+                Positioned.fill(
+                  child: Container(
+                    color: Colors.black,
+                    alignment: Alignment.center,
+                    child: const Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        Icon(Icons.screen_lock_portrait_rounded,
+                            color: Colors.white54, size: 44),
+                        SizedBox(height: 12),
                         Text(
-                          'Resume from ${_fmt(Duration(seconds: _resumeBannerSeconds!))}',
-                          style: const TextStyle(
-                              color: Colors.white, fontSize: 12),
-                        ),
-                        SizedBox(width: 2.w),
-                        GestureDetector(
-                          onTap: () {
-                            _controller?.seekTo(Duration.zero);
-                            _controller?.play();
-                            setState(() => _showResumeBanner = false);
-                          },
-                          child: const Text('Restart',
-                              style: TextStyle(
-                                  color: Color(0xFFFF4D6D),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800)),
-                        ),
-                        SizedBox(width: 2.w),
-                        GestureDetector(
-                          onTap: () =>
-                              setState(() => _showResumeBanner = false),
-                          child: const Icon(Icons.close_rounded,
-                              color: Colors.white70, size: 16),
+                          'Content hidden while screen is being recorded',
+                          style: TextStyle(color: Colors.white70, fontSize: 13),
                         ),
                       ],
                     ),
                   ),
                 ),
-              ),
 
-            // Auto-next overlay
-            if (_showAutoNext && _index < _episodes.length - 1)
-              AutoNextOverlay(
-                nextLabel:
-                    'EP ${_episodes[_index + 1].episodeNumber} · ${_episodes[_index + 1].displayTitle}',
-                progress: _autoNextProgress,
-                secondsLeft: _autoNextSecondsLeft,
-                posterUrl: _episodes[_index + 1].thumbnailUrl ??
-                    widget.series.posterUrl,
-                onNext: () {
-                  HapticsService.instance.light();
-                  _cancelAutoNext();
-                  _playNext();
-                },
-                onCancel: () {
-                  HapticsService.instance.selection();
-                  _cancelAutoNext();
-                },
-              ),
-
-            // Controls lock overlay
-            if (_controlsLocked && _cfg.feature('lock_controls'))
-              LockOverlay(
-                onUnlock: () {
-                  _haptic();
-                  setState(() => _controlsLocked = false);
-                },
-              ),
-
-            // iOS capture privacy cover (round 5, item 3): while the
-            // screen is being recorded/mirrored the video is hidden.
-            if (_captureBlocked)
-              Positioned.fill(
-                child: Container(
-                  color: Colors.black,
-                  alignment: Alignment.center,
-                  child: const Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.screen_lock_portrait_rounded,
-                          color: Colors.white54, size: 44),
-                      SizedBox(height: 12),
-                      Text(
-                        'Content hidden while screen is being recorded',
-                        style:
-                            TextStyle(color: Colors.white70, fontSize: 13),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-            // One-time gesture coach marks (item 8) — topmost layer.
-            if (_showTutorial)
-              PlayerTutorialOverlay(onDismiss: _dismissTutorial),
-          ],
+              // One-time gesture coach marks (item 8) — topmost layer.
+              if (_showTutorial)
+                PlayerTutorialOverlay(onDismiss: _dismissTutorial),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -1806,12 +1804,35 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
             ),
           ),
 
+          // Sponsors: slim side-scrolling strip under the scrubber. Follows the
+          // controls (hidden when they hide) so it never covers the video.
+          if (_controlsVisible &&
+              !(ref
+                          .watch(sponsorsProvider('p:${widget.series.id}'))
+                          .asData
+                          ?.value ??
+                      const [])
+                  .isEmpty)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0.6.h,
+              child: SponsorStrip(playerSeriesId: widget.series.id),
+            ),
+
           // Bottom scrubber
           if (c != null && c.value.isInitialized)
             Positioned(
               left: 4.w,
               right: 4.w,
-              bottom: 3.h,
+              bottom: (ref
+                              .watch(sponsorsProvider('p:${widget.series.id}'))
+                              .asData
+                              ?.value ??
+                          const [])
+                      .isEmpty
+                  ? 3.h
+                  : 5.6.h,
               child: Row(
                 children: [
                   Text(_fmt(c.value.position),

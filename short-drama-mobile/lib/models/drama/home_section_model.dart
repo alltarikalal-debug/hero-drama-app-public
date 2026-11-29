@@ -47,6 +47,5 @@ class HomeSectionModel {
         items: newItems,
       );
 
-  bool get isEmpty =>
-      items.isEmpty && sectionType != SectionType.genreGrid;
+  bool get isEmpty => items.isEmpty && sectionType != SectionType.genreGrid;
 }

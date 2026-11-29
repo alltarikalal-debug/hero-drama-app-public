@@ -116,162 +116,166 @@ class _Paywall2ScaffoldState extends State<Paywall2Scaffold> {
               ),
             ),
             Column(
-          children: [
-            SizedBox(
-              height: heroH,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Positioned(
-                    top: MediaQuery.paddingOf(context).top + 8,
-                    left: 16,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.55),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        child: Text(
-                          'Free',
-                          style: GoogleFonts.inter(
-                            fontSize: 10.sp,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white70,
+              children: [
+                SizedBox(
+                  height: heroH,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Positioned(
+                        top: MediaQuery.paddingOf(context).top + 8,
+                        left: 16,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              'Free',
+                              style: GoogleFonts.inter(
+                                fontSize: 10.sp,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white70,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                  Positioned(
-                    top: MediaQuery.paddingOf(context).top + 8,
-                    right: 16,
-                    child: AnimatedOpacity(
-                      opacity: _closeVisible ? 1 : 0,
-                      duration: const Duration(milliseconds: 280),
-                      child: IgnorePointer(
-                        ignoring: !_closeVisible,
-                        child: PaywallChromeButton(
-                          icon: Icons.close,
-                          onTap: _handleClose,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 16,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          '${l10n.paywallUnlockLine1} ',
-                          style: GoogleFonts.inter(
-                            fontSize: 18.sp,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                      Positioned(
+                        top: MediaQuery.paddingOf(context).top + 8,
+                        right: 16,
+                        child: AnimatedOpacity(
+                          opacity: _closeVisible ? 1 : 0,
+                          duration: const Duration(milliseconds: 280),
+                          child: IgnorePointer(
+                            ignoring: !_closeVisible,
+                            child: PaywallChromeButton(
+                              icon: Icons.close,
+                              onTap: _handleClose,
+                            ),
                           ),
                         ),
-                        const PaywallProBadge(color: PaywallVariantPalette.p2Accent),
-                      ],
-                    ),
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 16,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              '${l10n.paywallUnlockLine1} ',
+                              style: GoogleFonts.inter(
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const PaywallProBadge(
+                                color: PaywallVariantPalette.p2Accent),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-            SizedBox(
-              height: 9.h,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.symmetric(horizontal: 4.w),
-                itemCount: _featureIcons.length,
-                separatorBuilder: (_, __) => SizedBox(width: 2.w),
-                itemBuilder: (context, i) {
-                  return Container(
-                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
-                    decoration: BoxDecoration(
-                      color: PaywallVariantPalette.p2Card,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(_featureIcons[i], color: Colors.white, size: 18),
-                        SizedBox(width: 2.w),
-                        Text(
-                          featureLabels[i],
-                          style: GoogleFonts.inter(
-                            fontSize: 10.sp,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 2.h),
-                child: Column(
-                  children: [
-                    if (_packages.annual != null)
-                      _planTile(
-                        l10n: l10n,
-                        title: l10n.paywallPlanYearly,
-                        subtitle: l10n.paywallBillingJustYear(
-                          _packages.annual!.storeProduct.priceString,
-                        ),
-                        price: _packages.annual!.storeProduct.priceString,
-                        selected: _selected == PaywallSelectedPlan.annual,
-                        savings: savings,
-                        onTap: () => setState(
-                          () => _selected = PaywallSelectedPlan.annual,
-                        ),
-                      ),
-                    if (_packages.annual != null && _packages.weekly != null)
-                      SizedBox(height: 1.2.h),
-                    if (_packages.weekly != null)
-                      _planTile(
-                        l10n: l10n,
-                        title: l10n.paywallPlanWeekly,
-                        subtitle: l10n.paywallPerWeekLabel,
-                        price: _packages.weekly!.storeProduct.priceString,
-                        selected: _selected == PaywallSelectedPlan.weekly,
-                        savings: null,
-                        onTap: () => setState(
-                          () => _selected = PaywallSelectedPlan.weekly,
-                        ),
-                      ),
-                    const Spacer(),
-                    PaywallContinueButton(
-                      label: l10n.paywallContinue,
-                      gradient: PaywallVariantPalette.p2Cta,
-                      busy: _busy,
-                      onTap: () => _handler.subscribe(
-                        package: _packages.packageFor(_selected),
-                        l10n: l10n,
-                        busy: _busy,
-                      ),
-                    ),
-                    SizedBox(height: 2.h),
-                    PaywallFooterLinks(
-                      l10n: l10n,
-                      handler: _handler,
-                      busy: _busy,
-                    ),
-                  ],
                 ),
-              ),
+                SizedBox(
+                  height: 9.h,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: EdgeInsets.symmetric(horizontal: 4.w),
+                    itemCount: _featureIcons.length,
+                    separatorBuilder: (_, __) => SizedBox(width: 2.w),
+                    itemBuilder: (context, i) {
+                      return Container(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 4.w, vertical: 1.2.h),
+                        decoration: BoxDecoration(
+                          color: PaywallVariantPalette.p2Card,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(_featureIcons[i],
+                                color: Colors.white, size: 18),
+                            SizedBox(width: 2.w),
+                            Text(
+                              featureLabels[i],
+                              style: GoogleFonts.inter(
+                                fontSize: 10.sp,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 2.h),
+                    child: Column(
+                      children: [
+                        if (_packages.annual != null)
+                          _planTile(
+                            l10n: l10n,
+                            title: l10n.paywallPlanYearly,
+                            subtitle: l10n.paywallBillingJustYear(
+                              _packages.annual!.storeProduct.priceString,
+                            ),
+                            price: _packages.annual!.storeProduct.priceString,
+                            selected: _selected == PaywallSelectedPlan.annual,
+                            savings: savings,
+                            onTap: () => setState(
+                              () => _selected = PaywallSelectedPlan.annual,
+                            ),
+                          ),
+                        if (_packages.annual != null &&
+                            _packages.weekly != null)
+                          SizedBox(height: 1.2.h),
+                        if (_packages.weekly != null)
+                          _planTile(
+                            l10n: l10n,
+                            title: l10n.paywallPlanWeekly,
+                            subtitle: l10n.paywallPerWeekLabel,
+                            price: _packages.weekly!.storeProduct.priceString,
+                            selected: _selected == PaywallSelectedPlan.weekly,
+                            savings: null,
+                            onTap: () => setState(
+                              () => _selected = PaywallSelectedPlan.weekly,
+                            ),
+                          ),
+                        const Spacer(),
+                        PaywallContinueButton(
+                          label: l10n.paywallContinue,
+                          gradient: PaywallVariantPalette.p2Cta,
+                          busy: _busy,
+                          onTap: () => _handler.subscribe(
+                            package: _packages.packageFor(_selected),
+                            l10n: l10n,
+                            busy: _busy,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        PaywallFooterLinks(
+                          l10n: l10n,
+                          handler: _handler,
+                          busy: _busy,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
           ],
         ),
       ),

@@ -65,10 +65,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   }
 
   final manifest = buildManifest();
-  final manifestJson =
-      Uint8List.fromList(utf8.encode(jsonEncode(manifest)));
-  final manifestBinData =
-      const StandardMessageCodec().encodeMessage(manifest)!;
+  final manifestJson = Uint8List.fromList(utf8.encode(jsonEncode(manifest)));
+  final manifestBinData = const StandardMessageCodec().encodeMessage(manifest)!;
 
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMessageHandler('flutter/assets', (ByteData? message) async {

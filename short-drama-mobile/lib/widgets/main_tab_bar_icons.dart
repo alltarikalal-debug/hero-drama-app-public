@@ -33,7 +33,9 @@ class MainTabBarIcon extends StatelessWidget {
       case MainTabBarIconKind.rewards:
         return isSelected ? Icons.card_giftcard_rounded : Icons.card_giftcard;
       case MainTabBarIconKind.myList:
-        return isSelected ? Icons.bookmark_rounded : Icons.bookmark_border_rounded;
+        return isSelected
+            ? Icons.bookmark_rounded
+            : Icons.bookmark_border_rounded;
       case MainTabBarIconKind.profile:
         return isSelected ? Icons.person_rounded : Icons.person_outline_rounded;
     }

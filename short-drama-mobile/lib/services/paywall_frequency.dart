@@ -65,8 +65,7 @@ class PaywallFrequency {
     _cachedEverShown = true;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(
-          lastShownKey, DateTime.now().millisecondsSinceEpoch);
+      await prefs.setInt(lastShownKey, DateTime.now().millisecondsSinceEpoch);
       await prefs.setBool(everShownKey, true);
     } catch (_) {
       // Non-fatal: worst case the paywall shows again next cold start.

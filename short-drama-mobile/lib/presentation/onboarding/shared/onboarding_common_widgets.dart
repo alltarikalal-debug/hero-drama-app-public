@@ -19,12 +19,16 @@ enum OnboardingIndicatorStyle {
 enum OnboardingButtonStyle {
   /// V1 — classic filled pill.
   classicPill,
+
   /// V2 — flat bar, slight corner radius.
   flatBar,
+
   /// V3 — outlined accent border.
   outlined,
+
   /// V4 — filled with trailing arrow chip.
   iconTrailing,
+
   /// V5 — editorial wide bar, square corners.
   editorial,
 }
@@ -306,8 +310,7 @@ class _EditorialButton extends StatelessWidget {
     return ElevatedButton(
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
-        backgroundColor:
-            isLastPage ? AppTheme.accentBlue : AppTheme.surface,
+        backgroundColor: isLastPage ? AppTheme.accentBlue : AppTheme.surface,
         foregroundColor: isLastPage ? Colors.white : AppTheme.textPrimary,
         elevation: 0,
         shadowColor: Colors.transparent,

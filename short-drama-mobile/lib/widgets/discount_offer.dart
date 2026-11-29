@@ -118,8 +118,8 @@ Future<void> showDiscountOffer(BuildContext context) async {
   StoreProduct? discountProduct;
   String discountPriceString = '';
   try {
-    discountProduct =
-        await RevenueCatService.getDiscountProduct(config.discountOfferProductId);
+    discountProduct = await RevenueCatService.getDiscountProduct(
+        config.discountOfferProductId);
     if (discountProduct != null) {
       discountPriceString = discountProduct.priceString;
     }
@@ -133,7 +133,8 @@ Future<void> showDiscountOffer(BuildContext context) async {
   if (!context.mounted) return;
 
   _lastOfferDate = DateTime.now();
-  await MarketingFunnelEvents.trackViewPaywall(trigger: PaywallTrigger.discountOffer);
+  await MarketingFunnelEvents.trackViewPaywall(
+      trigger: PaywallTrigger.discountOffer);
 
   final discountText = config.discountOfferDiscountText;
   final timerSeconds = config.discountOfferTimerSeconds;
@@ -316,7 +317,8 @@ class _DiscountDialogState extends State<_DiscountDialog>
     try {
       if (!await RevenueCatService.linkPurchasesToAuth()) {
         if (mounted) {
-          showTopToastError(context, 'Purchase setup failed. Please try again.');
+          showTopToastError(
+              context, 'Purchase setup failed. Please try again.');
         }
         return;
       }
@@ -398,7 +400,8 @@ class _DiscountDialogState extends State<_DiscountDialog>
   }
 
   Widget _card(bool isUrgent, bool isDark) {
-    final textSecondary = isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight;
+    final textSecondary =
+        isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight;
 
     return Container(
       constraints: BoxConstraints(maxWidth: 90.w),
@@ -478,7 +481,8 @@ class _DiscountDialogState extends State<_DiscountDialog>
         ),
         child: Icon(
           Icons.close,
-          color: isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight,
+          color:
+              isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight,
           size: 18,
         ),
       ),
@@ -487,7 +491,8 @@ class _DiscountDialogState extends State<_DiscountDialog>
 
   Widget _timerRing(bool isUrgent, bool isDark) {
     final color = isUrgent ? AppTheme.error : AppTheme.accentBlue;
-    final textPrimary = isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
+    final textPrimary =
+        isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
     return SizedBox(
       width: 76,
       height: 76,
@@ -523,7 +528,8 @@ class _DiscountDialogState extends State<_DiscountDialog>
   }
 
   Widget _offerBadge(bool isDark) {
-    final goldColor = isDark ? const Color(0xFFFFD700) : const Color(0xFFD4A017);
+    final goldColor =
+        isDark ? const Color(0xFFFFD700) : const Color(0xFFD4A017);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
@@ -598,7 +604,8 @@ class _DiscountDialogState extends State<_DiscountDialog>
   }
 
   Widget _priceSection(bool isDark) {
-    final textSecondary = isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight;
+    final textSecondary =
+        isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
@@ -652,7 +659,8 @@ class _DiscountDialogState extends State<_DiscountDialog>
   }
 
   Widget _features(bool isDark) {
-    final textPrimary = isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
+    final textPrimary =
+        isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
     const labels = [
       'Unlimited music creation',
       'All AI voices & styles',
@@ -668,7 +676,8 @@ class _DiscountDialogState extends State<_DiscountDialog>
           mainAxisSize: MainAxisSize.min,
           children: List.generate(labels.length, (i) {
             return Padding(
-              padding: EdgeInsets.only(bottom: i < labels.length - 1 ? 0.8.h : 0),
+              padding:
+                  EdgeInsets.only(bottom: i < labels.length - 1 ? 0.8.h : 0),
               child: SizedBox(
                 height: checkSize,
                 width: checkSize,
@@ -694,7 +703,8 @@ class _DiscountDialogState extends State<_DiscountDialog>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: List.generate(labels.length, (i) {
             return Padding(
-              padding: EdgeInsets.only(bottom: i < labels.length - 1 ? 0.8.h : 0),
+              padding:
+                  EdgeInsets.only(bottom: i < labels.length - 1 ? 0.8.h : 0),
               child: SizedBox(
                 height: checkSize,
                 child: Align(
@@ -729,7 +739,10 @@ class _DiscountDialogState extends State<_DiscountDialog>
               borderRadius: BorderRadius.circular(999),
               gradient: LinearGradient(
                 colors: _purchasing
-                    ? [AppTheme.accentBlue.withValues(alpha: 0.5), AppTheme.accentBlueLight.withValues(alpha: 0.5)]
+                    ? [
+                        AppTheme.accentBlue.withValues(alpha: 0.5),
+                        AppTheme.accentBlueLight.withValues(alpha: 0.5)
+                      ]
                     : [AppTheme.accentBlue, AppTheme.accentBlueLight],
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
@@ -909,7 +922,8 @@ class _DiscountBannerState extends State<_DiscountBanner>
     } on PlatformException catch (e) {
       final code = PurchasesErrorHelper.getErrorCode(e);
       if (code == PurchasesErrorCode.purchaseCancelledError) return;
-      if (mounted) showTopToastError(context, 'Purchase failed: ${e.message ?? code}');
+      if (mounted)
+        showTopToastError(context, 'Purchase failed: ${e.message ?? code}');
     } catch (e) {
       if (mounted) showTopToastError(context, 'Purchase failed: $e');
     } finally {
@@ -989,7 +1003,8 @@ class _DiscountBannerState extends State<_DiscountBanner>
           ),
           border: isDark
               ? null
-              : Border.all(color: AppTheme.accentSecondary.withValues(alpha: 0.12)),
+              : Border.all(
+                  color: AppTheme.accentSecondary.withValues(alpha: 0.12)),
           boxShadow: [
             BoxShadow(
               color: isDark
@@ -999,7 +1014,8 @@ class _DiscountBannerState extends State<_DiscountBanner>
               offset: const Offset(0, 6),
             ),
             BoxShadow(
-              color: AppTheme.accentSecondary.withValues(alpha: isDark ? 0.10 : 0.06),
+              color: AppTheme.accentSecondary
+                  .withValues(alpha: isDark ? 0.10 : 0.06),
               blurRadius: 24,
               offset: const Offset(0, 2),
             ),
@@ -1025,7 +1041,9 @@ class _DiscountBannerState extends State<_DiscountBanner>
                 children: [
                   Icon(
                     Icons.local_fire_department,
-                    color: isDark ? const Color(0xFFFFD700) : const Color(0xFFD4A017),
+                    color: isDark
+                        ? const Color(0xFFFFD700)
+                        : const Color(0xFFD4A017),
                     size: 22,
                   ),
                   const SizedBox(height: 2),

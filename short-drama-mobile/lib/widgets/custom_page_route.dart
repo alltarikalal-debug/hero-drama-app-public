@@ -9,7 +9,8 @@ class CustomPageRoute extends PageRouteBuilder {
     required this.child,
     this.direction = 1,
   }) : super(
-          transitionDuration: const Duration(milliseconds: 200), // Fast transition
+          transitionDuration:
+              const Duration(milliseconds: 200), // Fast transition
           reverseTransitionDuration: const Duration(milliseconds: 200),
           pageBuilder: (context, animation, secondaryAnimation) => child,
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -49,4 +50,3 @@ class FadePageRoute extends PageRouteBuilder {
           },
         );
 }
-

@@ -73,12 +73,16 @@ class SeriesPosterCard extends StatelessWidget {
                       ),
                     ),
                     if (badge != null)
-                      Positioned(top: 1.5.w, left: 1.5.w, child: SeriesBadge(kind: badge)),
+                      Positioned(
+                          top: 1.5.w,
+                          left: 1.5.w,
+                          child: SeriesBadge(kind: badge)),
                     if (series.dubLanguages.isNotEmpty)
                       Positioned(
                         top: 1.5.w,
                         right: 1.5.w,
-                        child: LangFlags(codes: series.dubLanguages, fontSize: 11),
+                        child:
+                            LangFlags(codes: series.dubLanguages, fontSize: 11),
                       ),
                     Positioned(
                       left: 2.w,
@@ -122,7 +126,9 @@ class SeriesPosterCard extends StatelessWidget {
             if (showMeta) ...[
               SizedBox(height: 0.2.h),
               Text(
-                series.metaLine.isNotEmpty ? series.metaLine : series.episodeLabel,
+                series.metaLine.isNotEmpty
+                    ? series.metaLine
+                    : series.episodeLabel,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

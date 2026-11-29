@@ -63,10 +63,8 @@ class _SettingsAnonAccountRowState extends State<SettingsAnonAccountRow> {
         final user = userProvider.user;
         final fb = userProvider.fbUser;
         final userId = userProvider.userId ?? fb?.uid ?? '';
-        final displayName = user?.displayName ??
-            _guestName ??
-            fb?.displayName ??
-            l10n.user;
+        final displayName =
+            user?.displayName ?? _guestName ?? fb?.displayName ?? l10n.user;
 
         return Container(
           padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),

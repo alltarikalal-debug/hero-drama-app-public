@@ -120,7 +120,8 @@ class _Onboarding1ScaffoldState extends State<Onboarding1Scaffold> {
                 controller: _pageController,
                 onPageChanged: (i) => setState(() => _currentPage = i),
                 itemCount: pages.length,
-                itemBuilder: (context, index) => _buildPage(pages[index], index),
+                itemBuilder: (context, index) =>
+                    _buildPage(pages[index], index),
               ),
             ),
             Padding(
@@ -392,8 +393,7 @@ class Onboarding2Scaffold extends ModernOnboardingScaffold {
 class _Onboarding2ScaffoldState
     extends ModernOnboardingScaffoldState<Onboarding2Scaffold> {
   @override
-  OnboardingIndicatorStyle get indicatorStyle =>
-      OnboardingIndicatorStyle.line;
+  OnboardingIndicatorStyle get indicatorStyle => OnboardingIndicatorStyle.line;
 
   @override
   OnboardingButtonStyle get buttonStyle => OnboardingButtonStyle.flatBar;

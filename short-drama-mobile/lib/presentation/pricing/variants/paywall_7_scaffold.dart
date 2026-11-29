@@ -113,7 +113,8 @@ class _Paywall7ScaffoldState extends State<Paywall7Scaffold> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.6.h),
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.6.h),
                     child: Align(
                       alignment: Alignment.centerRight,
                       child: AnimatedOpacity(
@@ -194,7 +195,8 @@ class _Paywall7ScaffoldState extends State<Paywall7Scaffold> {
                                 () => _selected = PaywallSelectedPlan.weekly,
                               ),
                             ),
-                          if (_packages.weekly != null && _packages.annual != null)
+                          if (_packages.weekly != null &&
+                              _packages.annual != null)
                             SizedBox(height: 1.2.h),
                           if (_packages.annual != null)
                             _highlightPlanCard(

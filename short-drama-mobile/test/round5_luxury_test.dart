@@ -40,17 +40,13 @@ void main() {
 
   group('WakelockService gating (item 1)', () {
     test('shouldEnable is setting AND playing', () {
-      expect(
-          WakelockService.shouldEnable(settingOn: true, isPlaying: true),
+      expect(WakelockService.shouldEnable(settingOn: true, isPlaying: true),
           isTrue);
-      expect(
-          WakelockService.shouldEnable(settingOn: true, isPlaying: false),
+      expect(WakelockService.shouldEnable(settingOn: true, isPlaying: false),
           isFalse);
-      expect(
-          WakelockService.shouldEnable(settingOn: false, isPlaying: true),
+      expect(WakelockService.shouldEnable(settingOn: false, isPlaying: true),
           isFalse);
-      expect(
-          WakelockService.shouldEnable(settingOn: false, isPlaying: false),
+      expect(WakelockService.shouldEnable(settingOn: false, isPlaying: false),
           isFalse);
     });
 
@@ -100,26 +96,22 @@ void main() {
       final guard = DoubleBackGuard();
       expect(guard.registerPress(t0), isFalse);
       expect(guard.isArmed, isTrue);
-      expect(
-          guard.registerPress(t0.add(const Duration(seconds: 1))), isTrue);
+      expect(guard.registerPress(t0.add(const Duration(seconds: 1))), isTrue);
       expect(guard.isArmed, isFalse);
     });
 
     test('press after the window re-arms instead of exiting', () {
       final guard = DoubleBackGuard();
       expect(guard.registerPress(t0), isFalse);
-      expect(
-          guard.registerPress(t0.add(const Duration(seconds: 3))), isFalse);
-      expect(
-          guard.registerPress(t0.add(const Duration(seconds: 4))), isTrue);
+      expect(guard.registerPress(t0.add(const Duration(seconds: 3))), isFalse);
+      expect(guard.registerPress(t0.add(const Duration(seconds: 4))), isTrue);
     });
 
     test('reset forgets an armed press', () {
       final guard = DoubleBackGuard();
       guard.registerPress(t0);
       guard.reset();
-      expect(
-          guard.registerPress(t0.add(const Duration(seconds: 1))), isFalse);
+      expect(guard.registerPress(t0.add(const Duration(seconds: 1))), isFalse);
     });
   });
 
@@ -202,8 +194,7 @@ void main() {
       expect(
           ContentProtectionService.protectsPlayer(ProtectionLevel.playerOnly),
           isTrue);
-      expect(
-          ContentProtectionService.protectsPlayer(ProtectionLevel.wholeApp),
+      expect(ContentProtectionService.protectsPlayer(ProtectionLevel.wholeApp),
           isTrue);
       expect(ContentProtectionService.releasesOnPlayerExit(ProtectionLevel.off),
           isFalse);
@@ -219,7 +210,8 @@ void main() {
   });
 
   group('LuxurySettingsService persistence (items 1/3/12/13)', () {
-    test('defaults: screen-on on, haptics on, protection player-only, '
+    test(
+        'defaults: screen-on on, haptics on, protection player-only, '
         'app lock off', () async {
       SharedPreferences.setMockInitialValues({});
       final s = LuxurySettingsService.forTest();
@@ -278,8 +270,7 @@ void main() {
       expect(await service.hasPin(), isFalse);
     });
 
-    test('hash is salted: same PIN, different salts → different hashes',
-        () {
+    test('hash is salted: same PIN, different salts → different hashes', () {
       expect(AppLockService.hashPin('1234', 'aa'),
           isNot(AppLockService.hashPin('1234', 'bb')));
       expect(AppLockService.hashPin('1234', 'aa'),
@@ -349,10 +340,10 @@ void main() {
         calls++;
         return const Color(0xFF336699);
       });
-      final a = await service.colorFor(
-          seriesId: 's1', posterUrl: 'https://x/p.jpg');
-      final b = await service.colorFor(
-          seriesId: 's1', posterUrl: 'https://x/p.jpg');
+      final a =
+          await service.colorFor(seriesId: 's1', posterUrl: 'https://x/p.jpg');
+      final b =
+          await service.colorFor(seriesId: 's1', posterUrl: 'https://x/p.jpg');
       expect(a, const Color(0xFF336699));
       expect(b, const Color(0xFF336699));
       expect(calls, 1);
@@ -365,13 +356,11 @@ void main() {
         throw StateError('boom');
       });
       expect(
-          await service.colorFor(
-              seriesId: 's2', posterUrl: 'https://x/p.jpg'),
+          await service.colorFor(seriesId: 's2', posterUrl: 'https://x/p.jpg'),
           isNull);
       // Misses are cached too — no retry storm on rebuilds.
       expect(
-          await service.colorFor(
-              seriesId: 's2', posterUrl: 'https://x/p.jpg'),
+          await service.colorFor(seriesId: 's2', posterUrl: 'https://x/p.jpg'),
           isNull);
       expect(calls, 1);
       expect(await service.colorFor(seriesId: 's3', posterUrl: null), isNull);

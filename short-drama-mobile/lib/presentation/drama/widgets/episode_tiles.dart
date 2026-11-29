@@ -23,6 +23,7 @@ class EpisodeGridTile extends StatelessWidget {
     final textColor =
         isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
     final locked = episode.isLocked;
+    final hasPic = (episode.thumbnailUrl ?? '').isNotEmpty;
 
     return GestureDetector(
       onTap: onTap,
@@ -39,13 +40,21 @@ class EpisodeGridTile extends StatelessWidget {
                 : textColor.withValues(alpha: 0.08),
           ),
         ),
+        clipBehavior: Clip.antiAlias,
         child: Stack(
+          fit: StackFit.expand,
           children: [
+            if (hasPic) ...[
+              Image.network(episode.thumbnailUrl!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+              Container(color: Colors.black.withValues(alpha: 0.42)),
+            ],
             Center(
               child: Text(
                 '${episode.episodeNumber}',
                 style: TextStyle(
-                  color: selected ? Colors.white : textColor,
+                  color: (selected || hasPic) ? Colors.white : textColor,
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w700,
                 ),
@@ -56,7 +65,9 @@ class EpisodeGridTile extends StatelessWidget {
                 top: 1.w,
                 right: 1.w,
                 child: Icon(
-                  episode.isVipOnly ? Icons.workspace_premium_rounded : Icons.lock_rounded,
+                  episode.isVipOnly
+                      ? Icons.workspace_premium_rounded
+                      : Icons.lock_rounded,
                   size: 12,
                   color: episode.isVipOnly
                       ? const Color(0xFFFFC107)
@@ -93,17 +104,30 @@ class EpisodeListTile extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.2.h),
-      leading: SizedBox(
-        width: 9.w,
-        child: Text(
-          episode.episodeNumber.toString().padLeft(2, '0'),
-          style: TextStyle(
-            color: playing ? AppTheme.accentBlue : textColor.withValues(alpha: 0.7),
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ),
+      leading: (episode.thumbnailUrl ?? '').isNotEmpty
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: SizedBox(
+                width: 16.w,
+                height: 6.h,
+                child: Image.network(episode.thumbnailUrl!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+              ),
+            )
+          : SizedBox(
+              width: 9.w,
+              child: Text(
+                episode.episodeNumber.toString().padLeft(2, '0'),
+                style: TextStyle(
+                  color: playing
+                      ? AppTheme.accentBlue
+                      : textColor.withValues(alpha: 0.7),
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
       title: Text(
         episode.displayTitle,
         maxLines: 1,
@@ -123,14 +147,18 @@ class EpisodeListTile extends StatelessWidget {
       ),
       trailing: locked
           ? Icon(
-              episode.isVipOnly ? Icons.workspace_premium_rounded : Icons.lock_rounded,
+              episode.isVipOnly
+                  ? Icons.workspace_premium_rounded
+                  : Icons.lock_rounded,
               size: 20,
               color: episode.isVipOnly
                   ? const Color(0xFFFFC107)
                   : textColor.withValues(alpha: 0.55),
             )
           : Icon(
-              playing ? Icons.equalizer_rounded : Icons.play_circle_outline_rounded,
+              playing
+                  ? Icons.equalizer_rounded
+                  : Icons.play_circle_outline_rounded,
               size: 24,
               color: playing
                   ? AppTheme.accentBlue

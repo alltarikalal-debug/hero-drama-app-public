@@ -16,7 +16,12 @@ class ViewerBadgesCard extends StatelessWidget {
     for (final h in hist) {
       eps += h.episodeNumber;
     }
-    return (eps: eps, favs: favs.length, series: hist.length, mins: watchedMinutes(hist));
+    return (
+      eps: eps,
+      favs: favs.length,
+      series: hist.length,
+      mins: watchedMinutes(hist)
+    );
   }
 
   @override
@@ -51,10 +56,13 @@ class ViewerBadgesCard extends StatelessWidget {
               Row(children: [
                 Text('Level $level',
                     style: TextStyle(
-                        color: fg, fontSize: 14.sp, fontWeight: FontWeight.w800)),
+                        color: fg,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w800)),
                 const Spacer(),
                 Text('${d.eps} episodes · ${d.series} series · ${d.mins} min',
-                    style: TextStyle(color: fg.withValues(alpha: 0.6), fontSize: 9.sp)),
+                    style: TextStyle(
+                        color: fg.withValues(alpha: 0.6), fontSize: 9.sp)),
               ]),
               SizedBox(height: 1.h),
               ClipRRect(
@@ -68,14 +76,16 @@ class ViewerBadgesCard extends StatelessWidget {
               ),
               SizedBox(height: 0.6.h),
               Text('${5 - into} more episodes to reach level ${level + 1}',
-                  style: TextStyle(color: fg.withValues(alpha: 0.55), fontSize: 8.5.sp)),
+                  style: TextStyle(
+                      color: fg.withValues(alpha: 0.55), fontSize: 8.5.sp)),
               SizedBox(height: 1.4.h),
               Wrap(spacing: 2.w, runSpacing: 1.h, children: [
                 for (final b in badges)
                   Opacity(
                     opacity: b.$3 ? 1 : 0.35,
                     child: Chip(
-                      label: Text('${b.$1} ${b.$2}', style: TextStyle(fontSize: 8.5.sp)),
+                      label: Text('${b.$1} ${b.$2}',
+                          style: TextStyle(fontSize: 8.5.sp)),
                       visualDensity: VisualDensity.compact,
                     ),
                   ),

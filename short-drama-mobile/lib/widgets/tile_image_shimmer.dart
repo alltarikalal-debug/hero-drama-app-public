@@ -31,12 +31,10 @@ class _TileImageShimmerState extends State<TileImageShimmer>
 
   @override
   Widget build(BuildContext context) {
-    final baseColor = widget.isDark
-        ? const Color(0xFF2A2D3A)
-        : const Color(0xFFE5E7EB);
-    final highlightColor = widget.isDark
-        ? const Color(0xFF3A3D4A)
-        : const Color(0xFFF3F4F6);
+    final baseColor =
+        widget.isDark ? const Color(0xFF2A2D3A) : const Color(0xFFE5E7EB);
+    final highlightColor =
+        widget.isDark ? const Color(0xFF3A3D4A) : const Color(0xFFF3F4F6);
 
     return AnimatedBuilder(
       animation: _controller,

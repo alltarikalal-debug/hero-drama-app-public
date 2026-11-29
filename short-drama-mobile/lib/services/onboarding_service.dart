@@ -154,4 +154,3 @@ class OnboardingService {
     await _prefs?.remove(_keyConsentTimestamp);
   }
 }
-

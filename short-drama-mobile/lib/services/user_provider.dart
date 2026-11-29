@@ -25,8 +25,7 @@ class UserProvider extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _fbUser != null;
-  bool get isAnonymous =>
-      _fbUser?.isAnonymous ?? (_user?.isAnonymous ?? true);
+  bool get isAnonymous => _fbUser?.isAnonymous ?? (_user?.isAnonymous ?? true);
   String? get userId => AuthService.instance.currentUserId;
 
   String? get activePlanId => _activePlanId;
@@ -77,7 +76,8 @@ class UserProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> _loadUserData({bool syncProStatus = false, bool silent = false}) async {
+  Future<void> _loadUserData(
+      {bool syncProStatus = false, bool silent = false}) async {
     try {
       if (!silent) {
         _isLoading = true;
@@ -85,8 +85,8 @@ class UserProvider extends ChangeNotifier {
       }
 
       _fbUser = AuthService.instance.currentUser ?? _fbUser;
-      _user =
-          await AuthService.instance.fetchMe() ?? AuthService.instance.webProfile;
+      _user = await AuthService.instance.fetchMe() ??
+          AuthService.instance.webProfile;
 
       if (syncProStatus && _user != null) {
         try {

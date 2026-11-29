@@ -57,7 +57,6 @@ class AuthCardWidget extends StatelessWidget {
                       ),
                     ),
                     SizedBox(height: 0.5.h),
-                    
                     Text(
                       'Save your edits and sync across devices',
                       style: TextStyle(
@@ -70,9 +69,9 @@ class AuthCardWidget extends StatelessWidget {
               ),
             ],
           ),
-          
+
           SizedBox(height: 2.5.h),
-          
+
           // Auth Icons Row - Centered
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -127,4 +126,3 @@ class AuthCardWidget extends StatelessWidget {
     );
   }
 }
-

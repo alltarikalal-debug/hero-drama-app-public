@@ -18,7 +18,11 @@ void showTopToast(
 
   if (useOverlay) {
     _showOverlayToast(context,
-        message: message, accent: accent, icon: icon, duration: duration, isDark: isDark);
+        message: message,
+        accent: accent,
+        icon: icon,
+        duration: duration,
+        isDark: isDark);
     return;
   }
 
@@ -27,18 +31,21 @@ void showTopToast(
     ..clearSnackBars()
     ..showSnackBar(
       SnackBar(
-        content: _ToastCard(message: message, accent: accent, icon: icon, isDark: isDark),
+        content: _ToastCard(
+            message: message, accent: accent, icon: icon, isDark: isDark),
         backgroundColor: Colors.transparent,
         elevation: 0,
         padding: EdgeInsets.zero,
         behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.only(bottom: screenHeight - 160, left: 16, right: 16),
+        margin:
+            EdgeInsets.only(bottom: screenHeight - 160, left: 16, right: 16),
         duration: duration,
       ),
     );
 }
 
-void showTopToastSuccess(BuildContext context, String message, {bool useOverlay = false}) {
+void showTopToastSuccess(BuildContext context, String message,
+    {bool useOverlay = false}) {
   showTopToast(context,
       message: message,
       backgroundColor: AppTheme.success,
@@ -46,7 +53,8 @@ void showTopToastSuccess(BuildContext context, String message, {bool useOverlay 
       useOverlay: useOverlay);
 }
 
-void showTopToastError(BuildContext context, String message, {bool useOverlay = false}) {
+void showTopToastError(BuildContext context, String message,
+    {bool useOverlay = false}) {
   showTopToast(context,
       message: message,
       backgroundColor: AppTheme.error,
@@ -137,7 +145,9 @@ void showBottomToastWarning(
   double aboveBottomNav = 72,
 }) {
   showBottomToast(context, message,
-      icon: Icons.info_outline, duration: duration, aboveBottomNav: aboveBottomNav);
+      icon: Icons.info_outline,
+      duration: duration,
+      aboveBottomNav: aboveBottomNav);
 }
 
 /// Bottom floating toast — same shell as [showBottomToastWarning].
@@ -158,7 +168,8 @@ void showBottomToast(
         content: Row(
           children: [
             Icon(icon,
-                color: isDark ? AppTheme.accentBlueLight : Colors.white, size: 20),
+                color: isDark ? AppTheme.accentBlueLight : Colors.white,
+                size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -176,7 +187,8 @@ void showBottomToast(
             ? AppTheme.cardDarkBlue.withValues(alpha: 0.96)
             : AppTheme.textPrimaryLight.withValues(alpha: 0.92),
         behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.only(left: 16, right: 16, bottom: aboveBottomNav + bottomInset),
+        margin: EdgeInsets.only(
+            left: 16, right: 16, bottom: aboveBottomNav + bottomInset),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
         ),
@@ -237,8 +249,8 @@ class _OverlayToastState extends State<_OverlayToast>
   @override
   void initState() {
     super.initState();
-    _controller =
-        AnimationController(duration: const Duration(milliseconds: 250), vsync: this);
+    _controller = AnimationController(
+        duration: const Duration(milliseconds: 250), vsync: this);
     _controller.forward();
     _dismissTimer = Timer(widget.duration, () {
       if (mounted) _controller.reverse().then((_) => widget.onDismiss());
@@ -263,7 +275,8 @@ class _OverlayToastState extends State<_OverlayToast>
         opacity: CurvedAnimation(parent: _controller, curve: Curves.easeOut),
         child: SlideTransition(
           position: Tween<Offset>(begin: const Offset(0, -1), end: Offset.zero)
-              .animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut)),
+              .animate(
+                  CurvedAnimation(parent: _controller, curve: Curves.easeOut)),
           child: _ToastCard(
             message: widget.message,
             accent: widget.accent,

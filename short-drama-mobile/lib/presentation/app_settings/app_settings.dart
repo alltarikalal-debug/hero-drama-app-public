@@ -100,8 +100,7 @@ class _AppSettingsState extends State<AppSettings>
         Navigator.of(context).pop();
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          final isDark =
-              Theme.of(context).brightness == Brightness.dark;
+          final isDark = Theme.of(context).brightness == Brightness.dark;
           showModalBottomSheet<void>(
             context: context,
             isScrollControlled: true,
@@ -152,66 +151,69 @@ class _AppSettingsState extends State<AppSettings>
       },
     );
   }
-  
+
   @override
   Widget build(BuildContext context) {
     // Listen to locale changes to rebuild when language changes
     return Consumer<LocaleProvider>(
       builder: (context, localeProvider, child) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? AppTheme.backgroundDark : AppTheme.backgroundLight;
-        
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final bgColor =
+            isDark ? AppTheme.backgroundDark : AppTheme.backgroundLight;
+
         final bodyContent = _buildBodyContent(context);
-        
+
         // When used in PageView (hideAppBar=true), return just the body content
         // The Scaffold in MainTabs sets backgroundColor, so we don't need to wrap in Container
         // The Scaffold body automatically accounts for bottomNavigationBar height
         if (widget.hideAppBar) {
           return bodyContent;
         }
-    
-    return Scaffold(
-      backgroundColor: bgColor,
-      appBar: AppBar(
-        backgroundColor: bgColor,
-        elevation: 0,
-        leadingWidth: 56,
-        leading: Padding(
-          padding: EdgeInsets.only(left: 4.w),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: HeaderGlassIconButton(
-              isDark: isDark,
-              icon: Icons.close_rounded,
-              onTap: () => Navigator.pop(context),
+
+        return Scaffold(
+          backgroundColor: bgColor,
+          appBar: AppBar(
+            backgroundColor: bgColor,
+            elevation: 0,
+            leadingWidth: 56,
+            leading: Padding(
+              padding: EdgeInsets.only(left: 4.w),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: HeaderGlassIconButton(
+                  isDark: isDark,
+                  icon: Icons.close_rounded,
+                  onTap: () => Navigator.pop(context),
+                ),
+              ),
             ),
+            title: Text(
+              AppLocalizations.of(context)!.settings,
+              style: GoogleFonts.inter(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: isDark
+                    ? AppTheme.textPrimaryDark
+                    : AppTheme.textPrimaryLight,
+              ),
+            ),
+            centerTitle: true,
           ),
-        ),
-        title: Text(
-          AppLocalizations.of(context)!.settings,
-          style: GoogleFonts.inter(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: isDark
-                ? AppTheme.textPrimaryDark
-                : AppTheme.textPrimaryLight,
-          ),
-        ),
-        centerTitle: true,
-      ),
-      body: bodyContent,
-    );
+          body: bodyContent,
+        );
       },
     );
   }
-  
+
   Widget _buildBodyContent(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surfaceColor = isDark ? AppTheme.surfaceDark : AppTheme.surfaceLight;
-    final textColor = isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
-    final secondaryTextColor = isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight;
-    
+    final textColor =
+        isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
+    final secondaryTextColor =
+        isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final topSpacer = (constraints.maxHeight * 0.022).clamp(6.0, 18.0);
@@ -244,15 +246,14 @@ class _AppSettingsState extends State<AppSettings>
                                 isDark: isDark,
                                 secondaryTextColor: secondaryTextColor,
                                 children: [
-                                  _buildLanguageRow(isDark, textColor,
-                                      secondaryTextColor),
+                                  _buildLanguageRow(
+                                      isDark, textColor, secondaryTextColor),
                                   _buildSettingsRow(
                                     icon: isDark
                                         ? Icons.light_mode_outlined
                                         : Icons.dark_mode_outlined,
-                                    title: isDark
-                                        ? l10n.lightMode
-                                        : l10n.darkMode,
+                                    title:
+                                        isDark ? l10n.lightMode : l10n.darkMode,
                                     isDark: isDark,
                                     textColor: textColor,
                                     secondaryTextColor: secondaryTextColor,
@@ -326,8 +327,7 @@ class _AppSettingsState extends State<AppSettings>
                                       children: [
                                         Text(
                                           _qualityOverride ??
-                                              userProvider
-                                                  .user?.videoQuality ??
+                                              userProvider.user?.videoQuality ??
                                               'auto',
                                           style: GoogleFonts.inter(
                                             fontSize: 13,
@@ -355,8 +355,7 @@ class _AppSettingsState extends State<AppSettings>
                                 secondaryTextColor: secondaryTextColor,
                                 children: [
                                   ListenableBuilder(
-                                    listenable:
-                                        LuxurySettingsService.instance,
+                                    listenable: LuxurySettingsService.instance,
                                     builder: (context, _) {
                                       final luxury =
                                           LuxurySettingsService.instance;
@@ -372,8 +371,7 @@ class _AppSettingsState extends State<AppSettings>
                                             secondaryTextColor:
                                                 secondaryTextColor,
                                             value: luxury.keepScreenOn,
-                                            onChanged:
-                                                luxury.setKeepScreenOn,
+                                            onChanged: luxury.setKeepScreenOn,
                                           ),
                                           _buildSettingsSwitchRow(
                                             icon: Icons.vibration_rounded,
@@ -382,8 +380,7 @@ class _AppSettingsState extends State<AppSettings>
                                             secondaryTextColor:
                                                 secondaryTextColor,
                                             value: luxury.hapticsEnabled,
-                                            onChanged:
-                                                luxury.setHapticsEnabled,
+                                            onChanged: luxury.setHapticsEnabled,
                                           ),
                                         ],
                                       );
@@ -400,9 +397,8 @@ class _AppSettingsState extends State<AppSettings>
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
-                                          _protectionLabel(
-                                              LuxurySettingsService.instance
-                                                  .protectionLevel),
+                                          _protectionLabel(LuxurySettingsService
+                                              .instance.protectionLevel),
                                           style: GoogleFonts.inter(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w500,
@@ -429,8 +425,8 @@ class _AppSettingsState extends State<AppSettings>
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
-                                          LuxurySettingsService.instance
-                                                  .appLockEnabled
+                                          LuxurySettingsService
+                                                  .instance.appLockEnabled
                                               ? 'On'
                                               : 'Off',
                                           style: GoogleFonts.inter(
@@ -490,8 +486,10 @@ class _AppSettingsState extends State<AppSettings>
                                     isDark: isDark,
                                     textColor: textColor,
                                     secondaryTextColor: secondaryTextColor,
-                                    onTap: () => _showFaqDialog(isDark,
-                                        surfaceColor, textColor,
+                                    onTap: () => _showFaqDialog(
+                                        isDark,
+                                        surfaceColor,
+                                        textColor,
                                         secondaryTextColor),
                                   ),
                                   _buildSettingsRow(
@@ -548,8 +546,7 @@ class _AppSettingsState extends State<AppSettings>
                                           context: context,
                                           barrierDismissible: false,
                                           builder: (context) => const Center(
-                                            child:
-                                                CircularProgressIndicator(),
+                                            child: CircularProgressIndicator(),
                                           ),
                                         );
                                         final userProvider =
@@ -565,8 +562,7 @@ class _AppSettingsState extends State<AppSettings>
                                           Navigator.pop(context);
                                           showTopToastSuccess(
                                             context,
-                                            l10n
-                                                .settingsPurchasesRestoredSuccess,
+                                            l10n.settingsPurchasesRestoredSuccess,
                                           );
                                         }
                                       } catch (e) {
@@ -847,9 +843,7 @@ class _AppSettingsState extends State<AppSettings>
                   GestureDetector(
                     onTap: isSigned ? () => _copyUserId(userId) : null,
                     child: Text(
-                      userId.length > 12
-                          ? userId.substring(0, 12)
-                          : userId,
+                      userId.length > 12 ? userId.substring(0, 12) : userId,
                       style: GoogleFonts.jetBrainsMono(
                         fontSize: 11,
                         color: secondaryTextColor,
@@ -887,8 +881,8 @@ class _AppSettingsState extends State<AppSettings>
                     await AuthService.instance.signOutToLogin();
                   } catch (e) {
                     if (context.mounted) {
-                      showTopToastError(context,
-                          AuthService.instance.getAuthErrorMessage(e));
+                      showTopToastError(
+                          context, AuthService.instance.getAuthErrorMessage(e));
                     }
                     return;
                   }
@@ -898,7 +892,8 @@ class _AppSettingsState extends State<AppSettings>
                   }
                 },
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
                   child: Row(
                     children: [
                       Icon(
@@ -941,8 +936,8 @@ class _AppSettingsState extends State<AppSettings>
                           disabledForegroundColor:
                               const Color(0xFFE53935).withValues(alpha: 0.5),
                           side: BorderSide(
-                            color: const Color(0xFFE53935)
-                                .withValues(alpha: 0.55),
+                            color:
+                                const Color(0xFFE53935).withValues(alpha: 0.55),
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(24),
@@ -1007,11 +1002,10 @@ class _AppSettingsState extends State<AppSettings>
               if (mounted) setState(() {});
               // Mirror the choice to the backend profile (fire-and-forget);
               // LocaleProvider/LanguageService already switched the UI locale.
-              final code =
-                  Provider.of<LocaleProvider>(context, listen: false)
-                          .locale
-                          ?.languageCode ??
-                      currentLanguage;
+              final code = Provider.of<LocaleProvider>(context, listen: false)
+                      .locale
+                      ?.languageCode ??
+                  currentLanguage;
               () async {
                 try {
                   await AccountService.instance.updateProfile(locale: code);
@@ -1121,7 +1115,8 @@ class _AppSettingsState extends State<AppSettings>
                   const Spacer(),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: Icon(Icons.close, color: secondaryTextColor, size: 22),
+                    icon:
+                        Icon(Icons.close, color: secondaryTextColor, size: 22),
                     splashRadius: 20,
                   ),
                 ],
@@ -1537,7 +1532,6 @@ class _AppSettingsState extends State<AppSettings>
       ),
     );
   }
-  
 
   Future<void> _handleGoogleSignIn() async {
     if (_signInSheetGoogleBusy.value) return;

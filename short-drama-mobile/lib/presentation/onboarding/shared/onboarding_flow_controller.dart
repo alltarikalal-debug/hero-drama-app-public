@@ -73,9 +73,9 @@ class OnboardingFlowController {
     await OneSignalService.optInAfterOnboarding();
     await MarketingAnalyticsService.instance.setCollectionEnabled(true);
     await MarketingFunnelEvents.trackOnboardingStarted();
-    final durationMs =
-        DateTime.now().difference(screenOpenedAt).inMilliseconds;
-    await MarketingFunnelEvents.trackOnboardingCompleted(durationMs: durationMs);
+    final durationMs = DateTime.now().difference(screenOpenedAt).inMilliseconds;
+    await MarketingFunnelEvents.trackOnboardingCompleted(
+        durationMs: durationMs);
     await RatingService().markPendingReviewAfterOnboarding();
     if (context.mounted) {
       navigateOnboardingExit(context, withSessionRoute: '/home');

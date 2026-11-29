@@ -6,6 +6,7 @@ import '../../models/drama/genre_model.dart';
 import '../../models/drama/home_section_model.dart';
 import '../../models/drama/reward_models.dart';
 import '../../models/drama/series_model.dart';
+import '../../models/drama/sponsor_model.dart';
 import '../../models/drama/watch_history_model.dart';
 import '../../services/drama/drama_service.dart';
 
@@ -17,6 +18,12 @@ DramaService get _service => DramaService.instance;
 
 final dramaGenresProvider = FutureProvider<List<GenreModel>>((ref) {
   return _service.fetchGenres();
+});
+
+/// Sponsors for the home screen ('' ) or for one series page (series id).
+final sponsorsProvider =
+    FutureProvider.family<List<SponsorModel>, String>((ref, seriesId) {
+  return _service.fetchSponsors(key: seriesId);
 });
 
 final homeFeedProvider = FutureProvider<List<HomeSectionModel>>((ref) {

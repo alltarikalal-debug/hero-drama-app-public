@@ -32,7 +32,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Future<void> _loadRecent() async {
     final prefs = await SharedPreferences.getInstance();
-    if (mounted) setState(() => _recent = prefs.getStringList('recent_searches') ?? []);
+    if (mounted)
+      setState(() => _recent = prefs.getStringList('recent_searches') ?? []);
   }
 
   Future<void> _remember(String q) async {
@@ -98,7 +99,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+                    icon:
+                        const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   Expanded(
@@ -117,15 +119,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                 icon: const Icon(Icons.clear_rounded, size: 18),
                                 onPressed: () {
                                   _controller.clear();
-                                  ref.read(searchQueryProvider.notifier).state = '';
+                                  ref.read(searchQueryProvider.notifier).state =
+                                      '';
                                   setState(() {});
                                 },
                               ),
                         filled: true,
                         fillColor:
                             isDark ? AppTheme.cardDarkBlue : AppTheme.cardLight,
-                        contentPadding:
-                            const EdgeInsets.symmetric(vertical: 0),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 0),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: BorderSide.none,
@@ -152,14 +154,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           Row(children: [
                             Text('Recent searches',
                                 style: TextStyle(
-                                    color: textColor, fontWeight: FontWeight.w700)),
+                                    color: textColor,
+                                    fontWeight: FontWeight.w700)),
                             const Spacer(),
                             TextButton(
-                                onPressed: _clearRecent, child: const Text('Clear')),
+                                onPressed: _clearRecent,
+                                child: const Text('Clear')),
                           ]),
                           Wrap(spacing: 2.w, children: [
                             for (final r in _recent)
-                              ActionChip(label: Text(r), onPressed: () => _use(r)),
+                              ActionChip(
+                                  label: Text(r), onPressed: () => _use(r)),
                           ]),
                         ] else
                           Center(

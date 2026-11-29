@@ -64,6 +64,9 @@ const DEFAULTS = {
   // Round 4: Shorts vertical feed (GET /shorts + the Shorts tab) and the
   // operator-editable maintenance banner text shown on the MaintenanceScreen.
   shorts_enabled: true,
+  sponsors_enabled: true, // sponsor logo strips in the app
+  promo_enabled: true, // timed promo banner (outside the player)
+  promo_interval_seconds: 10,
   maintenance_message: '',
   // ---- Phase 2: player feature flags ----
   ...Object.fromEntries(PLAYER_FLAGS.map((k) => [k, true])),
@@ -87,7 +90,7 @@ const BOOL_KEYS = new Set([
   'maintenance_mode', 'ads_enabled', 'wheel_enabled', 'chests_enabled',
   'watch_time_enabled', 'missions_enabled', 'referrals_enabled',
   'confetti_enabled', 'haptics_enabled', 'captions_enabled', 'captions_auto_generate',
-  'paywall_daily_cap', 'shorts_enabled',
+  'paywall_daily_cap', 'shorts_enabled', 'sponsors_enabled', 'promo_enabled',
   ...PLAYER_FLAGS,
 ]);
 const INT_KEYS = new Set([
@@ -96,7 +99,7 @@ const INT_KEYS = new Set([
   'watch_time_coins_per_block', 'watch_time_block_minutes', 'watch_time_daily_cap_coins',
   'referral_bonus_referrer', 'referral_bonus_referee', 'referral_daily_reward_cap',
   'checkin_level_bonus', 'checkin_streak_bonus', 'checkin_streak_cap',
-  'skip_intro_window_seconds', 'skip_intro_to_seconds', 'auto_next_countdown_seconds',
+  'promo_interval_seconds', 'skip_intro_window_seconds', 'skip_intro_to_seconds', 'auto_next_countdown_seconds',
 ]);
 
 function ensureSettings() {

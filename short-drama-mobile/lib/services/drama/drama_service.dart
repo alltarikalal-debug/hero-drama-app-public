@@ -7,6 +7,7 @@ import '../../models/drama/content_type.dart';
 import '../../models/drama/episode_model.dart';
 import '../../models/drama/short_item.dart';
 import '../../models/drama/genre_model.dart';
+import '../../models/drama/sponsor_model.dart';
 import '../../models/drama/home_section_model.dart';
 import '../../models/drama/notification_model.dart';
 import '../../models/drama/reward_models.dart';
@@ -199,6 +200,33 @@ class DramaService {
   // ---------------------------------------------------------------------------
   // Genres
   // ---------------------------------------------------------------------------
+
+  /// [key]: '' = home, 'p:<seriesId>' = video player, else a series id.
+  Future<List<SponsorModel>> fetchSponsors({String? key}) async {
+    try {
+      final k = key ?? '';
+      final isPlayer = k.startsWith('p:');
+      final isPromo = k.startsWith('promo:');
+      final seriesId =
+          isPlayer ? k.substring(2) : (isPromo ? k.substring(6) : k);
+      final data = await _api.get('/sponsors', query: {
+        'area': isPromo
+            ? 'promo'
+            : isPlayer
+                ? 'player'
+                : (seriesId.isEmpty ? 'home' : 'series'),
+        if (seriesId.isNotEmpty) 'seriesId': seriesId,
+      });
+      final raw = data['sponsors'];
+      if (raw is! List) return [];
+      return raw
+          .whereType<Map>()
+          .map((e) => SponsorModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
 
   Future<List<GenreModel>> fetchGenres() async {
     try {
