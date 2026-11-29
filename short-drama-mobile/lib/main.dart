@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sizer/sizer.dart';
+import 'package:provider/provider.dart';
+
+import 'package:drama_now/core/app_export.dart';
+import 'package:drama_now/core/app_navigator.dart';
+import 'package:drama_now/presentation/app_lock/app_lock_gate.dart';
+import 'package:drama_now/widgets/custom_error_widget.dart';
+import 'package:drama_now/services/theme_provider.dart';
+import 'package:drama_now/services/user_provider.dart';
+import 'package:drama_now/services/locale_provider.dart';
+import 'l10n/app_localizations.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // 🚨 Android 15 (SDK 35) edge-to-edge: draw behind the system bars and keep
+  // them transparent so content extends fully to screen edges on all versions.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarContrastEnforced: false,
+  ));
+
+  // 🚨 CRITICAL: Device orientation lock - DO NOT REMOVE
+  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+
+  bool hasShownError = false;
+
+  // 🚨 CRITICAL: Custom error handling - DO NOT REMOVE
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    if (!hasShownError) {
+      hasShownError = true;
+
+      // Reset flag after 3 seconds to allow error widget on new screens
+      Future.delayed(Duration(seconds: 5), () {
+        hasShownError = false;
+      });
+
+      return CustomErrorWidget(
+        errorDetails: details,
+      );
+    }
+    return SizedBox.shrink();
+  };
+
+  // ⚡ Render the first frame immediately so the OS dismisses the native splash
+  // and the custom splash appears right away. All heavy initialization
+  // (Firebase, Auth, OneSignal, …) runs afterwards via [AppBootstrap],
+  // which the splash awaits while showing its progress bar.
+  runApp(
+    ProviderScope(
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+          ChangeNotifierProvider(create: (_) => UserProvider()),
+          ChangeNotifierProvider(create: (_) => LocaleProvider()),
+        ],
+        child: MyApp(),
+      ),
+    ),
+  );
+}
+
+class MyApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Sizer(builder: (context, orientation, screenType) {
+      return Consumer2<ThemeProvider, LocaleProvider>(
+        builder: (context, themeProvider, localeProvider, child) {
+          return MaterialApp(
+            navigatorKey: appNavigatorKey,
+            title: 'HERO DRAMA',
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: themeProvider.themeMode,
+            locale: localeProvider.locale,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            localeResolutionCallback: (locale, supportedLocales) {
+              // If locale is null, use the saved locale from LocaleProvider
+              if (locale == null) {
+                return localeProvider.locale ?? const Locale('en');
+              }
+
+              // Check if exact locale is supported
+              for (var supportedLocale in supportedLocales) {
+                if (supportedLocale.languageCode == locale.languageCode) {
+                  return supportedLocale;
+                }
+              }
+
+              // Return saved locale or default
+              return localeProvider.locale ?? const Locale('en');
+            },
+            // 🚨 CRITICAL: NEVER REMOVE OR MODIFY
+            builder: (context, child) {
+              return MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(1.0),
+                ),
+                // Round 5 (item 12): the app-lock gate sits above the
+                // Navigator; it renders its child untouched until the
+                // lock arms (home shell) and locks.
+                child: AppLockGate(child: child!),
+              );
+            },
+            // 🚨 END CRITICAL SECTION
+            debugShowCheckedModeBanner: false,
+            routes: AppRoutes.routes,
+            initialRoute: AppRoutes.initial,
+          );
+        },
+      );
+    });
+  }
+}

@@ -1,0 +1,2725 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sizer/sizer.dart';
+import 'package:video_player/video_player.dart';
+
+import '../../core/app_export.dart';
+import '../../core/tab_router.dart';
+import '../../models/drama/episode_model.dart';
+import '../../models/drama/playback_model.dart';
+import '../../models/drama/series_model.dart';
+import '../../providers/drama/drama_providers.dart';
+import '../../services/app_config_service.dart';
+import '../../services/content_protection_service.dart';
+import '../../services/haptics_service.dart';
+import '../../services/luxury_settings_service.dart';
+import '../../services/player_tutorial.dart';
+import '../../services/wakelock_service.dart';
+import '../../services/drama/drama_entitlement_service.dart';
+import '../../services/drama/drama_service.dart';
+import '../../services/drama/playback_service.dart';
+import '../../services/user_provider.dart';
+import '../../widgets/header_glass_chip.dart';
+import '../../widgets/tile_image.dart';
+import '../../widgets/top_toast.dart';
+import 'widgets/coin_balance_header.dart';
+import 'widgets/lang_flags.dart';
+import 'widgets/player/auto_next_overlay.dart';
+import 'widgets/player/caption_overlay.dart';
+import 'widgets/player/chapter_progress_bar.dart';
+import 'widgets/player/edge_hud.dart';
+import 'widgets/player/lock_overlay.dart';
+import 'widgets/player/player_platform_service.dart';
+import 'widgets/player/seek_ripple.dart';
+import 'widgets/player_tutorial_overlay.dart';
+
+class EpisodePlayerScreen extends ConsumerStatefulWidget {
+  const EpisodePlayerScreen({
+    super.key,
+    required this.series,
+    required this.episodes,
+    this.startIndex = 0,
+  });
+
+  final SeriesModel series;
+  final List<EpisodeModel> episodes;
+  final int startIndex;
+
+  @override
+  ConsumerState<EpisodePlayerScreen> createState() =>
+      _EpisodePlayerScreenState();
+}
+
+class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  late List<EpisodeModel> _episodes;
+  late int _index;
+  VideoPlayerController? _controller;
+  bool _initializing = false;
+  bool _controlsVisible = true;
+  bool _locked = false;
+  EpisodeAccess _access = EpisodeAccess.playable;
+
+  /// Monotonic load generation: a stale `_load()` (user switched episode
+  /// while a fetch/init was in flight) must never touch state afterwards.
+  int _loadGen = 0;
+
+  /// True when a playable episode's stream failed to load (network/bad URL).
+  /// Deliberately separate from [_locked]: a load failure is NOT a paywall,
+  /// and showing the coin-unlock overlay for it could charge the user for an
+  /// episode they already own.
+  bool _loadFailed = false;
+
+  /// True when playback failed specifically because there is no usable
+  /// session (401/UNAUTHORIZED from the playback endpoint, SIM-A F3).
+  /// Separate from [_loadFailed]: the fix is signing in, not retrying, so
+  /// the error overlay shows a sign-in prompt routing to /login.
+  bool _needsSignIn = false;
+
+  /// In-flight guard for the unlock action (double-tap = double charge).
+  bool _unlocking = false;
+
+  // --- Round 5 (luxury) state ------------------------------------------------
+  /// Smart-back gate: PopScope only lets a pop through once the smart
+  /// back handler has approved it (see _onBackIntent).
+  bool _allowPop = false;
+
+  /// iOS screen-capture in progress → privacy overlay covers the video.
+  bool _captureBlocked = false;
+  StreamSubscription<bool>? _captureSub;
+  StreamSubscription<void>? _screenshotSub;
+
+  /// Last play state pushed to the wakelock / PiP native side, so the
+  /// per-tick listener only calls out on real transitions.
+  bool? _sideEffectPlaying;
+
+  /// Smart preload (item 9): the next episode's controller, initialized
+  /// paused at 0 and adopted by _load() when the user advances to it.
+  VideoPlayerController? _preloadedController;
+  int _preloadedIndex = -1;
+  bool _preloading = false;
+
+  /// PiP (item 6): while in Picture-in-Picture the app reports a
+  /// paused lifecycle state even though the video is on screen — the
+  /// background-pause logic must not stop playback then.
+  bool _inPip = false;
+  DateTime? _pipIntentAt;
+
+  /// One-time gesture coach-mark overlay (CODE_READINESS item 8).
+  bool _showTutorial = false;
+
+  /// Whether this series is in My List (episode-sheet button state).
+  bool _inMyList = false;
+
+  /// Selected dub language (null = original track).
+  String? _selectedLang;
+
+  // --- Phase 2 player state -------------------------------------------------
+  EpisodePlayback? _playback;
+  double _speed = 1.0;
+  String _qualityLabel = 'Auto';
+  bool _bingeOn = false;
+  bool _bgAudioOn = false;
+  bool _controlsLocked = false;
+  bool _show2xBadge = false;
+  double? _speedBeforeLongPress;
+
+  // Seek ripple
+  late final AnimationController _rippleAnim;
+  bool _showRipple = false;
+  bool _rippleForward = true;
+  String _rippleLabel = '+10s';
+  double _doubleTapFraction = 0.5;
+
+  // Swipe toast
+  String? _swipeToast;
+  Timer? _swipeToastTimer;
+
+  // Edge brightness / volume
+  EdgeHudKind? _hudKind;
+  double _hudValue = 0;
+  bool _hudVisible = false;
+  Timer? _hudTimer;
+  double _brightnessLevel = 1.0;
+  double _volumeLevel = 1.0;
+  double _dimOpacity = 0;
+
+  // Vertical drag tracking
+  double _dragStartY = 0;
+  double _dragStartXFraction = 0.5;
+  double _dragTotalDy = 0;
+  double _dragStartEdgeValue = 0;
+  String _dragMode = 'swipe'; // swipe | brightness | volume
+
+  // Auto-next
+  bool _showAutoNext = false;
+  double _autoNextProgress = 1.0;
+  int _autoNextSecondsLeft = 0;
+  Timer? _autoNextTimer;
+  bool _endHandled = false;
+
+  // Tick-rebuild gate (round 2, S1): the last values the per-tick setState
+  // actually feeds. The progress bars listen to the controller themselves,
+  // so a rebuild is only needed when one of these changes.
+  int _tickSecond = -1;
+  bool? _tickPlaying;
+  bool? _tickBuffering;
+  String? _tickCaption;
+
+  // Sleep timer
+  DateTime? _sleepDeadline;
+  int? _sleepSelectedMinutes;
+  bool _sleepAtEpisodeEnd = false;
+  Timer? _sleepTimer;
+  bool _sleepFading = false;
+
+  // Captions
+  String _captionLang = 'off';
+  List<CaptionCue> _captionCues = const [];
+  String _captionFontSize = 'medium';
+
+  // Resume / watched (from existing watch-history service)
+  final Set<String> _completedEpisodeIds = {};
+  final Map<String, int> _resumeByEpisodeId = {};
+  int? _resumeBannerSeconds;
+  bool _showResumeBanner = false;
+
+  EpisodeModel get _current => _episodes[_index];
+  bool get _isVip => context.read<UserProvider>().isPro;
+  AppConfigService get _cfg => AppConfigService.instance;
+
+  /// Languages offered for this series (original + any dubs).
+  List<String?> get _languages => [null, ...widget.series.dubLanguages];
+  bool get _hasDubs => widget.series.dubLanguages.isNotEmpty;
+
+  void _haptic() {
+    // Routed through HapticsService (round 5, item 13): honours both
+    // the remote-config kill switch and the user's local toggle.
+    HapticsService.instance.medium();
+  }
+
+  double get _captionFontSizePx => switch (_captionFontSize) {
+        'small' => 13.0,
+        'large' => 20.0,
+        _ => 16.0,
+      };
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _episodes = List.of(widget.episodes);
+    // Guard the empty list: clamp(0, -1) throws, and _current would
+    // RangeError on every build. Callers currently prevent this, but the
+    // player must not be a crash landmine for any future entry point.
+    _index = _episodes.isEmpty
+        ? 0
+        : widget.startIndex.clamp(0, _episodes.length - 1);
+    _rippleAnim = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 550));
+    _rippleAnim.addStatusListener((s) {
+      if (s == AnimationStatus.completed && mounted) {
+        setState(() => _showRipple = false);
+      }
+    });
+    _loadPrefs();
+    _loadHistory();
+    _loadMyListState();
+    _maybeShowTutorial();
+    _initLuxury();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  /// Round 5 entry setup: immersive playback (item 2) and content
+  /// protection (item 3). All platform calls fail soft.
+  void _initLuxury() {
+    // Immersive: hide status + navigation bars while in the player;
+    // dispose() restores the app-wide edge-to-edge mode.
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    final level = LuxurySettingsService.instance.protectionLevel;
+    if (ContentProtectionService.protectsPlayer(level)) {
+      unawaited(ContentProtectionService.instance.setSecure(true));
+    }
+    // iOS capture reactions: cover the video while a recording /
+    // mirroring session is active; a screenshot (which iOS cannot
+    // block) earns a brief in-app notice.
+    _captureSub =
+        ContentProtectionService.instance.captureChanges.listen((captured) {
+      if (!mounted) return;
+      setState(() => _captureBlocked = captured);
+      if (captured) _controller?.pause();
+    });
+    _screenshotSub =
+        ContentProtectionService.instance.screenshotEvents.listen((_) {
+      if (mounted) {
+        showTopToastInfo(
+            context, 'Screenshots are disabled for protected content');
+      }
+    });
+    unawaited(ContentProtectionService.instance
+        .isCaptured()
+        .then((captured) {
+      if (captured && mounted) setState(() => _captureBlocked = true);
+    }));
+    PlayerPlatformService.instance.setPipModeListener((inPip) {
+      _inPip = inPip;
+    });
+  }
+
+  /// Push play-state transitions to the wakelock (item 1) and to the
+  /// native PiP state (item 6). Called from the tick listener only when
+  /// the play state actually flips.
+  void _syncPlaybackSideEffects(bool playing) {
+    unawaited(WakelockService.instance.sync(isPlaying: playing));
+    final c = _controller;
+    final aspect = (c != null && c.value.aspectRatio > 0)
+        ? c.value.aspectRatio
+        : 9 / 16;
+    unawaited(PlayerPlatformService.instance
+        .setPlaybackState(playing: playing, aspectRatio: aspect));
+  }
+
+  /// Show the gesture coach marks on first open (or when replayed from
+  /// Settings). Playback is never blocked on this — failures just skip it.
+  Future<void> _maybeShowTutorial() async {
+    try {
+      if (await PlayerTutorial.shouldShowOnPlayerOpen() && mounted) {
+        setState(() => _showTutorial = true);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _dismissTutorial() async {
+    if (mounted) setState(() => _showTutorial = false);
+    await PlayerTutorial.markSeen();
+  }
+
+  Future<void> _loadMyListState() async {
+    try {
+      final detail =
+          await DramaService.instance.fetchSeriesDetail(widget.series.id);
+      if (!mounted || detail == null) return;
+      setState(() => _inMyList = detail.isFavorite);
+    } catch (_) {}
+  }
+
+  Future<void> _loadPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        _speed = prefs.getDouble('player_speed') ?? 1.0;
+        _bingeOn = prefs.getBool('player_binge') ?? false;
+        _bgAudioOn = prefs.getBool('player_bg_audio') ?? false;
+        _captionLang = prefs.getString('caption_lang') ?? 'off';
+        _captionFontSize = prefs.getString('caption_font_size') ?? 'medium';
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _loadHistory() async {
+    try {
+      final history = await DramaService.instance.fetchWatchHistory(limit: 100);
+      if (!mounted) return;
+      for (final e in history) {
+        if (e.series.id != widget.series.id) continue;
+        final epId = e.episodeId;
+        if (epId == null) continue;
+        if (e.completed) {
+          _completedEpisodeIds.add(epId);
+        } else if (e.positionSeconds > 0 &&
+            !_resumeByEpisodeId.containsKey(epId)) {
+          _resumeByEpisodeId[epId] = e.positionSeconds;
+        }
+      }
+      // S5 (round 2): the history above carries only the LATEST episode per
+      // series, so checkmarks/resume could only ever cover one episode.
+      // Merge the per-episode progress for this series on top of it.
+      final progress = await DramaService.instance
+          .fetchSeriesEpisodeProgress(widget.series.id);
+      if (!mounted) return;
+      for (final p in progress) {
+        if (p.completed) {
+          _completedEpisodeIds.add(p.episodeId);
+          _resumeByEpisodeId.remove(p.episodeId);
+        } else if (p.positionSeconds > 0) {
+          _resumeByEpisodeId[p.episodeId] = p.positionSeconds;
+        }
+      }
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Background audio ON = keep playing; OFF = pause when app goes inactive.
+    if (_bgAudioOn) return;
+    // In PiP the (still visible) activity reports paused — don't stop
+    // playback for it, nor for the transition right after a PiP tap.
+    if (_inPip) return;
+    if (_pipIntentAt != null &&
+        DateTime.now().difference(_pipIntentAt!) <
+            const Duration(seconds: 2)) {
+      return;
+    }
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      final c = _controller;
+      if (c != null && c.value.isInitialized && c.value.isPlaying) {
+        c.pause();
+      }
+    }
+  }
+
+  Future<void> _load({Duration? seekTo}) async {
+    if (_episodes.isEmpty) return;
+    final gen = ++_loadGen;
+    _cancelAutoNext();
+    _endHandled = false;
+    _tickSecond = -1;
+    _tickPlaying = null;
+    _tickBuffering = null;
+    _tickCaption = null;
+    _showResumeBanner = false;
+    _resumeBannerSeconds = null;
+    _disposeController();
+    // A preload for a different episode than the one now loading is
+    // worthless (episode skipped, language switched, retry, …) — drop
+    // it. A preload FOR this episode survives to the adoption below.
+    if (_preloadedController != null && _preloadedIndex != _index) {
+      _disposePreload();
+    }
+    final episode = _current;
+    final access = DramaEntitlementService.instance.accessFor(episode, _isVip);
+    setState(() {
+      _access = access;
+      _locked = access != EpisodeAccess.playable;
+      _initializing = access == EpisodeAccess.playable;
+      _loadFailed = false;
+      _needsSignIn = false;
+      // Drop the previous episode's playback/captions immediately: while the
+      // new episode loads, the quality/CC buttons and caption overlay must
+      // not act on (or render) the old episode's data.
+      _playback = null;
+      _captionCues = const [];
+    });
+
+    if (access != EpisodeAccess.playable) return;
+
+    // Playback payload (default URL + qualities + caption languages), with
+    // the legacy single-URL fetch as fallback.
+    final playback = await PlaybackService.instance
+        .getPlayback(episode.id, lang: _selectedLang);
+    if (!mounted || gen != _loadGen) return;
+    _playback = playback;
+    var url = playback?.videoUrl;
+    if (url == null) {
+      // Fallback single-URL fetch, with failure classification (SIM-A F3):
+      // a 401 here means the caller has no usable session — surface the
+      // sign-in prompt instead of the generic load failure.
+      final res = await DramaService.instance
+          .resolveEpisodeVideoUrl(episode.id, lang: _selectedLang);
+      if (!mounted || gen != _loadGen) return;
+      url = res.url;
+      if (url == null && res.needsSignIn) {
+        setState(() {
+          _initializing = false;
+          _needsSignIn = true;
+        });
+        return;
+      }
+    }
+    if (!mounted || gen != _loadGen) return;
+    if (_qualityLabel != 'Auto' && playback != null) {
+      url = playback.urlForLabel(_qualityLabel) ?? url;
+    }
+    if (url == null || url.isEmpty) {
+      setState(() {
+        _initializing = false;
+        _loadFailed = true;
+      });
+      return;
+    }
+
+    // Resume position (only when no explicit seek was requested).
+    Duration? resumeSeek;
+    if (seekTo == null) {
+      final saved = _resumeByEpisodeId[episode.id];
+      if (saved != null && saved > 10) {
+        resumeSeek = Duration(seconds: saved);
+        _resumeBannerSeconds = saved;
+      }
+    }
+
+    // Round 5 (item 9): prefer the preloaded controller for this
+    // episode when one is ready; fall back to a fresh init otherwise.
+    var ok = await _adoptPreloaded(seekTo: seekTo ?? resumeSeek);
+    if (!ok) {
+      ok = await _initController(url,
+          seekTo: seekTo ?? resumeSeek, autoPlay: true);
+    }
+    if (!ok || gen != _loadGen) return;
+    if (_resumeBannerSeconds != null && mounted) {
+      setState(() => _showResumeBanner = true);
+    }
+    // Auto-apply a stored caption language when this episode offers it.
+    if (_cfg.captionsEnabled &&
+        _captionLang != 'off' &&
+        (playback?.captionLanguages.contains(_captionLang) ?? false)) {
+      unawaited(_applyCaptionLang(_captionLang, persist: false));
+    } else {
+      _captionCues = const [];
+    }
+    DramaService.instance.incrementView('episode', episode.id);
+    unawaited(_maybePreloadNext());
+  }
+
+  /// Round 5 (item 9): adopt the preloaded controller for the current
+  /// episode. Returns false on any mismatch/failure, in which case the
+  /// caller falls back to a normal network init.
+  Future<bool> _adoptPreloaded({Duration? seekTo}) async {
+    final pre = _preloadedController;
+    if (pre == null || _preloadedIndex != _index) return false;
+    _preloadedController = null;
+    _preloadedIndex = -1;
+    if (!pre.value.isInitialized) {
+      await pre.dispose();
+      return false;
+    }
+    _controller = pre;
+    pre.addListener(_onTick);
+    try {
+      await pre.setPlaybackSpeed(_speed);
+      if (seekTo != null && seekTo > Duration.zero) {
+        await pre.seekTo(seekTo);
+      }
+      await pre.play();
+    } catch (_) {
+      if (identical(_controller, pre)) _disposeController();
+      return false;
+    }
+    if (mounted) {
+      setState(() {
+        _initializing = false;
+        _loadFailed = false;
+      });
+    }
+    return true;
+  }
+
+  /// Round 5 (item 9): best-effort preload of the NEXT episode —
+  /// Wi-Fi/ethernet only (unknown connectivity counts as allowed),
+  /// never for a locked episode, and every failure is silent: a failed
+  /// preload must never affect the episode currently playing.
+  Future<void> _maybePreloadNext() async {
+    if (_preloading) return;
+    final nextIndex = _index + 1;
+    if (nextIndex >= _episodes.length) return;
+    if (_preloadedController != null && _preloadedIndex == nextIndex) {
+      return;
+    }
+    final next = _episodes[nextIndex];
+    if (DramaEntitlementService.instance.accessFor(next, _isVip) !=
+        EpisodeAccess.playable) {
+      return;
+    }
+    try {
+      final results = await Connectivity().checkConnectivity();
+      final known = results.isNotEmpty &&
+          !results.contains(ConnectivityResult.none);
+      final onUnmetered = results.contains(ConnectivityResult.wifi) ||
+          results.contains(ConnectivityResult.ethernet);
+      if (known && !onUnmetered) return; // mobile data → skip preload
+    } catch (_) {
+      // Connectivity unknown → treated as allowed.
+    }
+    if (!mounted || _index + 1 != nextIndex) return;
+    _preloading = true;
+    try {
+      // Resolve the URL exactly like _load() does (playback payload
+      // first, stored quality applied, legacy single-URL fallback).
+      final playback = await PlaybackService.instance
+          .getPlayback(next.id, lang: _selectedLang);
+      var url = playback?.videoUrl;
+      if (url == null) {
+        final res = await DramaService.instance
+            .resolveEpisodeVideoUrl(next.id, lang: _selectedLang);
+        url = res.url;
+      }
+      if (url == null || url.isEmpty) return;
+      if (_qualityLabel != 'Auto' && playback != null) {
+        url = playback.urlForLabel(_qualityLabel) ?? url;
+      }
+      if (!mounted || _index + 1 != nextIndex) return;
+      final controller = VideoPlayerController.networkUrl(Uri.parse(url));
+      try {
+        await controller.initialize();
+      } catch (_) {
+        await controller.dispose();
+        return;
+      }
+      if (!mounted || _index + 1 != nextIndex) {
+        await controller.dispose();
+        return;
+      }
+      _disposePreload();
+      _preloadedController = controller;
+      _preloadedIndex = nextIndex;
+      // Deliberately left paused at 0; _adoptPreloaded starts it.
+    } catch (_) {
+      // Silent by design.
+    } finally {
+      _preloading = false;
+    }
+  }
+
+  void _disposePreload() {
+    _preloadedController?.dispose();
+    _preloadedController = null;
+    _preloadedIndex = -1;
+  }
+
+  Future<bool> _initController(String url,
+      {Duration? seekTo, bool autoPlay = true}) async {
+    final controller = VideoPlayerController.networkUrl(Uri.parse(url));
+    _controller = controller;
+    try {
+      await controller.initialize();
+      // A newer load/switch may have disposed this controller while it was
+      // initializing. Bail out silently — touching state here (the old code
+      // set _locked = true) corrupted the NEW episode's screen, and calling
+      // addListener/play on a disposed controller throws.
+      if (!identical(_controller, controller)) return false;
+      controller.setLooping(false);
+      controller.addListener(_onTick);
+      await controller.setPlaybackSpeed(_speed);
+      if (seekTo != null && seekTo > Duration.zero) {
+        await controller.seekTo(seekTo);
+      }
+      if (autoPlay) await controller.play();
+      if (mounted) {
+        setState(() {
+          _initializing = false;
+          _loadFailed = false;
+        });
+      }
+      return true;
+    } catch (_) {
+      // Only the CURRENT controller's failure is a real load failure. A
+      // stale controller throws because it was disposed mid-init — that is
+      // not a lock and must not touch state at all.
+      if (mounted && identical(_controller, controller)) {
+        setState(() {
+          _initializing = false;
+          _loadFailed = true;
+        });
+      }
+      return false;
+    }
+  }
+
+  Future<void> _switchLanguage(String? lang) async {
+    if (lang == _selectedLang) return;
+    final pos = _controller?.value.position;
+    setState(() => _selectedLang = lang);
+    await _load(seekTo: pos);
+  }
+
+  Future<void> _switchQuality(String label) async {
+    if (label == _qualityLabel) return;
+    final playback = _playback;
+    if (playback == null) return;
+    final url =
+        label == 'Auto' ? playback.videoUrl : playback.urlForLabel(label);
+    if (url == null || url.isEmpty) return;
+    final c = _controller;
+    final pos = c?.value.position ?? Duration.zero;
+    final wasPlaying = c?.value.isPlaying ?? true;
+    setState(() {
+      _qualityLabel = label;
+      _initializing = true;
+    });
+    _disposeController();
+    _disposePreload(); // preloaded URL carries the old quality
+    await _initController(url, seekTo: pos, autoPlay: wasPlaying);
+  }
+
+  // --- Captions ---------------------------------------------------------------
+  Future<void> _applyCaptionLang(String lang, {bool persist = true}) async {
+    setState(() => _captionLang = lang);
+    if (persist) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('caption_lang', lang);
+      } catch (_) {}
+    }
+    if (lang == 'off') {
+      if (mounted) setState(() => _captionCues = const []);
+      return;
+    }
+    // Capture the episode this fetch belongs to: if the user switches
+    // episode while the VTT is in flight, the late response must not land
+    // on the new episode.
+    final epId = _current.id;
+    final vtt = await PlaybackService.instance.fetchCaptionVtt(epId, lang);
+    if (!mounted || _current.id != epId) return;
+    setState(() => _captionCues = vtt == null ? const [] : parseWebVtt(vtt));
+  }
+
+  String? get _activeCaption {
+    if (!_cfg.captionsEnabled || _captionLang == 'off') return null;
+    final c = _controller;
+    if (c == null || !c.value.isInitialized || _captionCues.isEmpty) {
+      return null;
+    }
+    return activeCaptionText(_captionCues, c.value.position);
+  }
+
+  // --- Playback tick / episode end --------------------------------------------
+  void _onTick() {
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) return;
+    // Round 5: wakelock + native PiP state follow real play/pause
+    // transitions only (this listener fires several times a second).
+    final playingNow = c.value.isPlaying;
+    if (playingNow != _sideEffectPlaying) {
+      _sideEffectPlaying = playingNow;
+      _syncPlaybackSideEffects(playingNow);
+    }
+    final pos = c.value.position.inSeconds;
+    final dur = c.value.duration.inSeconds;
+    final atEnd = dur > 0 && pos >= dur - 1;
+    if (atEnd && !_endHandled) {
+      _endHandled = true;
+      _completedEpisodeIds.add(_current.id);
+      _record(completed: true);
+      _handleEpisodeEnd();
+    }
+    if (!mounted) return;
+    // S1 (round 2): this used to setState on EVERY controller notification,
+    // rebuilding the whole player subtree several times a second. The
+    // scrubber (ChapterProgressBar / VideoProgressIndicator) listens to the
+    // controller directly, so the rebuild only feeds second-granularity UI
+    // (time label, skip-intro window), the play/buffering affordances, and
+    // the caption line. Skip it when none of those changed since last tick.
+    final caption = _activeCaption;
+    if (pos == _tickSecond &&
+        c.value.isPlaying == _tickPlaying &&
+        c.value.isBuffering == _tickBuffering &&
+        caption == _tickCaption) {
+      return;
+    }
+    _tickSecond = pos;
+    _tickPlaying = c.value.isPlaying;
+    _tickBuffering = c.value.isBuffering;
+    _tickCaption = caption;
+    setState(() {}); // update scrubber / captions / chips
+  }
+
+  void _handleEpisodeEnd() {
+    if (_sleepAtEpisodeEnd) {
+      _sleepAtEpisodeEnd = false;
+      _controller?.pause();
+      if (mounted) {
+        showTopToastInfo(context, 'Sleep timer: end of episode');
+      }
+      return;
+    }
+    // Round 5 (item 8): never auto-advance into a LOCKED episode — no
+    // countdown, no silent jump; the ended state stays and the user
+    // reaches the existing locked UX manually (Next button / swipe).
+    final hasNext = _index < _episodes.length - 1;
+    final nextPlayable = hasNext &&
+        DramaEntitlementService.instance
+                .accessFor(_episodes[_index + 1], _isVip) ==
+            EpisodeAccess.playable;
+    final action = decideNextEpisodeAction(
+      hasNext: hasNext,
+      nextPlayable: nextPlayable,
+      bingeOn: _bingeOn,
+      bingeFeatureOn: _cfg.feature('binge_mode'),
+      autoNextFeatureOn: _cfg.feature('auto_next'),
+    );
+    switch (action) {
+      case NextEpisodeAction.none:
+        break;
+      case NextEpisodeAction.playNow:
+        _playNext();
+      case NextEpisodeAction.countdown:
+        _startAutoNext();
+    }
+  }
+
+  void _startAutoNext() {
+    final total = _cfg.autoNextCountdownSeconds;
+    if (total <= 0) {
+      _playNext();
+      return;
+    }
+    final deadline = DateTime.now().add(Duration(seconds: total));
+    setState(() {
+      _showAutoNext = true;
+      _autoNextSecondsLeft = total;
+      _autoNextProgress = 1.0;
+    });
+    _autoNextTimer?.cancel();
+    _autoNextTimer = Timer.periodic(const Duration(milliseconds: 100), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      final remaining = deadline.difference(DateTime.now());
+      if (remaining <= Duration.zero) {
+        t.cancel();
+        _cancelAutoNext();
+        _playNext();
+        return;
+      }
+      setState(() {
+        _autoNextSecondsLeft = (remaining.inMilliseconds / 1000).ceil();
+        _autoNextProgress =
+            (remaining.inMilliseconds / (total * 1000)).clamp(0.0, 1.0);
+      });
+    });
+  }
+
+  void _cancelAutoNext() {
+    _autoNextTimer?.cancel();
+    _autoNextTimer = null;
+    if (_showAutoNext && mounted) setState(() => _showAutoNext = false);
+    _showAutoNext = false;
+  }
+
+  // --- Sleep timer --------------------------------------------------------------
+  String? get _sleepChipLabel {
+    if (_sleepAtEpisodeEnd) return 'Sleep: end of episode';
+    final d = _sleepDeadline;
+    if (d == null) return null;
+    final remaining = d.difference(DateTime.now());
+    if (remaining.isNegative) return null;
+    final m = remaining.inMinutes;
+    final s = remaining.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return 'Sleep: $m:$s';
+  }
+
+  void _setSleepTimer(int? minutes, {bool atEpisodeEnd = false}) {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    setState(() {
+      _sleepAtEpisodeEnd = atEpisodeEnd;
+      _sleepSelectedMinutes = minutes;
+      _sleepDeadline = minutes == null
+          ? null
+          : DateTime.now().add(Duration(minutes: minutes));
+    });
+    if (minutes != null) {
+      _sleepTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+        if (!mounted) {
+          t.cancel();
+          return;
+        }
+        final d = _sleepDeadline;
+        if (d == null || DateTime.now().isAfter(d)) {
+          t.cancel();
+          unawaited(_expireSleepTimer());
+        } else {
+          setState(() {});
+        }
+      });
+    }
+  }
+
+  Future<void> _expireSleepTimer() async {
+    if (_sleepFading) return;
+    _sleepFading = true;
+    setState(() {
+      _sleepDeadline = null;
+      _sleepSelectedMinutes = null;
+    });
+    final c = _controller;
+    // S6 (round 2): the fade takes ~2.2s. If the user switches episode
+    // mid-fade, the captured controller is disposed and the fade must stop
+    // — the NEW episode is not ours to pause or re-volume. And the restore
+    // target is the user's edge-HUD volume (_volumeLevel), not a hard-coded
+    // 1.0 that silently undid their volume setting.
+    final gen = _loadGen;
+    bool stale() => gen != _loadGen || !identical(_controller, c);
+    var paused = false;
+    try {
+      if (c != null && c.value.isInitialized) {
+        for (var i = 10; i >= 0; i--) {
+          if (stale()) return;
+          await c.setVolume(i / 10);
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        }
+        if (stale()) return;
+        await c.pause();
+        paused = true;
+        await c.setVolume(_volumeLevel);
+      }
+    } catch (_) {
+      // A disposed controller throws mid-fade; that path is the stale case
+      // above and needs no recovery.
+    } finally {
+      _sleepFading = false;
+    }
+    if (paused && mounted) {
+      showTopToastInfo(context, 'Sleep timer: playback paused');
+    }
+  }
+
+  Future<void> _record({bool completed = false}) async {
+    final c = _controller;
+    await DramaService.instance.recordWatch(
+      seriesId: widget.series.id,
+      episodeId: _current.id,
+      episodeNumber: _current.episodeNumber,
+      positionSeconds: c?.value.position.inSeconds ?? 0,
+      durationSeconds:
+          c?.value.duration.inSeconds ?? (_current.durationSeconds ?? 0),
+      // Once the end-of-episode handler has fired for this episode, every
+      // later progress record for it (episode switch, dispose) must keep
+      // completed = true: the server's watch-history upsert overwrites the
+      // flag verbatim, so a plain progress post used to resurrect finished
+      // episodes in Continue Watching and drop their watched checkmarks.
+      completed: completed || _endHandled,
+    );
+  }
+
+  void _playNext() {
+    if (_index < _episodes.length - 1) {
+      _goToEpisode(_index + 1);
+    }
+  }
+
+  void _goToEpisode(int index, {bool viaSwipe = false}) {
+    if (index == _index || index < 0 || index >= _episodes.length) return;
+    _record();
+    setState(() => _index = index);
+    _load();
+    if (viaSwipe) {
+      _haptic();
+      final ep = _episodes[index];
+      _swipeToastTimer?.cancel();
+      setState(
+          () => _swipeToast = 'EP ${ep.episodeNumber} · ${ep.displayTitle}');
+      _swipeToastTimer = Timer(const Duration(milliseconds: 1600), () {
+        if (mounted) setState(() => _swipeToast = null);
+      });
+    }
+  }
+
+  void _playAt(int index) {
+    if (index == _index) return;
+    _goToEpisode(index);
+    Navigator.of(context).maybePop(); // close episode sheet if open
+  }
+
+  /// Drops the cached series detail so every screen showing this series
+  /// re-reads its lock state from the API.
+  void _invalidateSeriesCaches() {
+    ref.invalidate(seriesDetailProvider(widget.series.id));
+    // A coin unlock changed the balance — keep the Rewards tab / any coin
+    // balance reader from showing the pre-unlock amount.
+    ref.invalidate(rewardsProvider);
+    ref.invalidate(coinBalanceProvider);
+  }
+
+  Future<void> _handleUnlock() async {
+    // The lock overlay stays visible during the network call, so without
+    // this guard a double-tap fires two unlock POSTs (double coin charge /
+    // stacked paywalls).
+    if (_unlocking) return;
+    _unlocking = true;
+    try {
+      if (_access == EpisodeAccess.vipRequired) {
+        final nowVip = await DramaEntitlementService.instance
+            .presentPaywall(context, trigger: 'drama_episode');
+        if (nowVip && mounted) {
+          _invalidateSeriesCaches();
+          _load();
+        }
+        return;
+      }
+      // Coin unlock
+      final res = await DramaService.instance.unlockEpisode(_current.id);
+      if (res['success'] == true) {
+        if (mounted) {
+          HapticsService.instance.success();
+          showTopToastSuccess(context, 'Episode unlocked');
+          context.read<UserProvider>().refreshUserInBackground();
+        }
+        final fresh = await DramaService.instance
+            .fetchEpisode(_current.id, seriesId: widget.series.id);
+        if (!mounted) return;
+        _episodes[_index] = fresh ?? _current.copyWith(isUnlocked: true);
+        _invalidateSeriesCaches();
+        _load();
+      } else if (res['code'] == 'INSUFFICIENT_COINS') {
+        // Was a dead-end toast before: now a dialog with the exact
+        // shortfall and an "Earn coins" action into the Rewards tab.
+        if (mounted) {
+          _showInsufficientCoins(res['message'] as String?);
+        }
+      } else {
+        if (mounted) showTopToastError(context, 'Could not unlock episode');
+      }
+    } finally {
+      _unlocking = false;
+    }
+  }
+
+  /// Insufficient-coins dialog: how many coins the user is short (computed
+  /// from the episode cost and the displayed balance; the server's own
+  /// message — "Need N coins, balance is B" — is the fallback when the
+  /// local numbers can't produce a shortfall) plus an Earn-coins action.
+  void _showInsufficientCoins(String? serverMessage) {
+    final cost = _current.coinCost;
+    final balance = context.read<UserProvider>().user?.coinBalance ?? 0;
+    final shortfall = cost - balance;
+    final body = shortfall > 0
+        ? 'You need $shortfall more coins to unlock this episode '
+            '(cost: $cost · your balance: $balance). Daily check-ins, '
+            'missions and the lucky wheel all pay out coins.'
+        : (serverMessage != null && serverMessage.isNotEmpty
+            ? serverMessage
+            : 'Earn more coins with daily check-ins, missions and the '
+                'lucky wheel, then try again.');
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.backgroundDark,
+        title: const Text('Not enough coins',
+            style: TextStyle(color: Colors.white)),
+        content: Text(body, style: const TextStyle(color: Colors.white70)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Later'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _goEarnCoins();
+            },
+            child: const Text('Earn coins'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Leave the player and land on the Rewards tab of the main shell.
+  void _goEarnCoins() {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    TabRouter.goTo(TabRouter.rewards);
+  }
+
+  // --- Smart back (round 5, item 5a/5d) ---------------------------------------
+  /// Single entry point for every back intent in the player (system
+  /// back via PopScope, the top-bar back button, the lock overlay's
+  /// Back button):
+  ///   * screen locked → stay, with a hint;
+  ///   * unlock/purchase in flight → ask first;
+  ///   * controls hidden (immersive) → first back just reveals them;
+  ///   * otherwise → leave.
+  void _onBackIntent() {
+    if (_controlsLocked) {
+      showTopToastInfo(
+          context, 'Screen is locked — long-press the lock icon to unlock');
+      return;
+    }
+    if (_unlocking) {
+      _confirmExitDuringUnlock();
+      return;
+    }
+    if (!_controlsVisible) {
+      setState(() => _controlsVisible = true);
+      return;
+    }
+    _exitPlayer();
+  }
+
+  void _exitPlayer() {
+    setState(() => _allowPop = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).maybePop();
+    });
+  }
+
+  void _confirmExitDuringUnlock() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.backgroundDark,
+        title: const Text('Purchase in progress',
+            style: TextStyle(color: Colors.white)),
+        content: const Text(
+          'An unlock is still being processed. Leaving now may lose its '
+          'result — wait a moment, or leave anyway.',
+          style: TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Stay'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _exitPlayer();
+            },
+            child: const Text('Leave anyway'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _disposeController() {
+    _controller?.removeListener(_onTick);
+    _controller?.dispose();
+    _controller = null;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _autoNextTimer?.cancel();
+    _sleepTimer?.cancel();
+    _hudTimer?.cancel();
+    _swipeToastTimer?.cancel();
+    _rippleAnim.dispose();
+    if (_episodes.isNotEmpty) _record();
+    _disposeController();
+    _disposePreload();
+    // Round 5 teardown: release the wakelock, clear the native PiP
+    // state, drop player-only content protection, and restore the
+    // app-wide edge-to-edge system UI (mirrors main.dart).
+    unawaited(WakelockService.instance.release());
+    unawaited(PlayerPlatformService.instance
+        .setPlaybackState(playing: false, aspectRatio: 9 / 16));
+    final level = LuxurySettingsService.instance.protectionLevel;
+    if (ContentProtectionService.releasesOnPlayerExit(level)) {
+      unawaited(ContentProtectionService.instance.setSecure(false));
+    }
+    _captureSub?.cancel();
+    _screenshotSub?.cancel();
+    PlayerPlatformService.instance.setPipModeListener(null);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarContrastEnforced: false,
+    ));
+    super.dispose();
+  }
+
+  // --- Gestures -----------------------------------------------------------------
+  void _onDoubleTapDown(TapDownDetails d, Size size) {
+    _doubleTapFraction =
+        size.width == 0 ? 0.5 : (d.globalPosition.dx / size.width);
+  }
+
+  void _onDoubleTap() {
+    if (!_cfg.feature('double_tap_seek') || _controlsLocked) return;
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) return;
+    final forward = _doubleTapFraction >= 0.5;
+    final delta = Duration(seconds: forward ? 10 : -10);
+    var target = c.value.position + delta;
+    if (target < Duration.zero) target = Duration.zero;
+    if (target > c.value.duration) target = c.value.duration;
+    c.seekTo(target);
+    _haptic();
+    setState(() {
+      _rippleForward = forward;
+      _rippleLabel = forward ? '+10s' : '−10s';
+      _showRipple = true;
+    });
+    _rippleAnim.forward(from: 0);
+  }
+
+  void _onLongPressStart() {
+    if (!_cfg.feature('long_press_2x') || _controlsLocked) return;
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) return;
+    _speedBeforeLongPress = _speed;
+    c.setPlaybackSpeed(2.0);
+    setState(() => _show2xBadge = true);
+  }
+
+  void _onLongPressEnd() {
+    if (!_show2xBadge) return;
+    final c = _controller;
+    c?.setPlaybackSpeed(_speedBeforeLongPress ?? _speed);
+    _speedBeforeLongPress = null;
+    setState(() => _show2xBadge = false);
+  }
+
+  void _onVerticalDragStart(DragStartDetails d, Size size) {
+    _dragStartY = d.globalPosition.dy;
+    _dragTotalDy = 0;
+    _dragStartXFraction =
+        size.width == 0 ? 0.5 : (d.globalPosition.dx / size.width);
+    if (_cfg.feature('edge_brightness_volume') && _dragStartXFraction <= 0.15) {
+      _dragMode = 'volume';
+      _dragStartEdgeValue = _volumeLevel;
+    } else if (_cfg.feature('edge_brightness_volume') &&
+        _dragStartXFraction >= 0.85) {
+      _dragMode = 'brightness';
+      _dragStartEdgeValue = _brightnessLevel;
+    } else {
+      _dragMode = 'swipe';
+    }
+  }
+
+  void _onVerticalDragUpdate(DragUpdateDetails d) {
+    _dragTotalDy = d.globalPosition.dy - _dragStartY;
+    if (_dragMode == 'swipe' || _controlsLocked) return;
+    final value = (_dragStartEdgeValue - _dragTotalDy / 300).clamp(0.0, 1.0);
+    if (_dragMode == 'brightness') {
+      _brightnessLevel = value;
+      unawaited(_applyBrightness(value));
+      _showHud(EdgeHudKind.brightness, value);
+    } else {
+      _volumeLevel = value;
+      unawaited(_applyVolume(value));
+      _showHud(EdgeHudKind.volume, value);
+    }
+  }
+
+  Future<void> _applyBrightness(double value) async {
+    final ok = await PlayerPlatformService.instance.setBrightness(value);
+    if (!ok && mounted) {
+      // Fallback: dim overlay over the video.
+      setState(() => _dimOpacity = (1 - value) * 0.7);
+    } else if (mounted && _dimOpacity != 0) {
+      setState(() => _dimOpacity = 0);
+    }
+  }
+
+  Future<void> _applyVolume(double value) async {
+    final ok = await PlayerPlatformService.instance.setVolume(value);
+    if (!ok) {
+      // Fallback: drive the player's own volume.
+      try {
+        await _controller?.setVolume(value);
+      } catch (_) {}
+    }
+  }
+
+  void _showHud(EdgeHudKind kind, double value) {
+    _hudTimer?.cancel();
+    setState(() {
+      _hudKind = kind;
+      _hudValue = value;
+      _hudVisible = true;
+    });
+    _hudTimer = Timer(const Duration(milliseconds: 800), () {
+      if (mounted) setState(() => _hudVisible = false);
+    });
+  }
+
+  void _onVerticalDragEnd(DragEndDetails d) {
+    if (_dragMode != 'swipe') return;
+    if (!_cfg.feature('swipe_next_episode') || _controlsLocked) return;
+    if (_dragTotalDy <= -60) {
+      if (_index < _episodes.length - 1) {
+        _goToEpisode(_index + 1, viaSwipe: true);
+      }
+    } else if (_dragTotalDy >= 60) {
+      if (_index > 0) _goToEpisode(_index - 1, viaSwipe: true);
+    }
+  }
+
+  Future<void> _enterPip() async {
+    _pipIntentAt = DateTime.now();
+    final ok = await PlayerPlatformService.instance.enterPip();
+    if (!ok && mounted) {
+      showTopToastInfo(context, 'PiP not supported here');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_episodes.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.movie_outlined,
+                    color: Colors.white54, size: 56),
+                SizedBox(height: 2.h),
+                const Text('No episodes available',
+                    style: TextStyle(color: Colors.white, fontSize: 15)),
+                SizedBox(height: 2.h),
+                TextButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  child: const Text('Back',
+                      style: TextStyle(color: Colors.white70)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    final c = _controller;
+    final size = MediaQuery.of(context).size;
+    final caption = _activeCaption;
+    return PopScope(
+      canPop: _allowPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBackIntent();
+      },
+      child: Scaffold(
+      backgroundColor: Colors.black,
+      body: GestureDetector(
+        onTap: () {
+          if (_controlsLocked) return;
+          setState(() => _controlsVisible = !_controlsVisible);
+        },
+        onDoubleTapDown: (d) => _onDoubleTapDown(d, size),
+        onDoubleTap: _onDoubleTap,
+        onLongPressStart: (_) => _onLongPressStart(),
+        onLongPressEnd: (_) => _onLongPressEnd(),
+        onLongPressCancel: _onLongPressEnd,
+        onVerticalDragStart: (d) => _onVerticalDragStart(d, size),
+        onVerticalDragUpdate: _onVerticalDragUpdate,
+        onVerticalDragEnd: _onVerticalDragEnd,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Video / poster
+            if (c != null && c.value.isInitialized)
+              Center(
+                child: AspectRatio(
+                  aspectRatio:
+                      c.value.aspectRatio == 0 ? 9 / 16 : c.value.aspectRatio,
+                  child: VideoPlayer(c),
+                ),
+              )
+            else
+              // Hero pair with the series detail hero (round 5, item
+              // 11): same tag, so detail → player animates the poster.
+              Hero(
+                tag: 'series-poster-${widget.series.id}',
+                child: _PosterBackdrop(
+                    url: _current.thumbnailUrl ?? widget.series.posterUrl),
+              ),
+
+            // Brightness fallback dim overlay
+            if (_dimOpacity > 0)
+              IgnorePointer(
+                child: ColoredBox(
+                    color: Colors.black.withValues(alpha: _dimOpacity)),
+              ),
+
+            if (_initializing)
+              const Center(
+                  child: CircularProgressIndicator(color: Colors.white)),
+
+            if (_locked) _lockOverlay(),
+
+            if (!_locked && (_loadFailed || _needsSignIn)) _loadErrorOverlay(),
+
+            // Double-tap seek ripple
+            if (_showRipple && _cfg.feature('double_tap_seek'))
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Align(
+                    alignment: _rippleForward
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 10.w),
+                      child: SeekRipple(
+                        label: _rippleLabel,
+                        isForward: _rippleForward,
+                        animation: _rippleAnim,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+            // 2x badge
+            if (_show2xBadge)
+              Positioned(
+                top: 9.h,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Container(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Text('2×',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ),
+
+            // Swipe toast chip
+            if (_swipeToast != null)
+              Center(
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(_swipeToast!,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700)),
+                ),
+              ),
+
+            // Edge HUD
+            if (_hudVisible && _hudKind != null)
+              EdgeHud(kind: _hudKind!, value: _hudValue),
+
+            // Captions
+            if (caption != null)
+              CaptionOverlay(text: caption, fontSize: _captionFontSizePx),
+
+            if (_controlsVisible &&
+                !_locked &&
+                !_loadFailed &&
+                !_needsSignIn &&
+                !_controlsLocked)
+              _controls(c),
+
+            // Skip intro
+            if (!_locked &&
+                !_loadFailed &&
+                !_controlsLocked &&
+                _cfg.feature('skip_intro') &&
+                c != null &&
+                c.value.isInitialized &&
+                c.value.position.inSeconds <= _cfg.skipIntroWindowSeconds &&
+                c.value.position.inSeconds < _cfg.skipIntroToSeconds)
+              Positioned(
+                right: 4.w,
+                bottom: 12.h,
+                child: FilledButton(
+                  onPressed: () =>
+                      c.seekTo(Duration(seconds: _cfg.skipIntroToSeconds)),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.black87,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20)),
+                  ),
+                  child: const Text('Skip Intro',
+                      style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ),
+
+            // Resume banner
+            if (_showResumeBanner && _resumeBannerSeconds != null)
+              Positioned(
+                top: 11.h,
+                left: 4.w,
+                right: 4.w,
+                child: Center(
+                  child: Container(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.75),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Resume from ${_fmt(Duration(seconds: _resumeBannerSeconds!))}',
+                          style: const TextStyle(
+                              color: Colors.white, fontSize: 12),
+                        ),
+                        SizedBox(width: 2.w),
+                        GestureDetector(
+                          onTap: () {
+                            _controller?.seekTo(Duration.zero);
+                            _controller?.play();
+                            setState(() => _showResumeBanner = false);
+                          },
+                          child: const Text('Restart',
+                              style: TextStyle(
+                                  color: Color(0xFFFF4D6D),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800)),
+                        ),
+                        SizedBox(width: 2.w),
+                        GestureDetector(
+                          onTap: () =>
+                              setState(() => _showResumeBanner = false),
+                          child: const Icon(Icons.close_rounded,
+                              color: Colors.white70, size: 16),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+            // Auto-next overlay
+            if (_showAutoNext && _index < _episodes.length - 1)
+              AutoNextOverlay(
+                nextLabel:
+                    'EP ${_episodes[_index + 1].episodeNumber} · ${_episodes[_index + 1].displayTitle}',
+                progress: _autoNextProgress,
+                secondsLeft: _autoNextSecondsLeft,
+                posterUrl: _episodes[_index + 1].thumbnailUrl ??
+                    widget.series.posterUrl,
+                onNext: () {
+                  HapticsService.instance.light();
+                  _cancelAutoNext();
+                  _playNext();
+                },
+                onCancel: () {
+                  HapticsService.instance.selection();
+                  _cancelAutoNext();
+                },
+              ),
+
+            // Controls lock overlay
+            if (_controlsLocked && _cfg.feature('lock_controls'))
+              LockOverlay(
+                onUnlock: () {
+                  _haptic();
+                  setState(() => _controlsLocked = false);
+                },
+              ),
+
+            // iOS capture privacy cover (round 5, item 3): while the
+            // screen is being recorded/mirrored the video is hidden.
+            if (_captureBlocked)
+              Positioned.fill(
+                child: Container(
+                  color: Colors.black,
+                  alignment: Alignment.center,
+                  child: const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.screen_lock_portrait_rounded,
+                          color: Colors.white54, size: 44),
+                      SizedBox(height: 12),
+                      Text(
+                        'Content hidden while screen is being recorded',
+                        style:
+                            TextStyle(color: Colors.white70, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+            // One-time gesture coach marks (item 8) — topmost layer.
+            if (_showTutorial)
+              PlayerTutorialOverlay(onDismiss: _dismissTutorial),
+          ],
+        ),
+      ),
+      ),
+    );
+  }
+
+  /// Shown when a playable episode's stream failed to load. Retry reloads;
+  /// this is intentionally NOT the unlock overlay (see [_loadFailed]).
+  /// When the failure was a 401 (see [_needsSignIn]) the overlay prompts
+  /// for sign-in and routes to /login instead (SIM-A F3).
+  Widget _loadErrorOverlay() {
+    return PlaybackErrorOverlay(
+      needsSignIn: _needsSignIn,
+      onRetry: () => _load(),
+      onSignIn: () => Navigator.of(context).pushNamed('/login'),
+      onBack: () => Navigator.of(context).maybePop(),
+    );
+  }
+
+  Widget _lockOverlay() {
+    final vip = _access == EpisodeAccess.vipRequired;
+    return Container(
+      color: Colors.black.withValues(alpha: 0.7),
+      alignment: Alignment.center,
+      padding: EdgeInsets.symmetric(horizontal: 8.w),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(vip ? Icons.workspace_premium_rounded : Icons.lock_rounded,
+              color: vip ? const Color(0xFFFFC107) : Colors.white, size: 56),
+          SizedBox(height: 2.h),
+          Text(
+            vip ? 'VIP episode' : 'Unlock this episode',
+            style: TextStyle(
+                color: Colors.white,
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w800),
+          ),
+          SizedBox(height: 1.h),
+          Text(
+            vip
+                ? 'Subscribe to VIP to watch this and every episode.'
+                : 'Spend ${_current.coinCost} coins to unlock this episode, or go VIP for unlimited access.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white70, fontSize: 10.5.sp),
+          ),
+          SizedBox(height: 3.h),
+          FilledButton(
+            onPressed: _handleUnlock,
+            style: FilledButton.styleFrom(
+              backgroundColor: vip ? const Color(0xFFFFB300) : Colors.white,
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 1.5.h),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!vip) ...[const CoinGlyph(size: 18), SizedBox(width: 2.w)],
+                Text(
+                  vip ? 'Go VIP' : 'Unlock for ${_current.coinCost}',
+                  style: TextStyle(
+                      color: Colors.black87,
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 2.h),
+          TextButton(
+            onPressed: _onBackIntent,
+            child: const Text('Back', style: TextStyle(color: Colors.white70)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _controls(VideoPlayerController? c) {
+    final sleepLabel = _sleepChipLabel;
+    return SafeArea(
+      child: Stack(
+        children: [
+          // Top bar
+          Positioned(
+            top: 0,
+            left: 4.w,
+            right: 4.w,
+            child: Row(
+              children: [
+                HeaderGlassIconButton(
+                  isDark: true,
+                  icon: Icons.arrow_back_ios_new_rounded,
+                  onTap: _onBackIntent,
+                ),
+                SizedBox(width: 3.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(widget.series.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.w700)),
+                      Text('Episode ${_current.episodeNumber}',
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 11)),
+                    ],
+                  ),
+                ),
+                if (_cfg.feature('quality_selector') &&
+                    _playback != null &&
+                    qualityMenuVisible(_playback!.qualities)) ...[
+                  GestureDetector(
+                    onTap: _showQualitySheet,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 2.5.w, vertical: 0.6.h),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(_qualityLabel,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                  SizedBox(width: 2.w),
+                ],
+                // PiP is Android-only (round 5, item 6): iOS's
+                // video_player rendering path has no PiP bridge, so
+                // the button simply doesn't appear there.
+                if (_cfg.feature('pip') &&
+                    defaultTargetPlatform == TargetPlatform.android)
+                  HeaderGlassIconButton(
+                    isDark: true,
+                    icon: Icons.picture_in_picture_alt_rounded,
+                    onTap: _enterPip,
+                  ),
+                if (_cfg.feature('pip') &&
+                    defaultTargetPlatform == TargetPlatform.android)
+                  SizedBox(width: 2.w),
+                if (_cfg.feature('lock_controls'))
+                  HeaderGlassIconButton(
+                    isDark: true,
+                    icon: Icons.lock_open_rounded,
+                    onTap: () {
+                      _haptic();
+                      setState(() => _controlsLocked = true);
+                    },
+                  ),
+              ],
+            ),
+          ),
+
+          // Sleep timer chip
+          if (sleepLabel != null)
+            Positioned(
+              top: 6.5.h,
+              right: 4.w,
+              child: Container(
+                padding:
+                    EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.bedtime_rounded,
+                        color: Colors.white, size: 13),
+                    SizedBox(width: 1.w),
+                    Text(sleepLabel,
+                        style:
+                            const TextStyle(color: Colors.white, fontSize: 11)),
+                  ],
+                ),
+              ),
+            ),
+
+          // Center play/pause
+          if (c != null && c.value.isInitialized)
+            Center(
+              child: IconButton(
+                iconSize: 64,
+                icon: Icon(
+                  c.value.isPlaying
+                      ? Icons.pause_circle_filled_rounded
+                      : Icons.play_circle_fill_rounded,
+                  color: Colors.white.withValues(alpha: 0.9),
+                ),
+                onPressed: () =>
+                    setState(() => c.value.isPlaying ? c.pause() : c.play()),
+              ),
+            ),
+
+          // Right action rail
+          Positioned(
+            right: 3.w,
+            bottom: 14.h,
+            child: Column(
+              children: [
+                if (_hasDubs) ...[
+                  _RailButton(
+                    icon: Icons.translate_rounded,
+                    label: _selectedLang == null
+                        ? 'Dub'
+                        : _selectedLang!.toUpperCase(),
+                    onTap: _showLanguageSheet,
+                  ),
+                  SizedBox(height: 2.h),
+                ],
+                _RailButton(
+                  icon: Icons.list_rounded,
+                  label: 'Episodes',
+                  onTap: _showEpisodeSheet,
+                ),
+                SizedBox(height: 2.h),
+                if (_cfg.captionsEnabled &&
+                    (_playback?.captionLanguages.isNotEmpty ?? false)) ...[
+                  _RailButton(
+                    icon: Icons.closed_caption_rounded,
+                    label: _captionLang == 'off'
+                        ? 'CC'
+                        : _captionLang.toUpperCase(),
+                    onTap: _showCaptionSheet,
+                  ),
+                  SizedBox(height: 2.h),
+                ],
+                _RailButton(
+                  icon: Icons.share_rounded,
+                  label: 'Share',
+                  onTap: _shareEpisode,
+                ),
+                SizedBox(height: 2.h),
+                _RailButton(
+                  icon: Icons.settings_rounded,
+                  label: 'Settings',
+                  onTap: _showSettingsSheet,
+                ),
+                SizedBox(height: 2.h),
+                _RailButton(
+                  icon: _index < _episodes.length - 1
+                      ? Icons.skip_next_rounded
+                      : Icons.replay_rounded,
+                  label: _index < _episodes.length - 1 ? 'Next' : 'Replay',
+                  onTap: () {
+                    if (_index < _episodes.length - 1) {
+                      _playNext();
+                    } else {
+                      c?.seekTo(Duration.zero);
+                      c?.play();
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          // Bottom scrubber
+          if (c != null && c.value.isInitialized)
+            Positioned(
+              left: 4.w,
+              right: 4.w,
+              bottom: 3.h,
+              child: Row(
+                children: [
+                  Text(_fmt(c.value.position),
+                      style:
+                          const TextStyle(color: Colors.white70, fontSize: 10)),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 2.w),
+                      child: _cfg.feature('scrub_chapters')
+                          ? ChapterProgressBar(controller: c)
+                          : VideoProgressIndicator(
+                              c,
+                              allowScrubbing: true,
+                              colors: const VideoProgressColors(
+                                playedColor: Color(0xFFFF5252),
+                                bufferedColor: Colors.white30,
+                                backgroundColor: Colors.white24,
+                              ),
+                            ),
+                    ),
+                  ),
+                  Text(_fmt(c.value.duration),
+                      style:
+                          const TextStyle(color: Colors.white70, fontSize: 10)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _showLanguageSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.backgroundDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 2.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Audio & Dubbing',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800)),
+                SizedBox(height: 2.h),
+                for (final lang in _languages)
+                  _LangRow(
+                    label: lang == null ? 'Original' : langName(lang),
+                    flag: lang == null ? '' : flagFor(lang),
+                    selected: lang == _selectedLang,
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _switchLanguage(lang);
+                    },
+                  ),
+                SizedBox(height: 1.h),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showQualitySheet() {
+    final playback = _playback;
+    if (playback == null) return;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.backgroundDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 2.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Quality',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800)),
+                SizedBox(height: 2.h),
+                _LangRow(
+                  label: 'Auto',
+                  flag: '',
+                  selected: _qualityLabel == 'Auto',
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _switchQuality('Auto');
+                  },
+                ),
+                for (final q in playback.qualities)
+                  _LangRow(
+                    label: q.label,
+                    flag: '',
+                    selected: _qualityLabel == q.label,
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _switchQuality(q.label);
+                    },
+                  ),
+                SizedBox(height: 1.h),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  static String _captionLangName(String code) {
+    switch (code) {
+      case 'orig':
+        return 'Original';
+      case 'ar':
+        return 'العربية';
+      case 'en':
+        return 'English';
+      case 'es':
+        return 'Español';
+      case 'pt':
+        return 'Português';
+      default:
+        return code.toUpperCase();
+    }
+  }
+
+  void _showCaptionSheet() {
+    final langs = _playback?.captionLanguages ?? const <String>[];
+    // Order: orig, ar, en first (when present), then the rest as offered.
+    final ordered = <String>[];
+    for (final preferred in const ['orig', 'ar', 'en']) {
+      if (langs.contains(preferred)) ordered.add(preferred);
+    }
+    for (final l in langs) {
+      if (!ordered.contains(l)) ordered.add(l);
+    }
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.backgroundDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(builder: (ctx, setSheet) {
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 2.h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Captions',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w800)),
+                  SizedBox(height: 2.h),
+                  _LangRow(
+                    label: 'Off',
+                    flag: '',
+                    selected: _captionLang == 'off',
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _applyCaptionLang('off');
+                    },
+                  ),
+                  for (final lang in ordered)
+                    _LangRow(
+                      label: _captionLangName(lang),
+                      flag: '',
+                      selected: _captionLang == lang,
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        _applyCaptionLang(lang);
+                      },
+                    ),
+                  SizedBox(height: 1.h),
+                  Text('Caption size',
+                      style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w700)),
+                  SizedBox(height: 1.h),
+                  Row(
+                    children: [
+                      for (final size in const ['small', 'medium', 'large'])
+                        Padding(
+                          padding: EdgeInsets.only(right: 2.w),
+                          child: ChoiceChip(
+                            label:
+                                Text(size[0].toUpperCase() + size.substring(1)),
+                            selected: _captionFontSize == size,
+                            onSelected: (_) async {
+                              setSheet(() => _captionFontSize = size);
+                              setState(() => _captionFontSize = size);
+                              try {
+                                final prefs =
+                                    await SharedPreferences.getInstance();
+                                await prefs.setString(
+                                    'caption_font_size', size);
+                              } catch (_) {}
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                  SizedBox(height: 1.h),
+                ],
+              ),
+            ),
+          );
+        });
+      },
+    );
+  }
+
+  void _showSettingsSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.backgroundDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(builder: (ctx, setSheet) {
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 2.h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Playback settings',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w800)),
+                  SizedBox(height: 2.h),
+                  if (_cfg.feature('speed_menu')) ...[
+                    Text('Speed',
+                        style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.w700)),
+                    SizedBox(height: 1.h),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final s in const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
+                          ChoiceChip(
+                            label: Text(s == 1.0 ? '1×' : '${s}×'),
+                            selected: _speed == s,
+                            onSelected: (_) async {
+                              setSheet(() => _speed = s);
+                              setState(() => _speed = s);
+                              await _controller?.setPlaybackSpeed(s);
+                              try {
+                                final prefs =
+                                    await SharedPreferences.getInstance();
+                                await prefs.setDouble('player_speed', s);
+                              } catch (_) {}
+                            },
+                          ),
+                      ],
+                    ),
+                    SizedBox(height: 2.h),
+                  ],
+                  if (_cfg.feature('binge_mode'))
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Binge mode',
+                          style: TextStyle(color: Colors.white)),
+                      subtitle: const Text('Play the next episode immediately',
+                          style: TextStyle(color: Colors.white54)),
+                      value: _bingeOn,
+                      onChanged: (v) async {
+                        setSheet(() => _bingeOn = v);
+                        setState(() => _bingeOn = v);
+                        try {
+                          final prefs = await SharedPreferences.getInstance();
+                          await prefs.setBool('player_binge', v);
+                        } catch (_) {}
+                      },
+                    ),
+                  if (_cfg.feature('pip'))
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Background audio',
+                          style: TextStyle(color: Colors.white)),
+                      subtitle: const Text(
+                          'Keep playing when the app is in background',
+                          style: TextStyle(color: Colors.white54)),
+                      value: _bgAudioOn,
+                      onChanged: (v) async {
+                        setSheet(() => _bgAudioOn = v);
+                        setState(() => _bgAudioOn = v);
+                        try {
+                          final prefs = await SharedPreferences.getInstance();
+                          await prefs.setBool('player_bg_audio', v);
+                        } catch (_) {}
+                      },
+                    ),
+                  if (_cfg.feature('sleep_timer')) ...[
+                    SizedBox(height: 1.h),
+                    Text('Sleep timer',
+                        style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.w700)),
+                    SizedBox(height: 1.h),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        ChoiceChip(
+                          label: const Text('Off'),
+                          selected:
+                              _sleepDeadline == null && !_sleepAtEpisodeEnd,
+                          onSelected: (_) {
+                            _setSleepTimer(null);
+                            setSheet(() {});
+                          },
+                        ),
+                        for (final m in const [15, 30, 60])
+                          ChoiceChip(
+                            label: Text('$m min'),
+                            selected: !_sleepAtEpisodeEnd &&
+                                _sleepSelectedMinutes == m,
+                            onSelected: (_) {
+                              _setSleepTimer(m);
+                              setSheet(() {});
+                            },
+                          ),
+                        ChoiceChip(
+                          label: const Text('End of episode'),
+                          selected: _sleepAtEpisodeEnd,
+                          onSelected: (_) {
+                            _setSleepTimer(null, atEpisodeEnd: true);
+                            setSheet(() {});
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                  SizedBox(height: 1.h),
+                ],
+              ),
+            ),
+          );
+        });
+      },
+    );
+  }
+
+  Future<void> _shareEpisode() async {
+    final ep = _current;
+    final label = widget.series.totalSeasons > 1
+        ? 'S${ep.seasonNumber} · Episode ${ep.episodeNumber}'
+        : 'Episode ${ep.episodeNumber}';
+    final pos = _controller?.value.position ?? Duration.zero;
+    final stamp = _cfg.feature('share_moment') ? ' at ${_fmt(pos)}' : '';
+    unawaited(DramaService.instance.shareSeries(widget.series.id));
+    try {
+      await SharePlus.instance.share(ShareParams(
+        text: 'Watch "${widget.series.title}" ($label)$stamp on HERO DRAMA',
+      ));
+    } catch (_) {
+      if (mounted) showTopToastError(context, 'Could not open share');
+    }
+  }
+
+  void _showEpisodeSheet() {
+    const rangeSize = 30;
+    final total = _episodes.length;
+    int rangeStart = (_index ~/ rangeSize) * rangeSize;
+    final isVip = _isVip;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.backgroundDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(builder: (ctx, setSheet) {
+          final ranges = <int>[for (var i = 0; i < total; i += rangeSize) i];
+          final end = (rangeStart + rangeSize).clamp(0, total);
+
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: 82.h),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.h),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 12.w,
+                        height: 0.5.h,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    if (!isVip) ...[
+                      _vipBanner(ctx),
+                      SizedBox(height: 2.h),
+                    ],
+                    Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: SizedBox(
+                            width: 12.w,
+                            height: 16.w,
+                            child: TileImage(
+                              imageUrl: widget.series.posterUrl,
+                              fallbackIcon: Icons.movie_rounded,
+                              isDark: true,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 3.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(widget.series.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10.5.sp,
+                                      fontWeight: FontWeight.w600)),
+                              SizedBox(height: 0.4.h),
+                              Text('Total $total Episodes',
+                                  style: TextStyle(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.6),
+                                      fontSize: 9.5.sp)),
+                            ],
+                          ),
+                        ),
+                        SizedBox(width: 4.w),
+                        _myListButton(_inMyList, () async {
+                          // Was a sheet-local `false` before: the button
+                          // always claimed "not in list", so the first tap
+                          // re-added (and could never remove). State now
+                          // comes from the server via _loadMyListState.
+                          final add = !_inMyList;
+                          setState(() => _inMyList = add);
+                          setSheet(() {});
+                          final ok = await DramaService.instance
+                              .toggleFavorite(widget.series.id, add);
+                          if (!mounted) return;
+                          // toggleFavorite returns the requested state on
+                          // success; a failed ADD returns false, which is
+                          // distinguishable (a successful remove also
+                          // returns false, so only the add path verifies).
+                          if (add && !ok) {
+                            setState(() => _inMyList = false);
+                            setSheet(() {});
+                            showTopToastError(
+                                context, 'Could not update My List');
+                            return;
+                          }
+                          ref.invalidate(myListProvider);
+                          showTopToastSuccess(
+                              context,
+                              add
+                                  ? 'Added to My List'
+                                  : 'Removed from My List');
+                        }),
+                      ],
+                    ),
+                    SizedBox(height: 2.h),
+                    if (ranges.length > 1) ...[
+                      SizedBox(
+                        height: 3.5.h,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: ranges.length,
+                          separatorBuilder: (_, __) => SizedBox(width: 3.w),
+                          itemBuilder: (_, i) {
+                            final start = ranges[i];
+                            final rEnd = (start + rangeSize).clamp(0, total);
+                            final active = start == rangeStart;
+                            return GestureDetector(
+                              onTap: () => setSheet(() => rangeStart = start),
+                              child: Container(
+                                alignment: Alignment.center,
+                                padding:
+                                    EdgeInsets.symmetric(horizontal: 3.5.w),
+                                child: Text(
+                                  '${start + 1}-$rEnd',
+                                  style: TextStyle(
+                                    color: active
+                                        ? const Color(0xFFFF4D6D)
+                                        : Colors.white.withValues(alpha: 0.6),
+                                    fontSize: 11.sp,
+                                    fontWeight: active
+                                        ? FontWeight.w800
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      SizedBox(height: 1.5.h),
+                    ],
+                    Flexible(
+                      child: GridView.builder(
+                        shrinkWrap: true,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 6,
+                          childAspectRatio: 1,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                        ),
+                        itemCount: end - rangeStart,
+                        itemBuilder: (_, i) {
+                          final gi = rangeStart + i;
+                          final ep = _episodes[gi];
+                          return _PlayerEpisodeTile(
+                            episode: ep,
+                            isCurrent: gi == _index,
+                            watched: _completedEpisodeIds.contains(ep.id),
+                            onTap: () => _playAt(gi),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        });
+      },
+    );
+  }
+
+  Widget _vipBanner(BuildContext ctx) {
+    return GestureDetector(
+      onTap: () async {
+        Navigator.of(ctx).maybePop();
+        final nowVip = await DramaEntitlementService.instance
+            .presentPaywall(context, trigger: 'episodes_sheet');
+        if (nowVip) _load(seekTo: _controller?.value.position);
+      },
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.6.h),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          gradient: const LinearGradient(
+            colors: [Color(0xFFFFD54F), Color(0xFFFFB300)],
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Activate VIP to unlock all episodes',
+                style: TextStyle(
+                  color: const Color(0xFF5A3D00),
+                  fontSize: 10.5.sp,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 0.7.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFF7A5200),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text('Activate',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w800)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _myListButton(bool inList, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.9.h),
+        decoration: BoxDecoration(
+          color: inList
+              ? Colors.white.withValues(alpha: 0.12)
+              : const Color(0xFFFF4D6D),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(inList ? Icons.check_rounded : Icons.add_rounded,
+                color: Colors.white, size: 16),
+            SizedBox(width: 1.w),
+            Text('My List',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10.sp,
+                    fontWeight: FontWeight.w800)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _fmt(Duration d) {
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+}
+
+/// Episode grid tile for the player's episode sheet: current episode gets an
+/// accent background + equalizer icon, watched episodes a checkmark, locked
+/// episodes a lock badge with their coin cost.
+class _PlayerEpisodeTile extends StatelessWidget {
+  const _PlayerEpisodeTile({
+    required this.episode,
+    required this.isCurrent,
+    required this.watched,
+    this.onTap,
+  });
+
+  final EpisodeModel episode;
+  final bool isCurrent;
+  final bool watched;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final locked = episode.isLocked;
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        decoration: BoxDecoration(
+          color: isCurrent
+              ? AppTheme.accentBlue.withValues(alpha: 0.9)
+              : AppTheme.cardDarkBlue,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isCurrent
+                ? AppTheme.accentBlue
+                : Colors.white.withValues(alpha: 0.08),
+          ),
+        ),
+        child: Stack(
+          children: [
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${episode.episodeNumber}',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (locked && episode.coinCost > 0)
+                    Text(
+                      '${episode.coinCost}',
+                      style: const TextStyle(
+                          color: Color(0xFFFFC107), fontSize: 8),
+                    ),
+                ],
+              ),
+            ),
+            if (isCurrent)
+              const Positioned(
+                top: 3,
+                right: 3,
+                child: Icon(Icons.equalizer_rounded,
+                    size: 12, color: Colors.white),
+              )
+            else if (watched)
+              const Positioned(
+                top: 3,
+                right: 3,
+                child: Icon(Icons.check_circle_rounded,
+                    size: 12, color: Colors.greenAccent),
+              ),
+            if (locked)
+              Positioned(
+                top: 3,
+                left: 3,
+                child: Icon(
+                  episode.isVipOnly
+                      ? Icons.workspace_premium_rounded
+                      : Icons.lock_rounded,
+                  size: 12,
+                  color: episode.isVipOnly
+                      ? const Color(0xFFFFC107)
+                      : Colors.white.withValues(alpha: 0.6),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PosterBackdrop extends StatelessWidget {
+  const _PosterBackdrop({required this.url});
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    if (url == null || url!.isEmpty) {
+      return const ColoredBox(color: Colors.black);
+    }
+    return Image.network(url!,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => const ColoredBox(color: Colors.black));
+  }
+}
+
+class _LangRow extends StatelessWidget {
+  const _LangRow({
+    required this.label,
+    required this.flag,
+    required this.selected,
+    this.onTap,
+  });
+
+  final String label;
+  final String flag;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        margin: EdgeInsets.only(bottom: 1.h),
+        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppTheme.accentBlue.withValues(alpha: 0.18)
+              : Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(12),
+          border: selected
+              ? Border.all(color: AppTheme.accentBlue, width: 1.2)
+              : null,
+        ),
+        child: Row(
+          children: [
+            if (flag.isNotEmpty) ...[
+              Text(flag, style: const TextStyle(fontSize: 20)),
+              SizedBox(width: 3.w),
+            ],
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 11.5.sp,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                ),
+              ),
+            ),
+            if (selected)
+              Icon(Icons.check_circle_rounded,
+                  color: AppTheme.accentBlue, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RailButton extends StatelessWidget {
+  const _RailButton({required this.icon, required this.label, this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 12.w,
+            height: 12.w,
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.35),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: Colors.white, size: 24),
+          ),
+          SizedBox(height: 0.5.h),
+          Text(label, style: const TextStyle(color: Colors.white, fontSize: 9)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The player's load-error overlay (SIM-A F3). Two states:
+///  - generic failure: "Couldn't load this episode" + Retry;
+///  - [needsSignIn]: the playback endpoint answered 401/UNAUTHORIZED, so
+///    retrying cannot help — the overlay prompts "Sign in to watch" and
+///    the primary action routes to /login (wired by the screen).
+/// Stateless and callback-driven so both states are widget-testable.
+class PlaybackErrorOverlay extends StatelessWidget {
+  const PlaybackErrorOverlay({
+    super.key,
+    required this.needsSignIn,
+    required this.onRetry,
+    required this.onSignIn,
+    required this.onBack,
+  });
+
+  final bool needsSignIn;
+  final VoidCallback onRetry;
+  final VoidCallback onSignIn;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: Colors.black.withValues(alpha: 0.7),
+      alignment: Alignment.center,
+      padding: EdgeInsets.symmetric(horizontal: 8.w),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            needsSignIn ? Icons.lock_rounded : Icons.cloud_off_rounded,
+            color: Colors.white,
+            size: 56,
+          ),
+          SizedBox(height: 2.h),
+          Text(
+            needsSignIn ? 'Sign in to watch' : "Couldn't load this episode",
+            style: TextStyle(
+                color: Colors.white,
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w800),
+          ),
+          SizedBox(height: 1.h),
+          Text(
+            needsSignIn
+                ? 'You need to sign in before this episode can play.'
+                : 'Check your connection and try again.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white70, fontSize: 10.5.sp),
+          ),
+          SizedBox(height: 3.h),
+          FilledButton(
+            key: ValueKey(needsSignIn ? 'player-signin-cta' : 'player-retry'),
+            onPressed: needsSignIn ? onSignIn : onRetry,
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.black87,
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 1.5.h),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30)),
+            ),
+            child: Text(needsSignIn ? 'Sign in' : 'Retry',
+                style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w800)),
+          ),
+          SizedBox(height: 2.h),
+          TextButton(
+            onPressed: onBack,
+            child: const Text('Back', style: TextStyle(color: Colors.white70)),
+          ),
+        ],
+      ),
+    );
+  }
+}
