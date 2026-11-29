@@ -71,8 +71,10 @@ class AutoNextOverlay extends StatelessWidget {
               const SizedBox(height: 14),
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  posterUrl!,
+                child: Image(
+                  image: posterUrl!.startsWith('asset:')
+                      ? AssetImage(posterUrl!.substring(6)) as ImageProvider
+                      : NetworkImage(posterUrl!),
                   width: 84,
                   height: 112,
                   fit: BoxFit.cover,

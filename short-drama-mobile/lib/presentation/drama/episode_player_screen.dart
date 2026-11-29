@@ -2559,6 +2559,11 @@ class _PosterBackdrop extends StatelessWidget {
     if (url == null || url!.isEmpty) {
       return const ColoredBox(color: Colors.black);
     }
+    if (url!.startsWith('asset:')) {
+      return Image.asset(url!.substring(6),
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => const ColoredBox(color: Colors.black));
+    }
     return Image.network(url!,
         fit: BoxFit.cover,
         errorBuilder: (_, __, ___) => const ColoredBox(color: Colors.black));

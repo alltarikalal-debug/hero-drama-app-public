@@ -27,6 +27,16 @@ class CustomImageWidget extends StatelessWidget {
           Image.asset('assets/images/no-image.jpg',
               fit: fit, width: width, height: height);
     }
+    if (imageUrl!.startsWith('asset:')) {
+      return Image.asset(imageUrl!.substring(6),
+          fit: fit,
+          width: width,
+          height: height,
+          errorBuilder: (c, e, st) =>
+              errorWidget ??
+              Image.asset('assets/images/no-image.jpg',
+                  fit: fit, width: width, height: height));
+    }
     return CachedNetworkImage(
       imageUrl: imageUrl!,
       width: width,
