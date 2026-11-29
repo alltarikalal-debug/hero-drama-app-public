@@ -40,6 +40,8 @@ import 'widgets/player/lock_overlay.dart';
 import 'widgets/player/player_platform_service.dart';
 import 'widgets/player/seek_ripple.dart';
 import 'widgets/sponsor_strip.dart';
+import 'widgets/sponsor_watermark.dart';
+import '../../services/episode_ads.dart';
 import 'widgets/player_tutorial_overlay.dart';
 
 class EpisodePlayerScreen extends ConsumerStatefulWidget {
@@ -902,6 +904,13 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     _record();
     setState(() => _index = index);
     _load();
+    // One AdMob interstitial every N episode changes (dashboard-set).
+    unawaited(EpisodeAds.instance.onEpisodeChanged(
+      pause: () => _controller?.pause(),
+      resume: () {
+        if (mounted) _controller?.play();
+      },
+    ));
     if (viaSwipe) {
       _haptic();
       final ep = _episodes[index];
@@ -1302,13 +1311,28 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
             children: [
               // Video / poster
               if (c != null && c.value.isInitialized)
-                Center(
-                  child: AspectRatio(
-                    aspectRatio:
-                        c.value.aspectRatio == 0 ? 9 / 16 : c.value.aspectRatio,
-                    child: VideoPlayer(c),
-                  ),
-                )
+                // Portrait video fills the whole screen edge to edge (cover);
+                // a landscape clip is letterboxed so nothing is cropped away.
+                (c.value.aspectRatio > 0 && c.value.aspectRatio <= 1.0)
+                    ? SizedBox.expand(
+                        child: FittedBox(
+                          fit: BoxFit.cover,
+                          clipBehavior: Clip.hardEdge,
+                          child: SizedBox(
+                            width: c.value.size.width,
+                            height: c.value.size.height,
+                            child: VideoPlayer(c),
+                          ),
+                        ),
+                      )
+                    : Center(
+                        child: AspectRatio(
+                          aspectRatio: c.value.aspectRatio == 0
+                              ? 9 / 16
+                              : c.value.aspectRatio,
+                          child: VideoPlayer(c),
+                        ),
+                      )
               else
                 // Hero pair with the series detail hero (round 5, item
                 // 11): same tag, so detail → player animates the poster.
@@ -1803,6 +1827,41 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
               ],
             ),
           ),
+
+          // Permanent HERO DRAMA brand mark, top-left, semi-transparent
+          // (dashboard: on/off, opacity, size). Overlay only; never burned in.
+          if (AppConfigService.instance.brandWatermarkEnabled)
+            Positioned(
+              top: 0,
+              left: 0,
+              child: SafeArea(
+                child: IgnorePointer(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 0, 0),
+                    child: Opacity(
+                      opacity: AppConfigService.instance.brandWatermarkOpacity,
+                      child: Image.asset('assets/images/hero_logo.png',
+                          key: const ValueKey('brand-watermark'),
+                          width: MediaQuery.of(context).size.width *
+                              AppConfigService.instance.brandWatermarkSize,
+                          fit: BoxFit.contain),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // Sponsor watermark: appears for exactly 3 seconds (dashboard-set
+          // episode / second / corner); never intercepts touches.
+          if (c != null && c.value.isInitialized)
+            Positioned.fill(
+              child: SponsorWatermark(
+                key: ValueKey('wm-${_current.id}'),
+                providerKey: 'o:${widget.series.id}:${_current.episodeNumber}',
+                listenable: c,
+                positionOf: () => c.value.position,
+              ),
+            ),
 
           // Sponsors: slim side-scrolling strip under the scrubber. Follows the
           // controls (hidden when they hide) so it never covers the video.

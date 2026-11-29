@@ -125,6 +125,17 @@ function missionProgress(userId, mission) {
   if (mission.metric === 'checkin') return get('SELECT 1 x FROM checkins WHERE userId=? AND claimDate=?', userId, today()) ? 1 : 0;
   return 0;
 }
+// Retention multiplier: loyal viewers earn more per watched block. +X% per check-in streak day
+// (capped) plus +Y% per level above 1 (levels come from XP = more watching).
+function retentionBonusPct(userId) {
+  try {
+    const streak = streakRun(userId, today()).streak || 0;
+    const u = get('SELECT xp FROM users WHERE id=?', userId);
+    const level = levelFromXp(u ? u.xp : 0);
+    const streakPct = Math.min(settings.getSetting('watch_streak_bonus_cap_pct'), streak * settings.getSetting('watch_streak_bonus_pct_per_day'));
+    return Math.max(0, streakPct + Math.max(0, level - 1) * settings.getSetting('watch_level_bonus_pct_per_level'));
+  } catch { return 0; }
+}
 function watchTimeState(userId) {
   const row = get('SELECT * FROM watch_time_daily WHERE userId=? AND watchDate=?', userId, today());
   const seconds = row ? row.seconds : 0; const blocksClaimed = row ? row.blocksClaimed : 0;
@@ -138,8 +149,9 @@ function watchTimeState(userId) {
   // The daily cap is enforced on ACTUAL coins paid today (paidCoins), so an
   // event multiplier can never push payouts past the cap, and sub-1x
   // multipliers never burn unclaimed blocks.
-  const claimableCoins = Math.max(0, Math.min(Math.round(unclaimedBlocks * perBlock * eventMultiplier()), cap - paidCoins));
-  return { seconds, blocksClaimed, paidCoins, minutesToday, totalBlocks, unclaimedBlocks, alreadyPaid: paidCoins, claimableCoins, perBlock, blockMinutes, cap };
+  const bonusPct = retentionBonusPct(userId);
+  const claimableCoins = Math.max(0, Math.min(Math.round(unclaimedBlocks * perBlock * eventMultiplier() * (1 + bonusPct / 100)), cap - paidCoins));
+  return { bonusPct, seconds, blocksClaimed, paidCoins, minutesToday, totalBlocks, unclaimedBlocks, alreadyPaid: paidCoins, claimableCoins, perBlock, blockMinutes, cap };
 }
 
 function userJson(u) {
@@ -171,7 +183,7 @@ function saveImage(dataBase64, prefix) {
   fs.writeFileSync(path.join(THUMBS_DIR, name), buf);
   return { url: '/thumbs/' + name };
 }
-function sponsorJson(s) { return { id: s.id, name: s.name, logoUrl: absUrl(s.logoUrl), linkUrl: s.linkUrl || null, area: s.area, seriesId: s.seriesId || null, sortOrder: s.sortOrder, active: !!s.active, showInPlayer: !!s.showInPlayer, body: s.body || null }; }
+function sponsorJson(s) { return { id: s.id, name: s.name, logoUrl: absUrl(s.logoUrl), linkUrl: s.linkUrl || null, area: s.area, seriesId: s.seriesId || null, sortOrder: s.sortOrder, active: !!s.active, showInPlayer: !!s.showInPlayer, body: s.body || null, episodeNumber: s.episodeNumber || null, atSeconds: s.atSeconds || 0, position: s.position || 'bottom-right', durationSeconds: 3 }; }
 function genreJson(g) { return { id: g.id, slug: g.slug, name: g.name, description: g.description, iconUrl: g.iconUrl, colorHex: g.colorHex, sortOrder: g.sortOrder }; }
 const PUBLIC_BASE = (process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
 const absUrl = (u) => (u && u.startsWith('/') && PUBLIC_BASE ? PUBLIC_BASE + u : u);
@@ -185,6 +197,8 @@ function seriesJson(s) {
     rankScore: s.rankScore, isFeatured: !!s.isFeatured, sortOrder: s.sortOrder, tags: J(s.tags),
     titleAr: s.titleAr || null, titleEn: s.titleEn || null, synopsisAr: s.synopsisAr || null, synopsisEn: s.synopsisEn || null };
 }
+// First N episodes of every series are free (dashboard: free_episodes_count); isFree still wins per episode.
+const isFreeEp = (e) => !!e.isFree || (e.episodeNumber || 0) <= settings.getSetting('free_episodes_count');
 function episodeJson(e, user, seriesRow) {
   // isUnlocked must mirror the playback gate EXACTLY: an episode the server
   // would refuse to play (403) must never serialize as unlocked — the client
@@ -200,10 +214,10 @@ function episodeJson(e, user, seriesRow) {
       : (e.seriesId ? get('SELECT isVipOnly FROM series WHERE id=?', e.seriesId) : null);
     const vipGate = premiumMode !== 'disabled' && !!(e.isVipOnly || (s && s.isVipOnly));
     if (vipGate) unlocked = isPro(user); // passing the VIP gate also skips the coin gate in playback
-    else unlocked = !!e.isFree || !!(user && get('SELECT 1 x FROM episode_unlocks WHERE userId=? AND episodeId=?', user.id, e.id));
+    else unlocked = isFreeEp(e) || !!(user && get('SELECT 1 x FROM episode_unlocks WHERE userId=? AND episodeId=?', user.id, e.id));
   }
   return { id: e.id, seriesId: e.seriesId, seasonId: e.seasonId, seasonNumber: e.seasonNumber, episodeNumber: e.episodeNumber, title: e.title,
-    description: e.description, thumbnailUrl: absUrl(e.thumbnailUrl), durationSeconds: e.durationSeconds, isFree: !!e.isFree, coinCost: e.coinCost,
+    description: e.description, thumbnailUrl: absUrl(e.thumbnailUrl), durationSeconds: e.durationSeconds, isFree: isFreeEp(e), coinCost: e.coinCost,
     isVipOnly: !!e.isVipOnly, isUnlocked: !!unlocked, publishedAt: e.publishedAt, viewCount: e.viewCount, sortOrder: e.sortOrder };
 }
 function grantCoins(userId, amount, type, refId) {
@@ -453,6 +467,10 @@ async function handle(req, res, url, body) {
         sponsors: !!S.sponsors_enabled, promo: !!S.promo_enabled,
       },
       promo: { intervalSeconds: Math.max(5, S.promo_interval_seconds || 10) },
+      freeEpisodes: S.free_episodes_count,
+      ads: { interstitialEnabled: !!S.interstitial_enabled, everyEpisodes: Math.max(1, S.interstitial_every_episodes), minGapSeconds: S.interstitial_min_gap_seconds, androidUnitId: S.admob_interstitial_android || '', iosUnitId: S.admob_interstitial_ios || '' },
+      push: { oneSignalAppId: S.onesignal_app_id || '' },
+      brand: { watermarkEnabled: !!S.watermark_enabled, watermarkOpacityPct: Math.min(100, Math.max(5, S.watermark_opacity_pct)), watermarkSizePct: Math.min(40, Math.max(4, S.watermark_size_pct)) },
       player: { skipIntroWindowSeconds: S.skip_intro_window_seconds, skipIntroToSeconds: S.skip_intro_to_seconds, autoNextCountdownSeconds: S.auto_next_countdown_seconds },
       visual: { defaultThemePreset: S.default_theme_preset, confettiEnabled: !!S.confetti_enabled, hapticsEnabled: !!S.haptics_enabled, accentColorOverride: S.accent_color_override },
       economy: { episodeUnlockCoinCost: S.episode_unlock_coin_cost, wheelFreeSpinsPerDay: S.wheel_free_spins_per_day },
@@ -801,7 +819,7 @@ async function handle(req, res, url, body) {
   if (req.method === 'GET' && p === '/sponsors') {
     const area = q.get('area') || 'home', sid = q.get('seriesId') || '';
     const rows = all('SELECT * FROM sponsors WHERE active=1 ORDER BY sortOrder, name').filter((s) =>
-      area === 'promo' ? s.area === 'promo' && (!s.seriesId || !sid || s.seriesId === sid) : s.area === 'promo' ? false : area === 'player' ? !!s.showInPlayer && (!s.seriesId || s.seriesId === sid) : area === 'series' ? (s.area === 'series' || s.area === 'both') && (!s.seriesId || s.seriesId === sid) : (s.area === 'home' || s.area === 'both'));
+      area === 'overlay' ? s.area === 'overlay' && (!s.seriesId || s.seriesId === sid) && (!s.episodeNumber || String(s.episodeNumber) === (q.get('episodeNumber') || '')) : s.area === 'overlay' ? false : area === 'promo' ? s.area === 'promo' && (!s.seriesId || !sid || s.seriesId === sid) : s.area === 'promo' ? false : area === 'player' ? !!s.showInPlayer && (!s.seriesId || s.seriesId === sid) : area === 'series' ? (s.area === 'series' || s.area === 'both') && (!s.seriesId || s.seriesId === sid) : (s.area === 'home' || s.area === 'both'));
     return ok(res, { sponsors: rows.map(sponsorJson) });
   }
   if (req.method === 'GET' && p === '/categories') return ok(res, { genres: all('SELECT * FROM genres ORDER BY sortOrder').map(genreJson) });
@@ -954,7 +972,7 @@ async function handle(req, res, url, body) {
     if (premiumMode === 'all_playback' && !isPro(user)) return err(res, 403, 'VIP_REQUIRED', 'Playback currently requires an active VIP subscription');
     const vipGate = premiumMode !== 'disabled' && (e.isVipOnly || (s && s.isVipOnly));
     if (vipGate && !isPro(user)) return err(res, 403, 'VIP_REQUIRED', 'This episode requires VIP');
-    if (!e.isFree && !vipGate && !get('SELECT 1 x FROM episode_unlocks WHERE userId=? AND episodeId=?', user.id, e.id))
+    if (!isFreeEp(e) && !vipGate && !get('SELECT 1 x FROM episode_unlocks WHERE userId=? AND episodeId=?', user.id, e.id))
       return err(res, 403, 'EPISODE_LOCKED', 'Unlock this episode with coins first');
     const lang = q.get('lang');
     const dub = lang ? get('SELECT * FROM episode_dubs WHERE episodeId=? AND lang=?', e.id, lang) : null;
@@ -992,7 +1010,7 @@ async function handle(req, res, url, body) {
     let capEntitled;
     if (capMode === 'all_playback') capEntitled = isPro(user);
     else if (capVipGate) capEntitled = isPro(user);
-    else if (e.isFree) capEntitled = true;
+    else if (isFreeEp(e)) capEntitled = true;
     else capEntitled = !!get('SELECT 1 x FROM episode_unlocks WHERE userId=? AND episodeId=?', user.id, e.id);
     if (!capEntitled) {
       if (!capLang) return ok(res, { languages: [] });
@@ -1031,7 +1049,7 @@ async function handle(req, res, url, body) {
     // charge path below is unchanged there.)
     const trueVipGate = unlockMode !== 'disabled' && (e.isVipOnly || (unlockSeries && unlockSeries.isVipOnly));
     if (trueVipGate && isPro(user)) return ok(res, { success: true, coins: 0, balance: user.coinBalance, accessVia: 'vip', alreadyAccessible: true });
-    if (e.isFree || get('SELECT 1 x FROM episode_unlocks WHERE userId=? AND episodeId=?', user.id, e.id)) return ok(res, { success: true, coins: 0, balance: user.coinBalance });
+    if (isFreeEp(e) || get('SELECT 1 x FROM episode_unlocks WHERE userId=? AND episodeId=?', user.id, e.id)) return ok(res, { success: true, coins: 0, balance: user.coinBalance });
     // Never sell an unlock playback will still refuse: VIP-gated content
     // requires VIP regardless of coin unlocks (mirrors the playback gate).
     // An episode's own price wins ONLY when explicitly set (> 0); coinCost=0
@@ -1383,6 +1401,68 @@ function adminHandle(req, res, url, body) {
       topSeries: all('SELECT id,title,viewCount FROM series ORDER BY viewCount DESC LIMIT 5'),
       recentTransactions: all('SELECT * FROM coin_transactions ORDER BY createdAt DESC, rowid DESC LIMIT 10').map(txJson) });
   }
+  // ---------- ANALYTICS (dashboard: most watched, drop-off, users, coins, referrals) ----------
+  if (req.method === 'GET' && p === '/analytics') {
+    const days = (n) => Array.from({ length: n }, (_, i) => dateShift(utcToday(), -(n - 1 - i)));
+    const last14 = days(14);
+    const signups = Object.fromEntries(all("SELECT substr(createdAt,1,10) d, COUNT(*) c FROM users WHERE substr(createdAt,1,10)>=? GROUP BY d", last14[0]).map((r) => [r.d, r.c]));
+    const active = Object.fromEntries(all('SELECT eventDate d, COUNT(DISTINCT userId) c FROM watch_events WHERE eventDate>=? GROUP BY d', last14[0]).map((r) => [r.d, r.c]));
+    const topSeries = all(`SELECT s.id, s.title, s.viewCount,
+        (SELECT COUNT(DISTINCT userId) FROM episode_progress ep WHERE ep.seriesId=s.id) watchers,
+        (SELECT COUNT(*) FROM user_series us WHERE us.seriesId=s.id) saves
+      FROM series s ORDER BY (s.viewCount + 10 * (SELECT COUNT(DISTINCT userId) FROM episode_progress ep WHERE ep.seriesId=s.id)) DESC LIMIT 10`);
+    const dropSeriesId = url.searchParams.get('seriesId') || (topSeries[0] && topSeries[0].id) || null;
+    let dropOff = [];
+    if (dropSeriesId) {
+      dropOff = all(`SELECT e.episodeNumber n, COUNT(DISTINCT ep.userId) viewers,
+          COALESCE(SUM(CASE WHEN ep.completed=1 THEN 1 ELSE 0 END),0) completed
+        FROM episodes e LEFT JOIN episode_progress ep ON ep.episodeId=e.id WHERE e.seriesId=? GROUP BY e.id ORDER BY e.episodeNumber LIMIT 120`, dropSeriesId);
+    }
+    const coinsByType = all('SELECT type, COALESCE(SUM(CASE WHEN amount>0 THEN amount ELSE 0 END),0) earned, COALESCE(SUM(CASE WHEN amount<0 THEN -amount ELSE 0 END),0) spent, COUNT(*) n FROM coin_transactions GROUP BY type ORDER BY earned DESC');
+    const watchTotals = get('SELECT COALESCE(SUM(seconds),0) s FROM watch_time_daily');
+    const watchToday = get('SELECT COALESCE(SUM(seconds),0) s FROM watch_time_daily WHERE watchDate=?', utcToday());
+    const refTotal = get('SELECT COUNT(*) c FROM users WHERE referredBy IS NOT NULL').c;
+    const topReferrers = all(`SELECT r.id, COALESCE(r.name, r.email, r.id) who, r.referralCode code, COUNT(u.id) invited
+      FROM users u JOIN users r ON r.id=u.referredBy GROUP BY r.id ORDER BY invited DESC LIMIT 10`);
+    return ok(res, {
+      totals: { users: get('SELECT COUNT(*) c FROM users').c, vip: get('SELECT COUNT(*) c FROM users WHERE isPro=1').c,
+        activeToday: (active[utcToday()] || 0), active7d: get('SELECT COUNT(DISTINCT userId) c FROM watch_events WHERE eventDate>=?', dateShift(utcToday(), -6)).c,
+        watchMinutesTotal: Math.round(watchTotals.s / 60), watchMinutesToday: Math.round(watchToday.s / 60),
+        episodeUnlocks: get('SELECT COUNT(*) c FROM episode_unlocks').c, coinsInCirculation: get('SELECT COALESCE(SUM(coinBalance),0) v FROM users').v },
+      daily: last14.map((d) => ({ date: d, signups: signups[d] || 0, activeUsers: active[d] || 0 })),
+      topSeries, dropOff: { seriesId: dropSeriesId, episodes: dropOff }, coinsByType,
+      referrals: { total: refTotal, topReferrers },
+    });
+  }
+  // ---------- PUSH: send a notification to all users (in-app inbox always; OS push via OneSignal when configured) ----------
+  if (req.method === 'POST' && p === '/push/send') {
+    return (async () => {
+      const title = String(body.title || '').trim(), text = String(body.body || '').trim();
+      if (!title || !text) return err(res, 400, 'VALIDATION', 'title and body are required');
+      if (title.length > 80 || text.length > 300) return err(res, 400, 'VALIDATION', 'title max 80 chars, body max 300');
+      const deepLink = String(body.deepLink || '').trim(); // series:<id> | episode:<seriesId> | url:https://... | tab:rewards
+      if (deepLink && !/^(series:[\w-]+|tab:[a-z]+|url:https?:\/\/\S+)$/.test(deepLink)) return err(res, 400, 'VALIDATION', 'deepLink must look like series:<id>, tab:<name> or url:https://...');
+      const imageUrl = String(body.imageUrl || '').trim();
+      if (imageUrl && !/^https?:\/\/\S+$/.test(imageUrl)) return err(res, 400, 'VALIDATION', 'imageUrl must be an http(s) URL');
+      const t = now(); let inbox = 0;
+      for (const u of all('SELECT id FROM users')) { run('INSERT INTO notifications(id,userId,type,title,body,createdAt) VALUES(?,?,?,?,?,?)', auth.uid(), u.id, 'broadcast', title, text, t); inbox++; }
+      const S = settings.getSettings(); const appId = S.onesignal_app_id || process.env.ONESIGNAL_APP_ID || ''; const key = S.onesignal_rest_key || process.env.ONESIGNAL_API_KEY || '';
+      let push;
+      if (!appId || !key) push = { sent: false, reason: 'OneSignal App ID / REST API key not set yet (App Settings). The message was added to every user\'s in-app inbox only.' };
+      else {
+        try {
+          const payload = { app_id: appId, included_segments: ['Total Subscriptions'], headings: { en: title }, contents: { en: text }, data: deepLink ? { deepLink } : {}, android_sound: 'default', priority: 10 };
+          if (imageUrl) { payload.large_icon = imageUrl; payload.big_picture = imageUrl; }
+          const r = await fetch((process.env.ONESIGNAL_API_URL || 'https://api.onesignal.com/notifications') + '?c=push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Key ' + key }, body: JSON.stringify(payload), signal: AbortSignal.timeout(15000) });
+          const j = await r.json().catch(() => ({}));
+          push = r.ok ? { sent: true, id: j.id || null, recipients: j.recipients ?? null } : { sent: false, reason: 'OneSignal refused: ' + (JSON.stringify(j.errors || j).slice(0, 200)) };
+        } catch (e) { push = { sent: false, reason: 'Could not reach OneSignal: ' + e.message }; }
+      }
+      run('INSERT INTO push_log(id,title,body,deepLink,imageUrl,inboxCount,pushSent,detail,createdAt) VALUES(?,?,?,?,?,?,?,?,?)', auth.uid(), title, text, deepLink || null, imageUrl || null, inbox, push.sent ? 1 : 0, JSON.stringify(push), t);
+      return ok(res, { inboxRecipients: inbox, push });
+    })();
+  }
+  if (req.method === 'GET' && p === '/push/log') return ok(res, { items: all('SELECT * FROM push_log ORDER BY createdAt DESC LIMIT 30') });
   // ---------- SETTINGS ----------
   if (p === '/settings') {
     if (req.method === 'GET') return ok(res, { settings: settings.getSettings() });
@@ -1618,12 +1698,14 @@ function adminHandle(req, res, url, body) {
   // ----- Sponsors: name, logo upload, link, area (home/series/both), optional series, order, on/off -----
   if (p === '/sponsors' || /^\/sponsors\/[^/]+(\/logo)?$/.test(p)) {
     if (req.method === 'GET' && p === '/sponsors') return ok(res, { items: all('SELECT * FROM sponsors ORDER BY sortOrder, name').map(sponsorJson) });
-    const areas = ['home', 'series', 'both', 'promo'];
+    const areas = ['home', 'series', 'both', 'promo', 'overlay'];
+    const POS = ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'center'];
     if (req.method === 'POST' && p === '/sponsors') {
       const name = String(body.name || '').trim(); if (!name) return err(res, 400, 'VALIDATION', 'name is required');
       const area = areas.includes(body.area) ? body.area : 'both';
       const id = auth.uid();
       run('INSERT INTO sponsors(id,name,logoUrl,linkUrl,area,seriesId,sortOrder,active,showInPlayer,body,createdAt) VALUES(?,?,?,?,?,?,?,?,?,?,?)', id, name, body.logoUrl || null, body.linkUrl || null, area, body.seriesId || null, parseInt(body.sortOrder, 10) || 0, body.active === false ? 0 : 1, body.showInPlayer ? 1 : 0, body.body || null, now());
+      { const ex = { episodeNumber: parseInt(body.episodeNumber, 10) || null, atSeconds: Math.max(0, parseInt(body.atSeconds, 10) || 0), position: POS.includes(body.position) ? body.position : 'bottom-right' }; run('UPDATE sponsors SET episodeNumber=?, atSeconds=?, position=? WHERE id=?', ex.episodeNumber, ex.atSeconds, ex.position, id); }
       return ok(res, sponsorJson(get('SELECT * FROM sponsors WHERE id=?', id)), 201);
     }
     const sm = /^\/sponsors\/([^/]+)(\/logo)?$/.exec(p); const sid2 = sm && decodeURIComponent(sm[1]);
@@ -1633,9 +1715,12 @@ function adminHandle(req, res, url, body) {
     if (req.method === 'PATCH' && !sm[2]) {
       const cols = []; const vals = [];
       for (const f of ['name', 'logoUrl', 'linkUrl', 'seriesId', 'body']) if (body[f] !== undefined) { cols.push(f); vals.push(body[f] === '' ? null : body[f]); }
-      if (body.area !== undefined) { if (!areas.includes(body.area)) return err(res, 400, 'VALIDATION', 'area must be home, series, both or promo'); cols.push('area'); vals.push(body.area); }
+      if (body.area !== undefined) { if (!areas.includes(body.area)) return err(res, 400, 'VALIDATION', 'area must be home, series, both, promo or overlay'); cols.push('area'); vals.push(body.area); }
       if (body.sortOrder !== undefined) { cols.push('sortOrder'); vals.push(parseInt(body.sortOrder, 10) || 0); }
       if (body.active !== undefined) { cols.push('active'); vals.push(body.active ? 1 : 0); }
+      if (body.episodeNumber !== undefined) { cols.push('episodeNumber'); vals.push(parseInt(body.episodeNumber, 10) || null); }
+      if (body.atSeconds !== undefined) { cols.push('atSeconds'); vals.push(Math.max(0, parseInt(body.atSeconds, 10) || 0)); }
+      if (body.position !== undefined) { if (!POS.includes(body.position)) return err(res, 400, 'VALIDATION', 'bad position'); cols.push('position'); vals.push(body.position); }
       if (body.showInPlayer !== undefined) { cols.push('showInPlayer'); vals.push(body.showInPlayer ? 1 : 0); }
       if (cols.length) run(`UPDATE sponsors SET ${cols.map((c) => c + '=?').join(',')} WHERE id=?`, ...vals, row.id);
       return ok(res, sponsorJson(get('SELECT * FROM sponsors WHERE id=?', row.id)));

@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:drama_now/services/firebase/remote_config_service.dart';
+import 'app_config_service.dart';
+import 'notification_deep_link.dart';
 
 class OneSignalService {
   static Future<void>? _initFuture;
@@ -25,7 +27,8 @@ class OneSignalService {
 
   static Future<void> _runInitialize() async {
     try {
-      final appId = RemoteConfigService.instance.oneSignalAppId;
+      var appId = RemoteConfigService.instance.oneSignalAppId;
+      if (appId.isEmpty) appId = AppConfigService.instance.oneSignalAppId;
       if (appId.isEmpty || appId == 'YOUR_ONESIGNAL_APP_ID_HERE') {
         debugPrint('⚠️ OneSignal: App ID not configured — skipping init');
         return;
@@ -174,5 +177,6 @@ class OneSignalService {
     final data = event.notification.additionalData;
     if (data == null) return;
     debugPrint('🔔 OneSignal notification data: $data');
+    NotificationDeepLink.open('${data['deepLink'] ?? ''}');
   }
 }

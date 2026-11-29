@@ -9,6 +9,9 @@ class SponsorModel {
     this.seriesId,
     this.sortOrder = 0,
     this.body,
+    this.episodeNumber,
+    this.atSeconds = 0,
+    this.position = 'bottom-right',
   });
 
   final String id;
@@ -19,6 +22,9 @@ class SponsorModel {
   final String? seriesId;
   final int sortOrder;
   final String? body;
+  final int? episodeNumber;
+  final int atSeconds;
+  final String position;
 
   factory SponsorModel.fromJson(Map<String, dynamic> j) => SponsorModel(
         id: '${j['id'] ?? ''}',
@@ -29,6 +35,9 @@ class SponsorModel {
         seriesId: j['seriesId'] as String?,
         sortOrder: (j['sortOrder'] as num?)?.toInt() ?? 0,
         body: j['body'] as String?,
+        episodeNumber: (j['episodeNumber'] as num?)?.toInt(),
+        atSeconds: (j['atSeconds'] as num?)?.toInt() ?? 0,
+        position: '${j['position'] ?? 'bottom-right'}',
       );
 
   /// The link as a launchable web URI (adds https:// when missing),

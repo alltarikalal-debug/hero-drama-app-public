@@ -17,6 +17,9 @@ class AppConfigService {
   String? _maintenanceMessage;
   String _premiumPlaybackMode = '';
   Map<String, dynamic> _promo = const {};
+  Map<String, dynamic> _ads = const {};
+  Map<String, dynamic> _push = const {};
+  Map<String, dynamic> _brand = const {};
   bool _loaded = false;
 
   bool get isLoaded => _loaded;
@@ -36,6 +39,12 @@ class AppConfigService {
       if (player is Map) _player = Map<String, dynamic>.from(player);
       final visual = data['visual'];
       if (visual is Map) _visual = Map<String, dynamic>.from(visual);
+      final ads = data['ads'];
+      if (ads is Map) _ads = Map<String, dynamic>.from(ads);
+      final push = data['push'];
+      if (push is Map) _push = Map<String, dynamic>.from(push);
+      final brand = data['brand'];
+      if (brand is Map) _brand = Map<String, dynamic>.from(brand);
       final promo = data['promo'];
       if (promo is Map) _promo = Map<String, dynamic>.from(promo);
       final economy = data['economy'];
@@ -51,6 +60,37 @@ class AppConfigService {
     final v = _features[key];
     if (v is bool) return v;
     return true;
+  }
+
+  // ---- Interstitial ad (dashboard: App Settings) ----
+  bool get interstitialEnabled =>
+      (_ads['interstitialEnabled'] as bool?) ?? true;
+  int get interstitialEveryEpisodes {
+    final n = (_ads['everyEpisodes'] as num?)?.toInt() ?? 3;
+    return n < 1 ? 1 : n;
+  }
+
+  int get interstitialMinGapSeconds =>
+      (_ads['minGapSeconds'] as num?)?.toInt() ?? 120;
+  String get interstitialAndroidUnitId =>
+      '${_ads['androidUnitId'] ?? ''}'.trim();
+  String get interstitialIosUnitId => '${_ads['iosUnitId'] ?? ''}'.trim();
+
+  /// OneSignal App ID entered in the dashboard ('' when not set).
+  String get oneSignalAppId => '${_push['oneSignalAppId'] ?? ''}'.trim();
+
+  // ---- HERO DRAMA watermark on the player (dashboard: Visual & Theme) ----
+  bool get brandWatermarkEnabled =>
+      (_brand['watermarkEnabled'] as bool?) ?? true;
+  double get brandWatermarkOpacity {
+    final n = (_brand['watermarkOpacityPct'] as num?)?.toDouble() ?? 35;
+    return (n.clamp(5, 100)) / 100.0;
+  }
+
+  /// Logo width as a fraction of screen width.
+  double get brandWatermarkSize {
+    final n = (_brand['watermarkSizePct'] as num?)?.toDouble() ?? 12;
+    return (n.clamp(4, 40)) / 100.0;
   }
 
   bool get sponsorsEnabled => feature('sponsors');

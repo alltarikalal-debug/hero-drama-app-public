@@ -207,15 +207,21 @@ class DramaService {
       final k = key ?? '';
       final isPlayer = k.startsWith('p:');
       final isPromo = k.startsWith('promo:');
-      final seriesId =
-          isPlayer ? k.substring(2) : (isPromo ? k.substring(6) : k);
+      final isOverlay = k.startsWith('o:'); // o:<seriesId>:<episodeNumber>
+      final oParts = isOverlay ? k.substring(2).split(':') : const <String>[];
+      final seriesId = isOverlay
+          ? oParts.first
+          : (isPlayer ? k.substring(2) : (isPromo ? k.substring(6) : k));
       final data = await _api.get('/sponsors', query: {
-        'area': isPromo
-            ? 'promo'
-            : isPlayer
-                ? 'player'
-                : (seriesId.isEmpty ? 'home' : 'series'),
+        'area': isOverlay
+            ? 'overlay'
+            : isPromo
+                ? 'promo'
+                : isPlayer
+                    ? 'player'
+                    : (seriesId.isEmpty ? 'home' : 'series'),
         if (seriesId.isNotEmpty) 'seriesId': seriesId,
+        if (isOverlay && oParts.length > 1) 'episodeNumber': oParts[1],
       });
       final raw = data['sponsors'];
       if (raw is! List) return [];

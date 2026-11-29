@@ -121,7 +121,7 @@ function seedLibrary(lib, now) {
     for (let n = 2; n <= total; n++) {
       run(`INSERT INTO episodes(id,seriesId,seasonId,seasonNumber,episodeNumber,title,description,videoUrl,thumbnailUrl,durationSeconds,isFree,coinCost,isVipOnly,publishedAt,viewCount,sortOrder)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        id + '-ep' + n, id, id + '-s1', 1, n, 'Episode ' + n + ' (sample)', 'Sample episode.', SAMPLE_VIDEO, null, 60, 1, 0, 0, now, 0, n);
+        id + '-ep' + n, id, id + '-s1', 1, n, 'Episode ' + n + ' (sample)', 'Sample episode.', SAMPLE_VIDEO, null, 60, 0, 0, 0, now, 0, n); // free-ness comes from the dashboard setting free_episodes_count
     }
   });
 }

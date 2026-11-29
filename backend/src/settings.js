@@ -67,6 +67,21 @@ const DEFAULTS = {
   sponsors_enabled: true, // sponsor logo strips in the app
   promo_enabled: true, // timed promo banner (outside the player)
   promo_interval_seconds: 10,
+  // ---- Free episodes / retention coins / interstitial / push (dashboard-controlled) ----
+  free_episodes_count: 3, // first N episodes of every series are free; the rest unlock with coins or VIP
+  watch_streak_bonus_pct_per_day: 5, // watch-time coins +5% per check-in streak day...
+  watch_streak_bonus_cap_pct: 50, // ...up to +50%
+  watch_level_bonus_pct_per_level: 2, // +2% per level above 1 (more watching = higher level = bigger payouts)
+  interstitial_enabled: true, // one AdMob interstitial between episodes
+  interstitial_every_episodes: 3, // show after every Nth episode change
+  interstitial_min_gap_seconds: 120, // never more often than this
+  admob_interstitial_android: '', // '' = Google TEST ad unit
+  admob_interstitial_ios: '',
+  watermark_enabled: true, // HERO DRAMA mark on the player (top-left)
+  watermark_opacity_pct: 35,
+  watermark_size_pct: 12,
+  onesignal_app_id: '',
+  onesignal_rest_key: '', // server-side only, never sent to the app
   maintenance_message: '',
   // ---- Phase 2: player feature flags ----
   ...Object.fromEntries(PLAYER_FLAGS.map((k) => [k, true])),
@@ -90,7 +105,7 @@ const BOOL_KEYS = new Set([
   'maintenance_mode', 'ads_enabled', 'wheel_enabled', 'chests_enabled',
   'watch_time_enabled', 'missions_enabled', 'referrals_enabled',
   'confetti_enabled', 'haptics_enabled', 'captions_enabled', 'captions_auto_generate',
-  'paywall_daily_cap', 'shorts_enabled', 'sponsors_enabled', 'promo_enabled',
+  'paywall_daily_cap', 'shorts_enabled', 'sponsors_enabled', 'promo_enabled', 'interstitial_enabled', 'watermark_enabled',
   ...PLAYER_FLAGS,
 ]);
 const INT_KEYS = new Set([
@@ -99,7 +114,7 @@ const INT_KEYS = new Set([
   'watch_time_coins_per_block', 'watch_time_block_minutes', 'watch_time_daily_cap_coins',
   'referral_bonus_referrer', 'referral_bonus_referee', 'referral_daily_reward_cap',
   'checkin_level_bonus', 'checkin_streak_bonus', 'checkin_streak_cap',
-  'promo_interval_seconds', 'skip_intro_window_seconds', 'skip_intro_to_seconds', 'auto_next_countdown_seconds',
+  'watermark_opacity_pct', 'watermark_size_pct', 'promo_interval_seconds', 'free_episodes_count', 'watch_streak_bonus_pct_per_day', 'watch_streak_bonus_cap_pct', 'watch_level_bonus_pct_per_level', 'interstitial_every_episodes', 'interstitial_min_gap_seconds', 'skip_intro_window_seconds', 'skip_intro_to_seconds', 'auto_next_countdown_seconds',
 ]);
 
 function ensureSettings() {
@@ -139,6 +154,9 @@ function updateSettings(patch) {
       clean[k] = v;
     } else if (k === 'mt_provider') {
       if (!['demo', 'deepl', 'google'].includes(v)) return { error: 'mt_provider must be one of demo|deepl|google' };
+      clean[k] = v;
+    } else if (['admob_interstitial_android', 'admob_interstitial_ios', 'onesignal_app_id', 'onesignal_rest_key'].includes(k)) {
+      if (typeof v !== 'string' || v.length > 200 || /\s/.test(v)) return { error: `${k} must be a string without spaces (max 200 chars)` };
       clean[k] = v;
     } else if (k === 'maintenance_message') {
       if (typeof v !== 'string' || v.length > 200) return { error: 'maintenance_message must be a string of at most 200 characters' };

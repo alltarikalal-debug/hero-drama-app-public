@@ -165,7 +165,9 @@ db.exec(`CREATE TABLE IF NOT EXISTS sponsors(
   id TEXT PRIMARY KEY, name TEXT NOT NULL, logoUrl TEXT, linkUrl TEXT,
   area TEXT NOT NULL DEFAULT 'both', seriesId TEXT, sortOrder INTEGER DEFAULT 0,
   active INTEGER NOT NULL DEFAULT 1, createdAt TEXT)`);
+db.exec(`CREATE TABLE IF NOT EXISTS push_log(id TEXT PRIMARY KEY, title TEXT, body TEXT, deepLink TEXT, imageUrl TEXT, inboxCount INTEGER, pushSent INTEGER, detail TEXT, createdAt TEXT)`);
 try { db.exec('ALTER TABLE sponsors ADD COLUMN body TEXT'); } catch { /* already present */ }
+for (const c of ['episodeNumber INTEGER', 'atSeconds INTEGER DEFAULT 0', "position TEXT DEFAULT 'bottom-right'"]) { try { db.exec('ALTER TABLE sponsors ADD COLUMN ' + c); } catch { /* already present */ } }
 try { db.exec('ALTER TABLE sponsors ADD COLUMN showInPlayer INTEGER NOT NULL DEFAULT 0'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE users ADD COLUMN xp INTEGER DEFAULT 0'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE users ADD COLUMN referralCode TEXT'); } catch { /* already present */ }

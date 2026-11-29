@@ -49,6 +49,12 @@ class AppBootstrap {
     final rc = RemoteConfigService.instance;
     rc.logMissingConfigKeys();
 
+    // The dashboard can hold the OneSignal App ID, so read the server config first (short wait).
+    try {
+      await AppConfigService.instance
+          .load()
+          .timeout(const Duration(seconds: 4));
+    } catch (_) {}
     try {
       await OneSignalService.initialize();
     } catch (e) {
