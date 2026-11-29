@@ -116,6 +116,12 @@ function seedLibrary(lib, now) {
     run(`INSERT INTO episodes(id,seriesId,seasonId,seasonNumber,episodeNumber,title,description,videoUrl,thumbnailUrl,durationSeconds,isFree,coinCost,isVipOnly,publishedAt,viewCount,sortOrder)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       id + '-ep1', id, id + '-s1', 1, 1, 'Episode 1 (sample)', 'Sample episode.', SAMPLE_VIDEO, null, 60, 1, 0, 0, now, 0, 1);
+    // Episodes 2..N all play the same sample video (no "coming soon" gaps).
+    for (let n = 2; n <= total; n++) {
+      run(`INSERT INTO episodes(id,seriesId,seasonId,seasonNumber,episodeNumber,title,description,videoUrl,thumbnailUrl,durationSeconds,isFree,coinCost,isVipOnly,publishedAt,viewCount,sortOrder)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        id + '-ep' + n, id, id + '-s1', 1, n, 'Episode ' + n + ' (sample)', 'Sample episode.', SAMPLE_VIDEO, null, 60, 1, 0, 0, now, 0, n);
+    }
   });
 }
 function libSections(ids) {

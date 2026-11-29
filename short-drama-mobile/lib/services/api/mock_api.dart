@@ -122,7 +122,7 @@ class MockApi {
       };
 
   List<Map<String, dynamic>> _episodes(String seriesId) {
-    final total = ((_byId[seriesId]?['totalEpisodes'] as num?)?.toInt() ?? 1).clamp(1, 120);
+    final total = ((_byId[seriesId]?['totalEpisodes'] as num?)?.toInt() ?? 1).clamp(1, 1000);
     return [for (var n = 1; n <= total; n++) _episode(seriesId, n)];
   }
 

@@ -8,6 +8,7 @@ import 'package:drama_now/presentation/drama/widgets/viewer_achievements.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  _episodesTests();
   test('daily check-in streak: claim, double-claim, consecutive, missed day', () async {
     SharedPreferences.setMockInitialValues({});
     final m = MockApi.instance;
@@ -66,5 +67,18 @@ void main() {
     final gid2 = (hist.first['series'] ?? hist.first['Series'])['genreId'];
     expect(gid2, gid);
     expect(list.where((x) => x['id'] != first['id']), isNotEmpty);
+  });
+}
+
+void _episodesTests() {
+  test('every episode of a 200-episode series is listed and playable', () async {
+    SharedPreferences.setMockInitialValues({});
+    final m = MockApi.instance;
+    await m.ensureLoaded();
+    final raw = m.respond('GET', '/series', {'limit': 1000})!['data']['series'] as List;
+    final big = raw.cast<Map>().firstWhere((s) => (s['totalEpisodes'] as num) > 150);
+    final eps = m.respond('GET', '/series/${big['id']}/episodes', {})!['data']['episodes'] as List;
+    expect(eps.length, big['totalEpisodes']);
+    expect(m.respond('GET', '/episodes/${big['id']}-ep${eps.length}/playback', {})!['data']['videoUrl'], kSampleVideoUrl);
   });
 }
