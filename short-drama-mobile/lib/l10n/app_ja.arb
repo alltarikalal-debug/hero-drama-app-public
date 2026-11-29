@@ -262,7 +262,7 @@
   "topUpPurchaseSuccess": "Top-up added! You now have {count} credits.",
   "topUpPurchaseFailed": "Purchase failed: {error}",
   "topUpSignInRequired": "Please sign in to purchase top-ups.",
-  "splashTagline": "マイクロドラマ",
+  "splashTagline": "Microdrama",
   "splashInitErrorTitle": "Initialization Error",
   "splashInitErrorMessage": "Failed to initialize the app. Please check your permissions and try again.",
   "searchVoicesHint": "Search presets…",

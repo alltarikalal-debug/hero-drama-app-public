@@ -990,7 +990,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get headerHelpChip => 'Help?';
 
   @override
-  String get splashTagline => '微短剧';
+  String get splashTagline => 'Microdrama';
 
   @override
   String get splashInitErrorTitle => 'Initialization Error';

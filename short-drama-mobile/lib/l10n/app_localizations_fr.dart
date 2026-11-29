@@ -995,7 +995,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get headerHelpChip => 'Help?';
 
   @override
-  String get splashTagline => 'Micro-drame';
+  String get splashTagline => 'Microdrama';
 
   @override
   String get splashInitErrorTitle => 'Initialization Error';

@@ -992,7 +992,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get headerHelpChip => 'Help?';
 
   @override
-  String get splashTagline => '마이크로 드라마';
+  String get splashTagline => 'Microdrama';
 
   @override
   String get splashInitErrorTitle => 'Initialization Error';

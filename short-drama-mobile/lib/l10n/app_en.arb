@@ -1121,7 +1121,7 @@
   "@headerHelpChip": {
     "description": "Small help chip next to Pro badge"
   },
-  "splashTagline": "Micro-drama",
+  "splashTagline": "Microdrama",
   "@splashTagline": {
     "description": "Splash screen tagline under app name"
   },
