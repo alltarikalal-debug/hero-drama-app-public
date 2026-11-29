@@ -68,6 +68,55 @@ function seedMissions() {
   if (get('SELECT COUNT(*) c FROM missions').c > 0) return;
   MISSIONS.forEach((ms) => run('INSERT INTO missions(slug,title,description,metric,target,coins,sortOrder,active) VALUES(?,?,?,?,?,?,?,1)', ...ms));
 }
+// Real library (backend/data/library.json, imported from the user's Master
+// Series Library). Catalog metadata only: the source gives zip packs on
+// Gofile, not streamable video URLs, so these series have no episodes yet.
+function loadLibrary() {
+  if (process.env.USE_DEMO_DATA === '1') return null;
+  try {
+    const f = require('path').join(__dirname, '..', 'data', 'library.json');
+    const j = JSON.parse(require('fs').readFileSync(f, 'utf8'));
+    return Array.isArray(j) && j.length ? j : null;
+  } catch (e) { return null; }
+}
+function guessGenre(t) {
+  const x = (t.title + ' ' + (t.synopsis || '')).toLowerCase();
+  if (/ceo|billionaire|tycoon|president|boss/.test(x)) return 'genre-ceo';
+  if (/reveng|betray|divorce|avenge/.test(x)) return 'genre-revenge';
+  if (/werewolf|alpha|mate|wolf/.test(x)) return 'genre-werewolf';
+  if (/reborn|magic|immortal|dragon|goddess|fate|princess|emperor/.test(x)) return 'genre-fantasy';
+  if (/murder|detective|secret|mystery|kill/.test(x)) return 'genre-suspense';
+  return 'genre-romance';
+}
+function slugify(t, n) {
+  const a = t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  return (a ? a + '-' : '') + n;
+}
+function seedLibrary(lib, now) {
+  lib.forEach((t, i) => {
+    const id = 'series-lib-' + (i + 1);
+    const total = t.episodes || 0;
+    run(`INSERT INTO series(id,slug,title,synopsis,tagline,coverImageUrl,heroImageUrl,gradientStart,gradientEnd,genreId,releaseYear,totalEpisodes,totalSeasons,language,dubLanguages,isNew,isHot,isCompleted,viewCount,likeCount,ratingAvg,ratingCount,rankScore,isFeatured,sortOrder,tags,createdAt)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      id, slugify(t.title, i + 1), t.title, t.synopsis || '', t.platform || '', t.cover || null, t.cover || null,
+      '#1b1e26', '#E63A6E', guessGenre(t), 2025, total, 1, 'en', '[]', i < 12 ? 1 : 0, i < 8 ? 1 : 0, 1,
+      0, 0, 0, 0, Math.max(0, 100 - i), i < 5 ? 1 : 0, i + 1, JSON.stringify(t.platform ? [t.platform] : []), now);
+    run('INSERT INTO seasons(id,seriesId,seasonNumber,title,episodeCount) VALUES(?,?,?,?,?)', id + '-s1', id, 1, 'Season 1', total);
+  });
+}
+function libSections(ids) {
+  const top = ids.slice(0, 8);
+  return [
+    ['sec-hero', 'featured-hero', 'Featured', 'Top picks for you', 'featured_hero', ids.slice(0, 3)],
+    ['sec-foryou', 'for-you', 'For You', 'Picked from your taste', 'for_you', []],
+    ['sec-trending', 'trending-now', 'Trending Now', 'What everyone is watching', 'series_carousel', top],
+    ['sec-ranking', 'top-ranking', 'Top Ranking', 'Ranked by fans', 'ranking_list', ids.slice(0, 10)],
+    ['sec-new', 'new-releases', 'New Releases', 'Fresh this week', 'new_releases', ids.slice(0, 12)],
+    ['sec-hot', 'hot-grid', 'Hot Right Now', null, 'hot_grid', top],
+    ['sec-all', 'all-dramas', 'All Dramas', 'Browse the full library', 'vertical_grid', ids],
+    ['sec-genres', 'browse-genres', 'Browse by Genre', null, 'genre_grid', ids],
+  ];
+}
 function seed() {
   // Crash-safety: the whole seed (including the 'seeded' flag, written last)
   // runs in ONE transaction — a crash mid-seed rolls everything back instead
@@ -80,7 +129,9 @@ function seedInner() {
   const now = new Date().toISOString();
   GENRES.forEach((g, i) => run('INSERT INTO genres(id,slug,name,description,colorHex,sortOrder) VALUES(?,?,?,?,?,?)', g[0], g[1], g[2], g[3], g[4], i + 1));
   CAST.forEach((p) => run('INSERT INTO persons(id,slug,name,gender,imageUrl) VALUES(?,?,?,?,?)', p[0], p[1], p[2], p[3], `https://picsum.photos/seed/${p[1]}/200/200`));
-  SERIES.forEach((s, si) => {
+  const LIB = loadLibrary();
+  if (LIB) seedLibrary(LIB, now);
+  (LIB ? [] : SERIES).forEach((s, si) => {
     const [slug, title, genreId, year, f, views, likes, rating, rank, tags, gs, ge] = s;
     const id = 'series-' + slug;
     const epCount = 10;
@@ -111,7 +162,8 @@ function seedInner() {
       run('INSERT INTO cast_members(id,seriesId,personId,characterName,sortOrder) VALUES(?,?,?,?,?)', uid(), id, p[0], k === 0 ? 'Lead' : 'Co-lead', k + 1);
     });
   });
-  const sections = [
+  const libIds = LIB ? LIB.map((x, k) => 'series-lib-' + (k + 1)) : null;
+  const sections = LIB ? libSections(libIds) : [
     ['sec-hero', 'featured-hero', 'Featured', 'Top picks for you', 'featured_hero', ['series-married-to-the-ceo', 'series-vip-empire-of-desire', 'series-alpha-fated-mate']],
     // Round 4: 'for_you' items are computed per user at request time
     // (routes.js forYouSeries) — the stored item list stays empty on purpose.
@@ -130,9 +182,11 @@ function seedInner() {
   TASKS.forEach((t) => run('INSERT INTO reward_tasks(slug,title,description,coins,actionType,sortOrder,target) VALUES(?,?,?,?,?,?,?)', ...t));
   // Phase 2 captions seed: run the demo pipeline synchronously for the first 2
   // episodes of the first series so ready orig+ar+en tracks exist out of the box.
-  const firstSeriesId = 'series-' + SERIES[0][0];
-  [1, 2].forEach((n) => captions.generateDemoTracksSync(`${firstSeriesId}-ep${n}`));
+  if (!LIB) {
+    const firstSeriesId = 'series-' + SERIES[0][0];
+    [1, 2].forEach((n) => captions.generateDemoTracksSync(`${firstSeriesId}-ep${n}`));
+  }
   run("INSERT INTO meta(key,value) VALUES('seeded','1')");
-  console.log(`[seed] genres=${GENRES.length} series=${SERIES.length} episodes=${SERIES.length * 10} tasks=${TASKS.length} checkin=${CHECKIN.join(',')}`);
+  console.log(`[seed] genres=${GENRES.length} series=${LIB ? LIB.length : SERIES.length} episodes=${LIB ? 0 : SERIES.length * 10} tasks=${TASKS.length} checkin=${CHECKIN.join(',')}`);
 }
 module.exports = { seed, CHECKIN, VIDEOS };
