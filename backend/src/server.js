@@ -16,7 +16,7 @@ for (const [name, dflt] of [['JWT_SECRET', 'dev-only-change-me-jwt-secret'], ['A
 seed();
 captions.recoverOnStartup();
 const ADMIN_DIR = path.join(__dirname, '..', 'public', 'admin');
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.jpg': 'image/jpeg' };
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let data = ''; let settled = false;

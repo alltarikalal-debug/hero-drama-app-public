@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HERO DRAMA — Admin</title>
+<link rel="icon" href="/admin/favicon.png">
 <style>
 :root{--bg:#0b0b10;--panel:#15151d;--panel2:#1c1c27;--border:#2a2a3a;--text:#f2f2f5;--muted:#9a9aad;--accent:#e91e63;--accent2:#ff2e7e;--accent-grad:linear-gradient(135deg,#d90452,#ff2e7e);--ok:#2ecc71;--warn:#ffb020;--danger:#ff4757;--radius:12px}
 *{box-sizing:border-box}
@@ -84,13 +85,74 @@ main h2{margin:0 0 16px;font-size:22px}
 .swatch.sel{border-color:#fff;outline:2px solid var(--accent)}
 .note{background:#2a2300;border:1px solid var(--warn);color:#ffe9a8;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.5}
 .mrow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:end}
+
+/* ===== HERO DRAMA brand skin: same palette (Drama Crimson), logo and Inter font as the app ===== */
+@font-face{font-family:Inter;font-weight:400;src:url(/admin/fonts/Inter-Regular.ttf)}
+@font-face{font-family:Inter;font-weight:500;src:url(/admin/fonts/Inter-Medium.ttf)}
+@font-face{font-family:Inter;font-weight:600;src:url(/admin/fonts/Inter-SemiBold.ttf)}
+@font-face{font-family:Inter;font-weight:700;src:url(/admin/fonts/Inter-Bold.ttf)}
+@font-face{font-family:Inter;font-weight:800;src:url(/admin/fonts/Inter-ExtraBold.ttf)}
+@font-face{font-family:Inter;font-weight:900;src:url(/admin/fonts/Inter-Black.ttf)}
+:root{--bg:#130305;--bg2:#1c0709;--panel:#230a0c;--panel2:#2e1013;--border:#43201f;--text:#fcf4f2;--muted:#c7a9a6;--accent:#e50914;--accent2:#ff5e3a;--accent-grad:linear-gradient(135deg,#e50914,#ff5e3a);--ok:#34d399;--warn:#f5a623;--danger:#ff5468;--radius:16px;--glow:0 10px 34px rgba(229,9,20,.28)}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 500px at 85% -10%,rgba(229,9,20,.16),transparent 60%),radial-gradient(700px 420px at -5% 105%,rgba(255,94,58,.10),transparent 60%),var(--bg);background-attachment:fixed;-webkit-font-smoothing:antialiased}
+::selection{background:var(--accent);color:#fff}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+.btn{border-radius:10px;box-shadow:0 4px 16px rgba(229,9,20,.25);transition:transform .15s,filter .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--glow)}
+.btn.secondary{box-shadow:none;background:var(--panel2)}
+.btn.secondary:hover{border-color:var(--accent2);box-shadow:none}
+.btn.danger:hover{background:rgba(255,84,104,.12);box-shadow:none}
+input,select,textarea{background:#190608;border-radius:10px;border-color:var(--border);transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent2);box-shadow:0 0 0 3px rgba(255,94,58,.22)}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0)),var(--panel);border-radius:var(--radius);box-shadow:0 8px 30px rgba(0,0,0,.28)}
+table{border-collapse:separate;border-spacing:0}
+th{background:var(--bg2);position:sticky;top:0;z-index:1}
+tr:hover td{background:rgba(229,9,20,.06)}
+.thumb{border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+aside{width:248px;background:linear-gradient(180deg,#1c0709,#130305);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{padding:6px 8px 18px;border-bottom:1px solid var(--border);margin-bottom:10px}
+.brand img{width:50px;height:50px;border-radius:0;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(229,9,20,.55))}
+.brand .t1{font-weight:900;font-size:19px;letter-spacing:.04em}
+.brand .t2{background:var(--accent-grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:11px;letter-spacing:.2em}
+nav button{display:flex;align-items:center;gap:11px;border-radius:12px;position:relative;transition:background .15s,color .15s}
+nav button svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+nav button.active{box-shadow:var(--glow)}
+nav button:not(.active):hover{background:rgba(229,9,20,.12)}
+main{padding:0 26px 40px}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;margin:0 -26px 22px;padding:14px 26px;background:rgba(19,3,5,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.topbar .pt{font-size:20px;font-weight:800;letter-spacing:.01em}
+.topbar .crumb{color:var(--muted);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;background:var(--panel2);border:1px solid var(--border)}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.2)}
+main h2{font-size:0;margin:0;height:0;overflow:hidden}
+.stat{position:relative;overflow:hidden;border-radius:var(--radius);padding:20px;background:linear-gradient(145deg,var(--panel2),var(--panel));transition:transform .2s,box-shadow .2s,border-color .2s}
+.stat:before{content:'';position:absolute;right:-28px;top:-28px;width:90px;height:90px;border-radius:50%;background:var(--accent-grad);opacity:.16}
+.stat:hover{transform:translateY(-3px);box-shadow:var(--glow);border-color:rgba(255,94,58,.5)}
+.stat .num{font-size:34px;font-weight:900}
+.stat .ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--accent-grad);margin-bottom:12px;box-shadow:var(--glow)}
+.stat .ico svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.badge.vip{background:#3a2400;border-color:var(--warn);color:var(--warn)}
+.chip{background:var(--panel2)}
+.note{background:#2f1d05;border-color:var(--warn);color:#ffe2a8;border-radius:12px}
+.toast{background:var(--panel2);border-color:var(--accent2);border-radius:12px;box-shadow:var(--glow)}
+.switch input:checked + .track{background:var(--accent-grad)}
+.swatch.sel{outline-color:var(--accent2)}
+.picker-item,.dub-row input{border-radius:10px}
+#login{background:radial-gradient(900px 560px at 50% 18%,rgba(229,9,20,.30),transparent 70%),linear-gradient(180deg,rgba(19,3,5,.80),rgba(19,3,5,.97)),var(--bg)}
+#login .wall{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,1fr);gap:6px;padding:6px;opacity:.28;filter:saturate(1.1);overflow:hidden;z-index:-1;transform:rotate(-4deg) scale(1.2)}
+#login .wall img{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:8px}
+#login .box{background:rgba(35,10,12,.82);backdrop-filter:blur(18px);border-color:var(--border);border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.6),var(--glow)}
+#login img.logo{width:96px;height:96px;border-radius:0;object-fit:contain;filter:drop-shadow(0 10px 22px rgba(229,9,20,.6))}
+#login h1{font-weight:900}
+#login p{color:var(--muted)}
 </style>
 </head>
 <body>
 
 <div id="login">
+  <div class="wall" id="loginWall"></div>
   <div class="box">
-    <img src="logo.png" alt="HERO DRAMA logo">
+    <img class="logo" src="/admin/logo.png" alt="HERO DRAMA logo">
     <h1>HERO DRAMA</h1>
     <p>Admin Dashboard</p>
     <form id="loginForm">
@@ -105,7 +167,7 @@ main h2{margin:0 0 16px;font-size:22px}
 
 <div id="app" class="hidden">
   <aside>
-    <div class="brand"><img src="logo.png" alt="HERO DRAMA logo"><div><div class="t1">HERO DRAMA</div><div class="t2">Admin</div></div></div>
+    <div class="brand"><img src="/admin/logo.png" alt="HERO DRAMA logo"><div><div class="t1">HERO DRAMA</div><div class="t2">Admin</div></div></div>
     <nav id="nav">
       <button data-section="overview" class="active">Overview</button>
       <button data-section="genres">Genres</button>
@@ -126,6 +188,7 @@ main h2{margin:0 0 16px;font-size:22px}
     <button class="btn secondary" id="logoutBtn">Logout</button>
   </aside>
   <main>
+    <div class="topbar"><div><div class="pt" id="pageTitle">Overview</div><div class="crumb">HERO DRAMA admin &middot; controls everything in the app</div></div><div class="spacer"></div><span class="pill"><i></i>Live</span><button class="btn secondary small" id="tbRefresh">Refresh</button></div>
     <!-- OVERVIEW -->
     <section id="sec-overview">
       <h2>Overview</h2>
@@ -1088,6 +1151,40 @@ $('bulkImport').addEventListener('click', async () => {
 
 /* boot */
 if (token()) { get('/stats').then(() => { showApp(); loadSection('overview'); }).catch(() => showLogin('')); } else showLogin('');
+
+/* ---------- brand polish: nav icons, page title, stat icons, login wall ---------- */
+(function () {
+  const I = {
+    overview: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+    genres: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
+    series: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>',
+    episodes: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m10 8 6 4-6 4z"/>',
+    home: '<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M17 4.5a3.5 3.5 0 0 1 0 7M21.5 20c0-2.6-1.4-4.5-3.5-5.4"/>',
+    rewards: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1.1-1.7 2.5-1.7s2.5.7 2.5 1.7-1.1 1.5-2.5 1.8-2.5.8-2.5 1.8 1.1 1.7 2.5 1.7 2.5-.7 2.5-1.7"/>',
+    notifications: '<path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    engagement: '<path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7.5 15h9"/>',
+    flags: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+    visual: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8.1-9-8.1z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+    captions: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 11h4M7 14h2M13 14h4M15 11h2"/>',
+    transactions: '<path d="M7 7h13l-3-3M17 17H4l3 3"/>'
+  };
+  document.querySelectorAll('#nav button').forEach((b) => {
+    const k = b.dataset.section;
+    b.innerHTML = '<svg viewBox="0 0 24 24">' + (I[k] || '') + '</svg><span>' + b.textContent + '</span>';
+  });
+  const titles = {}; document.querySelectorAll('#nav button').forEach((b) => titles[b.dataset.section] = b.textContent.trim());
+  const _ls = window.loadSection; window.loadSection = function (n) { _ls(n); if (titles[n]) $('pageTitle').textContent = titles[n]; };
+  const sync = () => { const a = document.querySelector('#nav button.active'); if (a) $('pageTitle').textContent = titles[a.dataset.section]; };
+  $('nav').addEventListener('click', () => setTimeout(sync, 0));
+  $('tbRefresh').addEventListener('click', () => { const a = document.querySelector('#nav button.active'); if (a) loadSection(a.dataset.section); });
+  const sg = $('statsGrid');
+  const statIcon = '<div class="ico"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9"/><path d="M14 7h6v6"/></svg></div>';
+  new MutationObserver(() => { sg.querySelectorAll('.stat:not([data-i])').forEach((c) => { c.dataset.i = 1; c.insertAdjacentHTML('afterbegin', statIcon); }); }).observe(sg, { childList: true });
+  const wall = $('loginWall');
+  if (wall) wall.innerHTML = Array.from({ length: 60 }, (_, i) => '<img loading="lazy" alt="" src="/posters/p' + String(1 + ((i * 37) % 1000)).padStart(4, '0') + '.jpg">').join('');
+})();
 </script>
 </body>
 </html>
