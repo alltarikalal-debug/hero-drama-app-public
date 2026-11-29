@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sizer/sizer.dart';
+import 'package:video_player/video_player.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_export.dart';
@@ -50,10 +51,41 @@ class _SplashScreenState extends State<SplashScreen>
   int _logoTapCount = 0;
   DateTime? _lastTapTime;
 
+  VideoPlayerController? _intro;
+  final Completer<void> _introDone = Completer<void>();
+
+  void _finishIntro() {
+    if (!_introDone.isCompleted) _introDone.complete();
+  }
+
+  /// Plays the Hero Drama intro video as the splash. Any failure (or a
+  /// missing codec) just falls back to the static logo splash.
+  Future<void> _startIntro() async {
+    try {
+      final c = VideoPlayerController.asset('assets/splash/hero_intro.mp4');
+      _intro = c;
+      await c.initialize();
+      if (!mounted) return;
+      c.addListener(() {
+        final v = c.value;
+        if (v.hasError ||
+            (v.isInitialized && v.duration > Duration.zero && v.position >= v.duration)) {
+          _finishIntro();
+        }
+      });
+      setState(() {});
+      await c.play();
+      Timer(const Duration(seconds: 9), _finishIntro);
+    } catch (_) {
+      _finishIntro();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _splashStartTime = DateTime.now();
+    _startIntro();
     _setupAnimations();
     _initializeApp();
   }
@@ -163,6 +195,10 @@ class _SplashScreenState extends State<SplashScreen>
           await Future.delayed(Duration(seconds: remaining));
         }
       }
+
+      // Let the intro video finish before leaving the splash.
+      await _introDone.future;
+      if (!mounted) return;
 
       // Returning users may route to /pricing — warm caches during splash.
       if (isOnboardingCompleted) {
@@ -391,11 +427,55 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void dispose() {
     _logoAnimationController.dispose();
+    _intro?.dispose();
     super.dispose();
+  }
+
+  Widget _introSplash(VideoPlayerController c) {
+    return Scaffold(
+      key: const Key('splash_intro_video'),
+      backgroundColor: Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          FittedBox(
+            fit: BoxFit.cover,
+            child: SizedBox(
+              width: c.value.size.width,
+              height: c.value.size.height,
+              child: VideoPlayer(c),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 9.h,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  AppLocalizations.of(context)!.splashTagline,
+                  style: AppTheme.darkTheme.textTheme.bodyMedium?.copyWith(
+                    color: Colors.white70,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                _buildLoadingSection(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final intro = _intro;
+    if (intro != null && intro.value.isInitialized && !intro.value.hasError) {
+      return _introSplash(intro);
+    }
     return Scaffold(
       backgroundColor: AppTheme.backgroundDark,
       body: SafeArea(
