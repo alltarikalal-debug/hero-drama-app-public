@@ -16,7 +16,19 @@ class AppTheme {
   /// the first theme is built. The default stays 6 (Drama Crimson).
   static int kColorPreset = 6;
 
-  static _PresetColors get _c => switch (kColorPreset) {
+  /// Companion-world palette (character mode). When set it replaces the
+  /// preset palette; null restores the normal preset (Classic).
+  static _PresetColors? _characterPalette;
+
+  static void setCharacterPalette(Color? accent, Color? accent2) {
+    _characterPalette = (accent == null || accent2 == null)
+        ? null
+        : _PresetColors.fromAccent(accent, accent2);
+  }
+
+  static _PresetColors get _c => _characterPalette ?? _presetColors;
+
+  static _PresetColors get _presetColors => switch (kColorPreset) {
         1 => _PresetColors.emberAurora,
         2 => _PresetColors.emeraldPulse,
         3 => _PresetColors.sunsetVinyl,
@@ -1115,6 +1127,40 @@ class _PresetColors {
   final Color socialProofStart;
   final Color socialProofEnd;
   final LinearGradient ctaGradient;
+
+  /// Derives a full dark-first palette from a character accent pair.
+  factory _PresetColors.fromAccent(Color a, Color a2) {
+    Color d(double t) => Color.lerp(a, Colors.black, t)!;
+    const base = _PresetColors.dramaCrimson;
+    return _PresetColors(
+      accentStart: a,
+      accentDark: d(0.25),
+      accentEnd: a2,
+      accentMuted: Color.lerp(a, Colors.white, 0.3)!,
+      accentSecondary: a2,
+      backgroundDark: d(0.92),
+      backgroundDarkSecondary: d(0.88),
+      surfaceDark: d(0.84),
+      cardDark: d(0.76),
+      dividerDark: d(0.66),
+      textPrimaryDark: base.textPrimaryDark,
+      textSecondaryDark: Color.lerp(base.textSecondaryDark, a, 0.18)!,
+      backgroundLight: base.backgroundLight,
+      surfaceLight: base.surfaceLight,
+      cardLight: base.cardLight,
+      dividerLight: base.dividerLight,
+      textPrimaryLight: base.textPrimaryLight,
+      textSecondaryLight: base.textSecondaryLight,
+      paywallShell: d(0.92),
+      socialProofStart: a,
+      socialProofEnd: a2,
+      ctaGradient: LinearGradient(
+        colors: [a, a2],
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+      ),
+    );
+  }
 
   static const emberAurora = _PresetColors(
     accentStart: Color(0xFFFF6B4A),

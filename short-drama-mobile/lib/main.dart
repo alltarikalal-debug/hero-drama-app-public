@@ -73,8 +73,8 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Sizer(builder: (context, orientation, screenType) {
-      return Consumer2<ThemeProvider, LocaleProvider>(
-        builder: (context, themeProvider, localeProvider, child) {
+      return Consumer3<ThemeProvider, LocaleProvider, CharacterService>(
+        builder: (context, themeProvider, localeProvider, characters, child) {
           return MaterialApp(
             navigatorKey: appNavigatorKey,
             title: 'HERO DRAMA',

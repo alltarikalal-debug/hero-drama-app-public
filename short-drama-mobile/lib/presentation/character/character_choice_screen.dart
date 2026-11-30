@@ -36,7 +36,10 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
 
   Future<void> _pick(String id) async {
     await context.read<CharacterService>().choose(id);
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) {
+      Navigator.of(context)
+          .pushNamedAndRemoveUntil('/home', (route) => false);
+    }
   }
 
   @override

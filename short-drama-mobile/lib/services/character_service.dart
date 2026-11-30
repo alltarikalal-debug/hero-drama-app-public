@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../theme/app_theme.dart';
+
 /// One companion character. Characters are a visual layer only: they never
 /// change features, navigation or the Hero Drama logo.
 class HeroCharacter {
@@ -93,12 +95,19 @@ class CharacterService extends ChangeNotifier {
       final p = await SharedPreferences.getInstance();
       _choice = p.getString(_key);
     } catch (_) {}
+    _applyPalette();
     _loaded = true;
     notifyListeners();
   }
 
+  void _applyPalette() {
+    final c = current;
+    AppTheme.setCharacterPalette(c?.accent, c?.accent2);
+  }
+
   Future<void> choose(String id) async {
     _choice = id;
+    _applyPalette();
     notifyListeners();
     try {
       final p = await SharedPreferences.getInstance();
