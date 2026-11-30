@@ -6,6 +6,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import '../../widgets/character_peek.dart';
 
 import 'legal_texts.dart';
 
@@ -30,7 +31,7 @@ class LegalHubScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Legal')),
+      appBar: AppBar(leading: const SmartBackButton(), title: const Text('Legal')),
       body: ListView(
         children: [
           Padding(
@@ -128,7 +129,7 @@ class _LegalDocumentScreen extends StatelessWidget {
     final bodyStyle = (theme.textTheme.bodyMedium ?? const TextStyle())
         .copyWith(height: 1.6, fontSize: 15);
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(leading: const SmartBackButton(), title: Text(title)),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -204,7 +205,7 @@ class LicensesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Licenses & About')),
+      appBar: AppBar(leading: const SmartBackButton(), title: const Text('Licenses & About')),
       body: ListView(
         children: [
           Padding(

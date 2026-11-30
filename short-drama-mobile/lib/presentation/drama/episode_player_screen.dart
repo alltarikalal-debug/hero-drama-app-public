@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/character_peek.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart';
@@ -1542,6 +1543,20 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                     HapticsService.instance.selection();
                     _cancelAutoNext();
                   },
+                ),
+
+              // End of episode: the video has finished, so the companion
+              // walks in at the bottom with a line, then walks out.
+              if (_showAutoNext && _index < _episodes.length - 1)
+                Positioned(
+                  left: 0,
+                  bottom: 120,
+                  child: CharacterPeek(
+                    key: const ValueKey('end-peek'),
+                    line: 'Great episode. Next one is coming.',
+                    pose: 'celebrate',
+                    height: 130,
+                  ),
                 ),
 
               // Controls lock overlay

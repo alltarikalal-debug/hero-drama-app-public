@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../services/audio_service.dart';
 import 'package:flutter/services.dart';
 import 'package:sizer/sizer.dart';
 import 'package:video_player/video_player.dart';
@@ -56,6 +57,8 @@ class _SplashScreenState extends State<SplashScreen>
   final Completer<void> _introDone = Completer<void>();
 
   void _finishIntro() {
+    // Music starts only once the intro video has finished.
+    if (!_introDone.isCompleted) AudioService.instance?.releaseSplash();
     if (!_introDone.isCompleted) _introDone.complete();
   }
 
@@ -431,6 +434,7 @@ class _SplashScreenState extends State<SplashScreen>
   void dispose() {
     _logoAnimationController.dispose();
     _intro?.dispose();
+    AudioService.instance?.releaseSplash();
     super.dispose();
   }
 

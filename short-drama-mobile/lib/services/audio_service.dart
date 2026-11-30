@@ -11,12 +11,37 @@ import 'character_service.dart';
 /// assets/audio/LICENSES.md. Every call is safe when audio is unavailable.
 class AudioService extends ChangeNotifier with WidgetsBindingObserver {
   AudioService([this._chars]) {
+    instance = this;
     WidgetsBinding.instance.addObserver(this);
     _chars?.addListener(_onWorld);
     _load();
   }
 
   final CharacterService? _chars;
+
+  /// Latest service, so screens outside the provider tree (splash) can use it.
+  static AudioService? instance;
+
+  /// The intro video owns the speakers: no music until the splash is done.
+  bool _splashHold = true;
+  void releaseSplash() {
+    if (!_splashHold) return;
+    _splashHold = false;
+    _onWorld(force: true);
+  }
+
+  /// Pure policy, unit-tested: music may play only when nothing else owns audio.
+  static bool musicAllowed({
+    required bool muted,
+    required bool inPlayer,
+    required bool background,
+    required bool splash,
+    required double volume,
+  }) =>
+      !muted && !inPlayer && !background && !splash && volume > 0;
+
+  Future<void>? _switching;
+  bool _again = false;
 
   /// Music file per world id. Placeholder routing until more verified tracks exist.
   static const Map<String, String> worldTrack = {
@@ -85,10 +110,30 @@ class AudioService extends ChangeNotifier with WidgetsBindingObserver {
       ? 'classic'
       : (_chars?.current?.id ?? 'classic');
 
-  bool get _shouldPlay =>
-      !musicMuted && !_inPlayer && !_background && musicVolume > 0;
+  bool get _shouldPlay => musicAllowed(
+      muted: musicMuted,
+      inPlayer: _inPlayer,
+      background: _background,
+      splash: _splashHold,
+      volume: musicVolume);
 
-  Future<void> _onWorld() async {
+  /// Switches are serialized so two tracks can never start at once: a
+  /// request that arrives mid-switch is re-run once the current one ends.
+  Future<void> _onWorld({bool force = false}) async {
+    if (force) _track = null;
+    if (_switching != null) {
+      _again = true;
+      return _switching;
+    }
+    do {
+      _again = false;
+      _switching = _doSwitch();
+      await _switching;
+      _switching = null;
+    } while (_again);
+  }
+
+  Future<void> _doSwitch() async {
     final remote = remoteTracks[_worldId];
     final track = (remote != null && remote.startsWith('http'))
         ? remote

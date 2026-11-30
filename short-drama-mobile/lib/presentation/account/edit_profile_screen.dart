@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/character_peek.dart';
 
 import '../../models/user/user_model.dart';
 import '../../services/account_service.dart';
@@ -76,7 +77,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final user = widget.user;
     final provider = widget.provider ?? providerLabel(user);
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit profile')),
+      appBar: AppBar(leading: const SmartBackButton(), title: const Text('Edit profile')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [

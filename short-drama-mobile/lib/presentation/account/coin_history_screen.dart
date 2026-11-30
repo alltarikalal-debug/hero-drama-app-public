@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/character_peek.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/user/coin_transaction.dart';
@@ -75,7 +76,7 @@ class _CoinHistoryScreenState extends State<CoinHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('My coins')),
+      appBar: AppBar(leading: const SmartBackButton(), title: const Text('My coins')),
       body: Column(
         children: [
           Container(

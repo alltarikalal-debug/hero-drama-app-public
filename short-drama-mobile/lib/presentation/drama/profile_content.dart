@@ -3,6 +3,7 @@ import 'dart:io';
 import '../../services/character_service.dart';
 import '../character/character_choice_screen.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/character_peek.dart';
 import '../../services/home_prefs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide Provider;
 import 'package:intl/intl.dart';
@@ -312,6 +313,10 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                   context,
                   MaterialPageRoute(
                       builder: (_) => const CharacterChoiceScreen()))),
+          _MenuItem(Icons.public_rounded, 'Change world', () => SmartBackButton.changeWorld(context)),
+          if (!context.watch<CharacterService>().isClassic)
+            _MenuItem(Icons.logout_rounded, 'Exit world (Classic)',
+                () => SmartBackButton.exitWorld(context)),
           _MenuItem(
               Icons.emoji_events_rounded,
               'Arena card on Home: ${HomePrefs.instance.showArena.value ? 'on' : 'off'}',

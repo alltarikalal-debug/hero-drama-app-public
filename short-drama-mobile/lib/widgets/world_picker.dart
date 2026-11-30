@@ -53,76 +53,94 @@ class WorldPicker extends StatelessWidget {
           Text(cur.tagline, style: TextStyle(color: cur.accent2, fontSize: 13)),
         ],
         const SizedBox(height: 12),
-        SizedBox(
-          height: 74,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+        // Six equal cards in a 3 x 2 grid: five worlds and Classic. Always
+        // fully visible, one tap to choose.
+        LayoutBuilder(builder: (context, box) {
+          const gap = 8.0;
+          final w = ((box.maxWidth - gap * 2) / 3).floorToDouble();
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            alignment: WrapAlignment.center,
             children: [
               for (final c in CharacterService.all)
-                _chip(
-                    selected: svc.choice == c.id,
-                    color: c.accent,
-                    label: c.name.split(' ').first,
-                    onTap: () => svc.choose(c.id),
-                    child: ClipOval(
-                      child: Image.asset(c.asset('greeting'),
-                          fit: BoxFit.cover,
-                          alignment: const Alignment(0, -0.85),
-                          width: 52,
-                          height: 52,
-                          cacheWidth: 120),
-                    )),
-              _chip(
-                  selected: classic,
-                  color: Colors.grey,
-                  label: 'Classic',
-                  onTap: () => svc.choose(CharacterService.classicId),
-                  child: const Icon(Icons.movie_filter_rounded,
-                      color: Colors.white70, size: 26)),
+                SizedBox(
+                  width: w,
+                  child: _card(
+                      key: ValueKey('world-card-${c.id}'),
+                      selected: svc.choice == c.id,
+                      color: c.accent,
+                      label: c.name.split(' ').first,
+                      sub: c.tagline,
+                      onTap: () => svc.choose(c.id),
+                      child: ClipOval(
+                        child: Image.asset(c.asset('greeting'),
+                            fit: BoxFit.cover,
+                            alignment: const Alignment(0, -0.85),
+                            width: 46,
+                            height: 46,
+                            cacheWidth: 120),
+                      )),
+                ),
+              SizedBox(
+                width: w,
+                child: _card(
+                    key: const ValueKey('world-card-classic'),
+                    selected: classic,
+                    color: const Color(0xFFB0B7C3),
+                    label: 'Classic',
+                    sub: 'Just watch',
+                    onTap: () => svc.choose(CharacterService.classicId),
+                    child: const Icon(Icons.movie_filter_rounded,
+                        color: Colors.white, size: 28)),
+              ),
             ],
-          ),
-        ),
+          );
+        }),
       ],
     );
   }
 
-  Widget _chip({
+  Widget _card({
+    Key? key,
     required bool selected,
     required Color color,
     required String label,
+    required String sub,
     required VoidCallback onTap,
     required Widget child,
   }) {
     return GestureDetector(
+      key: key,
       onTap: onTap,
-      child: Container(
-        width: 64,
-        margin: const EdgeInsets.symmetric(horizontal: 4),
-        child: Column(
-          children: [
-            Container(
-              width: 54,
-              height: 54,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: color.withValues(alpha: 0.25),
-                border: Border.all(
-                    color: selected ? Colors.white : color.withValues(alpha: 0.6),
-                    width: selected ? 2.5 : 1),
-              ),
-              child: child,
-            ),
-            const SizedBox(height: 3),
-            Text(label,
-                maxLines: 1,
-                style: TextStyle(
-                    color: Colors.white.withValues(alpha: selected ? 1 : 0.65),
-                    fontSize: 11,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
-          ],
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          color: color.withValues(alpha: selected ? 0.38 : 0.16),
+          border: Border.all(
+              color: selected ? Colors.white : color.withValues(alpha: 0.5),
+              width: selected ? 2.2 : 1),
         ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+              width: 46,
+              height: 46,
+              child: Center(child: child)),
+          const SizedBox(height: 4),
+          Text(label,
+              maxLines: 1,
+              style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
+          Text(sub,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.6), fontSize: 9)),
+        ]),
       ),
     );
   }

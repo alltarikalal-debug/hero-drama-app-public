@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:provider/provider.dart';
 import '../../services/character_service.dart';
 import '../character/character_choice_screen.dart';
+import '../../widgets/character_peek.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -39,6 +40,14 @@ class _MainTabsState extends State<MainTabs>
   final DoubleBackGuard _exitGuard = DoubleBackGuard();
 
   /// Section titles shown by the collapsed smart header (item 4).
+  static const _peekLines = [
+    'Welcome back. Tap Play now and I will stay quiet.',
+    '',
+    'Daily rewards are here. Small steps count.',
+    'Your list is waiting for you.',
+    'Your profile: world, level, settings.',
+  ];
+
   static const _tabTitles = [
     'Discover',
     'Shorts',
@@ -198,7 +207,8 @@ class _MainTabsState extends State<MainTabs>
       },
       child: Scaffold(
         backgroundColor: AppTheme.pageBackground(isDark),
-        body: Column(
+        body: Stack(children: [
+         Column(
           children: [
             _CollapsingHeader(
               controller: _headerController,
@@ -220,7 +230,24 @@ class _MainTabsState extends State<MainTabs>
               isDark: isDark,
             ),
           ],
-        ),
+         ),
+         // The companion walks in on each tab (not over Shorts video) and
+         // walks out again. Nothing in Classic.
+         if (_currentIndex != 1)
+           Positioned(
+             left: 0,
+             bottom: 64,
+             child: IgnorePointer(
+               ignoring: false,
+               child: CharacterPeek(
+                 key: const ValueKey('tab-peek'),
+                 line: _peekLines[_currentIndex],
+                 pose: _currentIndex == 2 ? 'celebrate' : 'greeting',
+                 height: 120,
+               ),
+             ),
+           ),
+        ]),
       ),
     );
   }

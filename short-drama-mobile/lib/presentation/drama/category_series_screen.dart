@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/character_peek.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
@@ -21,7 +22,7 @@ class CategorySeriesScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppTheme.pageBackground(isDark),
-      appBar: AppBar(
+      appBar: AppBar(leading: const SmartBackButton(), 
         title: Text(genre.name),
         backgroundColor: Colors.transparent,
       ),
