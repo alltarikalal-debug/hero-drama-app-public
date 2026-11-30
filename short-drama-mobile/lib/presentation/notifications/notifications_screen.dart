@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import '../../core/app_export.dart';
 import '../../models/drama/notification_model.dart';
 import '../../services/drama/drama_service.dart';
+import '../../services/notification_deep_link.dart';
 import '../../widgets/header_glass_chip.dart';
 import '../app_settings/widgets/settings_opacity_tap.dart';
 
@@ -266,7 +267,11 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                   isDark: isDark,
                   textColor: textColor,
                   secondaryTextColor: secondaryTextColor,
-                  onTap: () => _markRead(n),
+                  onTap: () {
+                    _markRead(n);
+                    final link = '${n.payload?['deepLink'] ?? ''}';
+                    if (link.isNotEmpty) NotificationDeepLink.open(link);
+                  },
                 ),
                 if (!isLast)
                   Divider(
@@ -438,8 +443,20 @@ class _NotificationRow extends StatelessWidget {
                             alpha: unread ? 0.85 : 0.6),
                         height: 1.45,
                       ),
-                      maxLines: 2,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  if ((notification.imageUrl ?? '').isNotEmpty) ...[
+                    SizedBox(height: 1.h),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: CustomImageWidget(
+                        key: const Key('notification_image'),
+                        imageUrl: notification.imageUrl,
+                        width: double.infinity,
+                        height: 18.h,
+                      ),
                     ),
                   ],
                 ],

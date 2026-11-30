@@ -118,4 +118,5 @@ const server = http.createServer(async (req, res) => {
   }
 });
 const PORT = parseInt(process.env.PORT || '8080', 10);
+setInterval(() => { try { require('./routes').runScheduledPush().catch(() => {}); } catch { /* ignore */ } }, 30000).unref();
 server.listen(PORT, () => console.log(`HERO DRAMA backend listening on http://localhost:${PORT} (firebase dev: ${process.env.FIREBASE_AUTH_DEV || '0'})`));

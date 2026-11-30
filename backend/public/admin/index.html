@@ -472,11 +472,13 @@ main h2{font-size:0;margin:0;height:0;overflow:hidden}
           <div><label>Title *</label><input id="bc_title" required></div>
           <div><label>Body</label><textarea id="bc_body" rows="4"></textarea></div>
           <div><label>When tapped, open (optional)</label><select id="bc_link"><option value="">The app (notifications inbox)</option></select></div>
-          <div><label>Large image URL (optional)</label><input id="bc_img" placeholder="https://..."></div>
+          <div><label>Large image URL (optional) or upload</label><input id="bc_img" placeholder="https://..."><input id="bc_file" type="file" accept="image/png,image/jpeg,image/webp" style="margin-top:6px"></div>
+          <div><label>Send at (optional, leave empty to send now)</label><input id="bc_at" type="datetime-local"></div>
           <div><button class="btn" type="submit">Send to all users now (push + in-app)</button></div>
           <div id="bcResult" class="small"></div>
         </form>
       </div>
+      <div class="card"><h3 style="margin-top:0">Scheduled</h3><div style="overflow-x:auto"><table><thead><tr><th>Title</th><th>Send at</th><th>Status</th><th></th></tr></thead><tbody id="bcSched"></tbody></table></div></div>
       <div class="card"><h3 style="margin-top:0">Sent Broadcasts</h3><div style="overflow-x:auto"><table><thead><tr><th>Title</th><th>Body</th><th>Sent To</th><th>When</th></tr></thead><tbody id="bcRows"></tbody></table></div></div>
     </section>
 
@@ -1161,16 +1163,24 @@ $('userRows').addEventListener('click', async (e) => {
 /* ---------- Notifications ---------- */
 async function loadNotifications() {
   await refreshSeries(); $('bc_link').innerHTML = '<option value="">The app (notifications inbox)</option><option value="tab:rewards">Rewards tab</option>' + cache.series.slice(0, 300).map((s) => `<option value="series:${esc(s.id)}">Series: ${esc(s.title)}</option>`).join('');
+  try { const sc = (await get('/push/scheduled')).items || []; $('bcSched').innerHTML = sc.map((s) => `<tr><td><strong>${esc(s.title)}</strong></td><td class="small">${esc(new Date(s.sendAt).toLocaleString())}</td><td>${esc(s.status)}</td><td>${s.status === 'pending' ? `<button class="btn secondary small" data-cancel-sch="${esc(s.id)}">Cancel</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4">Nothing scheduled.</td></tr>'; } catch (e) { /* older server */ }
   const r = await get('/push/log'); const items = r.items || [];
   $('bcRows').innerHTML = items.map((b) => `<tr><td><strong>${esc(b.title)}</strong></td><td class="small">${esc(b.body || '')}</td><td>${esc(b.inboxCount)}${b.pushSent ? ' + phone push' : ''}</td><td class="small muted">${esc(b.createdAt)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No broadcasts sent yet.</td></tr>';
 }
 $('bcForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('bcResult').textContent = 'Sending…'; $('bcResult').style.color = '';
-  try { const r = await post('/push/send', { title: str('bc_title'), body: str('bc_body') || str('bc_title'), deepLink: $('bc_link').value, imageUrl: str('bc_img') }); r.sent = r.inboxRecipients;
+  try {
+    const f = $('bc_file').files[0]; if (f) { const up = await post('/push/image', { dataBase64: await shrinkImage(f, false, 1080) }); $('bc_img').value = up.url; }
+    const at = $('bc_at').value ? new Date($('bc_at').value).toISOString() : '';
+    const r = await post('/push/send', { title: str('bc_title'), body: str('bc_body') || str('bc_title'), deepLink: $('bc_link').value, imageUrl: str('bc_img'), sendAt: at });
+    if (r.scheduled) { $('bcResult').textContent = '✓ Scheduled for ' + new Date(r.sendAt).toLocaleString(); $('bcResult').style.color = 'var(--ok)'; $('bcForm').reset(); toast('Scheduled'); loadNotifications(); return; }
+    r.sent = r.inboxRecipients;
     $('bcResult').textContent = `✓ Added to ${r.inboxRecipients} user inbox(es). Phone push: ` + (r.push.sent ? 'sent' : ('not sent. ' + r.push.reason)); $('bcResult').style.color = 'var(--ok)'; $('bcForm').reset(); toast('Broadcast sent to ' + r.sent + ' user(s)'); loadNotifications();
   } catch (err) { $('bcResult').textContent = 'Failed: ' + err.message; $('bcResult').style.color = 'var(--danger)'; }
 });
+
+$('bcSched').addEventListener('click', async (e) => { const b = e.target.closest('[data-cancel-sch]'); if (!b) return; try { await del('/push/scheduled/' + encodeURIComponent(b.dataset.cancelSch)); toast('Cancelled'); loadNotifications(); } catch (err) { toast(err.message, true); } });
 
 /* ---------- Rewards & Economy ---------- */
 let taskCache = [];

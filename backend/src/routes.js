@@ -178,6 +178,36 @@ function userJson(u) {
     createdAt: u.createdAt, updatedAt: u.updatedAt, linkedAt: u.linkedAt || u.updatedAt };
 }
 // Validates (by magic bytes) and stores an uploaded JPEG/PNG/WebP in the thumbs folder.
+async function broadcastNow({ title, text, deepLink, imageUrl }) {
+  const t = now(); let inbox = 0;
+  const payloadJson = deepLink ? JSON.stringify({ deepLink, ...(deepLink.startsWith('series:') ? { contentId: deepLink.slice(7) } : {}) }) : null;
+  for (const u of all('SELECT id FROM users')) { run('INSERT INTO notifications(id,userId,type,title,body,imageUrl,payload,createdAt) VALUES(?,?,?,?,?,?,?,?)', auth.uid(), u.id, 'broadcast', title, text, imageUrl || null, payloadJson, t); inbox++; }
+      const S = settings.getSettings(); const appId = S.onesignal_app_id || process.env.ONESIGNAL_APP_ID || ''; const key = S.onesignal_rest_key || process.env.ONESIGNAL_API_KEY || '';
+      let push;
+      if (!appId || !key) push = { sent: false, reason: 'OneSignal App ID / REST API key not set yet (App Settings). The message was added to every user\'s in-app inbox only.' };
+      else {
+        try {
+          const payload = { app_id: appId, included_segments: ['Total Subscriptions'], headings: { en: title }, contents: { en: text }, data: deepLink ? { deepLink } : {}, android_sound: 'default', priority: 10 };
+          if (imageUrl) { payload.large_icon = imageUrl; payload.big_picture = imageUrl; }
+          const r = await fetch((process.env.ONESIGNAL_API_URL || 'https://api.onesignal.com/notifications') + '?c=push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Key ' + key }, body: JSON.stringify(payload), signal: AbortSignal.timeout(15000) });
+          const j = await r.json().catch(() => ({}));
+          push = r.ok ? { sent: true, id: j.id || null, recipients: j.recipients ?? null } : { sent: false, reason: 'OneSignal refused: ' + (JSON.stringify(j.errors || j).slice(0, 200)) };
+        } catch (e) { push = { sent: false, reason: 'Could not reach OneSignal: ' + e.message }; }
+      }
+      run('INSERT INTO push_log(id,title,body,deepLink,imageUrl,inboxCount,pushSent,detail,createdAt) VALUES(?,?,?,?,?,?,?,?,?)', auth.uid(), title, text, deepLink || null, imageUrl || null, inbox, push.sent ? 1 : 0, JSON.stringify(push), t);
+  return { inbox, push };
+}
+/** Sends scheduled pushes whose time has come. Called every 30 s from server.js. */
+async function runScheduledPush() {
+  const due = all("SELECT * FROM scheduled_push WHERE status='pending' AND sendAt <= ? ORDER BY sendAt LIMIT 5", now());
+  for (const d of due) {
+    run("UPDATE scheduled_push SET status='sending' WHERE id=?", d.id);
+    try {
+      const r = await broadcastNow({ title: d.title, text: d.body, deepLink: d.deepLink || '', imageUrl: d.imageUrl || '' });
+      run("UPDATE scheduled_push SET status='sent', detail=? WHERE id=?", JSON.stringify(r.push), d.id);
+    } catch (e) { run("UPDATE scheduled_push SET status='failed', detail=? WHERE id=?", String(e.message).slice(0, 200), d.id); }
+  }
+}
 const AD_PLACEMENTS = ['app_open', 'home', 'episode_end', 'between_episodes'];
 function imageAdJson(a) {
   return { id: a.id, title: a.title, imageUrl: a.imageUrl, linkUrl: a.linkUrl || '', skipSeconds: a.skipSeconds, placement: a.placement, everyN: a.everyN, maxPerDay: a.maxPerDay, sortOrder: a.sortOrder, active: !!a.active };
@@ -1468,24 +1498,29 @@ function adminHandle(req, res, url, body) {
       if (deepLink && !/^(series:[\w-]+|tab:[a-z]+|url:https?:\/\/\S+)$/.test(deepLink)) return err(res, 400, 'VALIDATION', 'deepLink must look like series:<id>, tab:<name> or url:https://...');
       const imageUrl = String(body.imageUrl || '').trim();
       if (imageUrl && !/^https?:\/\/\S+$/.test(imageUrl)) return err(res, 400, 'VALIDATION', 'imageUrl must be an http(s) URL');
-      const t = now(); let inbox = 0;
-      for (const u of all('SELECT id FROM users')) { run('INSERT INTO notifications(id,userId,type,title,body,createdAt) VALUES(?,?,?,?,?,?)', auth.uid(), u.id, 'broadcast', title, text, t); inbox++; }
-      const S = settings.getSettings(); const appId = S.onesignal_app_id || process.env.ONESIGNAL_APP_ID || ''; const key = S.onesignal_rest_key || process.env.ONESIGNAL_API_KEY || '';
-      let push;
-      if (!appId || !key) push = { sent: false, reason: 'OneSignal App ID / REST API key not set yet (App Settings). The message was added to every user\'s in-app inbox only.' };
-      else {
-        try {
-          const payload = { app_id: appId, included_segments: ['Total Subscriptions'], headings: { en: title }, contents: { en: text }, data: deepLink ? { deepLink } : {}, android_sound: 'default', priority: 10 };
-          if (imageUrl) { payload.large_icon = imageUrl; payload.big_picture = imageUrl; }
-          const r = await fetch((process.env.ONESIGNAL_API_URL || 'https://api.onesignal.com/notifications') + '?c=push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Key ' + key }, body: JSON.stringify(payload), signal: AbortSignal.timeout(15000) });
-          const j = await r.json().catch(() => ({}));
-          push = r.ok ? { sent: true, id: j.id || null, recipients: j.recipients ?? null } : { sent: false, reason: 'OneSignal refused: ' + (JSON.stringify(j.errors || j).slice(0, 200)) };
-        } catch (e) { push = { sent: false, reason: 'Could not reach OneSignal: ' + e.message }; }
+      const sendAtRaw = String(body.sendAt || '').trim();
+      if (sendAtRaw) {
+        const when = new Date(sendAtRaw);
+        if (Number.isNaN(when.getTime())) return err(res, 400, 'VALIDATION', 'sendAt must be a date/time');
+        if (when.getTime() > Date.now() + 30000) {
+          const sid = auth.uid();
+          run('INSERT INTO scheduled_push(id,title,body,deepLink,imageUrl,sendAt,status,createdAt) VALUES(?,?,?,?,?,?,?,?)', sid, title, text, deepLink || null, imageUrl || null, when.toISOString(), 'pending', now());
+          return ok(res, { scheduled: true, id: sid, sendAt: when.toISOString() });
+        }
       }
-      run('INSERT INTO push_log(id,title,body,deepLink,imageUrl,inboxCount,pushSent,detail,createdAt) VALUES(?,?,?,?,?,?,?,?,?)', auth.uid(), title, text, deepLink || null, imageUrl || null, inbox, push.sent ? 1 : 0, JSON.stringify(push), t);
+      const { inbox, push } = await broadcastNow({ title, text, deepLink, imageUrl });
       return ok(res, { inboxRecipients: inbox, push });
     })();
   }
+  if (req.method === 'POST' && p === '/push/image') {
+    const saved = saveImage(body.dataBase64, 'push');
+    if (saved.error) return err(res, 400, 'VALIDATION', saved.error);
+    const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0];
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0];
+    return ok(res, { url: host ? `${proto}://${host}${saved.url}` : saved.url });
+  }
+  if (req.method === 'GET' && p === '/push/scheduled') return ok(res, { items: all('SELECT * FROM scheduled_push ORDER BY sendAt DESC LIMIT 50') });
+  { const dm = /^\/push\/scheduled\/([^/]+)$/.exec(p); if (dm && req.method === 'DELETE') { run("DELETE FROM scheduled_push WHERE id=? AND status='pending'", decodeURIComponent(dm[1])); return ok(res, { deleted: true }); } }
   if (req.method === 'GET' && p === '/push/log') return ok(res, { items: all('SELECT * FROM push_log ORDER BY createdAt DESC LIMIT 30') });
   // ---------- IMAGE ADS (admin CRUD) ----------
   if (p === '/image-ads' || /^\/image-ads\/[^/]+(\/image)?$/.test(p)) {
@@ -1927,4 +1962,4 @@ function adminHandle(req, res, url, body) {
   if (req.method === 'POST' && p === '/notifications/broadcast') { const users = all('SELECT id FROM users'); const t = now(); users.forEach((u) => run('INSERT INTO notifications(id,userId,type,title,body,createdAt) VALUES(?,?,?,?,?,?)', auth.uid(), u.id, body.type || 'system', body.title || '', body.body || null, t)); run('INSERT INTO broadcasts(id,title,body,type,sentCount,createdAt) VALUES(?,?,?,?,?,?)', auth.uid(), body.title || '', body.body || null, body.type || 'system', users.length, t); return ok(res, { success: true, sent: users.length }); }
   return err(res, 404, 'NOT_FOUND', `No admin route ${req.method} ${p}`);
 }
-module.exports = { handle, adminHandle, ok, err };
+module.exports = { handle, adminHandle, ok, err, runScheduledPush };

@@ -171,6 +171,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS image_ads(
   skipSeconds INTEGER NOT NULL DEFAULT 15, placement TEXT NOT NULL DEFAULT 'home',
   everyN INTEGER NOT NULL DEFAULT 1, maxPerDay INTEGER NOT NULL DEFAULT 3,
   sortOrder INTEGER DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, createdAt TEXT)`);
+db.exec(`CREATE TABLE IF NOT EXISTS scheduled_push(id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, deepLink TEXT, imageUrl TEXT, sendAt TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', detail TEXT, createdAt TEXT)`);
 db.exec(`CREATE TABLE IF NOT EXISTS push_log(id TEXT PRIMARY KEY, title TEXT, body TEXT, deepLink TEXT, imageUrl TEXT, inboxCount INTEGER, pushSent INTEGER, detail TEXT, createdAt TEXT)`);
 try { db.exec('ALTER TABLE sponsors ADD COLUMN body TEXT'); } catch { /* already present */ }
 for (const c of ['episodeNumber INTEGER', 'atSeconds INTEGER DEFAULT 0', "position TEXT DEFAULT 'bottom-right'"]) { try { db.exec('ALTER TABLE sponsors ADD COLUMN ' + c); } catch { /* already present */ } }
