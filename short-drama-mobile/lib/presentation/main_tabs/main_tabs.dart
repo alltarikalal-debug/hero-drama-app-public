@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 import '../../services/image_ads.dart';
 
@@ -108,9 +109,31 @@ class _MainTabsState extends State<MainTabs>
     AppLockService.instance.arm();
     _loadContinueWatching();
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowCharacterChoice());
-    Future<void>.delayed(const Duration(seconds: 2), () {
-      if (mounted) ImageAdService.instance.trigger(context, 'app_open');
+    _appOpenAd();
+    // Repeating Home ad (dashboard: "Repeat every N seconds"): checked every 5 s
+    // while Home is the visible screen.
+    _adTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || _currentIndex != 0 || !_isTopRoute() || _appOpenPending) return;
+      ImageAdService.instance.triggerRepeat(context);
     });
+  }
+
+  Timer? _adTimer;
+  bool _appOpenPending = true;
+
+  bool _isTopRoute() => ModalRoute.of(context)?.isCurrent ?? false;
+
+  /// App-open ad: waits until Home itself is on screen (not the world choice
+  /// or another pushed screen), then fires once.
+  Future<void> _appOpenAd() async {
+    for (var i = 0; i < 40; i++) {
+      await Future<void>.delayed(const Duration(seconds: 2));
+      if (!mounted) return;
+      if (_isTopRoute() && _currentIndex == 0) break;
+    }
+    if (!mounted) return;
+    await ImageAdService.instance.trigger(context, 'app_open');
+    _appOpenPending = false;
   }
 
   /// First launch only: let the user pick a companion or Classic.
@@ -158,6 +181,7 @@ class _MainTabsState extends State<MainTabs>
   void dispose() {
     WeatherService.instance.shortsActive = false;
     TabRouter.unregister(_onTabTapped);
+    _adTimer?.cancel();
     _headerController.dispose();
     super.dispose();
   }

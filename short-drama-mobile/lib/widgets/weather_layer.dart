@@ -102,6 +102,83 @@ class WeatherPainter extends CustomPainter {
     return v - v.floorToDouble();
   }
 
+  /// Soft vertical grade used by rain and storm: darker, cooler sky and a
+  /// pale mist near the ground.
+  void _sky(Canvas canvas, Size size, double dark, Color tint) {
+    canvas.drawRect(
+        Offset.zero & size,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.lerp(Colors.black, tint, 0.35)!.withValues(alpha: dark * env),
+              Colors.black.withValues(alpha: dark * 0.35 * env),
+              const Color(0xFF9FB4D6).withValues(alpha: 0.20 * env),
+            ],
+            stops: const [0, 0.6, 1],
+          ).createShader(Offset.zero & size));
+  }
+
+  /// One depth layer of rain streaks: [n] drops, speed, length, width, alpha.
+  void _rainLayer(Canvas canvas, Size size, int layer, int n, double speed,
+      double len, double width, double alpha, double wind, double blur) {
+    final w = size.width, h = size.height;
+    final p = Paint()
+      ..color = const Color(0xFFD6E4FF).withValues(alpha: alpha * env)
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round;
+    if (blur > 0) p.maskFilter = MaskFilter.blur(BlurStyle.normal, blur);
+    for (var i = 0; i < n; i++) {
+      final k = i + layer * 1000;
+      final sp = speed * (0.85 + _r(k, 1) * 0.3);
+      final y = (((t * sp * 2.4) + _r(k, 2)) % 1.0) * (h + len * 2) - len;
+      final x = _r(k, 3) * (w + 80) - 40 + y * wind;
+      canvas.drawLine(Offset(x, y), Offset(x - len * wind * 1.6, y + len), p);
+    }
+  }
+
+  /// Ground ripples: small expanding ellipses along the bottom edge.
+  void _ripples(Canvas canvas, Size size, int n) {
+    final w = size.width, h = size.height;
+    for (var i = 0; i < n; i++) {
+      final ph = (t * 3.2 + _r(i, 11)) % 1.0;
+      final x = _r(i, 12) * w;
+      final y = h - 6 - _r(i, 13) * 70;
+      final r = 3 + ph * 16;
+      canvas.drawOval(
+          Rect.fromCenter(center: Offset(x, y), width: r * 2, height: r * 0.7),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1
+            ..color = const Color(0xFFD6E4FF).withValues(alpha: (1 - ph) * 0.35 * env));
+    }
+  }
+
+  /// Bolt: a jagged line from the top, with a wide glow.
+  void _bolt(Canvas canvas, Size size, double x0, double flash) {
+    final path = Path()..moveTo(x0, 0);
+    var x = x0, y = 0.0;
+    for (var i = 0; i < 9; i++) {
+      x += (_r(i, 21) - 0.5) * 60;
+      y += size.height * 0.07 + _r(i, 22) * 30;
+      path.lineTo(x, y);
+    }
+    canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 7
+          ..color = const Color(0xFFBFD0FF).withValues(alpha: 0.35 * flash)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
+    canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = Colors.white.withValues(alpha: 0.95 * flash));
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
@@ -109,79 +186,154 @@ class WeatherPainter extends CustomPainter {
       case WxKind.rain:
       case WxKind.storm:
         final storm = kind == WxKind.storm;
-        canvas.drawRect(Offset.zero & size,
-            Paint()..color = Colors.black.withValues(alpha: (storm ? 0.28 : 0.16) * env));
-        final p = Paint()
-          ..color = const Color(0xFFBFD6FF).withValues(alpha: 0.5 * env)
-          ..strokeWidth = 1.4;
-        final n = storm ? 110 : 75;
-        for (var i = 0; i < n; i++) {
-          final sp = 1.6 + _r(i, 1) * 1.2;
-          final y = (((t * sp * 2.2) + _r(i, 2)) % 1.0) * (h + 80) - 40;
-          final x = _r(i, 3) * (w + 40) - 20 + y * 0.12;
-          canvas.drawLine(Offset(x, y), Offset(x - 5, y + 22), p);
-        }
+        _sky(canvas, size, storm ? 0.46 : 0.30, const Color(0xFF0B1A3A));
+        final wind = storm ? 0.22 : 0.10;
+        // Far, mid and near layers (parallax): thin and soft to thick and fast.
+        _rainLayer(canvas, size, 0, storm ? 90 : 60, 0.8, 14, 0.8, 0.25, wind, 0);
+        _rainLayer(canvas, size, 1, storm ? 70 : 45, 1.2, 24, 1.3, 0.42, wind, 0);
+        _rainLayer(canvas, size, 2, storm ? 34 : 20, 1.9, 44, 2.2, 0.55, wind * 1.2, 1.2);
+        _ripples(canvas, size, storm ? 16 : 10);
         if (storm) {
           double flash = 0;
+          double bx = w * 0.3;
+          var k = 0;
           for (final f in const [0.30, 0.38, 0.62]) {
             final d = t - f;
-            if (d >= 0 && d < 0.06) flash = math.max(flash, 1 - d / 0.06);
+            if (d >= 0 && d < 0.07) {
+              final v = 1 - d / 0.07;
+              if (v > flash) {
+                flash = v;
+                bx = w * (0.2 + 0.25 * k);
+              }
+            }
+            k++;
           }
           if (flash > 0) {
-            canvas.drawRect(Offset.zero & size,
-                Paint()..color = Colors.white.withValues(alpha: 0.5 * flash));
+            // Sky glow from the top plus the bolt itself.
+            canvas.drawRect(
+                Offset.zero & size,
+                Paint()
+                  ..shader = LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      const Color(0xFFDCE6FF).withValues(alpha: 0.55 * flash),
+                      const Color(0xFFDCE6FF).withValues(alpha: 0.08 * flash),
+                    ],
+                  ).createShader(Offset.zero & size));
+            _bolt(canvas, size, bx, flash);
           }
         }
+        // Vignette to focus the eye.
+        canvas.drawRect(
+            Offset.zero & size,
+            Paint()
+              ..shader = RadialGradient(
+                radius: 1.0,
+                colors: [Colors.transparent, Colors.black.withValues(alpha: 0.35 * env)],
+                stops: const [0.55, 1],
+              ).createShader(Offset.zero & size));
         break;
       case WxKind.clouds:
-        final p = Paint()
-          ..color = Colors.white.withValues(alpha: 0.30 * env)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14);
-        for (var i = 0; i < 5; i++) {
-          final cx = ((_r(i, 4) + t * (0.10 + _r(i, 5) * 0.12)) % 1.3 - 0.15) * w;
-          final cy = h * (0.08 + _r(i, 6) * 0.35);
-          final s = 50 + _r(i, 7) * 50;
-          canvas.drawCircle(Offset(cx, cy), s, p);
-          canvas.drawCircle(Offset(cx + s * 0.9, cy + s * 0.15), s * 0.8, p);
-          canvas.drawCircle(Offset(cx - s * 0.9, cy + s * 0.2), s * 0.7, p);
+        // Three drifting banks at different heights and speeds, soft edges.
+        for (var layer = 0; layer < 3; layer++) {
+          final p = Paint()
+            ..color = Color.lerp(const Color(0xFFFFFFFF), const Color(0xFF8FA0BF), layer / 2)!
+                .withValues(alpha: (0.22 - layer * 0.04) * env)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, 18 + layer * 6.0);
+          for (var i = 0; i < 4; i++) {
+            final k = i + layer * 10;
+            final cx = ((_r(k, 4) + t * (0.06 + layer * 0.05 + _r(k, 5) * 0.08)) % 1.4 - 0.2) * w;
+            final cy = h * (0.05 + layer * 0.12 + _r(k, 6) * 0.18);
+            final sz = 60 + _r(k, 7) * 60 + layer * 20;
+            canvas.drawCircle(Offset(cx, cy), sz, p);
+            canvas.drawCircle(Offset(cx + sz * 0.9, cy + sz * 0.15), sz * 0.8, p);
+            canvas.drawCircle(Offset(cx - sz * 0.9, cy + sz * 0.2), sz * 0.7, p);
+            canvas.drawCircle(Offset(cx + sz * 0.2, cy - sz * 0.3), sz * 0.7, p);
+          }
+        }
+        // Light shafts through the clouds.
+        for (var i = 0; i < 3; i++) {
+          final x = w * (0.2 + i * 0.3) + math.sin(t * 2 + i) * 20;
+          final path = Path()
+            ..moveTo(x, 0)
+            ..lineTo(x + 70, h * 0.7)
+            ..lineTo(x - 30, h * 0.7)
+            ..close();
+          canvas.drawPath(path, Paint()..color = const Color(0xFFFFF1C9).withValues(alpha: 0.07 * env));
         }
         break;
       case WxKind.snow:
-        final p = Paint()..color = Colors.white.withValues(alpha: 0.85 * env);
-        for (var i = 0; i < 55; i++) {
-          final sp = 0.5 + _r(i, 1) * 0.6;
-          final y = (((t * sp * 1.6) + _r(i, 2)) % 1.0) * (h + 20) - 10;
-          final x = _r(i, 3) * w + math.sin(t * 6 + i) * 14;
-          canvas.drawCircle(Offset(x, y), 1.6 + _r(i, 4) * 2.4, p);
+        canvas.drawRect(
+            Offset.zero & size,
+            Paint()
+              ..shader = LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  const Color(0xFF9CB8E6).withValues(alpha: 0.12 * env),
+                  const Color(0xFFEAF2FF).withValues(alpha: 0.18 * env),
+                ],
+              ).createShader(Offset.zero & size));
+        // Three sizes: far specks, mid flakes, near blurred flakes.
+        for (var layer = 0; layer < 3; layer++) {
+          final n = [60, 34, 14][layer];
+          final base = [1.1, 2.4, 5.0][layer];
+          final p = Paint()
+            ..color = Colors.white.withValues(alpha: [0.55, 0.8, 0.55][layer] * env);
+          if (layer == 2) p.maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5);
+          for (var i = 0; i < n; i++) {
+            final k = i + layer * 100;
+            final sp = (0.35 + layer * 0.25) * (0.8 + _r(k, 1) * 0.4);
+            final y = (((t * sp * 1.7) + _r(k, 2)) % 1.0) * (h + 30) - 15;
+            final x = _r(k, 3) * w + math.sin(t * 6 + k) * (8 + layer * 10);
+            canvas.drawCircle(Offset(x, y), base * (0.7 + _r(k, 4) * 0.6), p);
+          }
         }
         break;
       case WxKind.petals:
-        final p = Paint()..color = const Color(0xFFFFB7C9).withValues(alpha: 0.9 * env);
-        for (var i = 0; i < 26; i++) {
-          final sp = 0.5 + _r(i, 1) * 0.5;
-          final y = (((t * sp * 1.4) + _r(i, 2)) % 1.0) * (h + 30) - 15;
-          final x = (_r(i, 3) * w + t * 80 * sp + math.sin(t * 5 + i) * 20) % w;
-          canvas.save();
-          canvas.translate(x, y);
-          canvas.rotate(t * 4 + i);
-          canvas.drawOval(
-              Rect.fromCenter(center: Offset.zero, width: 9, height: 5), p);
-          canvas.restore();
+        final cols = [const Color(0xFFFFB7C9), const Color(0xFFFF8FAB), const Color(0xFFFFD6E0)];
+        for (var layer = 0; layer < 2; layer++) {
+          final n = layer == 0 ? 22 : 12;
+          for (var i = 0; i < n; i++) {
+            final k = i + layer * 50;
+            final sp = (0.4 + layer * 0.4) * (0.7 + _r(k, 1) * 0.6);
+            final y = (((t * sp * 1.4) + _r(k, 2)) % 1.0) * (h + 30) - 15;
+            final x = (_r(k, 3) * w + t * 90 * sp + math.sin(t * 5 + k) * 22) % w;
+            final sc = layer == 0 ? 1.0 : 1.7;
+            canvas.save();
+            canvas.translate(x, y);
+            canvas.rotate(t * 4 + k);
+            final pp = Paint()..color = cols[k % 3].withValues(alpha: (layer == 0 ? 0.75 : 0.95) * env);
+            if (layer == 1) pp.maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2);
+            canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: 9 * sc, height: 5 * sc), pp);
+            canvas.restore();
+          }
         }
         break;
       case WxKind.sparks:
-        for (var i = 0; i < 40; i++) {
+        // Warm glow from below plus embers with soft halos.
+        canvas.drawRect(
+            Offset.zero & size,
+            Paint()
+              ..shader = LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.center,
+                colors: [
+                  const Color(0xFFFF6A2B).withValues(alpha: 0.30 * env),
+                  Colors.transparent,
+                ],
+              ).createShader(Offset.zero & size));
+        for (var i = 0; i < 46; i++) {
           final sp = 0.6 + _r(i, 1) * 0.8;
-          final y = h - (((t * sp * 1.2) + _r(i, 2)) % 1.0) * (h * 0.8);
-          final x = _r(i, 3) * w + math.sin(t * 7 + i) * 10;
+          final y = h - (((t * sp * 1.2) + _r(i, 2)) % 1.0) * (h * 0.85);
+          final x = _r(i, 3) * w + math.sin(t * 7 + i) * 12;
           final tw = 0.5 + 0.5 * math.sin(t * 20 + i * 2);
-          canvas.drawCircle(
-              Offset(x, y),
-              1.2 + _r(i, 4) * 2.2,
-              Paint()
-                ..color = Color.lerp(const Color(0xFFFFD36B),
-                        const Color(0xFFFF7A2F), _r(i, 5))!
-                    .withValues(alpha: 0.9 * env * tw));
+          final c = Color.lerp(const Color(0xFFFFD36B), const Color(0xFFFF7A2F), _r(i, 5))!;
+          final r = 1.2 + _r(i, 4) * 2.4;
+          canvas.drawCircle(Offset(x, y), r * 3,
+              Paint()..color = c.withValues(alpha: 0.18 * env * tw)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+          canvas.drawCircle(Offset(x, y), r, Paint()..color = c.withValues(alpha: 0.95 * env * tw));
         }
         break;
     }

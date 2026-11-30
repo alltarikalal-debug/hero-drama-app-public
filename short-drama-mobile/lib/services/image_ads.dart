@@ -17,9 +17,10 @@ class ImageAd {
     this.placement = 'home',
     this.everyN = 1,
     this.maxPerDay = 3,
+    this.repeatSeconds = 0,
   });
   final String id, imageUrl, linkUrl, placement;
-  final int skipSeconds, everyN, maxPerDay;
+  final int skipSeconds, everyN, maxPerDay, repeatSeconds;
 
   factory ImageAd.fromJson(Map<String, dynamic> j) {
     var img = '${j['imageUrl'] ?? ''}';
@@ -35,7 +36,8 @@ class ImageAd {
       skipSeconds: n(j['skipSeconds'], 15).clamp(0, 120),
       placement: '${j['placement'] ?? 'home'}',
       everyN: n(j['everyN'], 1).clamp(1, 100),
-      maxPerDay: n(j['maxPerDay'], 3).clamp(1, 50),
+      maxPerDay: n(j['maxPerDay'], 3).clamp(1, 500),
+      repeatSeconds: n(j['repeatSeconds'], 0).clamp(0, 86400),
     );
   }
 }
@@ -79,6 +81,41 @@ class ImageAdService {
   String _dayKey() {
     final n = DateTime.now();
     return '${n.year}-${n.month}-${n.day}';
+  }
+
+  final Map<String, DateTime> _lastClosed = {};
+
+  /// True when [ad] repeats and enough time passed since it was last closed.
+  static bool repeatDue({required int repeatSeconds, DateTime? lastClosed, required DateTime now}) {
+    if (repeatSeconds <= 0) return false;
+    return lastClosed == null || now.difference(lastClosed).inSeconds >= repeatSeconds;
+  }
+
+  /// Called every few seconds while Home is on screen. Shows the first Home ad
+  /// that has a repeat interval, respecting the daily cap.
+  Future<void> triggerRepeat(BuildContext context, {VoidCallback? pause, VoidCallback? resume}) async {
+    if (_showing || EpisodeAds.instance.isShowing) return;
+    try {
+      final ads = (await _fetch('home')).where((a) => a.repeatSeconds > 0).toList();
+      if (ads.isEmpty || !context.mounted) return;
+      final ad = ads.first;
+      final now = DateTime.now();
+      if (!repeatDue(repeatSeconds: ad.repeatSeconds, lastClosed: _lastClosed[ad.id], now: now)) return;
+      final p = await SharedPreferences.getInstance();
+      final key = 'image_ad_${_dayKey()}_${ad.id}';
+      final shownToday = p.getInt(key) ?? 0;
+      if (shownToday >= ad.maxPerDay) return;
+      _showing = true;
+      await p.setInt(key, shownToday + 1);
+      pause?.call();
+      if (!context.mounted) return;
+      await ImageAdOverlay.show(context, ad);
+      _lastClosed[ad.id] = DateTime.now();
+      resume?.call();
+    } catch (_) {
+    } finally {
+      _showing = false;
+    }
   }
 
   /// Call at a placement. Shows at most one ad. [pause]/[resume] wrap video.

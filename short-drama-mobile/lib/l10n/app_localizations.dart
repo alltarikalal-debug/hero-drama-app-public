@@ -781,7 +781,7 @@ abstract class AppLocalizations {
   /// Delete account confirmation warning message
   ///
   /// In en, this message translates to:
-  /// **'This will permanently delete your account and all associated data, including saved stations, playlists, downloads, and subscriptions. This action cannot be undone.'**
+  /// **'This will permanently delete your account and all associated data, including your watch history, favorites, progress, coins and profile. An active store subscription is not cancelled automatically. This action cannot be undone.'**
   String get deleteAccountWarning;
 
   /// Confirm delete account button
@@ -1693,7 +1693,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsFaqA1.
   ///
   /// In en, this message translates to:
-  /// **'The Free plan lets you browse short dramas, save favorites, and watch with standard streaming quality. Upgrade to Pro for ad-free watching, offline downloads, and VIP-only series.'**
+  /// **'The Free plan lets you browse short dramas, save favorites, and watch with standard streaming quality. Upgrade to Pro for ad-free watching and VIP-only series.'**
   String get settingsFaqA1;
 
   /// No description provided for @settingsFaqQ2.
@@ -1705,7 +1705,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsFaqA2.
   ///
   /// In en, this message translates to:
-  /// **'Pro unlocks ad-free watching, offline episode downloads, VIP-only series, high-quality streams, and unlimited watchlist space.'**
+  /// **'Pro unlocks ad-free watching, VIP-only series, high-quality streams, and unlimited watchlist space.'**
   String get settingsFaqA2;
 
   /// No description provided for @settingsFaqQ3.
@@ -1717,7 +1717,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsFaqA3.
   ///
   /// In en, this message translates to:
-  /// **'Yes. Pro subscribers can download episodes to watch offline, on Wi-Fi or mobile data, depending on your settings.'**
+  /// **'No. Episodes are streamed and cannot be downloaded.'**
   String get settingsFaqA3;
 
   /// No description provided for @settingsFaqQ4.
@@ -1813,7 +1813,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsFaqA11.
   ///
   /// In en, this message translates to:
-  /// **'Some VIP-only series, offline downloads, ad-free watching, and high-quality streams require Pro. Free users can still explore most dramas and episodes.'**
+  /// **'Some VIP-only series, ad-free watching, and high-quality streams require Pro. Free users can still explore most dramas and episodes.'**
   String get settingsFaqA11;
 
   /// Title for Pro reward credits help dialog
@@ -1837,7 +1837,7 @@ abstract class AppLocalizations {
   /// Pro budget help dialog bullet 3
   ///
   /// In en, this message translates to:
-  /// **'Offline downloads let you save episodes and watch without a connection.'**
+  /// **'Episodes are streamed and are not available offline.'**
   String get proBudgetHelpBullet3;
 
   /// Pro budget help dialog bullet 4

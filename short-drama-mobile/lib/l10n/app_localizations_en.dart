@@ -40,7 +40,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pleaseSelectImageFirst => 'Please select an image first';
 
   @override
-  String get featured => 'Featured Dramas';
+  String get featured => 'Featured Stations';
 
   @override
   String get pro => 'Pro';
@@ -679,10 +679,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exploreRecentPublicTitle => 'New Shows';
 
   @override
-  String get hotPlaylists => 'Hot Dramas';
+  String get hotPlaylists => 'Hot Playlists';
 
   @override
-  String get topArtists => 'Top Dramas';
+  String get topArtists => 'Top Podcasters';
 
   @override
   String get newReleases => 'New Episodes';
@@ -693,7 +693,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get readyToStartHeadline => 'Short dramas. Microdrama.';
+  String get readyToStartHeadline => 'Live radio & podcasts worldwide';
 
   @override
   String readyToStartLegalText(String appName) {
@@ -874,7 +874,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabMyVoices => 'My Presets';
 
   @override
-  String get noGeneratedVideos => 'Nothing here yet';
+  String get noGeneratedVideos => 'Your downloaded episodes will appear here';
 
   @override
   String get createYourOwnVoice => 'Create Your Preset';

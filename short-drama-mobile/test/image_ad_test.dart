@@ -18,6 +18,7 @@ Future<void> _open(WidgetTester t, int secs) async {
 }
 
 void main() {
+  repeatTests();
   test('frequency rule: every Nth, daily cap, never overlapping', () {
     expect(ImageAdService.shouldShow(triggerCount: 3, everyN: 3, shownToday: 0, maxPerDay: 3), isTrue);
     expect(ImageAdService.shouldShow(triggerCount: 2, everyN: 3, shownToday: 0, maxPerDay: 3), isFalse);
@@ -56,5 +57,15 @@ void main() {
     await t.tap(find.byKey(const Key('image_ad_close')));
     await t.pump(const Duration(milliseconds: 400));
     await t.pump(const Duration(seconds: 3));
+  });
+}
+
+void repeatTests() {
+  test('repeat is due only after the interval since last close', () {
+    final now = DateTime(2026, 1, 1, 12, 0, 30);
+    expect(ImageAdService.repeatDue(repeatSeconds: 0, lastClosed: null, now: now), false);
+    expect(ImageAdService.repeatDue(repeatSeconds: 15, lastClosed: null, now: now), true);
+    expect(ImageAdService.repeatDue(repeatSeconds: 15, lastClosed: DateTime(2026, 1, 1, 12, 0, 20), now: now), false);
+    expect(ImageAdService.repeatDue(repeatSeconds: 15, lastClosed: DateTime(2026, 1, 1, 12, 0, 10), now: now), true);
   });
 }

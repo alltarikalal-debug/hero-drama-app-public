@@ -44,6 +44,24 @@ class TileImage extends StatelessWidget {
           surface: surface, icon: fallbackIcon, iconColor: iconColor);
     }
 
+    // Bundled art: 'asset:path' (the offline demo library and the user's own
+    // posters). CachedNetworkImage cannot load these, which left every cover
+    // blank in the installed app.
+    if (imageUrl!.startsWith('asset:')) {
+      final fb = _Fallback(surface: surface, icon: fallbackIcon, iconColor: iconColor);
+      final img = Image.asset(
+        imageUrl!.substring(6),
+        fit: style == TileImageStyle.logo ? BoxFit.contain : BoxFit.cover,
+        alignment: Alignment.center,
+        cacheWidth: 480,
+        filterQuality: FilterQuality.low,
+        errorBuilder: (_, __, ___) => fb,
+      );
+      return style == TileImageStyle.logo
+          ? ColoredBox(color: surface, child: Padding(padding: const EdgeInsets.all(10), child: img))
+          : img;
+    }
+
     if (style == TileImageStyle.logo) {
       return ColoredBox(
         color: surface,

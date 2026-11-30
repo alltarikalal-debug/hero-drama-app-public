@@ -13,6 +13,13 @@ class VideoThumbnailWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (thumbnailUrl != null && thumbnailUrl!.isNotEmpty) {
+      if (thumbnailUrl!.startsWith('asset:')) {
+        return Image.asset(thumbnailUrl!.substring(6),
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+            errorBuilder: (_, __, ___) => _placeholder(context));
+      }
       return Image.network(
         thumbnailUrl!,
         fit: BoxFit.cover,

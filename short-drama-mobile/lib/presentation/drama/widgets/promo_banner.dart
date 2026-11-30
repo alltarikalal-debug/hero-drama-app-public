@@ -100,7 +100,7 @@ class _PromoBannerState extends ConsumerState<PromoBanner> {
                             child: (p.logoUrl ?? '').isEmpty
                                 ? const Icon(Icons.campaign_rounded,
                                     color: Colors.white70)
-                                : Image.network(p.logoUrl!,
+                                : sponsorLogoImage(p.logoUrl!,
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, __, ___) => const Icon(
                                         Icons.campaign_rounded,

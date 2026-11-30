@@ -306,6 +306,25 @@ class MockApi {
         {
           // Offline demo ad: one of the user's own posters, closable after 15 s.
           final pl = '${query['placement'] ?? ''}';
+          if (pl == 'home') {
+            // Demo repeating card: 15 s after it is closed it can come back
+            // while the user browses Home (dashboard: "Repeat every N seconds").
+            return ok({
+              'ads': [
+                {
+                  'id': 'demo-ad-2',
+                  'title': 'Demo repeating image ad',
+                  'imageUrl': 'asset:assets/posters/p0002.jpg',
+                  'linkUrl': '',
+                  'skipSeconds': 3,
+                  'placement': 'home',
+                  'everyN': 1,
+                  'maxPerDay': 200,
+                  'repeatSeconds': 15,
+                }
+              ]
+            });
+          }
           if (pl != 'app_open') return ok({'ads': []});
           return ok({
             'ads': [

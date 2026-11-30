@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../models/drama/sponsor_model.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
@@ -45,7 +46,7 @@ class EpisodeGridTile extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             if (hasPic) ...[
-              Image.network(episode.thumbnailUrl!,
+              sponsorLogoImage(episode.thumbnailUrl!,
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => const SizedBox.shrink()),
               Container(color: Colors.black.withValues(alpha: 0.42)),
@@ -110,7 +111,7 @@ class EpisodeListTile extends StatelessWidget {
               child: SizedBox(
                 width: 16.w,
                 height: 6.h,
-                child: Image.network(episode.thumbnailUrl!,
+                child: sponsorLogoImage(episode.thumbnailUrl!,
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => const SizedBox.shrink()),
               ),

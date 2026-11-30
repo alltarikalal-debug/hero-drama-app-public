@@ -210,7 +210,7 @@ async function runScheduledPush() {
 }
 const AD_PLACEMENTS = ['app_open', 'home', 'episode_end', 'between_episodes'];
 function imageAdJson(a) {
-  return { id: a.id, title: a.title, imageUrl: a.imageUrl, linkUrl: a.linkUrl || '', skipSeconds: a.skipSeconds, placement: a.placement, everyN: a.everyN, maxPerDay: a.maxPerDay, sortOrder: a.sortOrder, active: !!a.active };
+  return { id: a.id, title: a.title, imageUrl: a.imageUrl, linkUrl: a.linkUrl || '', skipSeconds: a.skipSeconds, placement: a.placement, everyN: a.everyN, maxPerDay: a.maxPerDay, repeatSeconds: a.repeatSeconds || 0, sortOrder: a.sortOrder, active: !!a.active };
 }
 function saveImage(dataBase64, prefix) {
   const mm = /^(?:data:image\/(?:jpeg|png|webp);base64,)?([A-Za-z0-9+/=\s]+)$/.exec(String(dataBase64 || ''));
@@ -1531,7 +1531,7 @@ function adminHandle(req, res, url, body) {
       const title = String(body.title || '').trim(); if (!title) return err(res, 400, 'VALIDATION', 'title is required');
       const placement = AD_PLACEMENTS.includes(body.placement) ? body.placement : 'home';
       const id = auth.uid();
-      run('INSERT INTO image_ads(id,title,imageUrl,linkUrl,skipSeconds,placement,everyN,maxPerDay,sortOrder,active,createdAt) VALUES(?,?,?,?,?,?,?,?,?,?,?)', id, title, body.imageUrl || null, body.linkUrl || null, clampInt(body.skipSeconds, 0, 120, 15), placement, clampInt(body.everyN, 1, 100, 1), clampInt(body.maxPerDay, 1, 50, 3), clampInt(body.sortOrder, 0, 1e6, 0), body.active === false ? 0 : 1, new Date().toISOString());
+      run('INSERT INTO image_ads(id,title,imageUrl,linkUrl,skipSeconds,placement,everyN,maxPerDay,repeatSeconds,sortOrder,active,createdAt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', id, title, body.imageUrl || null, body.linkUrl || null, clampInt(body.skipSeconds, 0, 120, 15), placement, clampInt(body.everyN, 1, 100, 1), clampInt(body.maxPerDay, 1, 500, 3), clampInt(body.repeatSeconds, 0, 86400, 0), clampInt(body.sortOrder, 0, 1e6, 0), body.active === false ? 0 : 1, new Date().toISOString());
       return ok(res, imageAdJson(get('SELECT * FROM image_ads WHERE id=?', id)), 201);
     }
     const am = /^\/image-ads\/([^/]+)(\/image)?$/.exec(p);
@@ -1544,7 +1544,8 @@ function adminHandle(req, res, url, body) {
       if (body.placement !== undefined) { if (!AD_PLACEMENTS.includes(body.placement)) return err(res, 400, 'VALIDATION', 'bad placement'); cols.push('placement'); vals.push(body.placement); }
       if (body.skipSeconds !== undefined) { cols.push('skipSeconds'); vals.push(clampInt(body.skipSeconds, 0, 120, 15)); }
       if (body.everyN !== undefined) { cols.push('everyN'); vals.push(clampInt(body.everyN, 1, 100, 1)); }
-      if (body.maxPerDay !== undefined) { cols.push('maxPerDay'); vals.push(clampInt(body.maxPerDay, 1, 50, 3)); }
+      if (body.maxPerDay !== undefined) { cols.push('maxPerDay'); vals.push(clampInt(body.maxPerDay, 1, 500, 3)); }
+      if (body.repeatSeconds !== undefined) { cols.push('repeatSeconds'); vals.push(clampInt(body.repeatSeconds, 0, 86400, 0)); }
       if (body.sortOrder !== undefined) { cols.push('sortOrder'); vals.push(clampInt(body.sortOrder, 0, 1e6, 0)); }
       if (body.active !== undefined) { cols.push('active'); vals.push(body.active ? 1 : 0); }
       if (cols.length) run(`UPDATE image_ads SET ${cols.map((c) => c + '=?').join(',')} WHERE id=?`, ...vals, ad.id);
