@@ -45,6 +45,7 @@ import 'widgets/player/seek_ripple.dart';
 import '../../services/character_lines.dart';
 import 'widgets/blur_overlay.dart';
 import 'widgets/sponsor_strip.dart';
+import '../../widgets/gold_seal.dart';
 import 'widgets/sponsor_watermark.dart';
 import '../../services/episode_ads.dart';
 import 'widgets/player_tutorial_overlay.dart';
@@ -742,6 +743,23 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     setState(() {}); // update scrubber / captions / chips
   }
 
+  bool _showSeal = false;
+  String? _sealTitle;
+
+  /// Last episode finished: one gold seal per series, with sound.
+  Future<void> _onSeriesFinished() async {
+    final fresh = await SealBook.award(widget.series.id.toString());
+    if (!fresh || !mounted) return;
+    await LevelService().recordSeriesFinished();
+    final n = (await SealBook.all()).length;
+    AudioService.instance?.sfx('success');
+    if (!mounted) return;
+    setState(() {
+      _showSeal = true;
+      _sealTitle = n % 5 == 0 ? SealBook.titleFor(n) : null;
+    });
+  }
+
   void _handleEpisodeEnd() {
     if (_sleepAtEpisodeEnd) {
       _sleepAtEpisodeEnd = false;
@@ -755,6 +773,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     // countdown, no silent jump; the ended state stays and the user
     // reaches the existing locked UX manually (Next button / swipe).
     final hasNext = _index < _episodes.length - 1;
+    if (!hasNext) _onSeriesFinished();
     final nextPlayable = hasNext &&
         DramaEntitlementService.instance
                 .accessFor(_episodes[_index + 1], _isVip) ==
@@ -1572,6 +1591,16 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                     line: CharacterLines.of('endEpisode', salt: _index),
                     pose: 'celebrate',
                     height: 130,
+                  ),
+                ),
+
+              if (_showSeal)
+                Positioned.fill(
+                  child: GoldSealStamp(
+                    title: _sealTitle,
+                    onDone: () {
+                      if (mounted) setState(() => _showSeal = false);
+                    },
                   ),
                 ),
 
