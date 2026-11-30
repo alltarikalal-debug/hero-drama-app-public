@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../arena/arena_screen.dart';
 import '../../widgets/character_companion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -100,6 +101,7 @@ class DiscoverContent extends ConsumerWidget {
           padding: EdgeInsets.only(bottom: 3.h),
           children: [
             const CharacterBanner(pose: 'greeting', height: 140),
+            const _ArenaEntry(),
             const _GenreChips(),
             const SponsorStrip(),
             if (ref.watch(discoverGenreChipProvider) != null)
@@ -606,4 +608,35 @@ class _BecauseYouWatched extends StatelessWidget {
       },
     );
   }
+}
+
+
+/// Arena entry on Home. Adds one card; removes nothing. Works in Classic and worlds.
+class _ArenaEntry extends StatelessWidget {
+  const _ArenaEntry();
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+        child: Material(
+          color: const Color(0xFF2B2118),
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ArenaScreen())),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(children: [
+                Icon(Icons.emoji_events_rounded, color: Color(0xFFE8C77B)),
+                SizedBox(width: 10),
+                Expanded(
+                    child: Text('ARENA  ·  see your rank',
+                        style: TextStyle(
+                            color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 0.5))),
+                Icon(Icons.chevron_right_rounded, color: Colors.white70),
+              ]),
+            ),
+          ),
+        ),
+      );
 }
