@@ -31,6 +31,11 @@ class AppConfigService {
     return h >= 1 && h <= 23 ? h : null;
   }
 
+  int? get expFeaturedSeriesId {
+    final h = (_exp['featuredSeriesId'] as num?)?.toInt() ?? 0;
+    return h > 0 ? h : null;
+  }
+
   bool _loaded = false;
 
   bool get isLoaded => _loaded;

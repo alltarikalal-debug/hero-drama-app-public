@@ -2,6 +2,7 @@ import '../../widgets/hero_logo_safe_zone.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../drama/taste_quiz.dart';
 import '../../widgets/character_peek.dart';
 import 'package:provider/provider.dart';
 
@@ -56,6 +57,16 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
       _entering = id;
       _enterShort = seen;
     });
+  }
+
+  Future<void> _openQuiz() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TasteQuizScreen()));
+    if (!mounted) return;
+    final id = context.read<CharacterService>().current?.id;
+    final i = CharacterService.all.indexWhere((c) => c.id == id);
+    if (i >= 0 && _page.hasClients) {
+      _page.animateToPage(i, duration: const Duration(milliseconds: 400), curve: Curves.easeOut);
+    }
   }
 
   Future<void> _entered() async {
@@ -121,6 +132,11 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
                   style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.7),
                       fontSize: 12.5)),
+              TextButton(
+                key: const Key('choice_quiz'),
+                onPressed: _openQuiz,
+                child: const Text('不确定？做个5题小测试', style: TextStyle(color: Color(0xFFE8C65A))),
+              ),
               Expanded(
                 child: PageView.builder(
                   controller: _page,

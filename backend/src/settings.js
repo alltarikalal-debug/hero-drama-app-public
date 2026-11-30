@@ -103,6 +103,7 @@ const DEFAULTS = {
   legal_json: '{}',
   exp_weather_enabled: true, exp_danmaku_enabled: true, exp_daily_hub_enabled: true,
   exp_danmaku_gap_seconds: 9, // seconds between flying comments (min 4)
+  exp_featured_series_id: 0, // 0 = none; else series id shown as featured today
   exp_peak_hour: 0, // 0 = automatic (19-22), else 1-23 = start hour of the x2 points hour
 };
 const PREMIUM_MODES = ['disabled', 'premium_content', 'all_playback'];
@@ -115,7 +116,7 @@ const BOOL_KEYS = new Set([
   ...PLAYER_FLAGS,
 ]);
 const INT_KEYS = new Set([
-  'exp_danmaku_gap_seconds', 'exp_peak_hour',
+  'exp_danmaku_gap_seconds', 'exp_peak_hour', 'exp_featured_series_id',
   'welcome_coin_bonus', 'episode_unlock_coin_cost', 'ad_reward_amount', 'ad_daily_cap',
   'wheel_free_spins_per_day', 'wheel_extra_spin_cost',
   'watch_time_coins_per_block', 'watch_time_block_minutes', 'watch_time_daily_cap_coins',

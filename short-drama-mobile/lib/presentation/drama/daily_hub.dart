@@ -50,6 +50,11 @@ class _DailyHubCardState extends State<DailyHubCard> {
   bool _drawn = false;
   Fortune? _fortune;
   SeriesModel? _series;
+  SeriesModel? get _featured {
+    final id = AppConfigService.instance.expFeaturedSeriesId;
+    if (id == null) return null;
+    return _all.where((x) => x.id.toString() == id.toString()).firstOrNull;
+  }
   List<GenreModel> _genres = [];
   List<SeriesModel> _all = [];
   int _qn = 0;
@@ -126,6 +131,15 @@ class _DailyHubCardState extends State<DailyHubCard> {
               onPressed: () => DramaNav.openSeries(context, _series!),
               child: Text('今日推荐  ${_series!.title}  >'),
             ),
+        ],
+        if (_featured != null) ...[
+          const Divider(height: 22),
+          Text('今日精选  Featured today', style: TextStyle(color: gold, fontWeight: FontWeight.w700, fontSize: 15)),
+          TextButton(
+            key: const Key('featured_open'),
+            onPressed: () => DramaNav.openSeries(context, _featured!),
+            child: Text('${_featured!.title}  >'),
+          ),
         ],
         if (qg.isNotEmpty) ...[
           const Divider(height: 22),
