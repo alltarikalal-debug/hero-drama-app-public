@@ -11,12 +11,12 @@ class GuestProfileStore {
   static const _prefsAvatarKey = 'guest_profile_avatar_v1';
 
   static const avatarAssetPaths = <String>[
-    'assets/avatars/electronic_avatar.png',
-    'assets/avatars/hip_hop_avatar.png',
-    'assets/avatars/jazz_soul_avatar.png',
-    'assets/avatars/metal_avatar.png',
-    'assets/avatars/pop_avatar.png',
-    'assets/avatars/rock_avatar.png',
+    'assets/characters/huoling/avatar.webp',
+    'assets/characters/shenyue/avatar.webp',
+    'assets/characters/fengyu/avatar.webp',
+    'assets/characters/xuelian/avatar.webp',
+    'assets/characters/jinlei/avatar.webp',
+    'assets/images/hero_logo.png',
   ];
 
   /// Stored anonymous avatars use the same bundled paths as the app assets

@@ -2,7 +2,7 @@
 // Dry-run by default. Usage:
 //   node import_library.mjs lib224.json            -> report only, writes nothing
 //   BASE=https://<server> ADMIN_TOKEN=... node import_library.mjs lib224.json --apply
-// Data only: titles, descriptions, episode counts, language, tags, poster URL.
+// Covers: NEVER taken from external URLs (user rule: only his own posters). Data only: titles, descriptions, episode counts, language, tags, poster URL.
 // Pack links (Gofile/Drive) are never sent. Existing series (same title as in
 // the server) are PATCHed, new ones are POSTed. Safe to re-run (matched by title).
 import fs from 'node:fs';
@@ -16,7 +16,6 @@ const payload = (x, i) => ({
   slug: slug(x.title, i + 1), title: x.title, titleEn: isZh(x.title) ? undefined : x.title,
   synopsis: x.description || undefined, totalEpisodes: x.episodes, isCompleted: true,
   language: isZh(x.title) ? 'zh' : 'en', tags: [x.platform].filter(Boolean),
-  coverImageUrl: x.poster.kind === 'url' ? x.poster.url : undefined,
 });
 const rep = { total: items.length, episodes: items.reduce((a, x) => a + (x.episodes || 0), 0),
   noDescription: items.filter((x) => !x.description).length, noPoster: items.filter((x) => !x.poster.kind).length,

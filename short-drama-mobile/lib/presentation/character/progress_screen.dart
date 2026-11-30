@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/audio_service.dart';
 import '../../services/character_service.dart';
 import '../../services/level_service.dart';
-import '../../widgets/character_companion.dart';
+import '../../services/stamps.dart';
 import '../../widgets/character_peek.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 
@@ -23,6 +23,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   final _svc = LevelService();
   LevelBreakdown? _b;
   int _streak = 0;
+  List<Stamp> _stamps = const [];
 
   @override
   void initState() {
@@ -35,6 +36,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
     await _svc.recordVisit();
     final b = await _svc.current();
     final streak = await _svc.streak();
+    final c = await _svc.counters();
+    final stamps = await loadStamps(_svc, streak, b, c.series, c.episodes, c.visits);
     final p = await SharedPreferences.getInstance();
     final seen = p.getInt('lvl_seen') ?? b.level;
     await p.setInt('lvl_seen', b.level);
@@ -42,6 +45,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     setState(() {
       _b = b;
       _streak = streak;
+      _stamps = stamps;
     });
     if (b.level > seen) {
       AudioService.instance?.sfx('levelup');
@@ -107,6 +111,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   'Accessories you buy or gift for your companion.'),
               _row(Icons.workspace_premium_rounded, 'Support', '${b.purchases} XP',
                   'Store purchases. Optional, never needed to progress.'),
+              const SizedBox(height: 6),
+              _stampGrid(),
               const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -121,6 +127,59 @@ class _ProgressScreenState extends State<ProgressScreen> {
       ),
     );
   }
+
+  Widget _stampGrid() => Container(
+        margin: const EdgeInsets.fromLTRB(18, 4, 18, 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white12)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.star_rounded, color: Colors.amberAccent),
+            const SizedBox(width: 6),
+            Text('${starsFor(_stamps)} / ${_stamps.length} stars',
+                style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.w800)),
+          ]),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final st in _stamps)
+              Tooltip(
+                message: st.how,
+                child: GestureDetector(
+                  onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('${st.title}: ${st.how}'))),
+                  child: Container(
+                    key: ValueKey('stamp-${st.id}'),
+                    width: 92,
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      color: st.earned
+                          ? const Color(0xFFB3261E).withValues(alpha: 0.85)
+                          : Colors.white10,
+                      border: Border.all(
+                          color: st.earned ? Colors.amberAccent : Colors.white24),
+                    ),
+                    child: Column(children: [
+                      Icon(st.earned ? Icons.verified_rounded : Icons.lock_outline_rounded,
+                          color: st.earned ? Colors.amberAccent : Colors.white38),
+                      const SizedBox(height: 4),
+                      Text(st.title,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: TextStyle(
+                              color: st.earned ? Colors.white : Colors.white54,
+                              fontSize: 10.5)),
+                    ]),
+                  ),
+                ),
+              ),
+          ]),
+        ]),
+      );
 
   Widget _row(IconData i, String t, String v, String how) => Container(
         margin: const EdgeInsets.fromLTRB(18, 0, 18, 10),

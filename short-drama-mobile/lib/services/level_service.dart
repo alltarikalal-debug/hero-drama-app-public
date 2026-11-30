@@ -142,6 +142,15 @@ class LevelService {
     return liveStreak(p.getString('lvl_last_day'), p.getInt('lvl_streak') ?? 0, DateTime.now());
   }
 
+  Future<({int episodes, int series, int visits})> counters() async {
+    final p = await SharedPreferences.getInstance();
+    return (
+      episodes: p.getInt(_kEps) ?? 0,
+      series: p.getInt(_kSeries) ?? 0,
+      visits: p.getInt('lvl_visits') ?? 0
+    );
+  }
+
   Future<LevelBreakdown> current({int dailyVisits = 0}) async {
     final p = await SharedPreferences.getInstance();
     dailyVisits = dailyVisits > 0 ? dailyVisits : (p.getInt('lvl_visits') ?? 0);

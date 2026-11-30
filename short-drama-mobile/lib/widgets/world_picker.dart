@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../services/audio_service.dart';
 import '../services/character_service.dart';
 import 'character_companion.dart';
 
@@ -72,7 +73,10 @@ class WorldPicker extends StatelessWidget {
                       color: c.accent,
                       label: c.name.split(' ').first,
                       sub: c.tagline,
-                      onTap: () => svc.choose(c.id),
+                      onTap: () {
+                        AudioService.instance?.sfx('equip');
+                        svc.choose(c.id);
+                      },
                       child: ClipOval(
                         child: Image.asset(c.asset('greeting'),
                             fit: BoxFit.cover,
@@ -90,7 +94,10 @@ class WorldPicker extends StatelessWidget {
                     color: const Color(0xFFB0B7C3),
                     label: 'Classic',
                     sub: 'Just watch',
-                    onTap: () => svc.choose(CharacterService.classicId),
+                    onTap: () {
+                      AudioService.instance?.sfx('tap');
+                      svc.choose(CharacterService.classicId);
+                    },
                     child: const Icon(Icons.movie_filter_rounded,
                         color: Colors.white, size: 28)),
               ),

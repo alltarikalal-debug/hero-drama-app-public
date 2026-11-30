@@ -52,6 +52,12 @@ class AudioService extends ChangeNotifier with WidgetsBindingObserver {
     'fengyu': 'assets/audio/music/theme_calm.ogg',
     'xuelian': 'assets/audio/music/theme_calm.ogg',
   };
+  /// Same two CC0 tracks, shaped per world (speed) so each mode sounds
+  /// different until more verified tracks are added.
+  static const Map<String, double> worldSpeed = {
+    'classic': 1.0, 'huoling': 1.0, 'jinlei': 1.12, 'shenyue': 0.9,
+    'fengyu': 1.06, 'xuelian': 0.82,
+  };
   static const Map<String, String> sfxFile = {
     'tap': 'assets/audio/sfx/tap.ogg',
     'tab': 'assets/audio/sfx/tab.ogg',
@@ -153,6 +159,9 @@ class AudioService extends ChangeNotifier with WidgetsBindingObserver {
         await _music!.setAsset(track);
       }
       await _music!.setLoopMode(LoopMode.all);
+      try {
+        await _music!.setSpeed(worldSpeed[_worldId] ?? 1.0);
+      } catch (_) {}
       await _music!.setVolume(0);
       if (_shouldPlay) {
         _music!.play();

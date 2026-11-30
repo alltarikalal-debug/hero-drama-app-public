@@ -121,6 +121,11 @@ class MockApi {
     try {
       _prefs = await SharedPreferences.getInstance();
       _restore();
+      final saved = _prefs?.getString('mock_me_user_v1');
+      if (saved != null) {
+        ((_raw['me'] as Map)['user'] as Map).addAll(
+            (jsonDecode(saved) as Map).cast<String, dynamic>());
+      }
     } catch (_) {}
     _loaded = true;
   }
@@ -189,6 +194,20 @@ class MockApi {
         return ok(_raw['auth']);
       }
       if (p == '/auth/logout') return ok({'ok': true});
+      if (p == '/auth/me' && method == 'PATCH') {
+        // Offline mode: keep the profile edit locally so Edit profile works.
+        final me = (_raw['me'] as Map)['user'] as Map;
+        for (final e in data.entries) {
+          me[e.key] = e.value;
+        }
+        if (data['name'] != null) me['displayName'] = data['name'];
+        if (data['image'] != null) me['photoUrl'] = data['image'];
+        me['updatedAt'] = DateTime.now().toUtc().toIso8601String();
+        try {
+          _prefs?.setString('mock_me_user_v1', jsonEncode(me));
+        } catch (_) {}
+        return ok({'user': me});
+      }
       if (p == '/rewards/checkin') {
         final now = clock();
         if (_ciLast == dayKey(now)) {

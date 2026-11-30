@@ -157,6 +157,7 @@ class SmartBackButton extends StatelessWidget {
         tooltip: 'Back',
         icon: Icon(Icons.arrow_back_rounded, color: color),
         onPressed: () async {
+          AudioService.instance?.sfx('tap');
           final nav = Navigator.of(context);
           if (!await nav.maybePop() && context.mounted) goHome(context);
         },

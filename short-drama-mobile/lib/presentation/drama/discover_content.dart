@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../arena/arena_screen.dart';
 import '../../services/home_prefs.dart';
+import '../../services/audio_service.dart';
 import '../../widgets/character_companion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -679,6 +680,7 @@ class _PlayNowState extends State<_PlayNow> {
 
   Future<void> _go() async {
     if (_busy) return;
+    AudioService.instance?.sfx('tap');
     setState(() => _busy = true);
     try {
       final svc = DramaService.instance;

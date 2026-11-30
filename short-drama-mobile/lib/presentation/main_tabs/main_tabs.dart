@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../services/character_service.dart';
 import '../character/character_choice_screen.dart';
 import '../character/character_splash.dart';
+import '../../services/audio_service.dart';
 import '../../widgets/character_peek.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -147,6 +148,7 @@ class _MainTabsState extends State<MainTabs>
 
   void _onTabTapped(int index) {
     if (_currentIndex != index) {
+      AudioService.instance?.sfx('tab');
       setState(() => _currentIndex = index);
       _revealHeader();
       _exitGuard.reset();

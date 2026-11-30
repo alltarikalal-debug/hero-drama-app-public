@@ -8,6 +8,8 @@ import 'package:provider/provider.dart';
 import '../services/accessory_service.dart';
 import '../services/character_service.dart';
 import '../services/home_prefs.dart';
+import '../services/audio_service.dart';
+import '../services/level_service.dart';
 
 final Map<String, Future<ui.Image>> _imgCache = {};
 
@@ -321,6 +323,25 @@ class CharacterBanner extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    FutureBuilder(
+                      future: LevelService().current(),
+                      builder: (context, snap) => snap.data == null
+                          ? const SizedBox.shrink()
+                          : Container(
+                              margin: const EdgeInsets.only(bottom: 4),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.45),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: ch.accent2)),
+                              child: Text('Lv ${snap.data!.level}',
+                                  key: const ValueKey('banner-level'),
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800)),
+                            ),
+                    ),
                     Text(title ?? ch.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -373,6 +394,7 @@ Future<void> showOutfitSheet(BuildContext context) {
         final on = acc.isEquipped(ch.id, it.id);
         return GestureDetector(
           onTap: () async {
+            AudioService.instance?.sfx(on ? 'tap' : 'equip');
             if (on) {
               await acc.unequip(ch.id, it.slot);
             } else if (owned) {
