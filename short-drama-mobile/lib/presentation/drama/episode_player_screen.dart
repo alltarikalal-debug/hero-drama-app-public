@@ -319,7 +319,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         _speed = prefs.getDouble('player_speed') ?? 1.0;
         _bingeOn = prefs.getBool('player_binge') ?? false;
         _bgAudioOn = prefs.getBool('player_bg_audio') ?? false;
-        _captionLang = prefs.getString('caption_lang') ?? 'off';
+        _captionLang = prefs.getString('caption_lang') ?? 'ar';
         _captionFontSize = prefs.getString('caption_font_size') ?? 'medium';
       });
     } catch (_) {}
