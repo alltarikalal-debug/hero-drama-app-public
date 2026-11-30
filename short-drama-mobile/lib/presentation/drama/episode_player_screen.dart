@@ -26,6 +26,7 @@ import '../../services/wakelock_service.dart';
 import '../../services/drama/drama_entitlement_service.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/drama/playback_service.dart';
+import '../../services/audio_service.dart';
 import '../../services/user_provider.dart';
 import '../../widgets/header_glass_chip.dart';
 import '../../widgets/tile_image.dart';
@@ -215,9 +216,23 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         _ => 16.0,
       };
 
+  AudioService? _audio;
+
+  void _audioHook(bool enter) {
+    try {
+      if (enter) {
+        _audio = context.read<AudioService>();
+        _audio?.enterPlayer();
+      } else {
+        _audio?.exitPlayer();
+      }
+    } catch (_) {}
+  }
+
   @override
   void initState() {
     super.initState();
+    _audioHook(true);
     WidgetsBinding.instance.addObserver(this);
     _episodes = List.of(widget.episodes);
     // Guard the empty list: clamp(0, -1) throws, and _current would
@@ -1098,6 +1113,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
 
   @override
   void dispose() {
+    _audioHook(false);
     WidgetsBinding.instance.removeObserver(this);
     _autoNextTimer?.cancel();
     _sleepTimer?.cancel();

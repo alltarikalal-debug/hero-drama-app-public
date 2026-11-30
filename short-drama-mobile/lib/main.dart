@@ -14,6 +14,7 @@ import 'package:drama_now/services/user_provider.dart';
 import 'package:drama_now/services/locale_provider.dart';
 import 'package:drama_now/services/character_service.dart';
 import 'package:drama_now/services/accessory_service.dart';
+import 'package:drama_now/services/audio_service.dart';
 import 'l10n/app_localizations.dart';
 
 void main() {
@@ -64,6 +65,9 @@ void main() {
           ChangeNotifierProvider(create: (_) => LocaleProvider()),
           ChangeNotifierProvider(create: (_) => CharacterService()),
           ChangeNotifierProvider(create: (_) => AccessoryService()),
+          ChangeNotifierProvider(
+              lazy: false,
+              create: (ctx) => AudioService(ctx.read<CharacterService>())),
         ],
         child: MyApp(),
       ),

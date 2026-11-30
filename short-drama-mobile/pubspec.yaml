@@ -108,6 +108,13 @@ flutter:
     - assets/characters/
     - assets/config/
     - assets/accessories/
+    - assets/accessories/huoling/
+    - assets/accessories/shenyue/
+    - assets/accessories/fengyu/
+    - assets/accessories/xuelian/
+    - assets/accessories/jinlei/
+    - assets/audio/music/
+    - assets/audio/sfx/
     - assets/characters/huoling/
     - assets/characters/shenyue/
     - assets/characters/fengyu/

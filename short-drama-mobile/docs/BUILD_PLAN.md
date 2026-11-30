@@ -55,3 +55,4 @@ AB) AudioService (just_audio is already a dependency):
  - Settings: music volume, SFX volume, mute toggles, saved locally. Default music low.
  - Low-end: decode on demand, one music player and a small SFX pool, compressed audio (ogg/m4a), no preloading of other worlds.
  - assets/audio/LICENSES.md lists every file with source URL, license and date checked. Only CC0 or equivalent. Unverified items are not shipped.
+AB+) Dashboard-controlled music: AudioService.setRemoteTracks(map worldId -> URL, incl. classic). Remote URL overrides the bundled track, bundled is the fallback if the URL fails. Backend phase: per-world upload/select control in the dashboard and a config field per world, served with the app config.
