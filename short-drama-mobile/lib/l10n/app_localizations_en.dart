@@ -40,7 +40,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pleaseSelectImageFirst => 'Please select an image first';
 
   @override
-  String get featured => 'Featured Stations';
+  String get featured => 'Featured Dramas';
 
   @override
   String get pro => 'Pro';
@@ -397,7 +397,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountWarning =>
-      'This will permanently delete your account and all associated data, including saved stations, playlists, downloads, and subscriptions. This action cannot be undone.';
+      'This will permanently delete your account and all associated data, including your watch history, favorites, progress, coins and profile. An active store subscription is not cancelled automatically. This action cannot be undone.';
 
   @override
   String get deleteAccountConfirm => 'Delete My Account';
@@ -679,10 +679,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exploreRecentPublicTitle => 'New Shows';
 
   @override
-  String get hotPlaylists => 'Hot Playlists';
+  String get hotPlaylists => 'Hot Dramas';
 
   @override
-  String get topArtists => 'Top Podcasters';
+  String get topArtists => 'Top Dramas';
 
   @override
   String get newReleases => 'New Episodes';
@@ -693,7 +693,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get readyToStartHeadline => 'Live radio & podcasts worldwide';
+  String get readyToStartHeadline => 'Short dramas. Microdrama.';
 
   @override
   String readyToStartLegalText(String appName) {
@@ -874,7 +874,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabMyVoices => 'My Presets';
 
   @override
-  String get noGeneratedVideos => 'Your downloaded episodes will appear here';
+  String get noGeneratedVideos => 'Nothing here yet';
 
   @override
   String get createYourOwnVoice => 'Create Your Preset';
@@ -897,21 +897,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsFaqA1 =>
-      'The Free plan lets you browse short dramas, save favorites, and watch with standard streaming quality. Upgrade to Pro for ad-free watching, offline downloads, and VIP-only series.';
+      'The Free plan lets you browse short dramas, save favorites, and watch with standard streaming quality. Upgrade to Pro for ad-free watching and VIP-only series.';
 
   @override
   String get settingsFaqQ2 => 'What does Pro include?';
 
   @override
   String get settingsFaqA2 =>
-      'Pro unlocks ad-free watching, offline episode downloads, VIP-only series, high-quality streams, and unlimited watchlist space.';
+      'Pro unlocks ad-free watching, VIP-only series, high-quality streams, and unlimited watchlist space.';
 
   @override
   String get settingsFaqQ3 => 'Can I download episodes to watch offline?';
 
   @override
   String get settingsFaqA3 =>
-      'Yes. Pro subscribers can download episodes to watch offline, on Wi-Fi or mobile data, depending on your settings.';
+      'No. Episodes are streamed and cannot be downloaded.';
 
   @override
   String get settingsFaqQ4 => 'Can I watch dramas from anywhere?';
@@ -967,7 +967,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsFaqA11 =>
-      'Some VIP-only series, offline downloads, ad-free watching, and high-quality streams require Pro. Free users can still explore most dramas and episodes.';
+      'Some VIP-only series, ad-free watching, and high-quality streams require Pro. Free users can still explore most dramas and episodes.';
 
   @override
   String get proBudgetHelpTitle => 'How Pro works';
@@ -982,7 +982,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get proBudgetHelpBullet3 =>
-      'Offline downloads let you save episodes and watch without a connection.';
+      'Episodes are streamed and are not available offline.';
 
   @override
   String get proBudgetHelpBullet4 =>

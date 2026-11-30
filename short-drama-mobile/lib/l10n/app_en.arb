@@ -516,7 +516,7 @@
   "@deleteAccountTitle": {
     "description": "Delete account confirmation dialog title"
   },
-  "deleteAccountWarning": "This will permanently delete your account and all associated data, including saved stations, playlists, downloads, and subscriptions. This action cannot be undone.",
+  "deleteAccountWarning": "This will permanently delete your account and all associated data, including your watch history, favorites, progress, coins and profile. An active store subscription is not cancelled automatically. This action cannot be undone.",
   "@deleteAccountWarning": {
     "description": "Delete account confirmation warning message"
   },
@@ -1072,11 +1072,11 @@
     "description": "Toast after tapping the Player tutorial settings row"
   },
   "settingsFaqQ1": "What's included in the Free plan?",
-  "settingsFaqA1": "The Free plan lets you browse short dramas, save favorites, and watch with standard streaming quality. Upgrade to Pro for ad-free watching, offline downloads, and VIP-only series.",
+  "settingsFaqA1": "The Free plan lets you browse short dramas, save favorites, and watch with standard streaming quality. Upgrade to Pro for ad-free watching and VIP-only series.",
   "settingsFaqQ2": "What does Pro include?",
-  "settingsFaqA2": "Pro unlocks ad-free watching, offline episode downloads, VIP-only series, high-quality streams, and unlimited watchlist space.",
+  "settingsFaqA2": "Pro unlocks ad-free watching, VIP-only series, high-quality streams, and unlimited watchlist space.",
   "settingsFaqQ3": "Can I download episodes to watch offline?",
-  "settingsFaqA3": "Yes. Pro subscribers can download episodes to watch offline, on Wi-Fi or mobile data, depending on your settings.",
+  "settingsFaqA3": "No. Episodes are streamed and cannot be downloaded.",
   "settingsFaqQ4": "Can I watch dramas from anywhere?",
   "settingsFaqA4": "Yes. Browse short dramas by genre and language, save your favorites, and jump back in anytime.",
   "settingsFaqQ5": "What audio quality is available?",
@@ -1092,7 +1092,7 @@
   "settingsFaqQ10": "How do playlists and presets work?",
   "settingsFaqA10": "Save series to your list, keep your favorites close, and keep your viewing history synced across sessions so you can continue where you stopped.",
   "settingsFaqQ11": "Which content is Pro-only?",
-  "settingsFaqA11": "Some VIP-only series, offline downloads, ad-free watching, and high-quality streams require Pro. Free users can still explore most dramas and episodes.",
+  "settingsFaqA11": "Some VIP-only series, ad-free watching, and high-quality streams require Pro. Free users can still explore most dramas and episodes.",
   "proBudgetHelpTitle": "How Pro works",
   "@proBudgetHelpTitle": {
     "description": "Title for Pro reward credits help dialog"
@@ -1105,7 +1105,7 @@
   "@proBudgetHelpBullet2": {
     "description": "Pro budget help dialog bullet 2"
   },
-  "proBudgetHelpBullet3": "Offline downloads let you save episodes and watch without a connection.",
+  "proBudgetHelpBullet3": "Episodes are streamed and are not available offline.",
   "@proBudgetHelpBullet3": {
     "description": "Pro budget help dialog bullet 3"
   },
