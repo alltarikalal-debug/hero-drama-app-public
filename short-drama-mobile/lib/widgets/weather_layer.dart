@@ -158,6 +158,24 @@ class WeatherPainter extends CustomPainter {
     }
   }
 
+  /// Ground shimmer for the dry weather kinds: slow rings that bloom where
+  /// flakes, petals and embers settle, instead of a rain splash.
+  void _glimmer(Canvas canvas, Size size, int n, Color color) {
+    final w = size.width, h = size.height;
+    for (var i = 0; i < n; i++) {
+      final ph = (t * 1.1 + _r(i, 31)) % 1.0;
+      final x = _r(i, 32) * w;
+      final y = h - 4 - _r(i, 33) * 46;
+      final r = 2 + ph * 9;
+      canvas.drawOval(
+          Rect.fromCenter(center: Offset(x, y), width: r * 2, height: r * 0.55),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.9
+            ..color = color.withValues(alpha: (1 - ph) * 0.22 * env));
+    }
+  }
+
   /// Bolt: a jagged line from the top, with a wide glow.
   void _bolt(Canvas canvas, Size size, double x0, double flash) {
     final path = Path()..moveTo(x0, 0);
@@ -293,6 +311,7 @@ class WeatherPainter extends CustomPainter {
             canvas.drawCircle(Offset(x, y), base * (0.7 + _r(k, 4) * 0.6), p);
           }
         }
+        _glimmer(canvas, size, 7, Colors.white);
         break;
       case WxKind.petals:
         final cols = [const Color(0xFFFFB7C9), const Color(0xFFFF8FAB), const Color(0xFFFFD6E0)];
@@ -313,6 +332,7 @@ class WeatherPainter extends CustomPainter {
             canvas.restore();
           }
         }
+        _glimmer(canvas, size, 6, const Color(0xFFFFB7C9));
         break;
       case WxKind.sparks:
         // Warm glow from below plus embers with soft halos.
@@ -338,6 +358,7 @@ class WeatherPainter extends CustomPainter {
               Paint()..color = c.withValues(alpha: 0.18 * env * tw)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
           canvas.drawCircle(Offset(x, y), r, Paint()..color = c.withValues(alpha: 0.95 * env * tw));
         }
+        _glimmer(canvas, size, 9, const Color(0xFFFFD36B));
         break;
     }
   }

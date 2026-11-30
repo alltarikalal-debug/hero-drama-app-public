@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -6,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../services/accessory_service.dart';
+import '../services/character_expression.dart';
 import '../services/character_service.dart';
 import '../services/home_prefs.dart';
 import '../services/audio_service.dart';
@@ -13,6 +15,10 @@ import '../services/level_service.dart';
 import '../services/time_of_day_scene.dart';
 
 final Map<String, Future<ui.Image>> _imgCache = {};
+
+/// Test hook: a decoded image belongs to the binding that made it.
+@visibleForTesting
+void clearCharacterImageCache() => _imgCache.clear();
 
 Future<ui.Image> _loadImage(String asset) {
   return _imgCache.putIfAbsent(asset, () async {
@@ -36,6 +42,7 @@ class AnimatedCharacter extends StatefulWidget {
     this.particles = true,
     this.assetOverride,
     this.accessories = true,
+    this.talking = false,
   });
 
   final String? assetOverride;
@@ -46,6 +53,9 @@ class AnimatedCharacter extends StatefulWidget {
   final bool particles;
   final bool accessories;
 
+  /// Mouths the talk frame while true (greetings and chatter bubbles).
+  final bool talking;
+
   @override
   State<AnimatedCharacter> createState() => _AnimatedCharacterState();
 }
@@ -55,6 +65,18 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
   late final AnimationController _c;
   ui.Image? _img;
   String? _loadedAsset;
+  ui.Image? _blinkImg;
+  ui.Image? _talkImg;
+  ui.Image? _moodImg;
+  CharacterMood? _moodPose;
+  bool _blink = false;
+  bool _talk = false;
+  bool _noAnimations = false;
+  Timer? _blinkTimer;
+  Timer? _talkTimer;
+  Timer? _moodTimer;
+  int _exprSeq = 0;
+  final math.Random _rnd = math.Random();
   List<_AccLayer> _layers = const [];
   AccessoryService? _acc;
 
@@ -63,6 +85,7 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
     super.initState();
     _c = AnimationController(vsync: this, duration: const Duration(seconds: 8))
       ..repeat();
+    CharacterExpression.instance.addListener(_onExpression);
     _load();
   }
 
@@ -74,6 +97,107 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
         old.assetOverride != widget.assetOverride) {
       _load();
     }
+    if (old.talking != widget.talking) _setTalking(widget.talking);
+  }
+
+  /// Blink and talk frames exist for the plain state art only. The leveled
+  /// looks (lv5/lv10) keep the sway-and-breathe treatment, and so does any
+  /// special override and reduced-motion.
+  bool get _facesAllowed {
+    if (_noAnimations) return false;
+    if (_levelAsset() != null) return false;
+    final o = widget.assetOverride;
+    if (o != null && o != widget.character.asset(widget.pose)) return false;
+    return true;
+  }
+
+  /// The frame the painter draws right now.
+  ui.Image? get _shown {
+    if (_moodImg != null) return _moodImg;
+    if (_blink && _blinkImg != null) return _blinkImg;
+    if (_talk && _talkImg != null) return _talkImg;
+    return _img;
+  }
+
+  Future<ui.Image?> _tryLoad(String asset) async {
+    try {
+      return await _loadImage(asset);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _scheduleBlink() {
+    _blinkTimer?.cancel();
+    if (!mounted || !_facesAllowed) return;
+    final ms = 2400 + _rnd.nextInt(3800);
+    _blinkTimer = Timer(Duration(milliseconds: ms), () {
+      if (!mounted) return;
+      if (_blinkImg == null || _moodImg != null) {
+        _scheduleBlink();
+        return;
+      }
+      setState(() => _blink = true);
+      _blinkTimer = Timer(const Duration(milliseconds: 130), () {
+        if (!mounted) return;
+        setState(() => _blink = false);
+        _scheduleBlink();
+      });
+    });
+  }
+
+  void _setTalking(bool on) {
+    _talkTimer?.cancel();
+    _talkTimer = null;
+    if (!on || !_facesAllowed || _talkImg == null) {
+      if (_talk) _talk = false;
+      return;
+    }
+    _talkTimer = Timer.periodic(const Duration(milliseconds: 160), (_) {
+      if (!mounted) return;
+      setState(() => _talk = !_talk);
+    });
+  }
+
+  void _onExpression() {
+    final e = CharacterExpression.instance;
+    final mood = e.mood;
+    if (mood == null) {
+      _moodTimer?.cancel();
+      if (_moodImg != null) {
+        setState(() {
+          _moodImg = null;
+          _moodPose = null;
+        });
+      }
+      return;
+    }
+    if (e.seq == _exprSeq) return;
+    _exprSeq = e.seq;
+    _showMood(mood);
+  }
+
+  Future<void> _showMood(CharacterMood mood) async {
+    if (!mounted || _levelAsset() != null) return;
+    final owner = _chars?.current?.id;
+    if (owner != null && owner != widget.character.id) return;
+    try {
+      final img = await _loadImage(widget.character.asset(mood.pose));
+      if (!mounted) return;
+      setState(() {
+        _moodImg = img;
+        _moodPose = mood;
+      });
+      _moodTimer?.cancel();
+      _moodTimer = Timer(
+          const Duration(milliseconds: CharacterExpression.holdMs), () {
+        if (!mounted) return;
+        setState(() {
+          _moodImg = null;
+          _moodPose = null;
+        });
+      });
+    } catch (_) {}
   }
 
   CharacterService? _chars;
@@ -89,6 +213,13 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
     final asset = _levelAsset() ??
         widget.assetOverride ??
         widget.character.asset(widget.pose);
+    _blinkTimer?.cancel();
+    _talkTimer?.cancel();
+    _talkTimer = null;
+    _blink = false;
+    _talk = false;
+    _blinkImg = null;
+    _talkImg = null;
     try {
       final img = await _loadImage(asset);
       if (!mounted) return;
@@ -97,11 +228,30 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
         _loadedAsset = asset;
       });
     } catch (_) {}
+    if (!mounted || !_facesAllowed) return;
+    _blinkImg = await _tryLoad(widget.character.blinkAsset(widget.pose));
+    _talkImg = await _tryLoad(widget.character.talkAsset(widget.pose));
+    if (!mounted) return;
+    _scheduleBlink();
+    if (widget.talking) _setTalking(true);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final noAnim = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (noAnim != _noAnimations) {
+      _noAnimations = noAnim;
+      if (noAnim) {
+        _blinkTimer?.cancel();
+        _talkTimer?.cancel();
+        _talkTimer = null;
+        _blink = false;
+        _talk = false;
+      } else {
+        _scheduleBlink();
+      }
+    }
     AccessoryService? a;
     try {
       a = Provider.of<AccessoryService>(context);
@@ -139,19 +289,25 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
 
   @override
   void dispose() {
+    CharacterExpression.instance.removeListener(_onExpression);
+    _blinkTimer?.cancel();
+    _talkTimer?.cancel();
+    _moodTimer?.cancel();
     _c.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final img = _img;
+    final img = _shown;
     if (img == null || _loadedAsset == null) {
       return SizedBox(height: widget.height, width: widget.height * 0.68);
     }
     final aspect = img.width / img.height;
     final w = widget.height * aspect;
     return RepaintBoundary(
+      // Test/QA handle: which face frame is showing.
+      key: ValueKey('char-face-${_moodPose?.name ?? (_blink ? 'blink' : _talk ? 'talk' : 'base')}'),
       child: SizedBox(
         width: w * 1.25,
         height: widget.height,
@@ -487,12 +643,11 @@ class CharacterBanner extends StatelessWidget {
                       opacity: v.clamp(0.0, 1.0),
                       child: Transform.translate(offset: Offset((1 - v) * 60, 0), child: child),
                     ),
-                    child: AnimatedCharacter(
+                    child: _GreetingCharacter(
                         character: ch,
                         pose: pose,
                         assetOverride: svc.poseAsset(ch, pose),
-                        height: height * 1.3,
-                        particles: true),
+                        height: height * 1.3),
                   ),
                 ),
               ),
@@ -500,6 +655,54 @@ class CharacterBanner extends StatelessWidget {
           ),
         ));
   }
+}
+
+/// The banner companion mouths its greeting line when the card appears,
+/// then settles into breathing, blinking and sway.
+class _GreetingCharacter extends StatefulWidget {
+  const _GreetingCharacter({
+    required this.character,
+    required this.pose,
+    required this.height,
+    this.assetOverride,
+  });
+
+  final HeroCharacter character;
+  final String pose;
+  final double height;
+  final String? assetOverride;
+
+  @override
+  State<_GreetingCharacter> createState() => _GreetingCharacterState();
+}
+
+class _GreetingCharacterState extends State<_GreetingCharacter> {
+  bool _talking = true;
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer(const Duration(milliseconds: 2600), () {
+      if (mounted) setState(() => _talking = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedCharacter(
+        character: widget.character,
+        pose: widget.pose,
+        assetOverride: widget.assetOverride,
+        height: widget.height,
+        particles: true,
+        talking: _talking,
+      );
 }
 
 /// Accessory store + equip sheet. Coins are a local stub, no real payment.
@@ -525,7 +728,10 @@ Future<void> showOutfitSheet(BuildContext context) {
               await acc.equipOwned(ch.id, it);
             } else {
               final ok = await acc.buyAndEquip(ch.id, it);
-              if (!ok && ctx.mounted) {
+              if (ok) {
+                // A gift for the companion: she reacts.
+                CharacterExpression.instance.trigger(CharacterMood.joyful);
+              } else if (ctx.mounted) {
                 ScaffoldMessenger.of(ctx).showSnackBar(
                     const SnackBar(content: Text('金币不足')));
               }

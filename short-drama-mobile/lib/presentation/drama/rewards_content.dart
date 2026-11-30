@@ -12,6 +12,7 @@ import '../../models/drama/reward_models.dart';
 import '../../providers/drama/drama_providers.dart';
 import '../../services/admob_service.dart';
 import '../../services/app_config_service.dart';
+import '../../services/character_expression.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/firebase/remote_config_service.dart';
 import '../../services/haptics_service.dart';
@@ -59,6 +60,8 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
   void _celebrate() {
     _confettiKey.currentState?.play();
     HapticsService.instance.success();
+    // Coins landed: the companion is delighted.
+    CharacterExpression.instance.trigger(CharacterMood.joyful);
   }
 
   @override

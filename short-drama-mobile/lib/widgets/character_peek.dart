@@ -99,7 +99,8 @@ class _CharacterPeekState extends State<CharacterPeek>
                     character: ch,
                     pose: widget.pose,
                     height: widget.height,
-                    particles: false),
+                    particles: false,
+                    talking: true),
               ),
               Flexible(
                 child: Container(

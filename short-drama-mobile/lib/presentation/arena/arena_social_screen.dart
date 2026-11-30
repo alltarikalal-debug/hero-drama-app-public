@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/arena/arena_social.dart';
+import '../../services/character_expression.dart';
 import '../../services/character_service.dart';
 import '../../services/level_service.dart';
 
@@ -251,6 +252,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
               if (win) {
                 await LevelService().recordBonusXp(20, dailyCap: 60);
                 await s.addSeason(20);
+                CharacterExpression.instance.trigger(CharacterMood.surprised);
               }
               if (mounted) setState(() => _note = win ? '获胜！经验 +20' : '再接再厉');
             },

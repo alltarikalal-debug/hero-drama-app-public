@@ -5,6 +5,9 @@ import '../character/character_choice_screen.dart';
 import 'package:flutter/material.dart';
 import '../app_settings/sound_settings_screen.dart';
 import '../character/progress_screen.dart';
+import '../scrapbook/scrapbook_screen.dart';
+import '../trial/trial_screen.dart';
+import '../watchparty/watchparty_lobby_screen.dart';
 import '../../widgets/character_peek.dart';
 import '../../services/home_prefs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide Provider;
@@ -316,6 +319,9 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                   MaterialPageRoute(
                       builder: (_) => const CharacterChoiceScreen()))),
           _MenuItem(Icons.trending_up_rounded, 'Level & progress', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProgressScreen()))),
+          _MenuItem(Icons.groups_rounded, 'Watch party', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WatchPartyLobbyScreen()))),
+          _MenuItem(Icons.photo_album_rounded, 'Scrapbook', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ScrapbookScreen()))),
+          _MenuItem(Icons.hourglass_bottom_rounded, 'Free trial', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TrialScreen()))),
           _MenuItem(Icons.volume_up_rounded, 'Sound', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SoundSettingsScreen()))),
           _MenuItem(Icons.public_rounded, 'Change world', () => SmartBackButton.changeWorld(context)),
           if (!context.watch<CharacterService>().isClassic)

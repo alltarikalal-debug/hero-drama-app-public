@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/audio_service.dart';
+import '../../services/character_expression.dart';
 import '../../services/character_service.dart';
 import '../../widgets/bond_constellation.dart';
 import '../../services/level_service.dart';
@@ -45,6 +46,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final p = await SharedPreferences.getInstance();
     final seen = p.getInt('lvl_seen') ?? b.level;
     await p.setInt('lvl_seen', b.level);
+    // Bond milestone: a new star on the constellation. The companion is
+    // touched by it, once, and only when this is not also a level-up.
+    final stars = starsFor(stamps);
+    final seenStars = p.getInt('bond_stars_seen') ?? stars;
+    await p.setInt('bond_stars_seen', stars);
+    if (stars > seenStars && b.level <= seen) {
+      CharacterExpression.instance.trigger(CharacterMood.touched);
+    }
     if (!mounted) return;
     setState(() {
       _b = b;
@@ -55,6 +64,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     });
     if (b.level > seen) {
       AudioService.instance?.sfx('levelup');
+      CharacterExpression.instance.trigger(CharacterMood.surprised);
       if (mounted) {
         showDialog(
             context: context,

@@ -7,8 +7,11 @@ import '../presentation/legal/legal_extra.dart';
 import '../presentation/maintenance/maintenance_screen.dart';
 import '../presentation/onboarding/ready_to_start_screen.dart';
 import '../presentation/pricing/pricing_page.dart';
+import '../presentation/scrapbook/scrapbook_screen.dart';
 import '../presentation/splash_screen/splash_screen.dart';
 import '../presentation/main_tabs/main_tabs.dart';
+import '../presentation/trial/trial_screen.dart';
+import '../presentation/watchparty/watchparty_lobby_screen.dart';
 
 class AppRoutes {
   static const String initial = '/';
@@ -20,6 +23,9 @@ class AppRoutes {
   static const String readyToStart = '/ready-to-start';
   static const String login = '/login';
   static const String maintenance = '/maintenance';
+  static const String trial = '/trial';
+  static const String watchParty = '/watch-party';
+  static const String scrapbook = '/scrapbook';
 
   static Map<String, WidgetBuilder> routes = {
     initial: (context) => const SplashScreen(),
@@ -31,6 +37,9 @@ class AppRoutes {
     readyToStart: (context) => const ReadyToStartScreen(),
     login: (context) => const LoginScreen(),
     maintenance: (context) => const MaintenanceScreen(),
+    trial: (context) => const TrialScreen(),
+    watchParty: (context) => const WatchPartyLobbyScreen(),
+    scrapbook: (context) => const ScrapbookScreen(),
     LegalRoutes.hub: (context) => const LegalHubScreen(),
     LegalRoutes.privacy: (context) => const PrivacyPolicyScreen(),
     LegalRoutes.terms: (context) => const TermsOfServiceScreen(),
