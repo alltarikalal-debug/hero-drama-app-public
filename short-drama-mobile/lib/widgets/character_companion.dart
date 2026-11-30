@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../services/accessory_service.dart';
 import '../services/character_service.dart';
 
 final Map<String, Future<ui.Image>> _imgCache = {};
@@ -30,6 +31,7 @@ class AnimatedCharacter extends StatefulWidget {
     this.glow = true,
     this.particles = true,
     this.assetOverride,
+    this.accessories = true,
   });
 
   final String? assetOverride;
@@ -38,6 +40,7 @@ class AnimatedCharacter extends StatefulWidget {
   final double height;
   final bool glow;
   final bool particles;
+  final bool accessories;
 
   @override
   State<AnimatedCharacter> createState() => _AnimatedCharacterState();
@@ -48,6 +51,8 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
   late final AnimationController _c;
   ui.Image? _img;
   String? _loadedAsset;
+  List<_AccLayer> _layers = const [];
+  AccessoryService? _acc;
 
   @override
   void initState() {
@@ -80,6 +85,35 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    AccessoryService? a;
+    try {
+      a = Provider.of<AccessoryService>(context);
+    } catch (_) {}
+    if (!identical(a, _acc)) _acc = a;
+    _loadLayers();
+  }
+
+  Future<void> _loadLayers() async {
+    final a = _acc;
+    if (a == null || !widget.accessories) {
+      if (_layers.isNotEmpty) setState(() => _layers = const []);
+      return;
+    }
+    final items = a.equippedItems(widget.character.id);
+    final out = <_AccLayer>[];
+    for (final it in items) {
+      try {
+        final img = await _loadImage(a.assetFor(widget.character.id, it.id));
+        out.add(_AccLayer(img, a.anchor(widget.character.id, it.id), it.behind));
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    setState(() => _layers = out);
+  }
+
+  @override
   void dispose() {
     _c.dispose();
     super.dispose();
@@ -106,6 +140,7 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
               widget.character,
               widget.glow,
               widget.particles,
+              _layers,
             ),
           ),
         ),
@@ -114,8 +149,17 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
   }
 }
 
+class _AccLayer {
+  _AccLayer(this.img, this.a, this.behind);
+  final ui.Image img;
+  final AccessoryAnchor a;
+  final bool behind;
+}
+
 class _CharPainter extends CustomPainter {
-  _CharPainter(this.img, this.t, this.ch, this.glow, this.particles);
+  _CharPainter(this.img, this.t, this.ch, this.glow, this.particles,
+      [this.layers = const []]);
+  final List<_AccLayer> layers;
   final ui.Image img;
   final double t; // 0..1 over 8 seconds
   final HeroCharacter ch;
@@ -155,6 +199,22 @@ class _CharPainter extends CustomPainter {
     canvas.translate(cx, footY);
     canvas.scale(breathe, breathe);
 
+    void drawLayers(bool behind) {
+      for (final l in layers) {
+        if (l.behind != behind) continue;
+        final ih = l.a.h * h;
+        final iw = ih * l.img.width / l.img.height;
+        final cxp = -w / 2 + l.a.x * w;
+        final cyp = -h + l.a.y * h;
+        canvas.drawImageRect(
+            l.img,
+            Rect.fromLTWH(0, 0, l.img.width.toDouble(), l.img.height.toDouble()),
+            Rect.fromCenter(center: Offset(cxp, cyp), width: iw, height: ih),
+            Paint()..filterQuality = FilterQuality.medium);
+      }
+    }
+
+    drawLayers(true);
     const strips = 40;
     final srcH = img.height / strips;
     final dstH = h / strips;
@@ -168,6 +228,7 @@ class _CharPainter extends CustomPainter {
       final dst = Rect.fromLTWH(-w / 2 + dx, -h + i * dstH, w, dstH + 0.8);
       canvas.drawImageRect(img, src, dst, paint);
     }
+    drawLayers(false);
     canvas.restore();
 
     if (particles) {
@@ -193,7 +254,10 @@ class _CharPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CharPainter old) =>
-      old.t != t || old.img != img || old.ch.id != ch.id;
+      old.t != t ||
+      old.img != img ||
+      old.ch.id != ch.id ||
+      old.layers != layers;
 }
 
 /// Home / episode-page / rewards banner. Renders nothing in Classic mode, so
@@ -291,88 +355,100 @@ class CharacterBanner extends StatelessWidget {
   }
 }
 
-/// Outfit picker. Outfits unlock by number of days the app was opened
-/// (local, free): outfit 1 on day 3, outfit 2 on day 7.
+/// Accessory store + equip sheet. Coins are a local stub, no real payment.
 Future<void> showOutfitSheet(BuildContext context) {
   return showModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
+    isScrollControlled: true,
     builder: (ctx) {
       final svc = ctx.watch<CharacterService>();
+      final acc = ctx.watch<AccessoryService>();
       final ch = svc.current;
       if (ch == null) return const SizedBox.shrink();
-      final eq = svc.equipped(ch.id);
-      Widget tile(int idx, String? key, String label) {
-        final unlocked = idx < 0 || svc.outfitUnlocked(idx);
-        final selected = eq == key;
-        final asset = key == null ? ch.asset('greeting') : ch.outfitAsset(key);
-        return Expanded(
-          child: GestureDetector(
-            onTap: unlocked ? () => svc.equip(ch.id, key) : null,
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 5),
-              height: 190,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                color: Colors.white.withValues(alpha: 0.06),
-                border: Border.all(
-                    color: selected ? ch.accent2 : Colors.white24,
-                    width: selected ? 2 : 1),
-              ),
-              child: Column(children: [
-                Expanded(
-                  child: Stack(alignment: Alignment.center, children: [
-                    Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Opacity(
-                        opacity: unlocked ? 1 : 0.35,
-                        child: Image.asset(asset, fit: BoxFit.contain),
-                      ),
-                    ),
-                    if (!unlocked)
-                      const Icon(Icons.lock_rounded,
-                          color: Colors.white70, size: 28),
-                  ]),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                  child: Text(
-                      unlocked
-                          ? label
-                          : 'Day ${CharacterService.unlockDays[idx]}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          color: Colors.white, fontSize: 12, height: 1.2)),
-                ),
-              ]),
+      Widget tile(AccessoryItem it) {
+        final owned = acc.owns(ch.id, it.id);
+        final on = acc.isEquipped(ch.id, it.id);
+        return GestureDetector(
+          onTap: () async {
+            if (on) {
+              await acc.unequip(ch.id, it.slot);
+            } else if (owned) {
+              await acc.equipOwned(ch.id, it);
+            } else {
+              final ok = await acc.buyAndEquip(ch.id, it);
+              if (!ok && ctx.mounted) {
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                    const SnackBar(content: Text('Not enough coins')));
+              }
+            }
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              color: Colors.white.withValues(alpha: 0.06),
+              border: Border.all(
+                  color: on ? ch.accent2 : Colors.white24, width: on ? 2 : 1),
             ),
+            child: Column(children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Image.asset(acc.assetFor(ch.id, it.id),
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const SizedBox()),
+                ),
+              ),
+              Text(it.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontSize: 11.5)),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6, top: 2),
+                child: Text(on ? 'Equipped' : owned ? 'Owned' : '${it.coins} coins',
+                    style: TextStyle(
+                        color: on ? ch.accent2 : Colors.white70, fontSize: 11)),
+              ),
+            ]),
           ),
         );
       }
 
       return Container(
+        height: MediaQuery.of(ctx).size.height * 0.72,
         padding: const EdgeInsets.fromLTRB(12, 16, 12, 24),
         decoration: BoxDecoration(
           color: Color.lerp(ch.accent, Colors.black, 0.88),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('${ch.name} outfits',
+        child: Column(children: [
+          Text('${ch.name} accessories',
               style: const TextStyle(
                   color: Colors.white,
                   fontSize: 17,
                   fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text(
-              'New outfits unlock as you keep coming back (day ${svc.openDays})',
+          Text('${acc.coins} coins (test balance, no real payment yet)',
               style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
-          const SizedBox(height: 12),
-          Row(children: [
-            tile(-1, null, 'Classic look'),
-            tile(0, ch.outfits[0].$1, ch.outfits[0].$2),
-            tile(1, ch.outfits[1].$1, ch.outfits[1].$2),
-          ]),
+          const SizedBox(height: 10),
+          SizedBox(
+              height: MediaQuery.of(ctx).size.height * 0.28,
+              child: Center(
+                  child: AnimatedCharacter(
+                      character: ch,
+                      height: MediaQuery.of(ctx).size.height * 0.27,
+                      particles: false))),
+          const SizedBox(height: 8),
+          Expanded(
+            child: GridView.count(
+              crossAxisCount: 3,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 0.85,
+              children: [for (final it in acc.catalog) tile(it)],
+            ),
+          ),
         ]),
       );
     },
