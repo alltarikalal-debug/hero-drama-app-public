@@ -336,6 +336,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8.0),
+            side: const BorderSide(color: Color(0x99E8B04A), width: 1),
           ),
           textStyle: GoogleFonts.inter(
             fontSize: 14,
@@ -765,6 +766,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8.0),
+            side: const BorderSide(color: Color(0x99E8B04A), width: 1),
           ),
           textStyle: GoogleFonts.inter(
             fontSize: 14,
