@@ -598,7 +598,23 @@ class _SplashScreenState extends State<SplashScreen>
             ),
           ),
         ),
+        const SizedBox(height: 10),
+        Text(loadingProverb(DateTime.now()),
+            key: const Key('splash_proverb'),
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
       ],
     );
   }
 }
+
+const kLoadingProverbs = [
+  '千里之行，始于足下',
+  '慢工出细活',
+  '好戏在后头',
+  '一寸光阴一寸金',
+  '山重水复疑无路，柳暗花明又一村',
+  '读万卷书，行万里路',
+];
+
+/// One proverb per day, in simplified Chinese.
+String loadingProverb(DateTime d) => kLoadingProverbs[(d.year * 372 + d.month * 31 + d.day) % kLoadingProverbs.length];

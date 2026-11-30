@@ -7,6 +7,7 @@ import '../../services/audio_service.dart';
 import '../../services/character_service.dart';
 import '../../services/level_service.dart';
 import '../../services/stamps.dart';
+import '../../widgets/share_card.dart';
 import '../../widgets/character_peek.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 
@@ -24,6 +25,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   LevelBreakdown? _b;
   int _streak = 0;
   List<Stamp> _stamps = const [];
+  int _eps = 0, _series = 0;
 
   @override
   void initState() {
@@ -46,6 +48,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
       _b = b;
       _streak = streak;
       _stamps = stamps;
+      _eps = c.episodes;
+      _series = c.series;
     });
     if (b.level > seen) {
       AudioService.instance?.sfx('levelup');
@@ -113,6 +117,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   'Store purchases. Optional, never needed to progress.'),
               const SizedBox(height: 6),
               _stampGrid(),
+              TextButton(
+                key: const Key('year_card'),
+                onPressed: () => showShareCardDialog(context,
+                    title: '我的观影之年',
+                    line: '看完 $_eps 集 · 追完 $_series 部 · 连续 $_streak 天 · ${starsFor(_stamps)} 枚印章'),
+                child: const Text('生成我的观影之年卡片'),
+              ),
               const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
