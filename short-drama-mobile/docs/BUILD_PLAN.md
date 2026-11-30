@@ -37,3 +37,12 @@ Mode scope (decision by main, user delegated it):
 - BOTH Classic and worlds: Country War, Fortune Stick, Predict, mood recs (I), subtitles (H), light playback (J). No character needed, so they use neutral UI in Classic.
 - Worlds only (character-bound): duels, journal, constellation, scrapbook, watch reactions, time-of-day character, sworn sibling, Trial of the Week accessory.
 Classic stays the unchanged app plus the shared features above, nothing hidden.
+
+## Delegated extras (user gave broad creative delegation, 2:55). Retention by delight and progress, no fake urgency.
+V) Streak with mercy: a gentle daily streak where one missed day is forgiven (a "rest day" token earned by watching). No countdown pressure, no guilt copy. Both modes.
+W) Resume where you left off: Home "Continue" row with the exact episode and the character or neutral line. Both modes.
+X) Series passport: a stamp per finished series, collected by genre and country of origin. Both modes (neutral stamps), character remarks in worlds.
+Y) Cozy mode: dims Home, softens animation, optional sleep timer that pauses after the episode ends and the character says goodnight (worlds). Both modes get the timer.
+Z) Honest progress screen: one place showing level, bond, stars, stamps and streak, with exactly how each number is earned. No hidden formulas. Both modes.
+AA) Kind limits: optional "watch time" reminder the user sets, shown as a calm banner outside the player. Both modes.
+All free, offline-capable, built after the core order and F-O. Q-U as above.
