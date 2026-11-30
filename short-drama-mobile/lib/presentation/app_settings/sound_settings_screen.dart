@@ -1,3 +1,4 @@
+import '../../widgets/danmaku_layer.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -52,8 +53,28 @@ class SoundSettingsScreen extends StatelessWidget {
           onChangeEnd: (_) => a.sfx('tap'),
         ),
         const Divider(),
+        const _DanmakuSetting(),
         const _WeatherSettings(),
       ]),
+    );
+  }
+}
+
+class _DanmakuSetting extends StatelessWidget {
+  const _DanmakuSetting();
+
+  @override
+  Widget build(BuildContext context) {
+    final d = DanmakuService.instance;
+    return ListenableBuilder(
+      listenable: d,
+      builder: (context, _) => SwitchListTile(
+        key: const ValueKey('danmaku-switch'),
+        title: const Text('Flying comments (弹幕)'),
+        subtitle: const Text('A few preset emoji and phrases drift over the video. No typing, no chat'),
+        value: d.enabled,
+        onChanged: d.setEnabled,
+      ),
     );
   }
 }

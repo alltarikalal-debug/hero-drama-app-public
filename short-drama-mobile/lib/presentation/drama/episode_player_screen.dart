@@ -1,3 +1,6 @@
+import '../../services/engagement.dart';
+import 'daily_hub.dart';
+import '../../widgets/danmaku_layer.dart';
 import '../../services/image_ads.dart';
 import 'package:drama_now/services/api/video_controller_factory.dart';
 import 'dart:async';
@@ -752,6 +755,10 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     final fresh = await SealBook.award(widget.series.id.toString());
     if (!fresh || !mounted) return;
     await LevelService().recordSeriesFinished();
+    try {
+      final gs = await DramaService.instance.fetchGenres();
+      await QuestStore.onSeriesFinished(widget.series.genreName, [for (final g in gs) g.name], DateTime.now());
+    } catch (_) {}
     final n = (await SealBook.all()).length;
     AudioService.instance?.sfx('success');
     if (!mounted) return;
@@ -1608,8 +1615,13 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 Positioned.fill(
                   child: GoldSealStamp(
                     title: _sealTitle,
-                    onDone: () {
+                    onDone: () async {
                       if (mounted) setState(() => _showSeal = false);
+                      final prize = surpriseBox(widget.series.id.toString());
+                      final got = await LevelService().recordBonusXp(prize.amount, dailyCap: 200);
+                      if (mounted && got > 0) {
+                        showTopToastInfo(context, '宝箱  ${prize.label}  +$got');
+                      }
                     },
                   ),
                 ),
@@ -1934,6 +1946,16 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                     ),
                   ),
                 ),
+              ),
+            ),
+
+          // Sparse preset-only danmaku (setting in Sound & effects, default on).
+          if (c != null && c.value.isInitialized)
+            Positioned.fill(
+              child: DanmakuLayer(
+                key: ValueKey('dm-${_current.id}'),
+                seed: _current.id.hashCode,
+                playing: () => c.value.isPlaying,
               ),
             ),
 

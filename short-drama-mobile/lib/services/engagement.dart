@@ -21,18 +21,17 @@ int watchPoints(int minutes, DateTime now,
 /// Surprise box after finishing a series. Deterministic per series id.
 class BoxPrize {
   const BoxPrize(this.kind, this.amount, this.label);
-  final String kind; // coins | xp | frame | lantern
+  final String kind; // xp
   final int amount;
   final String label;
 }
 
 BoxPrize surpriseBox(String seriesId) {
+  // Offline-honest: every prize is bonus XP (the only thing the app can grant
+  // without a server). A golden box is rarer and bigger.
   final r = math.Random(seriesId.hashCode & 0x7fffffff);
-  final n = r.nextInt(100);
-  if (n < 45) return BoxPrize('coins', 20 + r.nextInt(31), '金币');
-  if (n < 75) return BoxPrize('xp', 30 + r.nextInt(31), '经验');
-  if (n < 92) return const BoxPrize('lantern', 3, '灯笼');
-  return const BoxPrize('frame', 1, '金边头像框');
+  if (r.nextInt(100) < 20) return BoxPrize('xp', 80, '金色宝箱 经验');
+  return BoxPrize('xp', 30 + r.nextInt(31), '宝箱 经验');
 }
 
 /// Daily fortune stick (每日一签), tied to one series from [seriesIds].

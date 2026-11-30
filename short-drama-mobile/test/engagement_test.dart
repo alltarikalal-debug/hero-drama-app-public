@@ -20,6 +20,7 @@ void main() {
     expect(a.kind, b.kind);
     expect(a.amount, b.amount);
     expect(a.amount, greaterThan(0));
+    expect(a.kind, "xp");
   });
   test('fortune is stable per day and picks a listed series', () {
     final d = DateTime(2026, 11, 30);

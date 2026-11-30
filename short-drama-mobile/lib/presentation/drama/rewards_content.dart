@@ -1,3 +1,4 @@
+import 'daily_hub.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/character_companion.dart';
 import 'package:flutter/services.dart';
@@ -112,6 +113,7 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                   xp: state.xp,
                   nextLevelXp: state.nextLevelXp,
                 ),
+                const DailyHubCard(),
                 if (event != null) ...[
                   SizedBox(height: 1.4.h),
                   _EventBanner(event: event),
