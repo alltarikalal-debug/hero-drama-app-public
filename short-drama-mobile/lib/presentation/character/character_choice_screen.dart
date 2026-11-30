@@ -193,9 +193,52 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
                                       child: AnimatedBuilder(
-                                        animation: _fx,
-                                        builder: (_, __) => CustomPaint(
-                                            painter: _ShimmerBorder(_fx.value, i == _index)),
+                                        animation: Listenable.merge([_fx, _page]),
+                                        builder: (_, __) {
+                                          final pg = _page.hasClients && _page.position.haveDimensions
+                                              ? (_page.page ?? i.toDouble())
+                                              : i.toDouble();
+                                          final off = (pg - i).clamp(-1.5, 1.5);
+                                          return ClipRRect(
+                                            borderRadius: BorderRadius.circular(26),
+                                            child: Stack(fit: StackFit.expand, children: [
+                                              // Per-world colour grade and vignette.
+                                              DecoratedBox(
+                                                decoration: BoxDecoration(
+                                                  gradient: RadialGradient(
+                                                    radius: 1.05,
+                                                    colors: [
+                                                      Colors.transparent,
+                                                      c.accent.withValues(alpha: 0.22),
+                                                      Colors.black.withValues(alpha: 0.35),
+                                                    ],
+                                                    stops: const [0.55, 0.85, 1.0],
+                                                  ),
+                                                ),
+                                              ),
+                                              // Calligraphy emblem drifting slower than the card (parallax).
+                                              Align(
+                                                alignment: const Alignment(0, -0.55),
+                                                child: Transform.translate(
+                                                  offset: Offset(off * -70, 0),
+                                                  child: Opacity(
+                                                    opacity: 0.10 + 0.04 * math.sin(_fx.value * 2 * math.pi),
+                                                    child: Text(
+                                                      _emblem[c.id] ?? '',
+                                                      style: TextStyle(
+                                                        fontSize: 190,
+                                                        height: 1,
+                                                        fontWeight: FontWeight.w900,
+                                                        color: c.accent2,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              CustomPaint(painter: _ShimmerBorder(_fx.value, i == _index)),
+                                            ]),
+                                          );
+                                        },
                                       ),
                                     ),
                                   ),
@@ -411,3 +454,11 @@ class _ShimmerBorder extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ShimmerBorder o) => o.t != t || o.active != active;
 }
+
+const Map<String, String> _emblem = {
+  'huoling': '火',
+  'shenyue': '月',
+  'fengyu': '风',
+  'xuelian': '雪',
+  'jinlei': '金',
+};
