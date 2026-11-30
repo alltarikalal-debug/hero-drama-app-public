@@ -102,8 +102,13 @@ class AccessoryService extends ChangeNotifier {
         (m['h'] as num).toDouble());
   }
 
-  String assetFor(String charId, String itemId) =>
-      'assets/accessories/$charId/$itemId.webp';
+  /// Items that ship as full-canvas (1024x1536) art aligned to the state art.
+  static const fullCanvas = {'cape', 'crown', 'earrings', 'necklace', 'weapon'};
+  bool isFull(String itemId) => fullCanvas.contains(itemId);
+
+  String assetFor(String charId, String itemId) => isFull(itemId)
+      ? 'assets/accessories/$charId/${itemId}_full.webp'
+      : 'assets/accessories/$charId/$itemId.webp';
 
   /// STUBBED purchase: spends local coins, equips immediately, and tells the
   /// level service (support score). Real payment replaces the coin check.

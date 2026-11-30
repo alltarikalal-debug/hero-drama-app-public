@@ -109,7 +109,8 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
     for (final it in items) {
       try {
         final img = await _loadImage(a.assetFor(widget.character.id, it.id));
-        out.add(_AccLayer(img, a.anchor(widget.character.id, it.id), it.behind));
+        out.add(_AccLayer(img, a.anchor(widget.character.id, it.id), it.behind,
+            full: a.isFull(it.id)));
       } catch (_) {}
     }
     if (!mounted) return;
@@ -153,10 +154,11 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
 }
 
 class _AccLayer {
-  _AccLayer(this.img, this.a, this.behind);
+  _AccLayer(this.img, this.a, this.behind, {this.full = false});
   final ui.Image img;
   final AccessoryAnchor a;
   final bool behind;
+  final bool full;
 }
 
 class _CharPainter extends CustomPainter {
@@ -205,6 +207,17 @@ class _CharPainter extends CustomPainter {
     void drawLayers(bool behind) {
       for (final l in layers) {
         if (l.behind != behind) continue;
+        if (l.full) {
+          // Same canvas as the state art: draw over the character rect.
+          final fh = h, fw = h * l.img.width / l.img.height;
+          canvas.drawImageRect(
+              l.img,
+              Rect.fromLTWH(
+                  0, 0, l.img.width.toDouble(), l.img.height.toDouble()),
+              Rect.fromLTWH(-fw / 2, -fh, fw, fh),
+              Paint()..filterQuality = FilterQuality.medium);
+          continue;
+        }
         final ih = l.a.h * h;
         final iw = ih * l.img.width / l.img.height;
         final cxp = -w / 2 + l.a.x * w;
