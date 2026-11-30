@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../services/accessory_service.dart';
 import '../services/character_service.dart';
+import '../services/home_prefs.dart';
 
 final Map<String, Future<ui.Image>> _imgCache = {};
 
@@ -284,6 +285,7 @@ class CharacterBanner extends StatelessWidget {
     final svc = context.watch<CharacterService>();
     final ch = svc.current;
     if (ch == null || svc.isClassic) return const SizedBox.shrink();
+    if (!HomePrefs.instance.showCompanion.value) return const SizedBox.shrink();
     return GestureDetector(
         onTap: () => showOutfitSheet(context),
         child: Container(

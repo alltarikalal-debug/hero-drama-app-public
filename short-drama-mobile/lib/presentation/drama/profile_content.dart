@@ -3,6 +3,7 @@ import 'dart:io';
 import '../../services/character_service.dart';
 import '../character/character_choice_screen.dart';
 import 'package:flutter/material.dart';
+import '../../services/home_prefs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide Provider;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -311,6 +312,21 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                   context,
                   MaterialPageRoute(
                       builder: (_) => const CharacterChoiceScreen()))),
+          _MenuItem(
+              Icons.emoji_events_rounded,
+              'Arena card on Home: ${HomePrefs.instance.showArena.value ? 'on' : 'off'}',
+              () async {
+            await HomePrefs.instance.setArena(!HomePrefs.instance.showArena.value);
+            if (mounted) setState(() {});
+          }),
+          _MenuItem(
+              Icons.face_retouching_natural_rounded,
+              'Companion banner: ${HomePrefs.instance.showCompanion.value ? 'on' : 'off'}',
+              () async {
+            await HomePrefs.instance
+                .setCompanion(!HomePrefs.instance.showCompanion.value);
+            if (mounted) setState(() {});
+          }),
           _MenuItem(Icons.monetization_on_rounded, 'My coins ($coins)',
               () => _openCoinHistory(coins)),
           _MenuItem(Icons.workspace_premium_rounded, 'Subscription', () {

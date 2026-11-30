@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../arena/arena_screen.dart';
+import '../../services/home_prefs.dart';
 import '../../widgets/character_companion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -101,6 +102,7 @@ class DiscoverContent extends ConsumerWidget {
           padding: EdgeInsets.only(bottom: 3.h),
           children: [
             const CharacterBanner(pose: 'greeting', height: 140),
+            const _PlayNow(),
             const _ArenaEntry(),
             const _GenreChips(),
             const SponsorStrip(),
@@ -615,7 +617,9 @@ class _BecauseYouWatched extends StatelessWidget {
 class _ArenaEntry extends StatelessWidget {
   const _ArenaEntry();
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+      valueListenable: HomePrefs.instance.showArena,
+      builder: (context, on, _) => !on ? const SizedBox.shrink() : Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
         child: Material(
           color: const Color(0xFF2B2118),
@@ -634,6 +638,107 @@ class _ArenaEntry extends StatelessWidget {
                         style: TextStyle(
                             color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 0.5))),
                 Icon(Icons.chevron_right_rounded, color: Colors.white70),
+              ]),
+            ),
+          ),
+        ),
+      ));
+}
+
+/// One-tap "Play now" / "Continue" on Home. Resumes the latest unfinished
+/// episode, otherwise starts the first episode of the first featured series.
+class _PlayNow extends StatefulWidget {
+  const _PlayNow();
+  @override
+  State<_PlayNow> createState() => _PlayNowState();
+}
+
+class _PlayNowState extends State<_PlayNow> {
+  bool _busy = false;
+  String _label = 'Play now';
+
+  @override
+  void initState() {
+    super.initState();
+    _peek();
+  }
+
+  Future<void> _peek() async {
+    try {
+      final h = await DramaService.instance.fetchWatchHistory(limit: 5);
+      for (final e in h) {
+        if (!e.completed) {
+          if (mounted) {
+            setState(() => _label = 'Continue: ${e.series.title} · Ep ${e.episodeNumber}');
+          }
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _go() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final svc = DramaService.instance;
+      SeriesModel? series;
+      var idx = 0;
+      try {
+        final h = await svc.fetchWatchHistory(limit: 5);
+        for (final e in h) {
+          if (!e.completed) {
+            series = e.series;
+            idx = (e.episodeNumber - 1).clamp(0, 100000);
+            break;
+          }
+        }
+      } catch (_) {}
+      if (series == null) {
+        final secs = await svc.fetchHomeSections();
+        for (final s in secs) {
+          if (s.items.isNotEmpty) {
+            series = s.items.first;
+            break;
+          }
+        }
+      }
+      if (series == null) return;
+      final eps = await svc.fetchEpisodes(series.id);
+      if (eps.isEmpty || !mounted) return;
+      await DramaNav.openPlayer(context,
+          series: series, episodes: eps, startIndex: idx.clamp(0, eps.length - 1));
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+        child: Material(
+          color: Theme.of(context).colorScheme.primary,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: _go,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              child: Row(children: [
+                _busy
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 26),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: Text(_label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15))),
               ]),
             ),
           ),
