@@ -7,6 +7,7 @@ import '../character/character_splash.dart';
 import '../../services/audio_service.dart';
 import '../../widgets/character_peek.dart';
 import 'package:flutter/material.dart';
+import '../../services/character_lines.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_export.dart';
@@ -42,12 +43,12 @@ class _MainTabsState extends State<MainTabs>
   final DoubleBackGuard _exitGuard = DoubleBackGuard();
 
   /// Section titles shown by the collapsed smart header (item 4).
-  static const _peekLines = [
-    'Welcome back. Tap Play now and I will stay quiet.',
+  static final _peekLines = [
+    CharacterLines.of('tab0', salt: 0),
     '',
-    'Daily rewards are here. Small steps count.',
-    'Your list is waiting for you.',
-    'Your profile: world, level, settings.',
+    CharacterLines.of('tab2', salt: 0),
+    CharacterLines.of('tab3', salt: 0),
+    CharacterLines.of('tab4', salt: 0),
   ];
 
   static const _tabTitles = [

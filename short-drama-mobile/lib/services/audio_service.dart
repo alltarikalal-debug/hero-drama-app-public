@@ -67,6 +67,8 @@ class AudioService extends ChangeNotifier with WidgetsBindingObserver {
     'success': 'assets/audio/sfx/success.ogg',
     'error': 'assets/audio/sfx/error.ogg',
     'open': 'assets/audio/sfx/open.ogg',
+    'wx_rain': 'assets/audio/sfx/wx_rain.ogg',
+    'wx_storm': 'assets/audio/sfx/wx_storm.ogg',
   };
 
   /// Dashboard-controlled track URLs per world id (incl. 'classic'). Empty
@@ -235,6 +237,22 @@ class AudioService extends ChangeNotifier with WidgetsBindingObserver {
       await pl.setAsset(file);
       await pl.setVolume(sfxVolume);
       pl.play();
+    } catch (_) {}
+  }
+
+  AudioPlayer? _amb;
+
+  /// Long ambient sound (weather) on its own player so a tap sound can never
+  /// cut it. Follows the sound-effects switch and volume.
+  Future<void> ambient(String name) async {
+    if (sfxMuted || sfxVolume <= 0) return;
+    final file = sfxFile[name];
+    if (file == null) return;
+    try {
+      _amb ??= AudioPlayer();
+      await _amb!.setAsset(file);
+      await _amb!.setVolume((sfxVolume * 0.9).clamp(0.0, 1.0));
+      _amb!.play();
     } catch (_) {}
   }
 

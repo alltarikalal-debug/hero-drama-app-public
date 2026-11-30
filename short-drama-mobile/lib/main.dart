@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:drama_now/widgets/music_mute_button.dart';
+import 'package:drama_now/widgets/weather_layer.dart';
+import 'package:drama_now/services/weather_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,6 +86,7 @@ class MyApp extends StatelessWidget {
         builder: (context, themeProvider, localeProvider, characters, child) {
           return MaterialApp(
             navigatorKey: appNavigatorKey,
+            navigatorObservers: [WeatherNavObserver()],
             title: 'HERO DRAMA',
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
@@ -123,6 +126,7 @@ class MyApp extends StatelessWidget {
                 // lock arms (home shell) and locks.
                 child: Stack(children: [
                   Positioned.fill(child: AppLockGate(child: child!)),
+                  const WeatherLayer(),
                   const MusicMuteButton(),
                 ]),
               );

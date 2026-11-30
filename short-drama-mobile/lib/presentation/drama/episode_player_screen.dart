@@ -42,6 +42,7 @@ import 'widgets/player/edge_hud.dart';
 import 'widgets/player/lock_overlay.dart';
 import 'widgets/player/player_platform_service.dart';
 import 'widgets/player/seek_ripple.dart';
+import '../../services/character_lines.dart';
 import 'widgets/blur_overlay.dart';
 import 'widgets/sponsor_strip.dart';
 import 'widgets/sponsor_watermark.dart';
@@ -1568,7 +1569,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   bottom: 120,
                   child: CharacterPeek(
                     key: const ValueKey('end-peek'),
-                    line: 'Great episode. Next one is coming.',
+                    line: CharacterLines.of('endEpisode', salt: _index),
                     pose: 'celebrate',
                     height: 130,
                   ),
