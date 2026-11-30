@@ -105,6 +105,9 @@ flutter:
     - assets/mock/
     - assets/splash/
     - assets/posters/
+    - assets/characters/
+    - assets/config/
+    - assets/accessories/
     - assets/characters/huoling/
     - assets/characters/shenyue/
     - assets/characters/fengyu/

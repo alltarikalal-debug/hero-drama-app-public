@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "slots": ["head","ear","neck","hand","back"],
+  "catalog": [
+    {"id":"hairpin","slot":"head","name":"Jade Hairpin","coins":300,"z":50},
+    {"id":"crown","slot":"head","name":"Phoenix Crown","coins":900,"z":55},
+    {"id":"earrings","slot":"ear","name":"Pearl Earrings","coins":250,"z":40},
+    {"id":"necklace","slot":"neck","name":"Gold Necklace","coins":400,"z":45},
+    {"id":"weapon","slot":"hand","name":"War Blade","coins":700,"z":60},
+    {"id":"cape","slot":"back","name":"Battle Cape","coins":800,"z":5}
+  ],
+  "anchors": {
+    "_default": {"head":{"x":0.50,"y":0.10,"w":0.30},"ear":{"x":0.50,"y":0.17,"w":0.34},"neck":{"x":0.50,"y":0.27,"w":0.26},"hand":{"x":0.78,"y":0.62,"w":0.30},"back":{"x":0.50,"y":0.50,"w":0.95}},
+    "huoling": {}, "shenyue": {}, "fengyu": {}, "xuelian": {}, "jinlei": {}
+  },
+  "note": "Anchors are fractions of the character image box, per slot per character; empty override falls back to _default. Item art at assets/accessories/<characterId>/<itemId>.webp."
+}
