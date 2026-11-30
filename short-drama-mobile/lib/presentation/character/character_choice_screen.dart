@@ -1,10 +1,13 @@
 import '../../widgets/hero_logo_safe_zone.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../widgets/character_peek.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/character_service.dart';
 import '../../widgets/character_companion.dart';
+import '../../widgets/world_entry.dart';
 
 /// Launch choice: 5 companions + Classic. The real Hero Drama logo is fixed
 /// and never restyled. Reachable again from Profile > Companion.
@@ -18,10 +21,17 @@ class CharacterChoiceScreen extends StatefulWidget {
 class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
   late final PageController _page;
   int _index = 0;
+  int _previewIndex = -1; // card showing its live miniature
+  Timer? _dwell;
+  String? _entering;
+  bool _enterShort = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _armDwell(_index);
+    });
     final cur = context.read<CharacterService>().current;
     if (cur != null) {
       final i = CharacterService.all.indexWhere((c) => c.id == cur.id);
@@ -32,11 +42,25 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
 
   @override
   void dispose() {
+    _dwell?.cancel();
     _page.dispose();
     super.dispose();
   }
 
+  /// Tap enters: cinematic first, then the choice is saved and /home opens.
   Future<void> _pick(String id) async {
+    if (_entering != null) return;
+    final seen = await worldSeenBefore(id);
+    if (!mounted) return;
+    setState(() {
+      _entering = id;
+      _enterShort = seen;
+    });
+  }
+
+  Future<void> _entered() async {
+    final id = _entering;
+    if (id == null) return;
     await context.read<CharacterService>().choose(id);
     if (mounted) {
       Navigator.of(context)
@@ -44,21 +68,34 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
     }
   }
 
+  /// Resting on a centred card for a moment (or holding it) opens the peek.
+  void _armDwell(int i) {
+    _dwell?.cancel();
+    setState(() => _previewIndex = -1);
+    _dwell = Timer(const Duration(milliseconds: 900), () {
+      if (mounted && _index == i) setState(() => _previewIndex = i);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final chars = CharacterService.all;
-    final ch = chars[_index];
+    final isClassicPage = _index >= chars.length;
+    final ch = chars[isClassicPage ? 0 : _index];
+    final accent = isClassicPage ? const Color(0xFF8E1B1B) : ch.accent;
+    final entering = _entering;
     return Scaffold(
       backgroundColor: Colors.black,
-      body: AnimatedContainer(
+      body: Stack(children: [
+        Positioned.fill(child: AnimatedContainer(
         duration: const Duration(milliseconds: 450),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color.lerp(ch.accent, Colors.black, 0.35)!,
-              Color.lerp(ch.accent, Colors.black, 0.9)!,
+              Color.lerp(accent, Colors.black, 0.35)!,
+              Color.lerp(accent, Colors.black, 0.9)!,
             ],
           ),
         ),
@@ -87,17 +124,29 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
               Expanded(
                 child: PageView.builder(
                   controller: _page,
-                  itemCount: chars.length,
-                  onPageChanged: (i) => setState(() => _index = i),
+                  itemCount: chars.length + 1,
+                  onPageChanged: (i) {
+                    setState(() => _index = i);
+                    _armDwell(i);
+                  },
                   itemBuilder: (_, i) {
+                    if (i >= chars.length) return _classicCard(i);
                     final c = chars[i];
-                    return Padding(
+                    final peek = _previewIndex == i;
+                    return AnimatedScale(
+                      scale: peek ? 0.94 : 1.0,
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOut,
+                      child: Padding(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 14),
                       child: GestureDetector(
-                        onTap: () => _page.animateToPage(i,
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeOut),
+                        onLongPress: () => setState(() => _previewIndex = i),
+                        onTap: () => i == _index
+                            ? _pick(c.id)
+                            : _page.animateToPage(i,
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeOut),
                         child: Container(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(26),
@@ -118,7 +167,9 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
                               Expanded(
                                 child: Padding(
                                   padding: const EdgeInsets.only(top: 12),
-                                  child: LayoutBuilder(
+                                  child: peek
+                                      ? WorldMini(character: c)
+                                      : LayoutBuilder(
                                     builder: (_, cs) => Center(
                                       child: AnimatedCharacter(
                                           character: c,
@@ -128,7 +179,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
                                   ),
                                 ),
                               ),
-                              Text(c.name,
+                              Text(kCnName[c.id] ?? c.name,
                                   style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 22,
@@ -152,7 +203,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
                           ),
                         ),
                       ),
-                    );
+                    ));
                   },
                 ),
               ),
@@ -163,13 +214,13 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
                   height: 50,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: ch.accent,
+                      backgroundColor: accent,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16)),
                     ),
-                    onPressed: () => _pick(ch.id),
-                    child: Text('与${ch.name}同行',
+                    onPressed: () => _pick(isClassicPage ? CharacterService.classicId : ch.id),
+                    child: Text(isClassicPage ? '进入经典模式' : '与${kCnName[ch.id] ?? ch.name}同行',
                         style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w700)),
                   ),
@@ -185,6 +236,71 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
               ),
               const SizedBox(height: 6),
             ],
+          ),
+        ),
+      )),
+        if (entering != null)
+          Positioned.fill(
+            child: WorldEntry(
+              character: entering == CharacterService.classicId
+                  ? null
+                  : chars.firstWhere((c) => c.id == entering),
+              short: _enterShort,
+              onDone: _entered,
+            ),
+          ),
+      ]),
+    );
+  }
+
+  Widget _classicCard(int i) {
+    final peek = _previewIndex == i;
+    return AnimatedScale(
+      scale: peek ? 0.94 : 1.0,
+      duration: const Duration(milliseconds: 300),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+        child: GestureDetector(
+          onLongPress: () => setState(() => _previewIndex = i),
+          onTap: () => i == _index
+              ? _pick(CharacterService.classicId)
+              : _page.animateToPage(i,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOut),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              color: Colors.black.withValues(alpha: 0.45),
+              border: Border.all(
+                  color: const Color(0xFFE8B04A).withValues(alpha: 0.6),
+                  width: i == _index ? 2 : 1),
+            ),
+            child: Column(children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12, left: 10, right: 10),
+                  child: peek
+                      ? const WorldMini(character: null)
+                      : const Center(
+                          child: Text('经典',
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 64,
+                                  fontWeight: FontWeight.w800))),
+                ),
+              ),
+              const Text('经典模式',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800)),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 14),
+                child: Text('不带伙伴，保留原有的全部功能',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white70, fontSize: 12.5)),
+              ),
+            ]),
           ),
         ),
       ),
