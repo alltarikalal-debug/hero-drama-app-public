@@ -78,6 +78,7 @@ class LevelService {
     int episodesWatched = 0,
     int seriesFinished = 0,
     int dailyVisits = 0,
+    int bonusXp = 0,
   }) {
     final p = (coinsSpent * _config.purchaseCoinSpent +
             usdSpent * _config.purchaseUsd)
@@ -85,7 +86,8 @@ class LevelService {
     final a = (accessoryGiftValue * _config.accessoryGiftValue).round();
     final w = (episodesWatched * _config.episodeWatched +
             seriesFinished * _config.seriesFinished +
-            dailyVisits * _config.dailyVisit)
+            dailyVisits * _config.dailyVisit +
+            bonusXp)
         .round();
     final total = p + a + w;
     var level = 1;
@@ -104,6 +106,24 @@ class LevelService {
   Future<void> _add(String k, int v) async {
     final p = await SharedPreferences.getInstance();
     await p.setInt(k, (p.getInt(k) ?? 0) + v);
+  }
+
+  /// Bonus XP (e.g. a tapped falling lantern). Capped per day against farming.
+  /// Returns the XP actually granted (0 when the cap is reached).
+  Future<int> recordBonusXp(int xp,
+      {int dailyCap = 40, DateTime? now}) async {
+    final p = await SharedPreferences.getInstance();
+    final today = dayKey(now ?? DateTime.now());
+    var used = p.getString('lvl_bonus_day') == today
+        ? (p.getInt('lvl_bonus_today') ?? 0)
+        : 0;
+    final grant = xp.clamp(0, (dailyCap - used).clamp(0, dailyCap));
+    if (grant <= 0) return 0;
+    used += grant;
+    await p.setString('lvl_bonus_day', today);
+    await p.setInt('lvl_bonus_today', used);
+    await p.setInt('lvl_bonus_xp', (p.getInt('lvl_bonus_xp') ?? 0) + grant);
+    return grant;
   }
 
   Future<void> recordEpisodeWatched() => _add(_kEps, 1);
@@ -161,6 +181,7 @@ class LevelService {
       episodesWatched: p.getInt(_kEps) ?? 0,
       seriesFinished: p.getInt(_kSeries) ?? 0,
       dailyVisits: dailyVisits,
+      bonusXp: p.getInt('lvl_bonus_xp') ?? 0,
     );
   }
 }
