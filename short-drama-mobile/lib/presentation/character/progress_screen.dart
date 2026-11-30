@@ -116,7 +116,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
               const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text('Total ${b.total} XP',
+                child: Text('累计 ${b.total} 经验',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: accent.withValues(alpha: 0.95),
                         fontWeight: FontWeight.w700)),
@@ -139,7 +139,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           Row(children: [
             const Icon(Icons.star_rounded, color: Colors.amberAccent),
             const SizedBox(width: 6),
-            Text('${starsFor(_stamps)} / ${_stamps.length} stars',
+            Text('${starsFor(_stamps)} / ${_stamps.length} 星',
                 style: const TextStyle(
                     color: Colors.white, fontWeight: FontWeight.w800)),
           ]),
@@ -247,7 +247,7 @@ class _Ring extends StatelessWidget {
                   color: Colors.black.withValues(alpha: 0.75),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: accent)),
-              child: Text('LEVEL ${b.level}',
+              child: Text('${b.level} 级',
                   style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
@@ -350,7 +350,7 @@ class _LevelUpDialogState extends State<LevelUpDialog>
                 const SizedBox(height: 8),
                 Opacity(
                   opacity: Curves.easeIn.transform(((_c.value - 0.4) * 2).clamp(0, 1)),
-                  child: const Text('LEVEL UP',
+                  child: const Text('升级！',
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 28,

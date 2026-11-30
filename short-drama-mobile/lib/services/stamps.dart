@@ -20,16 +20,16 @@ class StampInput {
 }
 
 List<Stamp> computeStamps(StampInput i) => [
-      Stamp('first', 'First episode', 'Finish 1 episode', i.episodes >= 1),
-      Stamp('ten', 'Ten episodes', 'Finish 10 episodes', i.episodes >= 10),
-      Stamp('fifty', 'Fifty episodes', 'Finish 50 episodes', i.episodes >= 50),
-      Stamp('finisher', 'Series finished', 'Complete a whole series', i.seriesFinished >= 1),
-      Stamp('streak3', 'Three-day streak', 'Open the app 3 days in a row', i.streak >= 3),
-      Stamp('streak7', 'Seven-day streak', 'Open the app 7 days in a row', i.streak >= 7),
-      Stamp('lv5', 'Level 5', 'Reach level 5', i.level >= 5),
-      Stamp('lv10', 'Level 10', 'Reach level 10', i.level >= 10),
-      Stamp('style', 'Styled', 'Support your companion with an accessory', i.accessoryXp > 0),
-      Stamp('regular', 'Regular', 'Visit on 10 different days', i.visits >= 10),
+      Stamp('first', '初看一集', '看完1集', i.episodes >= 1),
+      Stamp('ten', '十集成印', '看完10集', i.episodes >= 10),
+      Stamp('fifty', '五十集', '看完50集', i.episodes >= 50),
+      Stamp('finisher', '追完一部', '完整看完一部剧', i.seriesFinished >= 1),
+      Stamp('streak3', '连续三天', '连续3天打开应用', i.streak >= 3),
+      Stamp('streak7', '连续七天', '连续7天打开应用', i.streak >= 7),
+      Stamp('lv5', '五级', '达到5级', i.level >= 5),
+      Stamp('lv10', '十级', '达到10级', i.level >= 10),
+      Stamp('style', '装扮', '为伙伴添置一件饰品', i.accessoryXp > 0),
+      Stamp('regular', '常客', '在10个不同的日子来访', i.visits >= 10),
     ];
 
 int starsFor(List<Stamp> s) => s.where((e) => e.earned).length;

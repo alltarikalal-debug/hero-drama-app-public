@@ -74,13 +74,13 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
                 SizedBox(width: 48),
               ]),
               const SizedBox(height: 6),
-              const Text('Choose your companion',
+              const Text('选择你的伙伴',
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 20,
                       fontWeight: FontWeight.w800)),
               const SizedBox(height: 2),
-              Text('Same app, same dramas. Change anytime in Profile.',
+              Text('同一个应用，同样的剧。可随时在“我的”中更换。',
                   style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.7),
                       fontSize: 12.5)),
@@ -169,7 +169,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
                           borderRadius: BorderRadius.circular(16)),
                     ),
                     onPressed: () => _pick(ch.id),
-                    child: Text('Continue with ${ch.name}',
+                    child: Text('与${ch.name}同行',
                         style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w700)),
                   ),
@@ -178,7 +178,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () => _pick(CharacterService.classicId),
-                child: Text('Classic mode (no companion)',
+                child: Text('经典模式（无伙伴）',
                     style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.85),
                         fontSize: 14)),

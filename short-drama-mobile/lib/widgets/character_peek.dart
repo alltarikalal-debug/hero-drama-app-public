@@ -172,14 +172,14 @@ class SmartBackButton extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
               leading: const Icon(Icons.home_rounded),
-              title: const Text('Back to home'),
+              title: const Text('回到首页'),
               onTap: () {
                 Navigator.pop(ctx);
                 goHome(context);
               }),
           ListTile(
               leading: const Icon(Icons.public_rounded),
-              title: const Text('Change world'),
+              title: const Text('更换世界'),
               onTap: () {
                 Navigator.pop(ctx);
                 changeWorld(context);
@@ -187,7 +187,7 @@ class SmartBackButton extends StatelessWidget {
           if (inWorld)
             ListTile(
                 leading: const Icon(Icons.logout_rounded),
-                title: const Text('Exit world (Classic)'),
+                title: const Text('退出世界（经典）'),
                 onTap: () {
                   Navigator.pop(ctx);
                   exitWorld(context);

@@ -334,7 +334,7 @@ class CharacterBanner extends StatelessWidget {
                                   color: Colors.black.withValues(alpha: 0.45),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(color: ch.accent2)),
-                              child: Text('Lv ${snap.data!.level}',
+                              child: Text('${snap.data!.level}级',
                                   key: const ValueKey('banner-level'),
                                   style: const TextStyle(
                                       color: Colors.white,
@@ -403,7 +403,7 @@ Future<void> showOutfitSheet(BuildContext context) {
               final ok = await acc.buyAndEquip(ch.id, it);
               if (!ok && ctx.mounted) {
                 ScaffoldMessenger.of(ctx).showSnackBar(
-                    const SnackBar(content: Text('Not enough coins')));
+                    const SnackBar(content: Text('金币不足')));
               }
             }
           },
@@ -429,7 +429,7 @@ Future<void> showOutfitSheet(BuildContext context) {
                   style: const TextStyle(color: Colors.white, fontSize: 11.5)),
               Padding(
                 padding: const EdgeInsets.only(bottom: 6, top: 2),
-                child: Text(on ? 'Equipped' : owned ? 'Owned' : '${it.coins} coins',
+                child: Text(on ? '已装备' : owned ? '已拥有' : '${it.coins} 金币',
                     style: TextStyle(
                         color: on ? ch.accent2 : Colors.white70, fontSize: 11)),
               ),
@@ -446,13 +446,13 @@ Future<void> showOutfitSheet(BuildContext context) {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(children: [
-          Text('${ch.name} accessories',
+          Text('${ch.name}的饰品',
               style: const TextStyle(
                   color: Colors.white,
                   fontSize: 17,
                   fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text('${acc.coins} coins (test balance, no real payment yet)',
+          Text('${acc.coins} 金币（测试余额，暂无真实支付）',
               style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
           const SizedBox(height: 10),
