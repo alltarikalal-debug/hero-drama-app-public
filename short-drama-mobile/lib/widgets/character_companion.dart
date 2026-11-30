@@ -29,8 +29,10 @@ class AnimatedCharacter extends StatefulWidget {
     this.height = 260,
     this.glow = true,
     this.particles = true,
+    this.assetOverride,
   });
 
+  final String? assetOverride;
   final HeroCharacter character;
   final String pose;
   final double height;
@@ -58,13 +60,15 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
   @override
   void didUpdateWidget(covariant AnimatedCharacter old) {
     super.didUpdateWidget(old);
-    if (old.character.id != widget.character.id || old.pose != widget.pose) {
+    if (old.character.id != widget.character.id ||
+        old.pose != widget.pose ||
+        old.assetOverride != widget.assetOverride) {
       _load();
     }
   }
 
   Future<void> _load() async {
-    final asset = widget.character.asset(widget.pose);
+    final asset = widget.assetOverride ?? widget.character.asset(widget.pose);
     try {
       final img = await _loadImage(asset);
       if (!mounted) return;
@@ -170,7 +174,8 @@ class _CharPainter extends CustomPainter {
       for (var i = 0; i < 14; i++) {
         final seed = i * 0.6180339;
         final p = (t * 1.0 + seed) % 1.0; // loops once per 8 s
-        final x = cx + math.sin(seed * 41 + p * tau) * w * 0.55 +
+        final x = cx +
+            math.sin(seed * 41 + p * tau) * w * 0.55 +
             (seed * 7 % 1 - 0.5) * w * 0.4;
         final y = size.height * (1.0 - p);
         final a = math.sin(p * math.pi).clamp(0.0, 1.0);
@@ -215,70 +220,161 @@ class CharacterBanner extends StatelessWidget {
     final svc = context.watch<CharacterService>();
     final ch = svc.current;
     if (ch == null || svc.isClassic) return const SizedBox.shrink();
-    return Container(
-      height: height,
-      margin: margin ?? const EdgeInsets.fromLTRB(16, 40, 16, 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [
-            ch.accent.withValues(alpha: 0.95),
-            Color.lerp(ch.accent, Colors.black, 0.55)!,
-          ],
-        ),
-        border: Border.all(color: ch.accent2.withValues(alpha: 0.55)),
-        boxShadow: [
-          BoxShadow(
-              color: ch.accent.withValues(alpha: 0.35),
-              blurRadius: 18,
-              offset: const Offset(0, 6)),
-        ],
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: 16,
-            top: 14,
-            bottom: 14,
-            right: height * 0.78,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title ?? ch.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text(message ?? ch.tagline,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontSize: 12.5,
-                        height: 1.3)),
+    return GestureDetector(
+        onTap: () => showOutfitSheet(context),
+        child: Container(
+          height: height,
+          margin: margin ?? const EdgeInsets.fromLTRB(16, 40, 16, 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                ch.accent.withValues(alpha: 0.95),
+                Color.lerp(ch.accent, Colors.black, 0.55)!,
               ],
             ),
+            border: Border.all(color: ch.accent2.withValues(alpha: 0.55)),
+            boxShadow: [
+              BoxShadow(
+                  color: ch.accent.withValues(alpha: 0.35),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6)),
+            ],
           ),
-          Positioned(
-            right: 4,
-            bottom: 0,
-            child: IgnorePointer(
-              child: AnimatedCharacter(
-                  character: ch,
-                  pose: pose,
-                  height: height * 1.3,
-                  particles: true),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 16,
+                top: 14,
+                bottom: 14,
+                right: height * 0.78,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title ?? ch.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 4),
+                    Text(message ?? ch.tagline,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.85),
+                            fontSize: 12.5,
+                            height: 1.3)),
+                  ],
+                ),
+              ),
+              Positioned(
+                right: 4,
+                bottom: 0,
+                child: IgnorePointer(
+                  child: AnimatedCharacter(
+                      character: ch,
+                      pose: pose,
+                      assetOverride: svc.poseAsset(ch, pose),
+                      height: height * 1.3,
+                      particles: true),
+                ),
+              ),
+            ],
+          ),
+        ));
+  }
+}
+
+/// Outfit picker. Outfits unlock by number of days the app was opened
+/// (local, free): outfit 1 on day 3, outfit 2 on day 7.
+Future<void> showOutfitSheet(BuildContext context) {
+  return showModalBottomSheet(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) {
+      final svc = ctx.watch<CharacterService>();
+      final ch = svc.current;
+      if (ch == null) return const SizedBox.shrink();
+      final eq = svc.equipped(ch.id);
+      Widget tile(int idx, String? key, String label) {
+        final unlocked = idx < 0 || svc.outfitUnlocked(idx);
+        final selected = eq == key;
+        final asset = key == null ? ch.asset('greeting') : ch.outfitAsset(key);
+        return Expanded(
+          child: GestureDetector(
+            onTap: unlocked ? () => svc.equip(ch.id, key) : null,
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 5),
+              height: 190,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                color: Colors.white.withValues(alpha: 0.06),
+                border: Border.all(
+                    color: selected ? ch.accent2 : Colors.white24,
+                    width: selected ? 2 : 1),
+              ),
+              child: Column(children: [
+                Expanded(
+                  child: Stack(alignment: Alignment.center, children: [
+                    Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Opacity(
+                        opacity: unlocked ? 1 : 0.35,
+                        child: Image.asset(asset, fit: BoxFit.contain),
+                      ),
+                    ),
+                    if (!unlocked)
+                      const Icon(Icons.lock_rounded,
+                          color: Colors.white70, size: 28),
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                  child: Text(
+                      unlocked
+                          ? label
+                          : 'Day ${CharacterService.unlockDays[idx]}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          color: Colors.white, fontSize: 12, height: 1.2)),
+                ),
+              ]),
             ),
           ),
-        ],
-      ),
-    );
-  }
+        );
+      }
+
+      return Container(
+        padding: const EdgeInsets.fromLTRB(12, 16, 12, 24),
+        decoration: BoxDecoration(
+          color: Color.lerp(ch.accent, Colors.black, 0.88),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('${ch.name} outfits',
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text(
+              'New outfits unlock as you keep coming back (day ${svc.openDays})',
+              style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
+          const SizedBox(height: 12),
+          Row(children: [
+            tile(-1, null, 'Classic look'),
+            tile(0, ch.outfits[0].$1, ch.outfits[0].$2),
+            tile(1, ch.outfits[1].$1, ch.outfits[1].$2),
+          ]),
+        ]),
+      );
+    },
+  );
 }
