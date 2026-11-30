@@ -96,7 +96,7 @@ class _SponsorWatermarkState extends ConsumerState<SponsorWatermark> {
         child: Align(
           alignment: watermarkAlignment(s.position),
           child: Padding(
-            padding: EdgeInsets.fromLTRB(5.w, 9.h, 5.w, 14.h),
+            padding: EdgeInsets.fromLTRB(5.w, 9.h, 5.w, 22.h),
             child: Container(
               key: ValueKey('watermark-${s.id}'),
               constraints: BoxConstraints(maxWidth: 30.w, maxHeight: 9.h),

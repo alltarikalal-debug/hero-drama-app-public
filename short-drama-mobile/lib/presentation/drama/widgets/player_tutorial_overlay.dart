@@ -12,23 +12,23 @@ class PlayerTutorialOverlay extends StatelessWidget {
   static const List<(IconData, String, String)> hints = [
     (
       Icons.swipe_vertical_rounded,
-      'Swipe up or down',
-      'Jump to the next or previous episode',
+      '上下滑动',
+      '切换上一集或下一集',
     ),
     (
       Icons.fast_forward_rounded,
-      'Double-tap the sides',
-      'Skip 10 seconds forward or back',
+      '双击两侧',
+      '快进或快退10秒',
     ),
     (
       Icons.speed_rounded,
-      'Press and hold',
-      'Play at 2x speed while holding',
+      '长按',
+      '按住时两倍速播放',
     ),
     (
       Icons.brightness_6_rounded,
-      'Drag the edges',
-      'Left edge: brightness - right edge: volume',
+      '拖动边缘',
+      '左侧调亮度，右侧调音量',
     ),
   ];
 
@@ -45,7 +45,7 @@ class PlayerTutorialOverlay extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
-                  'Player gestures',
+                  '播放手势',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.white,
@@ -55,7 +55,7 @@ class PlayerTutorialOverlay extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'A few tricks to watch like a pro:',
+                  '几个小技巧，让观看更顺手：',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.white70, fontSize: 14),
                 ),
@@ -102,7 +102,7 @@ class PlayerTutorialOverlay extends StatelessWidget {
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: onDismiss,
-                  child: const Text('Got it'),
+                  child: const Text('知道了'),
                 ),
               ],
             ),

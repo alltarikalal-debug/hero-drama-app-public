@@ -67,7 +67,7 @@ class WeatherService extends ChangeNotifier {
 
   /// Gap between events for a frequency level (1 rare, 2 normal, 3 often).
   static Duration gapFor(int freq, math.Random r) {
-    final base = switch (freq) { 1 => 12, 3 => 4, _ => 7 };
+    final base = switch (freq) { 1 => 6, 3 => 2, _ => 3 };
     return Duration(seconds: base * 60 + r.nextInt(base * 30));
   }
 
@@ -113,7 +113,8 @@ class WeatherService extends ChangeNotifier {
   Future<void> start() async {
     if (_tick != null) return;
     await _load();
-    _gap = const Duration(minutes: 1, seconds: 30);
+    _gap = const Duration(seconds: 25);
+    _last = DateTime.now();
     _tick = Timer.periodic(const Duration(seconds: 20), (_) => _check());
   }
 

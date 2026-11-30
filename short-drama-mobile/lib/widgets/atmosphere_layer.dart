@@ -79,7 +79,7 @@ class _AtmosphereLayerState extends State<AtmosphereLayer>
     if (w.blocked) return const SizedBox.shrink();
     final a = atmosphereFor(widget.now ?? DateTime.now());
     final animate = !w.calm && !(MediaQuery.maybeOf(context)?.disableAnimations ?? false);
-    if (animate && (a.autumn || a.newYear)) {
+    if (animate) {
       if (!_c.isAnimating) _c.repeat();
     } else {
       _c.stop();
@@ -88,6 +88,12 @@ class _AtmosphereLayerState extends State<AtmosphereLayer>
       child: IgnorePointer(
         child: Stack(key: const ValueKey('atmosphere'), children: [
           Container(color: tintFor(a.part)),
+          if (animate)
+            AnimatedBuilder(
+              animation: _c,
+              builder: (_, __) =>
+                  CustomPaint(size: Size.infinite, painter: _SkyPainter(a.part, _c.value)),
+            ),
           if (a.autumn || a.newYear)
             AnimatedBuilder(
               animation: _c,
@@ -145,4 +151,81 @@ class _AtmoPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _AtmoPainter o) => o.t != t;
+}
+
+
+/// Time-of-day light: sunrise sweep, light shafts, sunset glow or moon and
+/// stars, plus a slow ground mist. Very light: a few gradients, no blur.
+class _SkyPainter extends CustomPainter {
+  _SkyPainter(this.part, this.t);
+  final DayPart part;
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final r = Offset.zero & s;
+    // Ground mist that breathes.
+    final mist = 0.10 + 0.05 * math.sin(t * 2 * math.pi);
+    canvas.drawRect(
+        r,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.bottomCenter,
+            end: Alignment.center,
+            colors: [Color.fromRGBO(220, 225, 240, mist), const Color(0x00DCE1F0)],
+          ).createShader(r));
+    switch (part) {
+      case DayPart.dawn:
+        canvas.drawRect(
+            r,
+            Paint()
+              ..shader = RadialGradient(
+                center: Alignment(-0.8 + 1.6 * t, 1.1),
+                radius: 1.3,
+                colors: const [Color(0x40FFB36B), Color(0x00FFB36B)],
+              ).createShader(r));
+        break;
+      case DayPart.day:
+        for (var i = 0; i < 3; i++) {
+          final x = s.width * (0.15 + i * 0.32) + math.sin(t * 2 * math.pi + i) * 14;
+          final path = Path()
+            ..moveTo(x, 0)
+            ..lineTo(x + 60, s.height * 0.6)
+            ..lineTo(x - 30, s.height * 0.6)
+            ..close();
+          canvas.drawPath(path, Paint()..color = const Color(0x12FFF1C9));
+        }
+        break;
+      case DayPart.dusk:
+        canvas.drawRect(
+            r,
+            Paint()
+              ..shader = const RadialGradient(
+                center: Alignment(0.6, 1.1),
+                radius: 1.2,
+                colors: [Color(0x44FF7A3B), Color(0x00FF7A3B)],
+              ).createShader(r));
+        break;
+      case DayPart.night:
+        final c = Offset(s.width * 0.84, s.height * 0.09);
+        canvas.drawCircle(
+            c,
+            46,
+            Paint()
+              ..shader = const RadialGradient(
+                colors: [Color(0x40DCE6FF), Color(0x00DCE6FF)],
+              ).createShader(Rect.fromCircle(center: c, radius: 46)));
+        canvas.drawCircle(c, 9, Paint()..color = const Color(0xCCF3F6FF));
+        for (var i = 0; i < 16; i++) {
+          final x = ((i * 0.6180339) % 1.0) * s.width;
+          final y = ((i * 0.3819660 + 0.1) % 0.45) * s.height;
+          final tw = 0.35 + 0.35 * math.sin(t * 2 * math.pi * 2 + i);
+          canvas.drawCircle(Offset(x, y), 1.1, Paint()..color = Colors.white.withValues(alpha: tw.clamp(0.0, 1.0)));
+        }
+        break;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SkyPainter o) => o.t != t || o.part != part;
 }

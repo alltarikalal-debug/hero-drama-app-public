@@ -189,9 +189,9 @@ class WeatherPainter extends CustomPainter {
         _sky(canvas, size, storm ? 0.46 : 0.30, const Color(0xFF0B1A3A));
         final wind = storm ? 0.22 : 0.10;
         // Far, mid and near layers (parallax): thin and soft to thick and fast.
-        _rainLayer(canvas, size, 0, storm ? 90 : 60, 0.8, 14, 0.8, 0.25, wind, 0);
-        _rainLayer(canvas, size, 1, storm ? 70 : 45, 1.2, 24, 1.3, 0.42, wind, 0);
-        _rainLayer(canvas, size, 2, storm ? 34 : 20, 1.9, 44, 2.2, 0.55, wind * 1.2, 1.2);
+        _rainLayer(canvas, size, 0, storm ? 130 : 110, 0.8, 14, 0.8, 0.25, wind, 0);
+        _rainLayer(canvas, size, 1, storm ? 90 : 80, 1.2, 24, 1.3, 0.42, wind, 0);
+        _rainLayer(canvas, size, 2, storm ? 40 : 30, 1.9, 44, 2.2, 0.55, wind * 1.2, 1.2);
         _ripples(canvas, size, storm ? 16 : 10);
         if (storm) {
           double flash = 0;
