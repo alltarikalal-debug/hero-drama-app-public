@@ -6,6 +6,7 @@ import '../../services/arena/arena_repository.dart';
 import '../../services/character_service.dart';
 import '../../services/level_service.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
+import 'arena_social_screen.dart';
 
 const _ink = Color(0xFF2B2118);
 const _gold = Color(0xFFB8893A);
@@ -65,6 +66,11 @@ class _ArenaScreenState extends State<ArenaScreen> {
                   Row(children: [
                     const HeroLogoSafeZone(height: 44),
                     const Spacer(),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const ArenaSocialScreen())),
+                      child: const Text('好友 · 擂台 · 茶馆', style: TextStyle(color: _ink)),
+                    ),
                     const SmartBackButton(color: _ink),
                   ]),
                   Padding(
