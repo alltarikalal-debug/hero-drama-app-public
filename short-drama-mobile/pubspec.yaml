@@ -103,6 +103,7 @@ flutter:
     - assets/images/paywall/avatar/
     - assets/avatars/
     - assets/mock/
+    - assets/sponsors/
     - assets/splash/
     - assets/posters/
     - assets/characters/

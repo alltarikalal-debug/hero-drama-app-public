@@ -10,7 +10,7 @@ void main() {
     final m = MockApi.instance;
     await m.ensureLoaded();
     for (final a in ['home', 'series', 'player', 'overlay', 'promo']) {
-      final r = m.respond('GET', '/sponsors', {'area': a})!['data']['sponsors'] as List;
+      final r = m.respond('GET', '/sponsors', {'area': a, 'episodeNumber': '2'})!['data']['sponsors'] as List;
       expect(r, isNotEmpty, reason: a);
       final s = SponsorModel.fromJson(Map<String, dynamic>.from(r.first));
       expect(s.launchUri, isNotNull);

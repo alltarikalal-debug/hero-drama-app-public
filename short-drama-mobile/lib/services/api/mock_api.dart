@@ -306,12 +306,19 @@ class MockApi {
         {
           // Offline demo sponsors (dashboard-managed on a real server).
           final area = '${query['area'] ?? ''}';
+          const names = [
+            'Zest Cola',
+            'Nimbus Phone',
+            'Lotus Tea',
+            'Volt Sneakers',
+            'Pearl Bank'
+          ];
           final items = <Map<String, dynamic>>[
-            for (var i = 1; i <= 3; i++)
+            for (var i = 1; i <= 5; i++)
               {
                 'id': 'demo-sp-$i',
-                'name': 'Demo Sponsor $i',
-                'logoUrl': 'asset:assets/images/hero_logo.png',
+                'name': names[i - 1],
+                'logoUrl': 'asset:assets/sponsors/sponsor_$i.png',
                 'linkUrl': 'https://example.com/sponsor$i',
                 'area': area,
                 'sortOrder': i,
@@ -320,8 +327,11 @@ class MockApi {
                 'position': 'bottom-right',
               },
           ];
-          return ok(
-              {'sponsors': area == 'overlay' ? items.take(1).toList() : items});
+          final ep = int.tryParse('${query['episodeNumber'] ?? ''}') ?? 1;
+          return ok({
+            'sponsors':
+                area == 'overlay' ? [items[(ep - 1) % items.length]] : items
+          });
         }
       case '/categories':
         return ok(_raw['genres']);
