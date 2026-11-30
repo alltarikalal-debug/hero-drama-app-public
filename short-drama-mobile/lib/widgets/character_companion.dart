@@ -235,22 +235,61 @@ class _CharPainter extends CustomPainter {
     canvas.restore();
 
     if (particles) {
+      // Per-world particles: embers rise, moon dust drifts, leaves blow across,
+      // snow falls, gold flecks twinkle.
       for (var i = 0; i < 14; i++) {
         final seed = i * 0.6180339;
         final p = (t * 1.0 + seed) % 1.0; // loops once per 8 s
-        final x = cx +
-            math.sin(seed * 41 + p * tau) * w * 0.55 +
-            (seed * 7 % 1 - 0.5) * w * 0.4;
-        final y = size.height * (1.0 - p);
         final a = math.sin(p * math.pi).clamp(0.0, 1.0);
         final r = 1.2 + (i % 3) * 0.9;
-        canvas.drawCircle(
-            Offset(x, y),
-            r,
-            Paint()
-              ..color = (i.isEven ? ch.accent2 : ch.accent)
-                  .withValues(alpha: 0.75 * a)
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5));
+        final base = (i.isEven ? ch.accent2 : ch.accent);
+        double x, y;
+        switch (ch.id) {
+          case 'xuelian': // snow falls
+            x = cx + math.sin(seed * 41 + p * tau) * w * 0.5 + (seed * 7 % 1 - 0.5) * w * 0.5;
+            y = size.height * p;
+            canvas.drawCircle(Offset(x, y), r + 0.6,
+                Paint()..color = Colors.white.withValues(alpha: 0.8 * a));
+            continue;
+          case 'fengyu': // leaves blow sideways
+            x = cx - w * 0.6 + p * w * 1.2;
+            y = size.height * (0.15 + (seed * 5 % 1) * 0.7) + math.sin(p * tau * 2 + seed * 9) * 10;
+            canvas.save();
+            canvas.translate(x, y);
+            canvas.rotate(p * tau * 2 + seed * 6);
+            canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: r * 4, height: r * 1.8),
+                Paint()..color = base.withValues(alpha: 0.7 * a));
+            canvas.restore();
+            continue;
+          case 'shenyue': // slow moon dust
+            x = cx + math.sin(seed * 31 + p * tau * 0.5) * w * 0.55;
+            y = size.height * (1.0 - p * 0.6) - size.height * 0.2 * (seed % 1);
+            canvas.drawCircle(Offset(x, y), r * 0.9,
+                Paint()
+                  ..color = const Color(0xFFCFE0FF).withValues(alpha: 0.7 * a)
+                  ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2));
+            continue;
+          case 'jinlei': // gold flecks twinkle in place
+            x = cx + (seed * 13 % 1 - 0.5) * w * 1.0;
+            y = size.height * (0.1 + (seed * 17 % 1) * 0.8);
+            final tw = (math.sin(p * tau * 2) * 0.5 + 0.5);
+            canvas.save();
+            canvas.translate(x, y);
+            canvas.rotate(math.pi / 4);
+            canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: r * 2, height: r * 2),
+                Paint()..color = const Color(0xFFFFD36B).withValues(alpha: 0.9 * tw * a));
+            canvas.restore();
+            continue;
+          default: // huoling and the rest: embers rise
+            x = cx + math.sin(seed * 41 + p * tau) * w * 0.55 + (seed * 7 % 1 - 0.5) * w * 0.4;
+            y = size.height * (1.0 - p);
+            canvas.drawCircle(
+                Offset(x, y),
+                r,
+                Paint()
+                  ..color = base.withValues(alpha: 0.75 * a)
+                  ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5));
+        }
       }
     }
   }

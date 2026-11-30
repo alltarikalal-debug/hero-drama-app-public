@@ -722,7 +722,9 @@ class _PlayNowState extends State<_PlayNow> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
         child: Material(
           color: Theme.of(context).colorScheme.primary,
-          borderRadius: BorderRadius.circular(14),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: Color(0xCCE8B04A), width: 1.2)),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: _go,
