@@ -722,6 +722,21 @@ class DramaService {
     return null;
   }
 
+  /// A tapped lantern. Returns {coins, balance} when a coin was granted, or
+  /// null when the daily lantern cap is reached or the call failed.
+  Future<({int coins, int balance})?> claimLanternCoin() async {
+    try {
+      final data = await _api.post('/rewards/lantern');
+      if (data['success'] == true) {
+        return (
+          coins: (data['coins'] as num?)?.toInt() ?? 1,
+          balance: (data['balance'] as num?)?.toInt() ?? 0
+        );
+      }
+    } catch (_) {}
+    return null;
+  }
+
   Future<int?> completeRewardTask(String slug) async {
     try {
       final data = await _api.post('/rewards/tasks/$slug/complete');

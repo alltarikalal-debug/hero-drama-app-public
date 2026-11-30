@@ -13,6 +13,23 @@ import '../services/user_provider.dart';
 import '../widgets/discount_offer.dart';
 import 'header_glass_chip.dart';
 
+/// Where a flying coin should land: the coin glyph in the header chip.
+class CoinTarget {
+  static final List<GlobalKey> keys = [];
+
+  /// Screen rect of the first visible header coin, or null if none is shown.
+  static Rect? rect() {
+    for (final k in keys.reversed) {
+      final ro = k.currentContext?.findRenderObject();
+      if (ro is RenderBox && ro.attached && ro.hasSize) {
+        final o = ro.localToGlobal(Offset.zero);
+        if (o.dy >= 0) return o & ro.size;
+      }
+    }
+    return null;
+  }
+}
+
 class AppHeader extends StatefulWidget {
   const AppHeader({super.key, this.includeTopSafeArea = true});
 
@@ -29,11 +46,20 @@ class AppHeader extends StatefulWidget {
 }
 
 class _AppHeaderState extends State<AppHeader> {
+  final GlobalKey _coinKey = GlobalKey();
+
+  @override
+  void dispose() {
+    CoinTarget.keys.remove(_coinKey);
+    super.dispose();
+  }
+
   int _notificationCount = 0;
 
   @override
   void initState() {
     super.initState();
+    CoinTarget.keys.add(_coinKey);
     _loadNotifications();
   }
 
@@ -74,7 +100,7 @@ class _AppHeaderState extends State<AppHeader> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const CoinGlyph(size: 14),
+                  KeyedSubtree(key: _coinKey, child: const CoinGlyph(size: 14)),
                   SizedBox(width: 1.w),
                   Text(
                     '$coins',

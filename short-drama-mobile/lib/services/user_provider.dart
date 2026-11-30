@@ -24,6 +24,14 @@ class UserProvider extends ChangeNotifier {
   fb.User? get sbUser => _fbUser;
 
   bool get isLoading => _isLoading;
+
+  /// Sets the coin balance after a real credit (e.g. a lantern coin).
+  void applyCoinBalance(int balance) {
+    final u = _user;
+    if (u == null) return;
+    _user = u.copyWith(coinBalance: balance);
+    notifyListeners();
+  }
   bool get isAuthenticated => _fbUser != null;
   bool get isAnonymous => _fbUser?.isAnonymous ?? (_user?.isAnonymous ?? true);
   String? get userId => AuthService.instance.currentUserId;

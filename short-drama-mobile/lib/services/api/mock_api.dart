@@ -37,6 +37,9 @@ class MockApi {
   final Map<String, int> _ratings = {};
   String? _ciLast;
   int _ciStreak = 0, _ciBonus = 0;
+  String? _lanternDay;
+  int _lanternN = 0;
+  static const int kLanternCoinsPerDay = 5;
   DateTime Function() clock = DateTime.now;
 
   void _restore() {
@@ -65,6 +68,8 @@ class MockApi {
       _ciLast = m['ciLast'] as String?;
       _ciStreak = (m['ciStreak'] as num?)?.toInt() ?? 0;
       _ciBonus = (m['ciBonus'] as num?)?.toInt() ?? 0;
+      _lanternDay = m['lanternDay'] as String?;
+      _lanternN = (m['lanternN'] as num?)?.toInt() ?? 0;
     } catch (_) {}
   }
 
@@ -83,6 +88,8 @@ class MockApi {
             'ciLast': _ciLast,
             'ciStreak': _ciStreak,
             'ciBonus': _ciBonus,
+            'lanternDay': _lanternDay,
+            'lanternN': _lanternN,
           }));
     } catch (_) {}
   }
@@ -207,6 +214,20 @@ class MockApi {
           _prefs?.setString('mock_me_user_v1', jsonEncode(me));
         } catch (_) {}
         return ok({'user': me});
+      }
+      if (p == '/rewards/lantern') {
+        final today = dayKey(clock());
+        if (_lanternDay != today) {
+          _lanternDay = today;
+          _lanternN = 0;
+        }
+        if (_lanternN >= kLanternCoinsPerDay) {
+          return ok({'success': false, 'coins': 0, 'balance': 30 + _ciBonus, 'capped': true});
+        }
+        _lanternN += 1;
+        _ciBonus += 1;
+        _save();
+        return ok({'success': true, 'coins': 1, 'balance': 30 + _ciBonus});
       }
       if (p == '/rewards/checkin') {
         final now = clock();
@@ -377,7 +398,11 @@ class MockApi {
       case '/categories':
         return ok(_raw['genres']);
       case '/auth/me':
-        return ok(_raw['me']);
+        final meMap = Map<String, dynamic>.from(_raw['me'] as Map);
+        final u = Map<String, dynamic>.from(meMap['user'] as Map);
+        u['coinBalance'] = 30 + _ciBonus;
+        meMap['user'] = u;
+        return ok(meMap);
       case '/me/coins':
         return ok({'balance': 30 + _ciBonus});
       case '/rewards':
