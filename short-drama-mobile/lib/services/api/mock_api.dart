@@ -40,6 +40,20 @@ class MockApi {
   String? _lanternDay;
   int _lanternN = 0;
   static const int kLanternCoinsPerDay = 5;
+  // Coin ledger shown on the wallet history screen. Every credit goes through
+  // _credit so the header, rewards screen and history share one balance.
+  final List<Map<String, dynamic>> _ledger = [];
+  void _credit(int amount, String type) {
+    _ciBonus += amount;
+    _ledger.add({
+      'id': 'tx-${_ledger.length + 1}-${clock().millisecondsSinceEpoch}',
+      'amount': amount,
+      'type': type,
+      'balanceAfter': 30 + _ciBonus,
+      'createdAt': clock().toUtc().toIso8601String(),
+    });
+  }
+
   DateTime Function() clock = DateTime.now;
 
   void _restore() {
@@ -70,6 +84,9 @@ class MockApi {
       _ciBonus = (m['ciBonus'] as num?)?.toInt() ?? 0;
       _lanternDay = m['lanternDay'] as String?;
       _lanternN = (m['lanternN'] as num?)?.toInt() ?? 0;
+      _ledger
+        ..clear()
+        ..addAll([for (final e in (m['ledger'] as List? ?? const [])) Map<String, dynamic>.from(e as Map)]);
     } catch (_) {}
   }
 
@@ -90,6 +107,7 @@ class MockApi {
             'ciBonus': _ciBonus,
             'lanternDay': _lanternDay,
             'lanternN': _lanternN,
+            'ledger': _ledger,
           }));
     } catch (_) {}
   }
@@ -225,7 +243,7 @@ class MockApi {
           return ok({'success': false, 'coins': 0, 'balance': 30 + _ciBonus, 'capped': true});
         }
         _lanternN += 1;
-        _ciBonus += 1;
+        _credit(1, 'lantern_coin');
         _save();
         return ok({'success': true, 'coins': 1, 'balance': 30 + _ciBonus});
       }
@@ -242,7 +260,7 @@ class MockApi {
         _ciStreak = nextStreak(_ciLast, _ciStreak, now);
         _ciLast = dayKey(now);
         final c = kCheckinCoins[dayIndexFor(_ciStreak) - 1];
-        _ciBonus += c;
+        _credit(c, 'daily_checkin');
         _save();
         return ok({'coins': c, 'balance': 30 + _ciBonus, 'streak': _ciStreak});
       }
@@ -406,6 +424,25 @@ class MockApi {
         u['coinBalance'] = 30 + _ciBonus;
         meMap['user'] = u;
         return ok(meMap);
+      case '/me/transactions':
+        {
+          final all = [
+            for (final e in _ledger.reversed) e,
+            {
+              'id': 'tx-welcome',
+              'amount': 30,
+              'type': 'welcome_bonus',
+              'balanceAfter': 30,
+              'createdAt': '2026-01-01T00:00:00Z',
+            }
+          ];
+          final off = int.tryParse('${query['offset'] ?? 0}') ?? 0;
+          final lim = int.tryParse('${query['limit'] ?? 50}') ?? 50;
+          return ok({
+            'items': all.skip(off).take(lim).toList(),
+            'total': all.length,
+          });
+        }
       case '/me/coins':
         return ok({'balance': 30 + _ciBonus});
       case '/rewards':

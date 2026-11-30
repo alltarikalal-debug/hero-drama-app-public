@@ -25,4 +25,26 @@ void main() {
     now = DateTime(2026, 6, 2, 10);
     expect(m.respond('POST', '/rewards/lantern', {})!['data']['success'], true);
   });
+
+  test('lantern coins land in the ledger: balance, rewards screen and history agree, and persist', () async {
+    SharedPreferences.setMockInitialValues({});
+    final m = MockApi.instance;
+    await m.ensureLoaded();
+    m.clock = () => DateTime(2026, 7, 1, 10);
+    final b0 = m.respond('GET', '/me/coins', {})!['data']['balance'] as int;
+    for (var i = 0; i < 3; i++) {
+      m.respond('POST', '/rewards/lantern', {});
+    }
+    final bal = m.respond('GET', '/me/coins', {})!['data']['balance'] as int;
+    expect(bal, b0 + 3);
+    expect(m.respond('GET', '/rewards', {})!['data']['coinBalance'], bal);
+    expect(m.respond('GET', '/auth/me', {})!['data']['user']['coinBalance'], bal);
+    final h = m.respond('GET', '/me/transactions', {'limit': 50, 'offset': 0})!['data'];
+    final items = (h['items'] as List).cast<Map>();
+    expect(items.first['type'], 'lantern_coin');
+    expect(items.first['balanceAfter'], bal);
+    expect(items.where((e) => e['type'] == 'lantern_coin').length, greaterThanOrEqualTo(3));
+    // The newest row's balance equals the header balance, and rows sum up.
+    expect(items.fold<int>(0, (a, e) => a + (e['amount'] as int)), bal);
+  });
 }

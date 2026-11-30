@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import '../providers/drama/drama_providers.dart' show rewardsProvider, coinBalanceProvider;
 
 import '../presentation/drama/widgets/coin_balance_header.dart';
 import '../services/audio_service.dart';
@@ -98,6 +100,12 @@ class _LanternLayerState extends State<LanternLayer>
       await _fly.forward(from: 0);
       // The counter increments only when the coin lands.
       up?.applyCoinBalance(coin.balance);
+      // The rewards screen and wallet history read the same ledger: refresh them.
+      try {
+        final c = ProviderScope.containerOf(context, listen: false);
+        c.invalidate(rewardsProvider);
+        c.invalidate(coinBalanceProvider);
+      } catch (_) {}
       if (mounted) setState(() => _flying = false);
     }
     Timer(const Duration(milliseconds: 900), () {
@@ -166,7 +174,10 @@ class _LanternLayerState extends State<LanternLayer>
                     : SizedBox(
                         width: 46,
                         height: 86,
-                        child: CustomPaint(painter: LanternPainter(phase: t)),
+                        child: CustomPaint(
+                            painter: LanternPainter(
+                                phase: t,
+                                ring: !(MediaQuery.maybeOf(context)?.disableAnimations ?? false))),
                       ),
               ),
             ),
@@ -178,8 +189,11 @@ class _LanternLayerState extends State<LanternLayer>
 }
 
 class LanternPainter extends CustomPainter {
-  const LanternPainter({this.phase = 0});
+  const LanternPainter({this.phase = 0, this.ring = false});
   final double phase;
+
+  /// A thin light ring with glowing beads orbiting the lantern while it falls.
+  final bool ring;
 
   @override
   void paint(Canvas canvas, Size real) {
@@ -201,6 +215,22 @@ class LanternPainter extends CustomPainter {
             const Color(0xFFFFB347).withValues(alpha: 0.38 * glow),
             const Color(0x00FFB347),
           ]).createShader(Rect.fromCircle(center: Offset(cx, s.height * 0.42), radius: s.width * 0.95)));
+    if (ring) {
+      final c = Offset(cx, s.height * 0.46);
+      final rect = Rect.fromCenter(center: c, width: 100, height: 92);
+      canvas.drawOval(
+          rect,
+          Paint()
+            ..color = const Color(0xFFFFE9A8).withValues(alpha: 0.28)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6);
+      for (var i = 0; i < 5; i++) {
+        final a = phase * 55 + i * 2 * math.pi / 5;
+        final p = c + Offset(math.cos(a) * 50, math.sin(a) * 46);
+        canvas.drawCircle(p, 7, Paint()..color = const Color(0x44FFD36B));
+        canvas.drawCircle(p, 3, Paint()..color = const Color(0xFFFFF1C2));
+      }
+    }
     // Hanging cord and top ring
     final cord = Paint()
       ..color = goldB
@@ -289,5 +319,5 @@ class LanternPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant LanternPainter o) => o.phase != phase;
+  bool shouldRepaint(covariant LanternPainter o) => o.phase != phase || o.ring != ring;
 }
