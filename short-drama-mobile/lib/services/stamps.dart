@@ -43,3 +43,7 @@ Future<List<Stamp>> loadStamps(LevelService svc, int streak, LevelBreakdown b,
         visits: visits,
         accessoryXp: b.accessories,
         seriesFinished: seriesFinished));
+
+/// A title every 5 seals (cosmetic only).
+const _sealTitles = ['新客', '常客', '剧迷', '行家', '大侠'];
+String sealTitle(int stars) => _sealTitles[(stars ~/ 5).clamp(0, _sealTitles.length - 1)];

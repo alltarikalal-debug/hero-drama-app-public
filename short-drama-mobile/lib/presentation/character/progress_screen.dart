@@ -139,7 +139,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           Row(children: [
             const Icon(Icons.star_rounded, color: Colors.amberAccent),
             const SizedBox(width: 6),
-            Text('${starsFor(_stamps)} / ${_stamps.length} 星',
+            Text('${starsFor(_stamps)} / ${_stamps.length} 星 · ${sealTitle(starsFor(_stamps))}',
                 style: const TextStyle(
                     color: Colors.white, fontWeight: FontWeight.w800)),
           ]),

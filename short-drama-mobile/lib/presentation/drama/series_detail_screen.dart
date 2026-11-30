@@ -23,6 +23,7 @@ import 'widgets/episode_tiles.dart';
 import 'widgets/series_badge.dart';
 import 'widgets/series_feedback.dart';
 import 'widgets/series_poster_card.dart';
+import '../../widgets/share_card.dart';
 import 'widgets/promo_banner.dart';
 import 'widgets/sponsor_strip.dart';
 
@@ -459,6 +460,11 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
       if (s.tagline != null && s.tagline!.isNotEmpty) s.tagline!,
     ];
     try {
+      if (mounted) {
+        await showShareCardDialog(context,
+            title: s.title, line: s.tagline ?? 'HERO DRAMA · Microdrama', poster: s.posterUrl);
+        return;
+      }
       await SharePlus.instance.share(ShareParams(text: parts.join('\n')));
     } catch (_) {
       if (mounted) showTopToastError(context, 'Could not open share');

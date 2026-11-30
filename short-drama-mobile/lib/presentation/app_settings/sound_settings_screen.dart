@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../services/audio_service.dart';
 import '../../services/weather_service.dart';
+import '../../services/night_mode_service.dart';
 import '../../widgets/character_peek.dart';
 
 /// Music and sound-effect volume and mute. Music never plays during video.
@@ -54,8 +55,27 @@ class SoundSettingsScreen extends StatelessWidget {
         ),
         const Divider(),
         const _DanmakuSetting(),
+        const _NightSetting(),
         const _WeatherSettings(),
       ]),
+    );
+  }
+}
+
+class _NightSetting extends StatelessWidget {
+  const _NightSetting();
+  @override
+  Widget build(BuildContext context) {
+    final n = NightModeService.instance..load();
+    return ListenableBuilder(
+      listenable: n,
+      builder: (context, _) => SwitchListTile(
+        key: const ValueKey('night-switch'),
+        title: const Text('Night reading mode (夜读)'),
+        subtitle: const Text('Larger, calmer subtitles for late evening'),
+        value: n.enabled,
+        onChanged: n.setEnabled,
+      ),
     );
   }
 }

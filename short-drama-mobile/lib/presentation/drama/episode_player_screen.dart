@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../services/night_mode_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 import 'package:video_player/video_player.dart';
@@ -1494,7 +1495,10 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
 
               // Captions
               if (caption != null)
-                CaptionOverlay(text: caption, fontSize: _captionFontSizePx),
+                ListenableBuilder(
+                    listenable: NightModeService.instance..load(),
+                    builder: (_, __) => CaptionOverlay(
+                        text: caption, fontSize: NightModeService.instance.scaled(_captionFontSizePx))),
 
               if (_controlsVisible &&
                   !_locked &&
