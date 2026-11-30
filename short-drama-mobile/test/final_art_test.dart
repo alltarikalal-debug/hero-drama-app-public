@@ -117,6 +117,34 @@ void main() {
     expect(find.byKey(const ValueKey('share-frame')), findsOneWidget);
   });
 
+  testWidgets('night and dusk backdrops on a banner-sized card', (t) async {
+    Widget card(DateTime d) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: SizedBox(
+            height: 150,
+            child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Stack(fit: StackFit.expand, children: [
+                  const ColoredBox(color: Color(0xFFC0392B)),
+                  SceneBackdrop(charId: 'jinlei', now: d),
+                  const Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Text('Jin Lei', style: TextStyle(color: Colors.white, fontSize: 20))),
+                ]))));
+    await shot(
+        t,
+        Column(children: [
+          card(DateTime(2026, 1, 1, 22)),
+          card(DateTime(2026, 1, 1, 18)),
+          card(DateTime(2026, 1, 1, 7)),
+          card(DateTime(2026, 1, 1, 12)),
+        ]),
+        'scene_times');
+    expect(find.byKey(const ValueKey('scene-night')), findsOneWidget);
+    expect(find.byKey(const ValueKey('scene-dusk')), findsOneWidget);
+    expect(find.byKey(const ValueKey('scene-dawn')), findsOneWidget);
+  });
+
   test('time of day rule', () {
     expect(sceneTimeFor(DateTime(2026, 1, 1, 22)), SceneTime.night);
     expect(sceneTimeFor(DateTime(2026, 1, 1, 3)), SceneTime.night);
