@@ -229,7 +229,7 @@ class _Paywall4ScaffoldState extends State<Paywall4Scaffold> {
                         const Spacer(),
                         PaywallChromeButton(
                           icon: Icons.card_giftcard_rounded,
-                          onTap: () {},
+                          onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gift codes arrive with the store launch'))),
                           backgroundColor: PaywallVariantPalette.p4Surface,
                         ),
                       ],
