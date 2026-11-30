@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../services/level_service.dart';
 import '../../widgets/character_peek.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -779,6 +780,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       _playNext();
       return;
     }
+    LevelService().recordEpisodeWatched();
     final deadline = DateTime.now().add(Duration(seconds: total));
     setState(() {
       _showAutoNext = true;

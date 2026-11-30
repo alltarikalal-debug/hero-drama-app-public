@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:provider/provider.dart';
 import '../../services/character_service.dart';
 import '../character/character_choice_screen.dart';
+import '../character/character_splash.dart';
 import '../../widgets/character_peek.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -106,11 +107,17 @@ class _MainTabsState extends State<MainTabs>
   Future<void> _maybeShowCharacterChoice() async {
     final svc = context.read<CharacterService>();
     await svc.ready;
-    if (!mounted || !svc.needsChoice) return;
+    if (!mounted) return;
+    if (!svc.needsChoice) {
+      // World already chosen (e.g. on the login screen): character splash.
+      await CharacterSplash.maybeShow(context);
+      return;
+    }
     await Navigator.of(context).push(MaterialPageRoute(
         fullscreenDialog: true,
         builder: (_) => const CharacterChoiceScreen()));
     if (mounted && svc.choice == null) await svc.choose(CharacterService.classicId);
+    if (mounted) await CharacterSplash.maybeShow(context);
   }
 
   /// Latest in-progress Continue Watching entry → header progress bar.

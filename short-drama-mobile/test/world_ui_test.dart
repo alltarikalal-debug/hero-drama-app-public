@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -5,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:drama_now/services/character_service.dart';
 import 'package:drama_now/widgets/world_picker.dart';
 import 'package:drama_now/widgets/character_peek.dart';
+import 'package:drama_now/presentation/character/character_splash.dart';
 
 Widget host(CharacterService svc, Widget child) => ChangeNotifierProvider.value(
     value: svc,
@@ -71,5 +73,35 @@ void main() {
     await t.tap(find.byTooltip('Back'));
     await t.pumpAndSettle();
     expect(find.text('HOME'), findsOneWidget);
+  });
+
+  testWidgets('character splash shows the world name, closes by itself, once per world', (t) async {
+    final id = CharacterService.all.first.id;
+    SharedPreferences.setMockInitialValues({});
+    final svc = CharacterService();
+    await svc.ready;
+    await svc.choose(id);
+    late BuildContext ctx;
+    await t.pumpWidget(ChangeNotifierProvider.value(
+        value: svc,
+        child: MaterialApp(home: Builder(builder: (c) { ctx = c; return const Scaffold(body: Text('APP')); }))));
+    unawaited(CharacterSplash.maybeShow(ctx));
+    for (var i = 0; i < 5; i++) {
+      await t.runAsync(() => Future.delayed(const Duration(milliseconds: 40)));
+      await t.pump();
+    }
+    await t.pump(const Duration(milliseconds: 1200));
+    expect(find.text(CharacterService.all.first.name), findsOneWidget);
+    await t.pump(const Duration(seconds: 4));
+    await t.pumpAndSettle();
+    expect(find.text('APP'), findsOneWidget);
+    // second time: not shown again
+    unawaited(CharacterSplash.maybeShow(ctx));
+    for (var i = 0; i < 5; i++) {
+      await t.runAsync(() => Future.delayed(const Duration(milliseconds: 40)));
+      await t.pump();
+    }
+    await t.pump(const Duration(milliseconds: 1200));
+    expect(find.text(CharacterService.all.first.name), findsNothing);
   });
 }

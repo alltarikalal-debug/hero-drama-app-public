@@ -3,6 +3,7 @@ import 'dart:io';
 import '../../services/character_service.dart';
 import '../character/character_choice_screen.dart';
 import 'package:flutter/material.dart';
+import '../character/progress_screen.dart';
 import '../../widgets/character_peek.dart';
 import '../../services/home_prefs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide Provider;
@@ -313,6 +314,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                   context,
                   MaterialPageRoute(
                       builder: (_) => const CharacterChoiceScreen()))),
+          _MenuItem(Icons.trending_up_rounded, 'Level & progress', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProgressScreen()))),
           _MenuItem(Icons.public_rounded, 'Change world', () => SmartBackButton.changeWorld(context)),
           if (!context.watch<CharacterService>().isClassic)
             _MenuItem(Icons.logout_rounded, 'Exit world (Classic)',

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'checkin_streak.dart';
 
 /// XP weights and curve. Defaults here; assets/config/levels.json overrides,
 /// and app config / dashboard can override later via [LevelConfig.fromJson].
@@ -118,8 +119,32 @@ class LevelService {
   Future<void> recordAccessorySupport(int coinValue) =>
       _add(_kGift, coinValue);
 
+  /// Counts one visit per calendar day and keeps the visit streak.
+  /// Returns (visits, streak). Honest: a missed day resets the streak.
+  Future<(int, int)> recordVisit([DateTime? now]) async {
+    final p = await SharedPreferences.getInstance();
+    final t = now ?? DateTime.now();
+    final last = p.getString('lvl_last_day');
+    final streak = p.getInt('lvl_streak') ?? 0;
+    var visits = p.getInt('lvl_visits') ?? 0;
+    if (last != dayKey(t)) {
+      visits += 1;
+      await p.setInt('lvl_visits', visits);
+    }
+    final ns = nextStreak(last, streak, t);
+    await p.setInt('lvl_streak', ns);
+    await p.setString('lvl_last_day', dayKey(t));
+    return (visits, ns);
+  }
+
+  Future<int> streak() async {
+    final p = await SharedPreferences.getInstance();
+    return liveStreak(p.getString('lvl_last_day'), p.getInt('lvl_streak') ?? 0, DateTime.now());
+  }
+
   Future<LevelBreakdown> current({int dailyVisits = 0}) async {
     final p = await SharedPreferences.getInstance();
+    dailyVisits = dailyVisits > 0 ? dailyVisits : (p.getInt('lvl_visits') ?? 0);
     return compute(
       coinsSpent: p.getInt(_kCoins) ?? 0,
       usdSpent: (p.getInt(_kUsd) ?? 0) / 100,

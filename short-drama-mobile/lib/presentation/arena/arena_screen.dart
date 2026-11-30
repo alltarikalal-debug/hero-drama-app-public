@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/character_peek.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/arena/arena_repository.dart';
@@ -64,9 +65,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
                   Row(children: [
                     const HeroLogoSafeZone(height: 44),
                     const Spacer(),
-                    IconButton(
-                        icon: const Icon(Icons.close_rounded, color: _ink),
-                        onPressed: () => Navigator.of(context).maybePop()),
+                    const SmartBackButton(color: _ink),
                   ]),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: pad + 8),

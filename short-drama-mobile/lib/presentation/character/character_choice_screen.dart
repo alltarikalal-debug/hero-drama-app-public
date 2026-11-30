@@ -1,5 +1,6 @@
 import '../../widgets/hero_logo_safe_zone.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/character_peek.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/character_service.dart';
@@ -65,7 +66,13 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
           child: Column(
             children: [
               const SizedBox(height: 8),
-              const HeroLogoSafeZone(height: 64),
+              Row(children: const [
+                SmartBackButton(color: Colors.white),
+                Spacer(),
+                HeroLogoSafeZone(height: 64),
+                Spacer(),
+                SizedBox(width: 48),
+              ]),
               const SizedBox(height: 6),
               const Text('Choose your companion',
                   style: TextStyle(
