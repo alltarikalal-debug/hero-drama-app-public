@@ -5,8 +5,26 @@ import '../services/audio_service.dart';
 /// Small always-reachable music on/off button. Hidden during the intro and
 /// over the video player. One tap mutes the background music, the choice is
 /// remembered (AudioService), sound effects keep their own switch.
-class MusicMuteButton extends StatelessWidget {
+///
+/// While music is on, a soft ring pulses around it. It follows the playing
+/// state only; it is not analysing the audio and does not follow the beat.
+class MusicMuteButton extends StatefulWidget {
   const MusicMuteButton({super.key});
+
+  @override
+  State<MusicMuteButton> createState() => _MusicMuteButtonState();
+}
+
+class _MusicMuteButtonState extends State<MusicMuteButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 2400));
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -17,27 +35,59 @@ class MusicMuteButton extends StatelessWidget {
       builder: (context, _) {
         if (a.inPlayer || a.splashHolding) return const SizedBox.shrink();
         final muted = a.musicMuted;
+        final still =
+            muted || (MediaQuery.maybeOf(context)?.disableAnimations ?? false);
+        if (still) {
+          if (_pulse.isAnimating) _pulse.stop();
+        } else if (!_pulse.isAnimating) {
+          _pulse.repeat();
+        }
         return Positioned(
           right: 8,
           bottom: MediaQuery.of(context).padding.bottom + 96,
-          child: Material(
-            color: Colors.black.withValues(alpha: 0.45),
-            shape: const CircleBorder(),
-            child: InkWell(
-              key: const ValueKey('music-mute-button'),
-              customBorder: const CircleBorder(),
-              onTap: () => a.setMusicMuted(!muted),
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Icon(
-                  muted ? Icons.music_off_rounded : Icons.music_note_rounded,
-                  size: 20,
-                  color: Colors.white.withValues(alpha: muted ? 0.6 : 0.9),
-                  semanticLabel: muted ? 'Music off' : 'Music on',
+          child: Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                if (!still)
+                  IgnorePointer(
+                    child: AnimatedBuilder(
+                      animation: _pulse,
+                      builder: (_, __) => Container(
+                        width: 36 + 22 * _pulse.value,
+                        height: 36 + 22 * _pulse.value,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                              color: const Color(0xFFFFD36B)
+                                  .withValues(alpha: 0.45 * (1 - _pulse.value)),
+                              width: 1.5),
+                        ),
+                      ),
+                    ),
+                  ),
+                Material(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    key: const ValueKey('music-mute-button'),
+                    customBorder: const CircleBorder(),
+                    onTap: () => a.setMusicMuted(!muted),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Icon(
+                        muted
+                            ? Icons.music_off_rounded
+                            : Icons.music_note_rounded,
+                        size: 20,
+                        color:
+                            Colors.white.withValues(alpha: muted ? 0.6 : 0.9),
+                        semanticLabel: muted ? 'Music off' : 'Music on',
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
+              ]),
         );
       },
     );
