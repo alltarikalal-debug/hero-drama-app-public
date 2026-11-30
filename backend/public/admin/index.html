@@ -675,6 +675,9 @@ main h2{font-size:0;margin:0;height:0;overflow:hidden}
       <h2>Feature Flags</h2>
       <p class="muted small" style="margin-top:-8px">Toggles save immediately via App Settings.</p>
       <div class="card" style="max-width:760px"><h3 style="margin-top:0">Player</h3><div id="flagsPlayer"></div></div>
+      <div class="card" style="max-width:760px"><h3 style="margin-top:0">Experience (weather, danmaku, daily hub)</h3><div id="flagsExp"></div>
+        <div class="form-grid" style="margin-top:10px"><div><label>Seconds between flying comments (min 4)</label><input id="exp_gap" type="number" min="4" value="9"></div><div><label>Peak hour start (0 = automatic 19-22, or 1-23)</label><input id="exp_peak" type="number" min="0" max="23" value="0"></div></div>
+        <div class="row" style="margin-top:10px"><button class="btn" type="button" id="exp_save">Save these two numbers</button></div></div>
       <div class="card" style="max-width:760px"><h3 style="margin-top:0">Economy &amp; Captions</h3><div id="flagsEconomy"></div></div>
     </section>
 
@@ -1356,10 +1359,15 @@ const ECO_FLAGS = [
   ['paywall_daily_cap','Launch paywall: max once per 24h']];
 function flagRow([key, label]) { return `<div class="flag-row"><span>${esc(label)}</span><span class="spacer"></span><span class="muted small"><code>${esc(key)}</code></span><label class="switch"><input type="checkbox" data-flag="${esc(key)}"><span class="track"></span></label></div>`; }
 $('flagsPlayer').innerHTML = PLAYER_FLAGS.map(flagRow).join('');
+const EXP_FLAGS = [['exp_weather_enabled','Weather events'], ['exp_danmaku_enabled','Flying comments (danmaku)'], ['exp_daily_hub_enabled','Daily hub (fortune, quest, peak hour)']];
+$('flagsExp').innerHTML = EXP_FLAGS.map(flagRow).join('');
+$('flagsExp').addEventListener('change', (e) => onFlagChange(e));
+$('exp_save').addEventListener('click', async () => { try { await patchSettings({ exp_danmaku_gap_seconds: Math.max(4, parseInt($('exp_gap').value, 10) || 9), exp_peak_hour: Math.min(23, Math.max(0, parseInt($('exp_peak').value, 10) || 0)) }, 'Saved'); } catch (err) { toast(err.message, true); } });
 $('flagsEconomy').innerHTML = ECO_FLAGS.map(flagRow).join('');
 async function loadFlags() {
   const r = await get('/settings'); const s = r.settings || {};
   document.querySelectorAll('[data-flag]').forEach((el) => { el.checked = !!s[el.dataset.flag]; });
+  $('exp_gap').value = s.exp_danmaku_gap_seconds ?? 9; $('exp_peak').value = s.exp_peak_hour ?? 0;
 }
 async function onFlagChange(e) { const el = e.target.closest('[data-flag]'); if (!el) return;
   try { await patchSettings({ [el.dataset.flag]: el.checked }, (el.checked ? 'Enabled: ' : 'Disabled: ') + el.dataset.flag); } catch (err) { el.checked = !el.checked; toast(err.message, true); } }

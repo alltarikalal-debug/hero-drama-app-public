@@ -101,16 +101,21 @@ const DEFAULTS = {
   mt_provider: 'demo', // demo|deepl|google
   // Legal pages editor: JSON object {values:{company,address,supportEmail,dmcaEmail,jurisdiction,effectiveDate}, pages:{slug:{en,zh}}}
   legal_json: '{}',
+  exp_weather_enabled: true, exp_danmaku_enabled: true, exp_daily_hub_enabled: true,
+  exp_danmaku_gap_seconds: 9, // seconds between flying comments (min 4)
+  exp_peak_hour: 0, // 0 = automatic (19-22), else 1-23 = start hour of the x2 points hour
 };
 const PREMIUM_MODES = ['disabled', 'premium_content', 'all_playback'];
 const BOOL_KEYS = new Set([
   'maintenance_mode', 'ads_enabled', 'wheel_enabled', 'chests_enabled',
   'watch_time_enabled', 'missions_enabled', 'referrals_enabled',
   'confetti_enabled', 'haptics_enabled', 'captions_enabled', 'captions_auto_generate',
+  'exp_weather_enabled', 'exp_danmaku_enabled', 'exp_daily_hub_enabled',
   'paywall_daily_cap', 'shorts_enabled', 'sponsors_enabled', 'promo_enabled', 'interstitial_enabled', 'watermark_enabled',
   ...PLAYER_FLAGS,
 ]);
 const INT_KEYS = new Set([
+  'exp_danmaku_gap_seconds', 'exp_peak_hour',
   'welcome_coin_bonus', 'episode_unlock_coin_cost', 'ad_reward_amount', 'ad_daily_cap',
   'wheel_free_spins_per_day', 'wheel_extra_spin_cost',
   'watch_time_coins_per_block', 'watch_time_block_minutes', 'watch_time_daily_cap_coins',

@@ -3,10 +3,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/drama/genre_model.dart';
 import '../../models/drama/series_model.dart';
+import '../../services/app_config_service.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/engagement.dart';
 import '../../services/level_service.dart';
 import 'drama_navigation.dart';
+import 'taste_quiz.dart';
 
 String _dayStr(DateTime d) => '${d.year}-${d.month}-${d.day}';
 int _weekNo(DateTime d) => d.difference(DateTime(d.year, 1, 1)).inDays ~/ 7;
@@ -97,10 +99,11 @@ class _DailyHubCardState extends State<DailyHubCard> {
 
   @override
   Widget build(BuildContext context) {
+    if (!AppConfigService.instance.expDailyHub) return const SizedBox.shrink();
     final now = DateTime.now();
     final names = [for (final g in _genres) g.name];
     final qg = questGenre(now, names);
-    final peak = peakHourFor(now);
+    final peak = peakHourFor(now, override: AppConfigService.instance.expPeakHour);
     final gold = const Color(0xFFE8C65A);
     return Container(
       key: const Key('daily_hub'),
@@ -133,6 +136,11 @@ class _DailyHubCardState extends State<DailyHubCard> {
           LinearProgressIndicator(value: (_qn / 3).clamp(0, 1).toDouble(), color: gold, backgroundColor: Colors.white12),
         ],
         const Divider(height: 22),
+        TextButton(
+          key: const Key('quiz_open'),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TasteQuizScreen())),
+          child: const Text('品味测试  Which world suits you? (5 questions)'),
+        ),
         Text('Peak hour today: $peak:00 to ${peak + 1}:00, watch points x2 (金云)', key: const Key('peak_text'), style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
       ]),
     );

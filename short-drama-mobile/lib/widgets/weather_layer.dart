@@ -30,7 +30,7 @@ class _WeatherLayerState extends State<WeatherLayer>
   @override
   void initState() {
     super.initState();
-    _w.remoteOn = AppConfigService.instance.feature('weather_events');
+    _w.remoteOn = AppConfigService.instance.feature('weather_events') && AppConfigService.instance.expWeather;
     _w.start();
     _w.addListener(_onChange);
   }

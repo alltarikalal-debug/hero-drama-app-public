@@ -21,6 +21,16 @@ class AppConfigService {
   Map<String, dynamic> _ads = const {};
   Map<String, dynamic> _push = const {};
   Map<String, dynamic> _brand = const {};
+  Map<String, dynamic> _exp = const {};
+  bool get expWeather => (_exp['weatherEnabled'] as bool?) ?? true;
+  bool get expDanmaku => (_exp['danmakuEnabled'] as bool?) ?? true;
+  bool get expDailyHub => (_exp['dailyHubEnabled'] as bool?) ?? true;
+  int get expDanmakuGapSeconds => ((_exp['danmakuGapSeconds'] as num?)?.toInt() ?? 9).clamp(4, 120);
+  int? get expPeakHour {
+    final h = (_exp['peakHour'] as num?)?.toInt() ?? 0;
+    return h >= 1 && h <= 23 ? h : null;
+  }
+
   bool _loaded = false;
 
   bool get isLoaded => _loaded;
@@ -44,6 +54,8 @@ class AppConfigService {
       if (ads is Map) _ads = Map<String, dynamic>.from(ads);
       final push = data['push'];
       if (push is Map) _push = Map<String, dynamic>.from(push);
+      final exp = data['experience'];
+      if (exp is Map) _exp = Map<String, dynamic>.from(exp);
       final brand = data['brand'];
       if (brand is Map) _brand = Map<String, dynamic>.from(brand);
       final promo = data['promo'];

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/app_config_service.dart';
 import '../services/engagement.dart';
 
 /// User setting for the flying preset comments (danmaku). ON by default.
@@ -34,10 +35,10 @@ class DanmakuService extends ChangeNotifier {
 /// canned phrases), never free text, at most 2 alive at once. One of the three
 /// things allowed over video (with the sponsor and Hero H watermarks).
 class DanmakuLayer extends StatefulWidget {
-  const DanmakuLayer({super.key, required this.playing, this.seed = 0, this.gap = const Duration(seconds: 9)});
+  const DanmakuLayer({super.key, required this.playing, this.seed = 0, this.gap});
   final bool Function() playing;
   final int seed;
-  final Duration gap;
+  final Duration? gap;
 
   @override
   State<DanmakuLayer> createState() => _DanmakuLayerState();
@@ -75,9 +76,9 @@ class _DanmakuLayerState extends State<DanmakuLayer> with TickerProviderStateMix
   }
 
   void _tick() {
-    if (!mounted || !DanmakuService.instance.enabled || !widget.playing()) return;
+    if (!mounted || !DanmakuService.instance.enabled || !AppConfigService.instance.expDanmaku || !widget.playing()) return;
     _sinceLast++;
-    final every = widget.gap.inSeconds;
+    final every = widget.gap != null ? widget.gap!.inSeconds : AppConfigService.instance.expDanmakuGapSeconds;
     if (_sinceLast < every + _rnd.nextInt(5)) return;
     if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return;
     if (!canShowDanmaku(_alive.length)) return;
