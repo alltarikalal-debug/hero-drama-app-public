@@ -25,3 +25,7 @@ Safety rule: no free text from users anywhere. Only fixed emblems, preset Chines
 ## Approved engagement ideas (all 10, user 6:05)
 1 streak dips instead of zeroing; 2 peak hour x2 points with golden cloud; 3 surprise box after finishing a series; 4 character-picked recommendations; 5 weekly character quest (3 series of a new genre); 6 seal gallery, title every 5 seals; 7 hall of fame (names only, cosmetic rewards); 8 friend gifts (star, lantern, no text); 9 co-watch bonus for friends; 10 featured episode of the day from the dashboard.
 Rules: daily caps on every point source, Chinese-only copy, no free text, offline demo data. Design taste: red and gold, ink, auspicious motifs, correct Simplified Chinese, festival touches.
+
+## Second approved set (user 6:22, all 10)
+1 preset-only danmaku (emoji + canned Chinese phrases) over video at timed moments; 2 watcher character reacting at dashboard-set seconds outside the video frame; 3 weekly themed seasons with seal and title; 4 spoiler-free recap by seals and emotions; 5 share card image (WeChat friendly, no login); 6 long-press character recommendation; 7 night reading mode (large calm subtitles, sleep reminder); 8 first-run taste quiz -> matching character/world; 9 daily fortune stick tied to a series; 10 moment gallery (images only).
+Note: danmaku is an overlay on playing video. This is a newer explicit user request than the earlier "only sponsor + H watermark over the player" rule; it needs an on/off setting, default off until main confirms.
