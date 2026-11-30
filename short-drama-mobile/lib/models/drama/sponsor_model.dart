@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 /// A sponsor / supporting brand configured in the dashboard.
 class SponsorModel {
   const SponsorModel({
@@ -54,4 +56,14 @@ class SponsorModel {
     }
     return u;
   }
+}
+
+/// Logo image: 'asset:path' loads from the bundle, anything else from network.
+Widget sponsorLogoImage(String url,
+    {BoxFit fit = BoxFit.contain,
+    Widget Function(BuildContext, Object, StackTrace?)? errorBuilder}) {
+  if (url.startsWith('asset:')) {
+    return Image.asset(url.substring(6), fit: fit, errorBuilder: errorBuilder);
+  }
+  return Image.network(url, fit: fit, errorBuilder: errorBuilder);
 }

@@ -123,7 +123,7 @@ class _SponsorLogo extends StatelessWidget {
         padding: EdgeInsets.all(compact ? 3 : 6),
         child: (logo == null || logo.isEmpty)
             ? fallback
-            : Image.network(logo,
+            : sponsorLogoImage(logo,
                 fit: BoxFit.contain, errorBuilder: (_, __, ___) => fallback),
       ),
     );

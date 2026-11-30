@@ -123,8 +123,8 @@ class MockApi {
       _restore();
       final saved = _prefs?.getString('mock_me_user_v1');
       if (saved != null) {
-        ((_raw['me'] as Map)['user'] as Map).addAll(
-            (jsonDecode(saved) as Map).cast<String, dynamic>());
+        ((_raw['me'] as Map)['user'] as Map)
+            .addAll((jsonDecode(saved) as Map).cast<String, dynamic>());
       }
     } catch (_) {}
     _loaded = true;
@@ -303,7 +303,26 @@ class MockApi {
       case '/config':
         return ok(_raw['config']);
       case '/sponsors':
-        return ok({'sponsors': []});
+        {
+          // Offline demo sponsors (dashboard-managed on a real server).
+          final area = '${query['area'] ?? ''}';
+          final items = <Map<String, dynamic>>[
+            for (var i = 1; i <= 3; i++)
+              {
+                'id': 'demo-sp-$i',
+                'name': 'Demo Sponsor $i',
+                'logoUrl': 'asset:assets/images/hero_logo.png',
+                'linkUrl': 'https://example.com/sponsor$i',
+                'area': area,
+                'sortOrder': i,
+                'episodeNumber': null,
+                'atSeconds': 2,
+                'position': 'bottom-right',
+              },
+          ];
+          return ok(
+              {'sponsors': area == 'overlay' ? items.take(1).toList() : items});
+        }
       case '/categories':
         return ok(_raw['genres']);
       case '/auth/me':

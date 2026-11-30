@@ -111,7 +111,7 @@ class _SponsorWatermarkState extends ConsumerState<SponsorWatermark> {
                           fontSize: 10.sp,
                           fontWeight: FontWeight.w800,
                           color: Colors.black87))
-                  : Image.network(logo,
+                  : sponsorLogoImage(logo,
                       fit: BoxFit.contain,
                       errorBuilder: (_, __, ___) => Text(s.name,
                           style: const TextStyle(color: Colors.black87))),
