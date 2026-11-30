@@ -1,0 +1,132 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// XP weights and curve. Defaults here; assets/config/levels.json overrides,
+/// and app config / dashboard can override later via [LevelConfig.fromJson].
+class LevelConfig {
+  const LevelConfig({
+    this.purchaseCoinSpent = 0.5,
+    this.purchaseUsd = 40,
+    this.accessoryGiftValue = 0.8,
+    this.episodeWatched = 6,
+    this.seriesFinished = 60,
+    this.dailyVisit = 10,
+    this.base = 100,
+    this.growth = 1.35,
+    this.maxLevel = 99,
+  });
+
+  final double purchaseCoinSpent, purchaseUsd, accessoryGiftValue;
+  final double episodeWatched, seriesFinished, dailyVisit;
+  final double base, growth;
+  final int maxLevel;
+
+  factory LevelConfig.fromJson(Map<String, dynamic> j) {
+    final w = (j['weights'] as Map?)?.cast<String, dynamic>() ?? {};
+    final c = (j['curve'] as Map?)?.cast<String, dynamic>() ?? {};
+    double d(Map m, String k, double def) => (m[k] as num?)?.toDouble() ?? def;
+    const D = LevelConfig();
+    return LevelConfig(
+      purchaseCoinSpent: d(w, 'purchaseCoinSpent', D.purchaseCoinSpent),
+      purchaseUsd: d(w, 'purchaseUsd', D.purchaseUsd),
+      accessoryGiftValue: d(w, 'accessoryGiftValue', D.accessoryGiftValue),
+      episodeWatched: d(w, 'episodeWatched', D.episodeWatched),
+      seriesFinished: d(w, 'seriesFinished', D.seriesFinished),
+      dailyVisit: d(w, 'dailyVisit', D.dailyVisit),
+      base: d(c, 'base', D.base),
+      growth: d(c, 'growth', D.growth),
+      maxLevel: (c['maxLevel'] as num?)?.toInt() ?? D.maxLevel,
+    );
+  }
+}
+
+class LevelBreakdown {
+  const LevelBreakdown(this.purchases, this.accessories, this.watching,
+      this.total, this.level, this.xpIntoLevel, this.xpForNext);
+  final int purchases, accessories, watching, total, level, xpIntoLevel, xpForNext;
+}
+
+/// Real level from (a) store purchases, (b) accessory support, (c) watching.
+class LevelService {
+  LevelService({LevelConfig config = const LevelConfig()}) : _config = config;
+  LevelConfig _config;
+  LevelConfig get config => _config;
+
+  Future<void> loadConfig() async {
+    try {
+      final s = await rootBundle.loadString('assets/config/levels.json');
+      _config = LevelConfig.fromJson(jsonDecode(s) as Map<String, dynamic>);
+    } catch (_) {}
+  }
+
+  /// Cumulative XP needed to reach [level] (level 1 = 0).
+  int xpToReach(int level) {
+    var sum = 0.0;
+    for (var n = 1; n < level; n++) {
+      sum += _config.base * math.pow(_config.growth, n - 1);
+    }
+    return sum.round();
+  }
+
+  LevelBreakdown compute({
+    int coinsSpent = 0,
+    double usdSpent = 0,
+    int accessoryGiftValue = 0,
+    int episodesWatched = 0,
+    int seriesFinished = 0,
+    int dailyVisits = 0,
+  }) {
+    final p = (coinsSpent * _config.purchaseCoinSpent +
+            usdSpent * _config.purchaseUsd)
+        .round();
+    final a = (accessoryGiftValue * _config.accessoryGiftValue).round();
+    final w = (episodesWatched * _config.episodeWatched +
+            seriesFinished * _config.seriesFinished +
+            dailyVisits * _config.dailyVisit)
+        .round();
+    final total = p + a + w;
+    var level = 1;
+    while (level < _config.maxLevel && total >= xpToReach(level + 1)) {
+      level++;
+    }
+    final floor = xpToReach(level);
+    final next = level >= _config.maxLevel ? floor : xpToReach(level + 1);
+    return LevelBreakdown(p, a, w, total, level, total - floor, next - floor);
+  }
+
+  // Local counters (stubbed purchase hook writes here).
+  static const _kCoins = 'lvl_coins_spent', _kUsd = 'lvl_usd_x100',
+      _kGift = 'lvl_gift_value', _kEps = 'lvl_eps', _kSeries = 'lvl_series';
+
+  Future<void> _add(String k, int v) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setInt(k, (p.getInt(k) ?? 0) + v);
+  }
+
+  Future<void> recordEpisodeWatched() => _add(_kEps, 1);
+  Future<void> recordSeriesFinished() => _add(_kSeries, 1);
+
+  /// STUB: real store purchases (RevenueCat) call this later with the USD value.
+  Future<void> recordStorePurchase({int coins = 0, double usd = 0}) async {
+    await _add(_kCoins, coins);
+    await _add(_kUsd, (usd * 100).round());
+  }
+
+  /// Accessory bought/gifted for the character: counts as support.
+  Future<void> recordAccessorySupport(int coinValue) =>
+      _add(_kGift, coinValue);
+
+  Future<LevelBreakdown> current({int dailyVisits = 0}) async {
+    final p = await SharedPreferences.getInstance();
+    return compute(
+      coinsSpent: p.getInt(_kCoins) ?? 0,
+      usdSpent: (p.getInt(_kUsd) ?? 0) / 100,
+      accessoryGiftValue: p.getInt(_kGift) ?? 0,
+      episodesWatched: p.getInt(_kEps) ?? 0,
+      seriesFinished: p.getInt(_kSeries) ?? 0,
+      dailyVisits: dailyVisits,
+    );
+  }
+}

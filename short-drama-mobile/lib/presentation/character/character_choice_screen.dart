@@ -1,3 +1,4 @@
+import '../../widgets/hero_logo_safe_zone.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -64,8 +65,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
           child: Column(
             children: [
               const SizedBox(height: 8),
-              Image.asset('assets/images/hero_logo.png',
-                  height: 64, fit: BoxFit.contain),
+              const HeroLogoSafeZone(height: 64),
               const SizedBox(height: 6),
               const Text('Choose your companion',
                   style: TextStyle(
