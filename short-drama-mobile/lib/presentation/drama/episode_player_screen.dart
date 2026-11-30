@@ -176,6 +176,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
 
   // Auto-next
   bool _showAutoNext = false;
+  final Set<int> _watcherFired = {};
+  bool _watcherPending = false;
+  bool _watcherPausedSince = false;
   double _autoNextProgress = 1.0;
   int _autoNextSecondsLeft = 0;
   Timer? _autoNextTimer;
@@ -412,6 +415,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     final gen = ++_loadGen;
     _cancelAutoNext();
     _endHandled = false;
+    _watcherFired.clear();
+    _watcherPending = false;
+    _watcherPausedSince = false;
     _tickSecond = -1;
     _tickPlaying = null;
     _tickBuffering = null;
@@ -724,6 +730,17 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     }
     final pos = c.value.position.inSeconds;
     final dur = c.value.duration.inSeconds;
+    if (watcherMomentReached(pos, AppConfigService.instance.expWatcherSeconds, _watcherFired)) {
+      _watcherPending = true;
+    }
+    if (_watcherPending) {
+      if (!playingNow) {
+        _watcherPausedSince = true;
+      } else if (_watcherPausedSince) {
+        _watcherPending = false;
+        _watcherPausedSince = false;
+      }
+    }
     final atEnd = dur > 0 && pos >= dur - 1;
     if (atEnd && !_endHandled) {
       _endHandled = true;
@@ -1613,7 +1630,21 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   bottom: 120,
                   child: CharacterPeek(
                     key: const ValueKey('end-peek'),
-                    line: CharacterLines.of('endEpisode', salt: _index),
+                    line: CharacterLines.of(_watcherPending ? 'watcher' : 'endEpisode', salt: _index),
+                    pose: 'celebrate',
+                    height: 130,
+                  ),
+                ),
+
+              // Watcher character: only while paused (never over playing video),
+              // at a moment set in the dashboard.
+              if (_watcherPending && !_showAutoNext && c != null && c.value.isInitialized && !c.value.isPlaying)
+                Positioned(
+                  left: 0,
+                  bottom: 120,
+                  child: CharacterPeek(
+                    key: const ValueKey('watcher-peek'),
+                    line: CharacterLines.of('watcher', salt: _index),
                     pose: 'celebrate',
                     height: 130,
                   ),

@@ -103,6 +103,7 @@ const DEFAULTS = {
   legal_json: '{}',
   exp_weather_enabled: true, exp_danmaku_enabled: true, exp_daily_hub_enabled: true,
   exp_danmaku_gap_seconds: 9, // seconds between flying comments (min 4)
+  exp_watcher_seconds: '', // comma list of seconds (e.g. '20,60'); the character reacts at the next pause or end panel
   exp_featured_series_id: 0, // 0 = none; else series id shown as featured today
   exp_peak_hour: 0, // 0 = automatic (19-22), else 1-23 = start hour of the x2 points hour
 };
@@ -166,6 +167,9 @@ function updateSettings(patch) {
     } else if (['admob_interstitial_android', 'admob_interstitial_ios', 'onesignal_app_id', 'onesignal_rest_key'].includes(k)) {
       if (typeof v !== 'string' || v.length > 200 || /\s/.test(v)) return { error: `${k} must be a string without spaces (max 200 chars)` };
       clean[k] = v;
+    } else if (k === 'exp_watcher_seconds') {
+      if (typeof v !== 'string' || !/^(\d{1,4}(,\d{1,4}){0,9})?$/.test(v.replace(/\s/g, ''))) return { error: 'exp_watcher_seconds must be comma separated seconds (max 10)' };
+      clean[k] = v.replace(/\s/g, '');
     } else if (k === 'legal_json') {
       let o; try { o = typeof v === 'string' ? JSON.parse(v) : v; } catch { return { error: 'legal_json must be valid JSON' }; }
       if (!o || typeof o !== 'object' || Array.isArray(o)) return { error: 'legal_json must be a JSON object' };

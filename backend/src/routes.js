@@ -516,7 +516,7 @@ async function handle(req, res, url, body) {
       brand: { watermarkEnabled: !!S.watermark_enabled, watermarkOpacityPct: Math.min(100, Math.max(5, S.watermark_opacity_pct)), watermarkSizePct: Math.min(40, Math.max(4, S.watermark_size_pct)) },
       player: { skipIntroWindowSeconds: S.skip_intro_window_seconds, skipIntroToSeconds: S.skip_intro_to_seconds, autoNextCountdownSeconds: S.auto_next_countdown_seconds },
       visual: { defaultThemePreset: S.default_theme_preset, confettiEnabled: !!S.confetti_enabled, hapticsEnabled: !!S.haptics_enabled, accentColorOverride: S.accent_color_override },
-      experience: { weatherEnabled: !!S.exp_weather_enabled, danmakuEnabled: !!S.exp_danmaku_enabled, dailyHubEnabled: !!S.exp_daily_hub_enabled, danmakuGapSeconds: Math.max(4, S.exp_danmaku_gap_seconds || 9), peakHour: Math.min(23, Math.max(0, S.exp_peak_hour || 0)), featuredSeriesId: Math.max(0, S.exp_featured_series_id || 0) },
+      experience: { weatherEnabled: !!S.exp_weather_enabled, danmakuEnabled: !!S.exp_danmaku_enabled, dailyHubEnabled: !!S.exp_daily_hub_enabled, danmakuGapSeconds: Math.max(4, S.exp_danmaku_gap_seconds || 9), peakHour: Math.min(23, Math.max(0, S.exp_peak_hour || 0)), featuredSeriesId: Math.max(0, S.exp_featured_series_id || 0), watcherSeconds: String(S.exp_watcher_seconds || '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0).slice(0, 10) },
       economy: { episodeUnlockCoinCost: S.episode_unlock_coin_cost, wheelFreeSpinsPerDay: S.wheel_free_spins_per_day },
     });
   }

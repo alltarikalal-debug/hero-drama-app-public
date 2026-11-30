@@ -36,6 +36,11 @@ class AppConfigService {
     return h > 0 ? h : null;
   }
 
+  List<int> get expWatcherSeconds {
+    final w = _exp['watcherSeconds'];
+    return w is List ? [for (final x in w) if (x is num && x > 0) x.toInt()] : const [];
+  }
+
   bool _loaded = false;
 
   bool get isLoaded => _loaded;

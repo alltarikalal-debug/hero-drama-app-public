@@ -106,3 +106,13 @@ const kDanmakuPresets = [
 ];
 
 bool canShowDanmaku(int alive, {int maxLines = 2}) => alive < maxLines;
+
+/// Watcher character: true when playback has passed one of the dashboard-set
+/// [seconds] that has not fired yet. [fired] is updated in place.
+bool watcherMomentReached(int posSeconds, List<int> seconds, Set<int> fired) {
+  var hit = false;
+  for (final s in seconds) {
+    if (posSeconds >= s && fired.add(s)) hit = true;
+  }
+  return hit;
+}

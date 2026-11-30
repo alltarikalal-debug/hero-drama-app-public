@@ -1,3 +1,4 @@
+import '../../services/festivals.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -599,6 +600,13 @@ class _SplashScreenState extends State<SplashScreen>
           ),
         ),
         const SizedBox(height: 10),
+        if (festivalFor(DateTime.now()) != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(festivalFor(DateTime.now())!.greeting,
+                key: const Key('splash_festival'),
+                style: const TextStyle(color: Color(0xFFE8C65A), fontSize: 16, fontWeight: FontWeight.w700)),
+          ),
         Text(loadingProverb(DateTime.now()),
             key: const Key('splash_proverb'),
             style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),

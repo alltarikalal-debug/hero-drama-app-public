@@ -2,6 +2,7 @@ import 'package:drama_now/services/engagement.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  watcherTests();
   test('peak hour doubles points, daily cap holds', () {
     final d = DateTime(2026, 11, 30);
     final h = peakHourFor(d);
@@ -50,5 +51,16 @@ void main() {
     expect(canShowDanmaku(1), isTrue);
     expect(canShowDanmaku(2), isFalse);
     expect(kDanmakuPresets.length, greaterThan(5));
+  });
+}
+
+void watcherTests() {
+  test('watcher moment fires once per configured second', () {
+    final fired = <int>{};
+    expect(watcherMomentReached(5, [20, 60], fired), false);
+    expect(watcherMomentReached(21, [20, 60], fired), true);
+    expect(watcherMomentReached(25, [20, 60], fired), false);
+    expect(watcherMomentReached(61, [20, 60], fired), true);
+    expect(watcherMomentReached(5, [], <int>{}), false);
   });
 }
