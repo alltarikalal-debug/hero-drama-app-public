@@ -29,3 +29,5 @@ Rules: daily caps on every point source, Chinese-only copy, no free text, offlin
 ## Second approved set (user 6:22, all 10)
 1 preset-only danmaku (emoji + canned Chinese phrases) over video at timed moments; 2 watcher character reacting at dashboard-set seconds outside the video frame; 3 weekly themed seasons with seal and title; 4 spoiler-free recap by seals and emotions; 5 share card image (WeChat friendly, no login); 6 long-press character recommendation; 7 night reading mode (large calm subtitles, sleep reminder); 8 first-run taste quiz -> matching character/world; 9 daily fortune stick tied to a series; 10 moment gallery (images only).
 Note: danmaku is an overlay on playing video. This is a newer explicit user request than the earlier "only sponsor + H watermark over the player" rule; it needs an on/off setting, default off until main confirms.
+
+Decision (user via main, 6:24): danmaku ON by default, max 1-2 lines at once, user on/off setting. Standing player overlay rule is now: sponsor 3 s watermark, Hero H watermark and sparse danmaku only. Quiz = 5 character questions. Fortune stick = daily, tied to a series. Moment gallery = images only.
