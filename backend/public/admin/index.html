@@ -178,6 +178,7 @@ main h2{font-size:0;margin:0;height:0;overflow:hidden}
       <button data-section="rewards">Rewards &amp; Economy</button>
       <button data-section="analytics">Analytics</button>
       <button data-section="sponsors">Sponsors &amp; Promos</button>
+      <button data-section="imageads">Image Ads</button>
       <button data-section="notifications">Notifications</button>
       <button data-section="legal">Legal &amp; Store</button>
       <button data-section="settings">App Settings</button>
@@ -363,6 +364,29 @@ main h2{font-size:0;margin:0;height:0;overflow:hidden}
       <div class="card"><h3 style="margin-top:0">Drop-off per episode</h3><div class="row"><select id="anSeries" style="max-width:420px"></select></div><p class="muted small">Viewers who opened each episode, and how many finished it. A sharp fall shows where people quit.</p><div id="anDrop"></div></div>
       <div class="card"><h3 style="margin-top:0">Coins by source</h3><div style="overflow-x:auto"><table><thead><tr><th>Type</th><th>Earned</th><th>Spent</th><th>Count</th></tr></thead><tbody id="anCoins"></tbody></table></div></div>
       <div class="card"><h3 style="margin-top:0">Referrals</h3><div id="anRef" class="small"></div></div>
+    </section>
+
+    <!-- IMAGE ADS -->
+    <section id="sec-imageads" class="hidden">
+      <h2>Image Ads</h2>
+      <div class="card" style="max-width:820px">
+        <p class="small">A picture ad covering about 3/4 of the screen with the app visible behind it. The close button appears after the seconds you set (0 = close button at once). Separate from the AdMob video interstitial.</p>
+        <form id="iaForm"><input type="hidden" id="ia_id">
+          <div class="form-grid">
+            <div><label>Title (for you) *</label><input id="ia_title" required></div>
+            <div><label>Link (opens when the picture is tapped)</label><input id="ia_link" placeholder="https://..."></div>
+            <div><label>Close button after (seconds, 0 to 120)</label><input id="ia_skip" type="number" min="0" max="120" value="15"></div>
+            <div><label>Where</label><select id="ia_place"><option value="app_open">When the app opens</option><option value="home">Each time Home tab is opened</option><option value="between_episodes">Between episodes</option></select></div>
+            <div><label>Show on every Nth trigger</label><input id="ia_every" type="number" min="1" max="100" value="1"></div>
+            <div><label>Max times per day per phone</label><input id="ia_max" type="number" min="1" max="50" value="3"></div>
+            <div><label>Order</label><input id="ia_sort" type="number" value="0"></div>
+            <div><label>Picture (upload)</label><input id="ia_file" type="file" accept="image/png,image/jpeg,image/webp"></div>
+          </div>
+          <div class="row" style="margin-top:10px"><div class="check" style="padding:0"><input type="checkbox" id="ia_active" checked><label for="ia_active">On</label></div></div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save</button><button class="btn secondary" type="button" id="iaReset">Clear</button></div>
+        </form>
+      </div>
+      <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Picture</th><th>Title</th><th>Where</th><th>Close after</th><th>Every / cap</th><th>On</th><th></th></tr></thead><tbody id="iaRows"></tbody></table></div></div>
     </section>
 
     <!-- LEGAL & STORE -->
@@ -758,8 +782,8 @@ $('loginForm').addEventListener('submit', async (e) => {
 $('logoutBtn').addEventListener('click', () => { showLogin(''); $('tokenInput').value = ''; });
 
 /* navigation */
-const loaders = { overview: loadStats, genres: loadGenres, series: loadSeriesSection, episodes: loadEpisodesSection, home: loadHome, analytics: loadAnalytics, sponsors: loadSponsors, users: loadUsers, rewards: loadRewards, notifications: loadNotifications, settings: loadAppSettings, legal: loadLegal, engagement: loadEngagement, flags: loadFlags, visual: loadVisual, captions: loadCaptionsSection, transactions: loadTransactions };
-const SECTIONS = ['overview','genres','series','episodes','home','analytics','sponsors','users','rewards','notifications','legal','settings','engagement','flags','visual','captions','transactions'];
+const loaders = { overview: loadStats, genres: loadGenres, series: loadSeriesSection, episodes: loadEpisodesSection, home: loadHome, analytics: loadAnalytics, sponsors: loadSponsors, users: loadUsers, rewards: loadRewards, notifications: loadNotifications, settings: loadAppSettings, legal: loadLegal, imageads: loadImageAds, engagement: loadEngagement, flags: loadFlags, visual: loadVisual, captions: loadCaptionsSection, transactions: loadTransactions };
+const SECTIONS = ['overview','genres','series','episodes','home','analytics','sponsors','users','rewards','notifications','imageads','legal','settings','engagement','flags','visual','captions','transactions'];
 function loadSection(name) {
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.section === name));
   SECTIONS.forEach((s) => $('sec-' + s).classList.toggle('hidden', s !== name));
@@ -1007,6 +1031,34 @@ async function loadExtraSettings() {
   $('wm_on').checked = !!s.watermark_enabled; $('wm_op').value = s.watermark_opacity_pct; $('wm_size').value = s.watermark_size_pct;
   $('ia_on').checked = !!s.interstitial_enabled; $('ia_every').value = s.interstitial_every_episodes; $('ia_gap').value = s.interstitial_min_gap_seconds; $('ia_android').value = s.admob_interstitial_android || ''; $('ia_ios').value = s.admob_interstitial_ios || ''; $('os_app').value = s.onesignal_app_id || ''; $('os_key').value = s.onesignal_rest_key || '';
 }
+
+/* ---------- Image Ads ---------- */
+let _ia = [];
+function iaReset() { $('iaForm').reset(); $('ia_id').value = ''; $('ia_skip').value = 15; $('ia_every').value = 1; $('ia_max').value = 3; $('ia_active').checked = true; }
+async function loadImageAds() {
+  const r = await get('/image-ads'); _ia = r.items || [];
+  const PL = { app_open: 'App opens', home: 'Home tab', between_episodes: 'Between episodes' };
+  $('iaRows').innerHTML = _ia.map((a) => `<tr><td>${a.imageUrl ? `<img src="${esc(a.imageUrl)}" alt="" style="height:48px;border-radius:6px">` : '-'}</td><td>${esc(a.title)}</td><td>${esc(PL[a.placement] || a.placement)}</td><td>${a.skipSeconds === 0 ? 'at once' : a.skipSeconds + ' s'}</td><td>every ${a.everyN} / max ${a.maxPerDay} per day</td><td>${a.active ? 'On' : 'Off'}</td><td class="row"><button class="btn secondary small" data-edit-ia="${esc(a.id)}">Edit</button><button class="btn secondary small" data-tog-ia="${esc(a.id)}">${a.active ? 'Turn off' : 'Turn on'}</button><button class="btn secondary small" data-del-ia="${esc(a.id)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="7">No image ads yet.</td></tr>';
+}
+$('iaReset').addEventListener('click', iaReset);
+$('iaForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = { title: $('ia_title').value.trim(), linkUrl: $('ia_link').value.trim(), skipSeconds: Math.min(120, Math.max(0, parseInt($('ia_skip').value, 10) || 0)), placement: $('ia_place').value, everyN: Math.max(1, parseInt($('ia_every').value, 10) || 1), maxPerDay: Math.max(1, parseInt($('ia_max').value, 10) || 3), sortOrder: parseInt($('ia_sort').value, 10) || 0, active: $('ia_active').checked };
+  try {
+    let row; if ($('ia_id').value) row = await patch('/image-ads/' + encodeURIComponent($('ia_id').value), body); else row = await post('/image-ads', body);
+    const f = $('ia_file').files[0];
+    if (f) await post('/image-ads/' + encodeURIComponent(row.id) + '/image', { dataBase64: await shrinkImage(f, false, 1080) });
+    toast('Saved'); iaReset(); loadImageAds();
+  } catch (err) { toast(err.message, true); }
+});
+$('iaRows').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-edit-ia]'), tg = e.target.closest('[data-tog-ia]'), dl = e.target.closest('[data-del-ia]');
+  try {
+    if (ed) { const a = _ia.find((x) => x.id === ed.dataset.editIa); $('ia_id').value = a.id; $('ia_title').value = a.title; $('ia_link').value = a.linkUrl || ''; $('ia_skip').value = a.skipSeconds; $('ia_place').value = a.placement; $('ia_every').value = a.everyN; $('ia_max').value = a.maxPerDay; $('ia_sort').value = a.sortOrder; $('ia_active').checked = a.active; window.scrollTo(0, 0); }
+    if (tg) { const a = _ia.find((x) => x.id === tg.dataset.togIa); await patch('/image-ads/' + encodeURIComponent(a.id), { active: !a.active }); loadImageAds(); }
+    if (dl) { if (!confirm('Delete this ad?')) return; await del('/image-ads/' + encodeURIComponent(dl.dataset.delIa)); toast('Deleted'); loadImageAds(); }
+  } catch (err) { toast(err.message, true); }
+});
 
 /* ---------- Legal & Store pages ---------- */
 let _lg = { values: {}, pages: {} };
@@ -1407,6 +1459,7 @@ if (token()) { get('/stats').then(() => { showApp(); loadSection('overview'); })
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M17 4.5a3.5 3.5 0 0 1 0 7M21.5 20c0-2.6-1.4-4.5-3.5-5.4"/>',
     rewards: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1.1-1.7 2.5-1.7s2.5.7 2.5 1.7-1.1 1.5-2.5 1.8-2.5.8-2.5 1.8 1.1 1.7 2.5 1.7 2.5-.7 2.5-1.7"/>',
     analytics: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    imageads: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/>',
     legal: '<path d="M12 3v18M5 7h14M5 7l-2 6a3 3 0 0 0 6 0zM19 7l-2 6a3 3 0 0 0 6 0z"/>',
     sponsors: '<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
     notifications: '<path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>',

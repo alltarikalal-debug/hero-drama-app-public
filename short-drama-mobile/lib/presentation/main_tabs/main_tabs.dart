@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import '../../services/image_ads.dart';
 
 import 'package:provider/provider.dart';
 import '../../services/character_service.dart';
@@ -107,6 +108,9 @@ class _MainTabsState extends State<MainTabs>
     AppLockService.instance.arm();
     _loadContinueWatching();
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowCharacterChoice());
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      if (mounted) ImageAdService.instance.trigger(context, 'app_open');
+    });
   }
 
   /// First launch only: let the user pick a companion or Classic.
@@ -166,7 +170,10 @@ class _MainTabsState extends State<MainTabs>
       if (index != 0) _resumeShown = true;
       _revealHeader();
       _exitGuard.reset();
-      if (index == 0) _loadContinueWatching();
+      if (index == 0) {
+        _loadContinueWatching();
+        ImageAdService.instance.trigger(context, 'home');
+      }
     }
   }
 

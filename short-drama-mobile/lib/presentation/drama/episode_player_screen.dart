@@ -1,3 +1,4 @@
+import '../../services/image_ads.dart';
 import 'package:drama_now/services/api/video_controller_factory.dart';
 import 'dart:async';
 
@@ -950,6 +951,15 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         if (mounted) _controller?.play();
       },
     ));
+    // Dashboard image ad between episodes (own frequency, never with AdMob).
+    unawaited(Future<void>.delayed(const Duration(milliseconds: 1200), () {
+      if (!mounted) return Future<void>.value();
+      return ImageAdService.instance.trigger(context, 'between_episodes',
+          pause: () => _controller?.pause(),
+          resume: () {
+            if (mounted) _controller?.play();
+          });
+    }));
     if (viaSwipe) {
       _haptic();
       final ep = _episodes[index];

@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:drama_now/services/image_ads.dart';
+import 'package:drama_now/widgets/image_ad_overlay.dart';
+
+Future<void> _open(WidgetTester t, int secs) async {
+  await t.pumpWidget(MaterialApp(
+      home: Builder(
+          builder: (c) => Scaffold(
+              body: Center(
+                  child: TextButton(
+                      onPressed: () => ImageAdOverlay.show(
+                          c, ImageAd(id: 'a', imageUrl: 'asset:assets/posters/p0001.jpg', skipSeconds: secs)),
+                      child: const Text('go')))))));
+  await t.tap(find.text('go'));
+  await t.pump();
+  await t.pump(const Duration(milliseconds: 300));
+}
+
+void main() {
+  test('frequency rule: every Nth, daily cap, never overlapping', () {
+    expect(ImageAdService.shouldShow(triggerCount: 3, everyN: 3, shownToday: 0, maxPerDay: 3), isTrue);
+    expect(ImageAdService.shouldShow(triggerCount: 2, everyN: 3, shownToday: 0, maxPerDay: 3), isFalse);
+    expect(ImageAdService.shouldShow(triggerCount: 3, everyN: 3, shownToday: 3, maxPerDay: 3), isFalse);
+    expect(ImageAdService.shouldShow(triggerCount: 1, everyN: 1, shownToday: 0, maxPerDay: 3, showing: true), isFalse);
+  });
+
+  test('json clamps seconds and resolves values', () {
+    final a = ImageAd.fromJson({'id': 'x', 'imageUrl': 'asset:a.jpg', 'skipSeconds': 500, 'everyN': 0});
+    expect(a.skipSeconds, 120);
+    expect(a.everyN, 1);
+    expect(ImageAd.fromJson({'id': 'x', 'imageUrl': 'asset:a.jpg', 'skipSeconds': 0}).skipSeconds, 0);
+  });
+
+  testWidgets('0 seconds: close button is visible at once and closes', (t) async {
+    await _open(t, 0);
+    expect(find.byKey(const Key('image_ad_close')), findsOneWidget);
+    expect(find.byKey(const Key('image_ad_countdown')), findsNothing);
+    await t.tap(find.byKey(const Key('image_ad_close')));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('image_ad_body')), findsNothing);
+  });
+
+  testWidgets('3 seconds: countdown, then close appears', (t) async {
+    await _open(t, 3);
+    expect(find.text('Skip in 3 s'), findsOneWidget);
+    expect(find.byKey(const Key('image_ad_close')), findsNothing);
+    await t.pump(const Duration(seconds: 2));
+    expect(find.text('Skip in 1 s'), findsOneWidget);
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('image_ad_close')), findsOneWidget);
+    final box = t.getSize(find.byKey(const Key('image_ad_body')));
+    final screen = t.view.physicalSize / t.view.devicePixelRatio;
+    expect(box.height / screen.height, closeTo(0.75, 0.02));
+    await t.tap(find.byKey(const Key('image_ad_close')));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(seconds: 3));
+  });
+}

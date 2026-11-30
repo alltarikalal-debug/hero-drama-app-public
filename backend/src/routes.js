@@ -178,6 +178,10 @@ function userJson(u) {
     createdAt: u.createdAt, updatedAt: u.updatedAt, linkedAt: u.linkedAt || u.updatedAt };
 }
 // Validates (by magic bytes) and stores an uploaded JPEG/PNG/WebP in the thumbs folder.
+const AD_PLACEMENTS = ['app_open', 'home', 'episode_end', 'between_episodes'];
+function imageAdJson(a) {
+  return { id: a.id, title: a.title, imageUrl: a.imageUrl, linkUrl: a.linkUrl || '', skipSeconds: a.skipSeconds, placement: a.placement, everyN: a.everyN, maxPerDay: a.maxPerDay, sortOrder: a.sortOrder, active: !!a.active };
+}
 function saveImage(dataBase64, prefix) {
   const mm = /^(?:data:image\/(?:jpeg|png|webp);base64,)?([A-Za-z0-9+/=\s]+)$/.exec(String(dataBase64 || ''));
   if (!mm) return { error: 'dataBase64 must be a base64 JPEG, PNG or WebP image' };
@@ -635,7 +639,7 @@ async function handle(req, res, url, body) {
     return ok(res, { tokens, user: userJson(user) });
   }
   // all routes below need auth except public catalog GETs (still accept optional auth)
-  const PUBLIC = req.method === 'GET' && ['/categories', '/discover', '/for-you', '/search', '/home', '/shorts', '/sponsors', '/legal'].includes(p) || (req.method === 'GET' && /^\/genres\/[^/]+\/series$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+\/episodes$/.test(p));
+  const PUBLIC = req.method === 'GET' && ['/categories', '/discover', '/for-you', '/search', '/home', '/shorts', '/sponsors', '/legal', '/image-ads'].includes(p) || (req.method === 'GET' && /^\/genres\/[^/]+\/series$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+\/episodes$/.test(p));
   let user = PUBLIC ? optionalAuth(req) : requireAuth(req, res);
   if (!PUBLIC && !user) return;
   if (req.method === 'POST' && p === '/auth/relink') {
@@ -830,6 +834,12 @@ async function handle(req, res, url, body) {
     const rows = all('SELECT * FROM sponsors WHERE active=1 ORDER BY sortOrder, name').filter((s) =>
       area === 'overlay' ? s.area === 'overlay' && (!s.seriesId || s.seriesId === sid) && (!s.episodeNumber || String(s.episodeNumber) === (q.get('episodeNumber') || '')) : s.area === 'overlay' ? false : area === 'promo' ? s.area === 'promo' && (!s.seriesId || !sid || s.seriesId === sid) : s.area === 'promo' ? false : area === 'player' ? !!s.showInPlayer && (!s.seriesId || s.seriesId === sid) : area === 'series' ? (s.area === 'series' || s.area === 'both') && (!s.seriesId || s.seriesId === sid) : (s.area === 'home' || s.area === 'both'));
     return ok(res, { sponsors: rows.map(sponsorJson) });
+  }
+  // Image ads (dashboard-managed): placement = app_open | home | episode_end | between_episodes.
+  if (req.method === 'GET' && p === '/image-ads') {
+    const pl = q.get('placement') || '';
+    const rows = all('SELECT * FROM image_ads WHERE active=1 AND imageUrl IS NOT NULL ORDER BY sortOrder, createdAt').filter((a) => !pl || a.placement === pl);
+    return ok(res, { ads: rows.map(imageAdJson) });
   }
   // Legal pages: placeholder values + page overrides edited in the dashboard. Public on purpose (store review needs it).
   if (req.method === 'GET' && p === '/legal') {
@@ -1477,6 +1487,41 @@ function adminHandle(req, res, url, body) {
     })();
   }
   if (req.method === 'GET' && p === '/push/log') return ok(res, { items: all('SELECT * FROM push_log ORDER BY createdAt DESC LIMIT 30') });
+  // ---------- IMAGE ADS (admin CRUD) ----------
+  if (p === '/image-ads' || /^\/image-ads\/[^/]+(\/image)?$/.test(p)) {
+    if (req.method === 'GET' && p === '/image-ads') return ok(res, { items: all('SELECT * FROM image_ads ORDER BY sortOrder, createdAt').map(imageAdJson) });
+    const clampInt = (v, lo, hi, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+    if (req.method === 'POST' && p === '/image-ads') {
+      const title = String(body.title || '').trim(); if (!title) return err(res, 400, 'VALIDATION', 'title is required');
+      const placement = AD_PLACEMENTS.includes(body.placement) ? body.placement : 'home';
+      const id = auth.uid();
+      run('INSERT INTO image_ads(id,title,imageUrl,linkUrl,skipSeconds,placement,everyN,maxPerDay,sortOrder,active,createdAt) VALUES(?,?,?,?,?,?,?,?,?,?,?)', id, title, body.imageUrl || null, body.linkUrl || null, clampInt(body.skipSeconds, 0, 120, 15), placement, clampInt(body.everyN, 1, 100, 1), clampInt(body.maxPerDay, 1, 50, 3), clampInt(body.sortOrder, 0, 1e6, 0), body.active === false ? 0 : 1, new Date().toISOString());
+      return ok(res, imageAdJson(get('SELECT * FROM image_ads WHERE id=?', id)), 201);
+    }
+    const am = /^\/image-ads\/([^/]+)(\/image)?$/.exec(p);
+    const ad = am ? get('SELECT * FROM image_ads WHERE id=?', decodeURIComponent(am[1])) : null;
+    if (!ad) return err(res, 404, 'NOT_FOUND', 'Ad not found');
+    if (req.method === 'DELETE' && !am[2]) { run('DELETE FROM image_ads WHERE id=?', ad.id); return ok(res, { deleted: true }); }
+    if (req.method === 'PATCH' && !am[2]) {
+      const cols = []; const vals = [];
+      for (const f of ['title', 'linkUrl']) if (body[f] !== undefined) { cols.push(f); vals.push(body[f] === '' ? null : String(body[f])); }
+      if (body.placement !== undefined) { if (!AD_PLACEMENTS.includes(body.placement)) return err(res, 400, 'VALIDATION', 'bad placement'); cols.push('placement'); vals.push(body.placement); }
+      if (body.skipSeconds !== undefined) { cols.push('skipSeconds'); vals.push(clampInt(body.skipSeconds, 0, 120, 15)); }
+      if (body.everyN !== undefined) { cols.push('everyN'); vals.push(clampInt(body.everyN, 1, 100, 1)); }
+      if (body.maxPerDay !== undefined) { cols.push('maxPerDay'); vals.push(clampInt(body.maxPerDay, 1, 50, 3)); }
+      if (body.sortOrder !== undefined) { cols.push('sortOrder'); vals.push(clampInt(body.sortOrder, 0, 1e6, 0)); }
+      if (body.active !== undefined) { cols.push('active'); vals.push(body.active ? 1 : 0); }
+      if (cols.length) run(`UPDATE image_ads SET ${cols.map((c) => c + '=?').join(',')} WHERE id=?`, ...vals, ad.id);
+      return ok(res, imageAdJson(get('SELECT * FROM image_ads WHERE id=?', ad.id)));
+    }
+    if (req.method === 'POST' && am[2]) {
+      const saved = saveImage(body.dataBase64, 'ad-' + ad.id);
+      if (saved.error) return err(res, 400, 'VALIDATION', saved.error);
+      run('UPDATE image_ads SET imageUrl=? WHERE id=?', saved.url, ad.id);
+      return ok(res, imageAdJson(get('SELECT * FROM image_ads WHERE id=?', ad.id)));
+    }
+    return err(res, 405, 'METHOD_NOT_ALLOWED', 'Unsupported');
+  }
   // ---------- SETTINGS ----------
   if (p === '/settings') {
     if (req.method === 'GET') return ok(res, { settings: settings.getSettings() });

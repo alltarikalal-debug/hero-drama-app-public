@@ -22,6 +22,7 @@ class EpisodeAds {
   DateTime? _lastShown;
   bool _showing = false;
   bool _sdkReady = false;
+  bool get isShowing => _showing;
 
   /// Pure frequency rule (unit-tested): show on every Nth change, never
   /// closer than [minGap] to the previous ad, never while one is showing.

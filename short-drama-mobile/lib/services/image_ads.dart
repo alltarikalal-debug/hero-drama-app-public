@@ -1,0 +1,118 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'api/api_client.dart';
+import 'firebase/remote_config_service.dart';
+import '../widgets/image_ad_overlay.dart';
+import 'episode_ads.dart';
+
+/// One dashboard-managed IMAGE ad (not video). Separate from the AdMob
+/// interstitial in episode_ads.dart.
+class ImageAd {
+  const ImageAd({
+    required this.id,
+    required this.imageUrl,
+    this.linkUrl = '',
+    this.skipSeconds = 15,
+    this.placement = 'home',
+    this.everyN = 1,
+    this.maxPerDay = 3,
+  });
+  final String id, imageUrl, linkUrl, placement;
+  final int skipSeconds, everyN, maxPerDay;
+
+  factory ImageAd.fromJson(Map<String, dynamic> j) {
+    var img = '${j['imageUrl'] ?? ''}';
+    if (img.startsWith('/')) {
+      final base = RemoteConfigService.instance.apiBaseUrl.replaceAll(RegExp(r'/$'), '');
+      img = '$base$img';
+    }
+    int n(dynamic v, int d) => (v is num) ? v.toInt() : (int.tryParse('$v') ?? d);
+    return ImageAd(
+      id: '${j['id']}',
+      imageUrl: img,
+      linkUrl: '${j['linkUrl'] ?? ''}',
+      skipSeconds: n(j['skipSeconds'], 15).clamp(0, 120),
+      placement: '${j['placement'] ?? 'home'}',
+      everyN: n(j['everyN'], 1).clamp(1, 100),
+      maxPerDay: n(j['maxPerDay'], 3).clamp(1, 50),
+    );
+  }
+}
+
+class ImageAdService {
+  ImageAdService._();
+  static final ImageAdService instance = ImageAdService._();
+
+  final Map<String, int> _triggers = {};
+  bool _showing = false;
+
+  /// Pure frequency rule (unit-tested): the Nth trigger of a placement shows
+  /// an ad, as long as the daily cap is not reached and none is showing.
+  static bool shouldShow({
+    required int triggerCount,
+    required int everyN,
+    required int shownToday,
+    required int maxPerDay,
+    bool showing = false,
+  }) {
+    if (showing || everyN < 1) return false;
+    if (shownToday >= maxPerDay) return false;
+    return triggerCount % everyN == 0;
+  }
+
+  Future<List<ImageAd>> _fetch(String placement) async {
+    try {
+      final d = await ApiClient.instance.get('/image-ads', query: {'placement': placement});
+      final raw = d['ads'];
+      if (raw is! List) return const [];
+      return raw
+          .whereType<Map>()
+          .map((e) => ImageAd.fromJson(Map<String, dynamic>.from(e)))
+          .where((a) => a.imageUrl.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  String _dayKey() {
+    final n = DateTime.now();
+    return '${n.year}-${n.month}-${n.day}';
+  }
+
+  /// Call at a placement. Shows at most one ad. [pause]/[resume] wrap video.
+  Future<void> trigger(BuildContext context, String placement,
+      {VoidCallback? pause, VoidCallback? resume}) async {
+    if (_showing) return;
+    try {
+      final ads = await _fetch(placement);
+      if (ads.isEmpty || !context.mounted) return;
+      final count = (_triggers[placement] ?? 0) + 1;
+      _triggers[placement] = count;
+      final p = await SharedPreferences.getInstance();
+      final day = _dayKey();
+      final ad = ads[(count - 1) % ads.length];
+      final key = 'image_ad_${day}_${ad.id}';
+      final shownToday = p.getInt(key) ?? 0;
+      if (!shouldShow(
+          triggerCount: count,
+          everyN: ad.everyN,
+          shownToday: shownToday,
+          maxPerDay: ad.maxPerDay,
+          showing: _showing || EpisodeAds.instance.isShowing)) {
+        return;
+      }
+      _showing = true;
+      await p.setInt(key, shownToday + 1);
+      pause?.call();
+      if (!context.mounted) return;
+      await ImageAdOverlay.show(context, ad);
+      resume?.call();
+    } catch (_) {
+      // an ad must never break the app
+    } finally {
+      _showing = false;
+    }
+  }
+}

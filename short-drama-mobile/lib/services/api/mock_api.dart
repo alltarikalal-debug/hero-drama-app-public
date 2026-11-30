@@ -302,6 +302,26 @@ class MockApi {
     switch (p) {
       case '/config':
         return ok(_raw['config']);
+      case '/image-ads':
+        {
+          // Offline demo ad: one of the user's own posters, closable after 15 s.
+          final pl = '${query['placement'] ?? ''}';
+          if (pl != 'app_open') return ok({'ads': []});
+          return ok({
+            'ads': [
+              {
+                'id': 'demo-ad-1',
+                'title': 'Demo image ad',
+                'imageUrl': 'asset:assets/posters/p0001.jpg',
+                'linkUrl': '',
+                'skipSeconds': 15,
+                'placement': 'app_open',
+                'everyN': 1,
+                'maxPerDay': 1,
+              }
+            ]
+          });
+        }
       case '/legal':
         return ok({'values': {}, 'pages': {}});
       case '/sponsors':
