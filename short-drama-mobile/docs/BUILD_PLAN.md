@@ -14,4 +14,14 @@ G) Share card: rank card with character, level, bond score, rank and country, re
 H) Arabic subtitles/dubbing support: subtitle track model (lang, url, label), Arabic default, language switch in player settings, styling (size, color, background). Catalog needs per-episode .vtt/.srt files and a tracks list per episode in the API. Dubbing = alternate audio track per episode (needs the files).
 I) Mood recommendation: character suggests the next series by mood (data-driven mood to genre map in config). Shown on Home banner and end-of-episode panel only.
 J) Fast and light playback: low-end profile (Redmi 10C), adaptive quality, preload next episode on wifi only, smaller image cache, webp assets, no heavy animation on low RAM. Measure with a low-end test mode.
-Pending user pick: Arena duels, Battle journal, Constellation map.
+
+## All ideas approved (user, 2:51). Order after core (A-E) and F-J.
+Offline-capable, built in the app phase:
+K) Battle Journal: after each episode the character writes a one-line ink-scroll entry from genre templates (config). One collectible scroll per series, shareable.
+L) Constellation Map: one constellation per world, each completed series lights a star, a full map unlocks a permanent aura. One background per world plus code-drawn stars.
+M) Trial of the Week: weekly goal, banner path, a code-drawn accessory for that week only.
+N) Memory Scrapbook: daily page with the episode watched, a tagged favorite line, a sticker. Exports as a share card.
+O) Arena Duels: weekly idle duels from existing states (angry vs angry, winner celebrates, loser cries, blink/talk taunts). Local seeded now.
+Backend phase (server needed, built last with payment):
+P) Watch-party rooms: room code, friends' characters side by side on pre-roll and end screens, shared bond meter. App UI built with a stubbed repository.
+Rules held for all: free only, modest characters, logo safe zone, nothing over the player, same splash/logo/catalog in every world.
