@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../../widgets/hero_logo_safe_zone.dart';
 import 'dart:async';
 
@@ -149,10 +150,20 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
                     if (i >= chars.length) return _classicCard(i);
                     final c = chars[i];
                     final peek = _previewIndex == i;
-                    return AnimatedScale(
-                      scale: peek ? 0.94 : 1.0,
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeOut,
+                    final still = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+                    return TweenAnimationBuilder<double>(
+                      key: ValueKey('turn-$i'),
+                      tween: Tween<double>(end: peek ? 1.0 : 0.0),
+                      duration: Duration(milliseconds: peek ? 1100 : 250),
+                      curve: Curves.easeInOutCubic,
+                      builder: (_, v, child) => Transform(
+                        alignment: Alignment.center,
+                        transform: Matrix4.identity()
+                          ..setEntry(3, 2, 0.0012)
+                          ..scale(1.0 - 0.10 * v)
+                          ..rotateY(still ? 0 : v * 2 * math.pi),
+                        child: child,
+                      ),
                       child: Padding(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 14),
