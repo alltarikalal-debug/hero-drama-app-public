@@ -1,3 +1,4 @@
+import '../../widgets/glyph_loader.dart';
 import 'package:flutter/material.dart';
 import '../arena/arena_screen.dart';
 import '../../services/home_prefs.dart';
@@ -527,7 +528,7 @@ class _GenreResults extends ConsumerWidget {
     return async.when(
       loading: () => Padding(
         padding: EdgeInsets.all(8.w),
-        child: const Center(child: CircularProgressIndicator()),
+        child: const Center(child: GlyphLoader()),
       ),
       error: (_, __) => const SizedBox.shrink(),
       data: (items) => items.isEmpty

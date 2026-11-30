@@ -222,6 +222,32 @@ class _WorldEntryState extends State<WorldEntry>
                   ),
                 ),
               ),
+              // Calligraphy emblem fading in behind the name.
+              Center(
+                child: Opacity(
+                  opacity: 0.16 * reveal * (1 - out),
+                  child: Transform.scale(
+                    scale: 1.0 + 0.35 * t,
+                    child: Text(_entryEmblem[id] ?? '',
+                        style: TextStyle(
+                            fontSize: 300,
+                            height: 1,
+                            fontWeight: FontWeight.w900,
+                            color: b)),
+                  ),
+                ),
+              ),
+              // Cinema letterbox bars slide in and out.
+              if (!reduce) ...[
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: Container(height: 64 * math.sin(math.pi * t), color: Colors.black),
+                ),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Container(height: 64 * math.sin(math.pi * t), color: Colors.black),
+                ),
+              ],
               if (out > 0)
                 Container(color: Colors.black.withValues(alpha: out)),
             ]),
@@ -314,3 +340,11 @@ class _WipePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _WipePainter o) => o.t != t;
 }
+
+const Map<String, String> _entryEmblem = {
+  'huoling': '火',
+  'shenyue': '月',
+  'fengyu': '风',
+  'xuelian': '雪',
+  'jinlei': '金',
+};

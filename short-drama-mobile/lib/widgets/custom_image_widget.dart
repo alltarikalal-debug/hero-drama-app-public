@@ -1,3 +1,4 @@
+import 'glyph_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
@@ -57,7 +58,7 @@ class CustomImageWidget extends StatelessWidget {
         width: width,
         height: height,
         color: Colors.grey[200],
-        child: const Center(child: CircularProgressIndicator()),
+        child: const Center(child: GlyphLoader()),
       ),
     );
   }

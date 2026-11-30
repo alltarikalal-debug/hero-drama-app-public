@@ -1,3 +1,4 @@
+import '../../widgets/glyph_loader.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -179,7 +180,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     )
                   : resultsAsync.when(
                       loading: () =>
-                          const Center(child: CircularProgressIndicator()),
+                          const Center(child: GlyphLoader()),
                       error: (_, __) =>
                           const Center(child: Text('Search failed')),
                       data: (results) {

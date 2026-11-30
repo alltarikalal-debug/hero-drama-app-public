@@ -81,19 +81,60 @@ class ViewerBadgesCard extends StatelessWidget {
               SizedBox(height: 1.4.h),
               Wrap(spacing: 2.w, runSpacing: 1.h, children: [
                 for (final b in badges)
-                  Opacity(
-                    opacity: b.$3 ? 1 : 0.35,
-                    child: Chip(
-                      label: Text('${b.$1} ${b.$2}',
-                          style: TextStyle(fontSize: 8.5.sp)),
-                      visualDensity: VisualDensity.compact,
+                  Stack(clipBehavior: Clip.none, children: [
+                    Opacity(
+                      opacity: b.$3 ? 1 : 0.35,
+                      child: Chip(
+                        label: Text('${b.$1} ${b.$2}',
+                            style: TextStyle(fontSize: 8.5.sp)),
+                        visualDensity: VisualDensity.compact,
+                      ),
                     ),
-                  ),
+                    // Red seal stamped on every earned badge.
+                    if (b.$3)
+                      const Positioned(
+                        right: -6,
+                        top: -8,
+                        child: RedSeal(),
+                      ),
+                  ]),
               ]),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+
+/// A small red carved seal (印) tilted like a hand stamp.
+class RedSeal extends StatelessWidget {
+  const RedSeal({super.key, this.size = 22});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: -0.2,
+      child: Container(
+        key: const Key('red_seal'),
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: const Color(0xFFC0211B),
+          borderRadius: BorderRadius.circular(3),
+          border: Border.all(color: const Color(0xFFFFD9D0), width: 1),
+          boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 3)],
+        ),
+        child: Text('印',
+            style: TextStyle(
+                color: const Color(0xFFFFE9E5),
+                fontSize: size * 0.62,
+                height: 1,
+                fontWeight: FontWeight.w900)),
+      ),
     );
   }
 }

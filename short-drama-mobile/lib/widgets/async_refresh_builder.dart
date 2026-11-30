@@ -1,3 +1,4 @@
+import 'glyph_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -32,7 +33,7 @@ class AsyncRefreshBuilder<T> extends StatelessWidget {
       skipLoadingOnRefresh: true,
       loading: () =>
           loading?.call() ??
-          Center(child: CircularProgressIndicator(color: AppTheme.accentBlue)),
+          Center(child: const GlyphLoader()),
       error: (e, st) =>
           error?.call(e, st) ??
           Center(
