@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../services/audio_service.dart';
 import '../services/character_service.dart';
 import 'character_companion.dart';
+import 'glow_border.dart';
 
 /// Compact world choice for the login screen: animated preview of the
 /// selected companion plus 5 character chips and Classic. Choosing applies
@@ -69,6 +70,7 @@ class WorldPicker extends StatelessWidget {
                   width: w,
                   child: _card(
                       key: ValueKey('world-card-${c.id}'),
+                      glowId: c.id,
                       selected: svc.choice == c.id,
                       color: c.accent,
                       label: c.name.split(' ').first,
@@ -90,6 +92,7 @@ class WorldPicker extends StatelessWidget {
                 width: w,
                 child: _card(
                     key: const ValueKey('world-card-classic'),
+                    glowId: 'classic',
                     selected: classic,
                     color: const Color(0xFFB0B7C3),
                     label: 'Classic',
@@ -116,11 +119,16 @@ class WorldPicker extends StatelessWidget {
     required String sub,
     required VoidCallback onTap,
     required Widget child,
+    required String glowId,
   }) {
     return GestureDetector(
       key: key,
       onTap: onTap,
-      child: AnimatedContainer(
+      child: GlowBorder(
+        glow: WorldGlow.of(glowId),
+        strong: selected,
+        phase: (glowId.hashCode % 100) / 100.0,
+        child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         decoration: BoxDecoration(
@@ -148,6 +156,7 @@ class WorldPicker extends StatelessWidget {
               style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.6), fontSize: 9)),
         ]),
+      ),
       ),
     );
   }
