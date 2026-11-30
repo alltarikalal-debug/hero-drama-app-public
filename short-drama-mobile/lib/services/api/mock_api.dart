@@ -357,7 +357,10 @@ class MockApi {
                 'skipSeconds': 15,
                 'placement': 'app_open',
                 'everyN': 1,
-                'maxPerDay': 1,
+                // Demo build: the cap used to be 1/day and survived APK updates
+                // (SharedPreferences), so a re-install over an older build never
+                // showed the ad again. A real server sets this from the dashboard.
+                'maxPerDay': 500,
               }
             ]
           });

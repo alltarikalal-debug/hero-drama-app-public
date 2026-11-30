@@ -77,7 +77,7 @@ class _LanternLayerState extends State<LanternLayer>
     if (_popped) return;
     final size = MediaQuery.of(context).size;
     final t = _c.value;
-    _tapAt = Offset(_x * size.width + math.sin(t * 9) * 16, -60 + t * (size.height * 0.75) + 70);
+    _tapAt = Offset(_x * size.width + math.sin(t * 9) * 16, -60 + t * (size.height * 0.75) + 45);
     UserProvider? up;
     try {
       up = context.read<UserProvider>();
@@ -147,7 +147,7 @@ class _LanternLayerState extends State<LanternLayer>
           return Stack(children: [
             if (_flying && _coinTo != null) _flyingCoin(),
             Positioned(
-              left: x - 32,
+              left: x - 23,
               top: y,
               child: GestureDetector(
                 key: const ValueKey('lantern'),
@@ -164,8 +164,8 @@ class _LanternLayerState extends State<LanternLayer>
                             shadows: [Shadow(blurRadius: 8, color: Colors.black)]),
                       )
                     : SizedBox(
-                        width: 64,
-                        height: 150,
+                        width: 46,
+                        height: 86,
                         child: CustomPaint(painter: LanternPainter(phase: t)),
                       ),
               ),
@@ -182,7 +182,11 @@ class LanternPainter extends CustomPainter {
   final double phase;
 
   @override
-  void paint(Canvas canvas, Size s) {
+  void paint(Canvas canvas, Size real) {
+    // Designed on a 72 x 135 canvas, drawn smaller: a round lantern.
+    canvas.save();
+    canvas.scale(real.width / 72, real.height / 135);
+    const s = Size(72, 135);
     final cx = s.width / 2;
     const goldA = Color(0xFFFFE9A8), goldB = Color(0xFFE8B04A), goldC = Color(0xFF9C6B1E);
     Paint gold(Rect r) => Paint()
@@ -212,10 +216,10 @@ class LanternPainter extends CustomPainter {
     // Tall body (palace lantern): wide oval, narrower at the ends
     final top = 29.0, bot = s.height - 40;
     final body = Path()
-      ..moveTo(cx - 20, top)
-      ..cubicTo(cx - 36, top + 22, cx - 36, bot - 22, cx - 20, bot)
-      ..lineTo(cx + 20, bot)
-      ..cubicTo(cx + 36, bot - 22, cx + 36, top + 22, cx + 20, top)
+      ..moveTo(cx - 18, top)
+      ..cubicTo(cx - 46, top + 6, cx - 46, bot - 6, cx - 18, bot)
+      ..lineTo(cx + 18, bot)
+      ..cubicTo(cx + 46, bot - 6, cx + 46, top + 6, cx + 18, top)
       ..close();
     canvas.drawShadow(body, const Color(0xFFFFB347), 14, true);
     final bodyRect = Rect.fromLTRB(cx - 36, top, cx + 36, bot);
@@ -281,6 +285,7 @@ class LanternPainter extends CustomPainter {
           silk);
     }
     canvas.drawRect(Rect.fromLTWH(cx - 4, bot + 22, 8, 3), Paint()..color = goldB);
+    canvas.restore();
   }
 
   @override

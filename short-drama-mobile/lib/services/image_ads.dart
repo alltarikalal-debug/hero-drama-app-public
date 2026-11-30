@@ -100,6 +100,9 @@ class ImageAdService {
       if (ads.isEmpty || !context.mounted) return;
       final ad = ads.first;
       final now = DateTime.now();
+      // First sighting starts the clock: the first repeat comes N seconds after
+      // Home is reached, never straight after the app-open ad.
+      _lastClosed.putIfAbsent(ad.id, () => now);
       if (!repeatDue(repeatSeconds: ad.repeatSeconds, lastClosed: _lastClosed[ad.id], now: now)) return;
       final p = await SharedPreferences.getInstance();
       final key = 'image_ad_${_dayKey()}_${ad.id}';
@@ -141,10 +144,13 @@ class ImageAdService {
         return;
       }
       _showing = true;
-      await p.setInt(key, shownToday + 1);
       pause?.call();
       if (!context.mounted) return;
-      await ImageAdOverlay.show(context, ad);
+      // Count the show only once the overlay is really on screen, so a failed
+      // or pre-empted attempt never burns the daily cap.
+      final shown = ImageAdOverlay.show(context, ad);
+      await p.setInt(key, shownToday + 1);
+      await shown;
       resume?.call();
     } catch (_) {
       // an ad must never break the app
