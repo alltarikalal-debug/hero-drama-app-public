@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:drama_now/widgets/music_mute_button.dart';
 import 'package:drama_now/widgets/weather_layer.dart';
+import 'package:drama_now/widgets/atmosphere_layer.dart';
 import 'package:drama_now/widgets/lantern_layer.dart';
 import 'package:drama_now/services/weather_service.dart';
 import 'package:flutter/services.dart';
@@ -127,6 +128,7 @@ class MyApp extends StatelessWidget {
                 // lock arms (home shell) and locks.
                 child: Stack(children: [
                   Positioned.fill(child: AppLockGate(child: child!)),
+                  const AtmosphereLayer(),
                   const WeatherLayer(),
                   const LanternLayer(),
                   const MusicMuteButton(),
