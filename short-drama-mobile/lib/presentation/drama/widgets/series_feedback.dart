@@ -107,6 +107,8 @@ class _SeriesFeedbackState extends State<SeriesFeedback> {
                 ),
               ),
             const Spacer(),
+            // Free-text comments are hidden: the app has no user-generated content (store policy).
+            if (kSeriesCommentsEnabled)
             TextButton.icon(
               onPressed: _openComments,
               icon: Icon(Icons.chat_bubble_outline_rounded, color: c, size: 18),
@@ -118,6 +120,9 @@ class _SeriesFeedbackState extends State<SeriesFeedback> {
     );
   }
 }
+
+/// Comments are hidden (not deleted). Turning this on requires report/block moderation first.
+const bool kSeriesCommentsEnabled = false;
 
 class _CommentsSheet extends StatefulWidget {
   const _CommentsSheet({required this.seriesId});

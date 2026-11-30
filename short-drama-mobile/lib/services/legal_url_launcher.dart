@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../l10n/app_localizations.dart';
+import '../presentation/legal/legal_screens.dart';
 import '../widgets/top_toast.dart';
 import 'firebase/remote_config_service.dart';
 
@@ -13,22 +13,15 @@ class LegalUrlLauncher {
 
   static String privacyUrl() => RemoteConfigService.instance.privacyUrl.trim();
 
+  /// Terms and Privacy open the in-app legal pages (always available offline,
+  /// editable from the dashboard). The website copies live at
+  /// www.herodramaapp.com/terms and /privacy.
   static Future<void> openTerms(BuildContext context) async {
-    final l10n = AppLocalizations.of(context);
-    await launchWithToast(
-      context,
-      termsUrl(),
-      'Could not open ${l10n?.termsOfUse ?? 'Terms of Use'}',
-    );
+    await Navigator.of(context).pushNamed(LegalRoutes.terms);
   }
 
   static Future<void> openPrivacy(BuildContext context) async {
-    final l10n = AppLocalizations.of(context);
-    await launchWithToast(
-      context,
-      privacyUrl(),
-      'Could not open ${l10n?.privacyPolicy ?? 'Privacy Policy'}',
-    );
+    await Navigator.of(context).pushNamed(LegalRoutes.privacy);
   }
 
   static Future<void> launchWithToast(

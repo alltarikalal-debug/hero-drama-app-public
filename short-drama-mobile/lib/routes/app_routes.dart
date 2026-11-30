@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../presentation/app_settings/app_settings.dart';
 import '../presentation/auth/login_screen.dart';
 import '../presentation/legal/legal_screens.dart';
+import '../presentation/legal/legal_extra.dart';
 import '../presentation/maintenance/maintenance_screen.dart';
 import '../presentation/onboarding/ready_to_start_screen.dart';
 import '../presentation/pricing/pricing_page.dart';
@@ -35,5 +36,7 @@ class AppRoutes {
     LegalRoutes.terms: (context) => const TermsOfServiceScreen(),
     LegalRoutes.subscription: (context) => const SubscriptionTermsScreen(),
     LegalRoutes.licenses: (context) => const LicensesScreen(),
+    for (final pg in kExtraLegalPages)
+      LegalRoutes.page(pg.slug): (context) => LegalPageScreen(slug: pg.slug),
   };
 }

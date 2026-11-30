@@ -24,14 +24,17 @@ class SettingsSocialContactCard extends StatelessWidget {
   final Color secondaryTextColor;
 
   static const _links = <_SocialBrand, String>{
-    _SocialBrand.instagram: 'https://www.instagram.com/radiopodlisten',
-    _SocialBrand.facebook: 'https://www.facebook.com/radiopodlisten',
-    _SocialBrand.x: 'https://x.com/radiopodlisten',
-    _SocialBrand.tiktok: 'https://www.tiktok.com/@radiopodlisten',
+    _SocialBrand.instagram: '',
+    _SocialBrand.facebook: '',
+    _SocialBrand.x: '',
+    _SocialBrand.tiktok: '',
   };
 
   @override
   Widget build(BuildContext context) {
+    // The template's social accounts were removed (they belonged to another brand).
+    // The card stays hidden until the owner's own accounts are added.
+    if (_links.values.every((u) => u.isEmpty)) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
 
     return SettingsMenuCard(

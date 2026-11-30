@@ -8,6 +8,8 @@ library;
 import 'package:flutter/material.dart';
 import '../../widgets/character_peek.dart';
 
+import 'legal_config.dart';
+import 'legal_extra.dart';
 import 'legal_texts.dart';
 
 /// Named routes for the legal section.
@@ -19,9 +21,10 @@ class LegalRoutes {
   static const String terms = '/legal/terms';
   static const String subscription = '/legal/subscription';
   static const String licenses = '/legal/licenses';
+  static String page(String slug) => '/legal/$slug';
 }
 
-const String _kLastUpdated = 'Last updated: November 22, 2026';
+String get _kLastUpdated => 'Effective date: ${LegalConfig.effectiveDate}';
 
 /// Hub listing every legal document and the licenses/about screen.
 class LegalHubScreen extends StatelessWidget {
@@ -70,6 +73,13 @@ class LegalHubScreen extends StatelessWidget {
             onTap: () =>
                 Navigator.of(context).pushNamed(LegalRoutes.subscription),
           ),
+          for (final pg in kExtraLegalPages)
+            _LegalRow(
+              icon: Icons.article_outlined,
+              title: pg.titleEn,
+              subtitle: pg.titleZh,
+              onTap: () => Navigator.of(context).pushNamed(LegalRoutes.page(pg.slug)),
+            ),
           _LegalRow(
             icon: Icons.info_outline,
             title: 'Licenses & About',
@@ -116,20 +126,48 @@ class _LegalRow extends StatelessWidget {
   }
 }
 
-/// Shared scrollable, selectable full-text document screen.
-class _LegalDocumentScreen extends StatelessWidget {
-  const _LegalDocumentScreen({required this.title, required this.text});
+/// Shared scrollable, selectable full-text document screen. English plus an
+/// optional Simplified Chinese version (toggle shown when [zh] exists).
+/// Dashboard overrides for [slug] replace the bundled text.
+class _LegalDocumentScreen extends StatefulWidget {
+  const _LegalDocumentScreen({required this.title, required this.text, this.titleZh, this.zh, this.slug});
 
   final String title;
   final String text;
+  final String? titleZh;
+  final String? zh;
+  final String? slug;
+
+  @override
+  State<_LegalDocumentScreen> createState() => _LegalDocumentScreenState();
+}
+
+class _LegalDocumentScreenState extends State<_LegalDocumentScreen> {
+  bool _zh = false;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final bodyStyle = (theme.textTheme.bodyMedium ?? const TextStyle())
         .copyWith(height: 1.6, fontSize: 15);
+    final o = widget.slug == null ? null : LegalConfig.overrides[widget.slug!];
+    final en = (o != null && o['en']!.isNotEmpty) ? o['en']! : widget.text;
+    final zhText = (o != null && o['zh']!.isNotEmpty) ? o['zh']! : widget.zh;
+    final hasZh = zhText != null && zhText.isNotEmpty;
+    final showZh = _zh && hasZh;
     return Scaffold(
-      appBar: AppBar(leading: const SmartBackButton(), title: Text(title)),
+      appBar: AppBar(
+        leading: const SmartBackButton(),
+        title: Text(showZh ? (widget.titleZh ?? widget.title) : widget.title),
+        actions: [
+          if (hasZh)
+            TextButton(
+              key: const Key('legal_lang_toggle'),
+              onPressed: () => setState(() => _zh = !_zh),
+              child: Text(_zh ? 'EN' : '中文'),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -137,19 +175,31 @@ class _LegalDocumentScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _kLastUpdated,
+                showZh ? '生效日期：${LegalConfig.effectiveDate}' : _kLastUpdated,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                   fontStyle: FontStyle.italic,
                 ),
               ),
               const SizedBox(height: 16),
-              SelectableText(text, style: bodyStyle),
+              SelectableText(LegalConfig.fill(showZh ? zhText : en), style: bodyStyle),
             ],
           ),
         ),
       ),
     );
+  }
+}
+
+/// One of the store-compliance pages from [kExtraLegalPages].
+class LegalPageScreen extends StatelessWidget {
+  const LegalPageScreen({super.key, required this.slug});
+  final String slug;
+
+  @override
+  Widget build(BuildContext context) {
+    final pg = legalPageFor(slug)!;
+    return _LegalDocumentScreen(title: pg.titleEn, titleZh: pg.titleZh, text: pg.en, zh: pg.zh, slug: slug);
   }
 }
 
@@ -161,6 +211,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const _LegalDocumentScreen(
       title: 'Privacy Policy',
+      slug: 'privacy',
       text: privacyPolicy,
     );
   }
@@ -174,6 +225,7 @@ class TermsOfServiceScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const _LegalDocumentScreen(
       title: 'Terms of Service',
+      slug: 'terms',
       text: termsOfService,
     );
   }
@@ -187,6 +239,7 @@ class SubscriptionTermsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const _LegalDocumentScreen(
       title: 'Subscription & Purchases',
+      slug: 'subscription',
       text: subscriptionTerms,
     );
   }

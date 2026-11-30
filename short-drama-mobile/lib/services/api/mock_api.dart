@@ -302,6 +302,8 @@ class MockApi {
     switch (p) {
       case '/config':
         return ok(_raw['config']);
+      case '/legal':
+        return ok({'values': {}, 'pages': {}});
       case '/sponsors':
         {
           // Offline demo sponsors (dashboard-managed on a real server).

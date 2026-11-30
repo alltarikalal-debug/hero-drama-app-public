@@ -99,6 +99,8 @@ const DEFAULTS = {
   caption_target_languages: ['ar', 'en'],
   asr_provider: 'demo', // demo|openai|local-whisper
   mt_provider: 'demo', // demo|deepl|google
+  // Legal pages editor: JSON object {values:{company,address,supportEmail,dmcaEmail,jurisdiction,effectiveDate}, pages:{slug:{en,zh}}}
+  legal_json: '{}',
 };
 const PREMIUM_MODES = ['disabled', 'premium_content', 'all_playback'];
 const BOOL_KEYS = new Set([
@@ -158,6 +160,12 @@ function updateSettings(patch) {
     } else if (['admob_interstitial_android', 'admob_interstitial_ios', 'onesignal_app_id', 'onesignal_rest_key'].includes(k)) {
       if (typeof v !== 'string' || v.length > 200 || /\s/.test(v)) return { error: `${k} must be a string without spaces (max 200 chars)` };
       clean[k] = v;
+    } else if (k === 'legal_json') {
+      let o; try { o = typeof v === 'string' ? JSON.parse(v) : v; } catch { return { error: 'legal_json must be valid JSON' }; }
+      if (!o || typeof o !== 'object' || Array.isArray(o)) return { error: 'legal_json must be a JSON object' };
+      const str = JSON.stringify(o);
+      if (str.length > 300000) return { error: 'legal_json is too large (max 300 KB)' };
+      clean[k] = str;
     } else if (k === 'maintenance_message') {
       if (typeof v !== 'string' || v.length > 200) return { error: 'maintenance_message must be a string of at most 200 characters' };
       clean[k] = v;

@@ -7,7 +7,7 @@ import 'package:drama_now/services/api/mock_api.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final routes = <List<String>>[
-    ['GET', '/config'], ['GET', '/sponsors'], ['GET', '/categories'], ['GET', '/home'], ['GET', '/for-you'],
+    ['GET', '/config'], ['GET', '/sponsors'], ['GET', '/legal'], ['GET', '/categories'], ['GET', '/home'], ['GET', '/for-you'],
     ['GET', '/shorts'], ['GET', '/notifications'], ['POST', '/notifications/read'], ['GET', '/me/coins'],
     ['GET', '/rewards'], ['POST', '/rewards/checkin'], ['POST', '/rewards/wheel/spin'],
     ['POST', '/rewards/watch-time/claim'], ['POST', '/rewards/tasks/x/complete'],

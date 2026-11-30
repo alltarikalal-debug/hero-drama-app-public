@@ -1,3 +1,4 @@
+import '../presentation/legal/legal_config.dart';
 import 'package:drama_now/services/api/api_client.dart';
 
 /// Remote app configuration from `GET /api/v1/config` (public).
@@ -50,6 +51,10 @@ class AppConfigService {
       final economy = data['economy'];
       if (economy is Map) _economy = Map<String, dynamic>.from(economy);
       _loaded = true;
+      try {
+        final lg = await ApiClient.instance.get('/legal');
+        LegalConfig.applyRemote(lg);
+      } catch (_) {/* bundled legal text stays */}
     } catch (_) {
       // Keep defaults: all features ON.
     }

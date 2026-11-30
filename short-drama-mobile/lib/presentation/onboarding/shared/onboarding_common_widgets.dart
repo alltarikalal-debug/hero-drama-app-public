@@ -1,12 +1,11 @@
+import '../../legal/legal_screens.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/app_export.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../services/firebase/remote_config_service.dart';
 
 /// Page progress UI — each variant uses exactly one style.
 enum OnboardingIndicatorStyle {
@@ -427,9 +426,9 @@ class _OnboardingLegalTextState extends State<OnboardingLegalText> {
   void initState() {
     super.initState();
     _termsRecognizer = TapGestureRecognizer()
-      ..onTap = () => _launchURL(RemoteConfigService.instance.termsUrl);
+      ..onTap = () => Navigator.of(context).pushNamed(LegalRoutes.terms);
     _privacyRecognizer = TapGestureRecognizer()
-      ..onTap = () => _launchURL(RemoteConfigService.instance.privacyUrl);
+      ..onTap = () => Navigator.of(context).pushNamed(LegalRoutes.privacy);
   }
 
   @override
@@ -437,17 +436,6 @@ class _OnboardingLegalTextState extends State<OnboardingLegalText> {
     _termsRecognizer.dispose();
     _privacyRecognizer.dispose();
     super.dispose();
-  }
-
-  Future<void> _launchURL(String urlString) async {
-    final uri = Uri.parse(urlString);
-    try {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-    } catch (e) {
-      debugPrint('Could not launch $urlString: $e');
-    }
   }
 
   @override

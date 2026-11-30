@@ -635,7 +635,7 @@ async function handle(req, res, url, body) {
     return ok(res, { tokens, user: userJson(user) });
   }
   // all routes below need auth except public catalog GETs (still accept optional auth)
-  const PUBLIC = req.method === 'GET' && ['/categories', '/discover', '/for-you', '/search', '/home', '/shorts', '/sponsors'].includes(p) || (req.method === 'GET' && /^\/genres\/[^/]+\/series$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+\/episodes$/.test(p));
+  const PUBLIC = req.method === 'GET' && ['/categories', '/discover', '/for-you', '/search', '/home', '/shorts', '/sponsors', '/legal'].includes(p) || (req.method === 'GET' && /^\/genres\/[^/]+\/series$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+\/episodes$/.test(p));
   let user = PUBLIC ? optionalAuth(req) : requireAuth(req, res);
   if (!PUBLIC && !user) return;
   if (req.method === 'POST' && p === '/auth/relink') {
@@ -830,6 +830,11 @@ async function handle(req, res, url, body) {
     const rows = all('SELECT * FROM sponsors WHERE active=1 ORDER BY sortOrder, name').filter((s) =>
       area === 'overlay' ? s.area === 'overlay' && (!s.seriesId || s.seriesId === sid) && (!s.episodeNumber || String(s.episodeNumber) === (q.get('episodeNumber') || '')) : s.area === 'overlay' ? false : area === 'promo' ? s.area === 'promo' && (!s.seriesId || !sid || s.seriesId === sid) : s.area === 'promo' ? false : area === 'player' ? !!s.showInPlayer && (!s.seriesId || s.seriesId === sid) : area === 'series' ? (s.area === 'series' || s.area === 'both') && (!s.seriesId || s.seriesId === sid) : (s.area === 'home' || s.area === 'both'));
     return ok(res, { sponsors: rows.map(sponsorJson) });
+  }
+  // Legal pages: placeholder values + page overrides edited in the dashboard. Public on purpose (store review needs it).
+  if (req.method === 'GET' && p === '/legal') {
+    let o = {}; try { o = JSON.parse(settings.getSetting('legal_json') || '{}'); } catch { o = {}; }
+    return ok(res, { values: (o && o.values) || {}, pages: (o && o.pages) || {} });
   }
   if (req.method === 'GET' && p === '/categories') return ok(res, { genres: all('SELECT * FROM genres ORDER BY sortOrder').map(genreJson) });
   let m;

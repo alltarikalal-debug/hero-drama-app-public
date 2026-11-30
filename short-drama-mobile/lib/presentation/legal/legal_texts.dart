@@ -7,14 +7,14 @@
 ///
 /// Placeholders that the owner MUST replace before store submission:
 /// - `support@herodrama.app` — placeholder support email.
-/// - `[Your Jurisdiction]` — governing-law jurisdiction in the Terms.
+/// - `{JURISDICTION}` — governing-law jurisdiction in the Terms.
 library;
 
-/// Privacy Policy — last updated November 22, 2026.
+/// Privacy Policy — effective {DATE}.
 const String privacyPolicy = r'''
 HERO DRAMA — PRIVACY POLICY
 
-Last updated: November 22, 2026
+Effective date: {DATE}
 
 1. INTRODUCTION
 
@@ -126,7 +126,16 @@ We use Google AdMob to display advertisements, including rewarded advertisements
 5.5 OneSignal (OneSignal, Inc.)
 We use OneSignal to deliver push notifications. OneSignal receives your device push token, device and app information, language and time zone, and notification delivery and open events. OneSignal's privacy policy is available at https://onesignal.com/privacy_policy.
 
-5.6 Other sharing
+5.6 Meta Platforms (Facebook App Events)
+We use the Meta (Facebook) SDK for app events. It may receive app-install and in-app event data (for example app opens and purchase events), device and app information, and an advertising identifier where you have allowed tracking, to measure the performance of our advertising. On iOS this only happens if you allow tracking when the system asks (App Tracking Transparency). Meta's policy: https://www.facebook.com/privacy/policy.
+
+5.7 Cloudflare Turnstile (Cloudflare, Inc.)
+Sign-in and some sensitive actions use Cloudflare Turnstile to tell people from bots. Turnstile receives your IP address, browser/device signals and the challenge result.
+
+5.8 Features that stay on your device
+Biometric unlock (Face ID, fingerprint) is handled by the operating system. We never receive your biometric data. Preferences such as weather effects, danmaku (flying comment) on/off, character choice and reading mode are stored on your device. The social features (likes, follows, friends, challenges, watch groups) use preset reactions only. There is no free-text chat or user-written content.
+
+5.9 Other sharing
 We may also disclose information:
 - If required by law, court order, or lawful governmental request.
 - To protect the rights, property, or safety of HERO DRAMA, our users, or the public, and to detect, prevent, or address fraud, security, or technical issues.
@@ -171,27 +180,30 @@ We and our processors (including Google/Firebase, RevenueCat, OneSignal, Apple, 
 
 11. CHANGES TO THIS POLICY
 
-We may update this Privacy Policy from time to time, for example when we add features or change processors. When we make a material change, we will update the "Last updated" date above and, where appropriate, notify you in the app or by email before the change takes effect. Your continued use of the Service after an updated policy takes effect constitutes acknowledgement of the updated policy. Earlier versions are available on request at support@herodrama.app.
+We may update this Privacy Policy from time to time, for example when we add features or change processors. When we make a material change, we will update the "Effective date" above and, where appropriate, notify you in the app or by email before the change takes effect. Your continued use of the Service after an updated policy takes effect constitutes acknowledgement of the updated policy. Earlier versions are available on request at support@herodrama.app.
 
 12. CONTACT US
 
 If you have questions, concerns, or requests regarding this Privacy Policy or your personal information, contact us at:
 
 HERO DRAMA — Privacy
+Operator: {COMPANY}
+Address: {ADDRESS}
+Website: {WEBSITE_URL}
 Email: support@herodrama.app (placeholder — replace with your monitored support address before publication)
 ''';
 
-/// Terms of Service — last updated November 22, 2026.
+/// Terms of Service — effective {DATE}.
 const String termsOfService = r'''
 HERO DRAMA — TERMS OF SERVICE
 
-Last updated: November 22, 2026
+Effective date: {DATE}
 
 1. AGREEMENT TO THESE TERMS
 
 These Terms of Service ("Terms") are a binding agreement between you and the operator of HERO DRAMA ("HERO DRAMA", "we", "us", or "our") governing your use of the HERO DRAMA mobile application and related services (together, the "Service"). By downloading, installing, creating an account for, or otherwise using the Service, you agree to these Terms and to our Privacy Policy. If you do not agree, do not use the Service.
 
-The governing-law jurisdiction and operator details marked [Your Jurisdiction] in Section 15 must be completed by the operator before publication.
+The governing-law jurisdiction and operator details marked {JURISDICTION} in Section 15 must be completed by the operator before publication.
 
 2. ELIGIBILITY
 
@@ -298,25 +310,28 @@ Our collection and use of personal information is described in the Privacy Polic
 
 15. GOVERNING LAW AND DISPUTES
 
-These Terms are governed by the laws of [Your Jurisdiction], without regard to its conflict-of-laws rules. The courts located in [Your Jurisdiction] will have exclusive jurisdiction over disputes arising under these Terms, except that nothing in this section deprives you of the protection of mandatory consumer-protection laws of the country in which you habitually reside, or of your right to bring proceedings in the courts of that country where those laws so provide. If any provision of these Terms is held unenforceable, the remaining provisions remain in full effect. Our failure to enforce a provision is not a waiver of it. You may not assign these Terms or your account without our consent; we may assign these Terms in connection with a merger, acquisition, or sale of assets.
+These Terms are governed by the laws of {JURISDICTION}, without regard to its conflict-of-laws rules. The courts located in {JURISDICTION} will have exclusive jurisdiction over disputes arising under these Terms, except that nothing in this section deprives you of the protection of mandatory consumer-protection laws of the country in which you habitually reside, or of your right to bring proceedings in the courts of that country where those laws so provide. If any provision of these Terms is held unenforceable, the remaining provisions remain in full effect. Our failure to enforce a provision is not a waiver of it. You may not assign these Terms or your account without our consent; we may assign these Terms in connection with a merger, acquisition, or sale of assets.
 
 16. CHANGES TO THESE TERMS
 
-We may update these Terms from time to time. When we make a material change, we will update the "Last updated" date and, where appropriate, notify you in the app or by email. Your continued use of the Service after updated Terms take effect constitutes acceptance of them. If you do not agree to updated Terms, stop using the Service and, if you wish, delete your account.
+We may update these Terms from time to time. When we make a material change, we will update the "Effective date" and, where appropriate, notify you in the app or by email. Your continued use of the Service after updated Terms take effect constitutes acceptance of them. If you do not agree to updated Terms, stop using the Service and, if you wish, delete your account.
 
 17. CONTACT
 
 Questions about these Terms may be sent to:
 
 HERO DRAMA — Support
+Operator: {COMPANY}
+Address: {ADDRESS}
+Website: {WEBSITE_URL}
 Email: support@herodrama.app (placeholder — replace with your monitored support address before publication)
 ''';
 
-/// Subscription & Purchases terms — last updated November 22, 2026.
+/// Subscription & Purchases terms — effective {DATE}.
 const String subscriptionTerms = r'''
 HERO DRAMA — SUBSCRIPTION & PURCHASES TERMS
 
-Last updated: November 22, 2026
+Effective date: {DATE}
 
 These Subscription & Purchases terms explain how billing for HERO DRAMA VIP subscriptions and other in-app purchases works. They form part of the HERO DRAMA Terms of Service. All purchases are processed by the Apple App Store (for iOS) or Google Play (for Android). HERO DRAMA never receives or stores your payment-card details. Subscription status is managed for us by RevenueCat.
 
@@ -399,5 +414,5 @@ class LegalTexts {
   static const String subscriptionTermsText = subscriptionTerms;
 
   /// Date shown on every legal screen.
-  static const String lastUpdatedLabel = 'Last updated: November 22, 2026';
+  static const String lastUpdatedLabel = 'Effective date: {DATE}';
 }
