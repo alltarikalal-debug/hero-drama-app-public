@@ -360,16 +360,55 @@ class CharacterBanner extends StatelessWidget {
                   ],
                 ),
               ),
+              // Level aura: the glow behind the companion grows with the level.
+              Positioned(
+                right: -height * 0.1,
+                bottom: -height * 0.1,
+                child: IgnorePointer(
+                  child: FutureBuilder(
+                    future: LevelService().current(),
+                    builder: (context, snap) {
+                      final lv = snap.data?.level ?? 1;
+                      final k = (lv.clamp(1, 12) / 12.0);
+                      final d = height * (1.1 + 0.5 * k);
+                      return Container(
+                        key: const ValueKey('level-aura'),
+                        width: d,
+                        height: d,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(colors: [
+                            ch.accent2.withValues(alpha: 0.15 + 0.35 * k),
+                            ch.accent2.withValues(alpha: 0),
+                          ]),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
               Positioned(
                 right: 4,
                 bottom: 0,
                 child: IgnorePointer(
-                  child: AnimatedCharacter(
-                      character: ch,
-                      pose: pose,
-                      assetOverride: svc.poseAsset(ch, pose),
-                      height: height * 1.3,
-                      particles: true),
+                  // Welcome motion: the companion steps in from the right on arrival.
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0, end: 1),
+                    duration: (MediaQuery.maybeOf(context)?.disableAnimations ?? false)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 800),
+                    curve: Curves.easeOutBack,
+                    builder: (_, v, child) => Opacity(
+                      opacity: v.clamp(0.0, 1.0),
+                      child: Transform.translate(offset: Offset((1 - v) * 60, 0), child: child),
+                    ),
+                    child: AnimatedCharacter(
+                        character: ch,
+                        pose: pose,
+                        assetOverride: svc.poseAsset(ch, pose),
+                        height: height * 1.3,
+                        particles: true),
+                  ),
                 ),
               ),
             ],
