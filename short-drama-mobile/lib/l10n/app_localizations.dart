@@ -1861,7 +1861,7 @@ abstract class AppLocalizations {
   /// Splash screen tagline under app name
   ///
   /// In en, this message translates to:
-  /// **'Short dramas you cannot stop watching'**
+  /// **'Microdrama'**
   String get splashTagline;
 
   /// No description provided for @splashInitErrorTitle.
