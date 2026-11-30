@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_export.dart';
 import '../../services/auth/auth_service.dart';
+import '../../widgets/world_picker.dart';
 
 /// Plain-language auth failure surfaced to the login UI.
 class AuthActionException implements Exception {
@@ -275,7 +276,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 24),
               Center(
                 child: Image.asset(
-                  'assets/images/app_icon.png',
+                  'assets/images/hero_logo.png',
                   width: 88,
                   height: 88,
                   fit: BoxFit.contain,
@@ -306,7 +307,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   color: AppTheme.textSecondary,
                 ),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 16),
+              const WorldPicker(),
+              const SizedBox(height: 20),
               if (_error != null) ...[
                 Container(
                   key: const Key('auth_error_banner'),
