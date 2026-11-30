@@ -96,6 +96,32 @@ class _ArenaScreenState extends State<ArenaScreen> {
                   ),
                   _tabs(pad),
                   if (_tab == ArenaTab.character) _charChips(pad),
+                  if (_tab == ArenaTab.overall)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(pad + 8, 6, pad + 8, 6),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          key: const ValueKey('country-banner'),
+                          height: 84,
+                          child: Stack(fit: StackFit.expand, children: [
+                            Image.asset('assets/art/country_war.webp',
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    const ColoredBox(color: Color(0xFF8A1C14))),
+                            const Center(
+                              child: Text('各国排行',
+                                  style: TextStyle(
+                                      color: Color(0xFFFFE7A8),
+                                      fontSize: 20,
+                                      fontFamily: 'serif',
+                                      fontWeight: FontWeight.w800,
+                                      shadows: [Shadow(blurRadius: 8, color: Colors.black)])),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    ),
                   Expanded(
                     child: s == null
                         ? const Center(child: CircularProgressIndicator(color: _gold))

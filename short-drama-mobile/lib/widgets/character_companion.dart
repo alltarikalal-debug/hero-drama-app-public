@@ -10,6 +10,7 @@ import '../services/character_service.dart';
 import '../services/home_prefs.dart';
 import '../services/audio_service.dart';
 import '../services/level_service.dart';
+import '../services/time_of_day_scene.dart';
 
 final Map<String, Future<ui.Image>> _imgCache = {};
 
@@ -75,8 +76,19 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
     }
   }
 
+  CharacterService? _chars;
+
+  /// Level 5/10 evolution look, for the user's own (current) character only.
+  String? _levelAsset() {
+    final c = _chars;
+    if (c == null || c.current?.id != widget.character.id) return null;
+    return c.levelLook(widget.character);
+  }
+
   Future<void> _load() async {
-    final asset = widget.assetOverride ?? widget.character.asset(widget.pose);
+    final asset = _levelAsset() ??
+        widget.assetOverride ??
+        widget.character.asset(widget.pose);
     try {
       final img = await _loadImage(asset);
       if (!mounted) return;
@@ -95,12 +107,20 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
       a = Provider.of<AccessoryService>(context);
     } catch (_) {}
     if (!identical(a, _acc)) _acc = a;
+    CharacterService? cs;
+    try {
+      cs = Provider.of<CharacterService>(context);
+    } catch (_) {}
+    final before = _levelAsset();
+    _chars = cs;
+    if (_levelAsset() != before) _load();
     _loadLayers();
   }
 
   Future<void> _loadLayers() async {
     final a = _acc;
-    if (a == null || !widget.accessories) {
+    // Evolution looks already draw their items in: hide duplicate overlays.
+    if (a == null || !widget.accessories || _levelAsset() != null) {
       if (_layers.isNotEmpty) setState(() => _layers = const []);
       return;
     }
@@ -366,6 +386,12 @@ class CharacterBanner extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: SceneBackdrop(charId: ch.id),
+                ),
+              ),
               Positioned(
                 left: 16,
                 top: 14,
@@ -377,7 +403,13 @@ class CharacterBanner extends StatelessWidget {
                   children: [
                     FutureBuilder(
                       future: LevelService().current(),
-                      builder: (context, snap) => snap.data == null
+                      builder: (context, snap) {
+                        final lvNow = snap.data?.level;
+                        if (lvNow != null && lvNow != svc.level) {
+                          WidgetsBinding.instance
+                              .addPostFrameCallback((_) => svc.setLevel(lvNow));
+                        }
+                        return snap.data == null
                           ? const SizedBox.shrink()
                           : Container(
                               margin: const EdgeInsets.only(bottom: 4),
@@ -392,7 +424,8 @@ class CharacterBanner extends StatelessWidget {
                                       color: Colors.white,
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800)),
-                            ),
+                            );
+                      },
                     ),
                     Text(title ?? ch.name,
                         maxLines: 1,

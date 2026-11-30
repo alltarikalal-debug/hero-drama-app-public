@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/app_theme.dart';
+import 'level_service.dart';
 
 /// One companion character. Characters are a visual layer only: they never
 /// change features, navigation or the Hero Drama logo.
@@ -111,9 +112,37 @@ class CharacterService extends ChangeNotifier {
 
   /// Pose asset, using the equipped outfit for the greeting/hero pose.
   String poseAsset(HeroCharacter c, String pose) {
+    final lv = levelLook(c);
+    if (lv != null) return lv;
     final o = _outfit[c.id];
     if (o != null && pose == 'greeting') return c.outfitAsset(o);
     return c.asset(pose);
+  }
+
+  int _level = 1;
+  int get level => _level;
+
+  /// Level 5 and 10 evolution looks are the permanent look from that level on.
+  /// Poses do not change them (sway and breathing only).
+  String? levelLook(HeroCharacter c) {
+    if (_level >= 10) return 'assets/characters/${c.id}/lv10.webp';
+    if (_level >= 5) return 'assets/characters/${c.id}/lv5.webp';
+    return null;
+  }
+
+  /// True when accessory overlays would double items drawn into the look.
+  bool get leveledLook => _level >= 5;
+
+  void setLevel(int l) {
+    if (l == _level) return;
+    _level = l;
+    notifyListeners();
+  }
+
+  Future<void> refreshLevel() async {
+    try {
+      setLevel((await LevelService().current()).level);
+    } catch (_) {}
   }
 
   Future<void> equip(String charId, String? key) async {
@@ -159,6 +188,7 @@ class CharacterService extends ChangeNotifier {
       await p.setInt('character_open_days', _openDays);
     } catch (_) {}
     _applyPalette();
+    await refreshLevel();
     _loaded = true;
     notifyListeners();
   }

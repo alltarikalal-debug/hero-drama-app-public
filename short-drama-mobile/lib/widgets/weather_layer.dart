@@ -81,6 +81,9 @@ class _WeatherLayerState extends State<WeatherLayer>
                   painter: WeatherPainter(e.kind, t, env, e.id),
                 ),
               ),
+              Positioned.fill(
+                child: SpriteDrift(kind: e.kind, t: t, env: env, seed: e.id),
+              ),
               if (ch != null)
                 _Reactor(kind: e.kind, t: t, env: env, ch: ch, salt: e.id),
             ]);
@@ -477,4 +480,77 @@ class UmbrellaPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant UmbrellaPainter o) => false;
+}
+
+/// A few painted weather sprites drifting over the procedural effect. Light:
+/// at most 7 small images. Never shown over the video (the layer is blocked
+/// there) and ignores touches.
+class SpriteDrift extends StatelessWidget {
+  const SpriteDrift(
+      {super.key,
+      required this.kind,
+      required this.t,
+      required this.env,
+      required this.seed});
+  final WxKind kind;
+  final double t, env;
+  final int seed;
+
+  static int spriteIndex(WxKind k) {
+    switch (k) {
+      case WxKind.rain:
+      case WxKind.storm:
+        return 0;
+      case WxKind.clouds:
+        return 7;
+      case WxKind.snow:
+        return 1;
+      case WxKind.petals:
+        return 6;
+      case WxKind.sparks:
+        return 3;
+    }
+  }
+
+  double _r(int i, int k) {
+    final v = math.sin((i * 12.9898 + k * 78.233 + seed * 3.17)) * 43758.5453;
+    return v - v.floorToDouble();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final idx = spriteIndex(kind);
+    final rising = kind == WxKind.sparks;
+    final fast = kind == WxKind.rain || kind == WxKind.storm;
+    final n = fast ? 6 : 7;
+    return IgnorePointer(
+      child: Stack(clipBehavior: Clip.hardEdge, children: [
+        for (var i = 0; i < n; i++)
+          Builder(builder: (_) {
+            final sp = (fast ? 2.2 : 0.9) * (0.8 + _r(i, 1) * 0.4);
+            var p = ((t * sp) + _r(i, 2)) % 1.0;
+            if (rising) p = 1 - p;
+            final sz = (fast ? 46.0 : 30.0 + _r(i, 3) * 36);
+            final x = _r(i, 4) * (size.width - sz) +
+                (kind == WxKind.clouds || kind == WxKind.petals
+                    ? math.sin(t * 6.28 + i) * 18
+                    : 0);
+            final y = p * (size.height + sz) - sz;
+            final fade = math.min(1.0, math.min(p / 0.1, (1 - p) / 0.15));
+            return Positioned(
+              left: x,
+              top: y,
+              child: Opacity(
+                opacity: (0.75 * env * fade).clamp(0.0, 1.0),
+                child: Image.asset('assets/art/weather_$idx.webp',
+                    width: sz,
+                    cacheWidth: 96,
+                    errorBuilder: (_, __, ___) => const SizedBox()),
+              ),
+            );
+          }),
+      ]),
+    );
+  }
 }

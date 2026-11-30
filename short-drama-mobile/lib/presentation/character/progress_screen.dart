@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/audio_service.dart';
 import '../../services/character_service.dart';
+import '../../widgets/bond_constellation.dart';
 import '../../services/level_service.dart';
 import '../../services/stamps.dart';
 import '../../widgets/share_card.dart';
@@ -117,6 +118,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
               _row(Icons.workspace_premium_rounded, 'Support', '${b.purchases} XP',
                   'Store purchases. Optional, never needed to progress.'),
               const SizedBox(height: 6),
+              if (ch != null && !cs.isClassic)
+                BondConstellationCard(
+                    charId: ch.id,
+                    charName: ch.name,
+                    stars: starsFor(_stamps),
+                    total: _stamps.length,
+                    title: sealTitle(starsFor(_stamps))),
               _stampGrid(),
               TextButton(
                 key: const Key('recap_open'),
@@ -162,8 +170,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
           ]),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final st in _stamps)
-              Tooltip(
+            for (var si = 0; si < _stamps.length; si++)
+              Builder(builder: (context) {
+                final st = _stamps[si];
+                return Tooltip(
                 message: st.how,
                 child: GestureDetector(
                   onTap: () => ScaffoldMessenger.of(context).showSnackBar(
@@ -181,8 +191,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
                           color: st.earned ? Colors.amberAccent : Colors.white24),
                     ),
                     child: Column(children: [
-                      Icon(st.earned ? Icons.verified_rounded : Icons.lock_outline_rounded,
-                          color: st.earned ? Colors.amberAccent : Colors.white38),
+                      st.earned
+                          ? Image.asset('assets/art/star_${si % 12}.webp',
+                              height: 26,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.verified_rounded,
+                                  color: Colors.amberAccent))
+                          : const Icon(Icons.lock_outline_rounded,
+                              color: Colors.white38),
                       const SizedBox(height: 4),
                       Text(st.title,
                           textAlign: TextAlign.center,
@@ -193,7 +209,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     ]),
                   ),
                 ),
-              ),
+              );
+              }),
           ]),
         ]),
       );

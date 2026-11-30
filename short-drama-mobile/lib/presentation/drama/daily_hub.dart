@@ -126,7 +126,17 @@ class _DailyHubCardState extends State<DailyHubCard> {
         if (!_drawn)
           FilledButton(key: const Key('fortune_draw'), onPressed: _all.isEmpty ? null : _draw, child: const Text('抽签  Draw today\'s stick'))
         else if (_fortune != null) ...[
-          Text('${_fortune!.level}  ${_fortune!.text}', key: const Key('fortune_text'), style: const TextStyle(color: Colors.white, fontSize: 14)),
+          Row(children: [
+            Image.asset('assets/art/charm_${DateTime.now().day % 8}.webp',
+                key: const Key('fortune_charm'),
+                height: 44,
+                errorBuilder: (_, __, ___) => const SizedBox(width: 44)),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text('${_fortune!.level}  ${_fortune!.text}',
+                    key: const Key('fortune_text'),
+                    style: const TextStyle(color: Colors.white, fontSize: 14))),
+          ]),
           if (_series != null)
             TextButton(
               onPressed: () => DramaNav.openSeries(context, _series!),

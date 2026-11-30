@@ -16,35 +16,43 @@ class ShareCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const ink = Color(0xFF2B1B10);
     return RepaintBoundary(
       key: boundaryKey,
-      child: Container(
-        width: 300,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFB3261E), Color(0xFF6E1410)]),
-          border: Border.all(color: const Color(0xFFD9A441), width: 3),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (posterAsset != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.asset(posterAsset!, height: 320, width: 272, fit: BoxFit.cover),
-            ),
-          const SizedBox(height: 12),
-          Text(title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFFFFE7A8), fontSize: 22, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          Text(line, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14)),
-          const SizedBox(height: 10),
-          Image.asset('assets/images/hero_logo.png', height: 28),
-          const SizedBox(height: 4),
-          const Text('www.herodramaapp.com', style: TextStyle(color: Color(0xFFFFE7A8), fontSize: 11)),
+      child: SizedBox(
+        width: 320,
+        height: 480,
+        child: Stack(fit: StackFit.expand, children: [
+          Image.asset('assets/art/share_frame.webp',
+              key: const ValueKey('share-frame'),
+              fit: BoxFit.fill,
+              errorBuilder: (_, __, ___) =>
+                  const ColoredBox(color: Color(0xFFB3261E))),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(40, 40, 40, 38),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Image.asset('assets/images/hero_logo.png', height: 30),
+              const SizedBox(height: 8),
+              if (posterAsset != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: Image.asset(posterAsset!, height: 200, width: 150, fit: BoxFit.cover),
+                ),
+              const SizedBox(height: 8),
+              Text(title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: ink, fontSize: 21, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text(line,
+                  textAlign: TextAlign.center,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: ink, fontSize: 13)),
+              const SizedBox(height: 8),
+              const Text('www.herodramaapp.com',
+                  style: TextStyle(color: Color(0xFF8A1C14), fontSize: 11, fontWeight: FontWeight.w700)),
+            ]),
+          ),
         ]),
       ),
     );

@@ -200,6 +200,33 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
     final opp = opponentPower(key);
     final win = _myPower >= opp;
     return ListView(padding: const EdgeInsets.all(16), children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: SizedBox(
+          key: const ValueKey('duel-stage'),
+          height: 170,
+          child: Stack(fit: StackFit.expand, children: [
+            Image.asset('assets/art/duel_stage.webp',
+                fit: BoxFit.cover,
+                alignment: const Alignment(0, 0.15),
+                errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF1B2238))),
+            const Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 10),
+                child: Text('擂台赛',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontFamily: 'serif',
+                        fontWeight: FontWeight.w800,
+                        shadows: [Shadow(blurRadius: 8, color: Colors.black)])),
+              ),
+            ),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 10),
       Text('第 ${roundIndex(now) + 1} 轮 / 每日 3 轮', style: const TextStyle(fontSize: 18, color: _ink, fontFamily: 'serif')),
       const SizedBox(height: 8),
       Text('战力 = 观看分钟 + 完成集数 + 连续天数加成，每日有上限。当前连续 $_streak 天。',
