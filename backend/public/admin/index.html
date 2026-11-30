@@ -67,6 +67,7 @@ main h2{margin:0 0 16px;font-size:22px}
 #login form{text-align:left;display:grid;gap:12px}
 .picker-item{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin-bottom:6px}
 .dub-row{display:grid;grid-template-columns:120px 1fr auto;gap:8px;margin-bottom:8px}
+.blur-row{grid-template-columns:repeat(7,minmax(0,1fr)) auto}
 .switch{position:relative;display:inline-block;width:44px;height:24px;flex-shrink:0}
 .switch input{opacity:0;width:0;height:0;position:absolute}
 .switch .track{position:absolute;inset:0;background:var(--panel2);border:1px solid var(--border);border-radius:999px;transition:.2s}
@@ -289,6 +290,10 @@ main h2{font-size:0;margin:0;height:0;overflow:hidden}
           </div>
           <div style="margin-top:14px"><label>Dub Tracks</label><div id="dubRows"></div>
           <button class="btn secondary small" type="button" id="addDub">+ Add dub track</button></div>
+          <div style="margin-top:14px"><label>Blur segments (hide part of the video from second X to second Y)</label>
+          <div class="note" style="margin-bottom:6px">Full frame by default. Set a region (percent of the frame) to blur only that area, for example a logo or a subtitle line. The app blurs the video in these time ranges.</div>
+          <div id="blurRows"></div>
+          <button class="btn secondary small" type="button" id="addBlur">+ Add blur segment</button></div>
           <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save Episode</button><button class="btn secondary" type="button" id="epReset">Clear</button></div>
         </form>
       </div>
@@ -817,6 +822,9 @@ $('seriesRows').addEventListener('click', async (e) => {
 let epCache = [];
 function dubRow(lang, url) { const d = document.createElement('div'); d.className = 'dub-row'; d.innerHTML = `<input placeholder="lang (e.g. es)" value="${esc(lang || '')}" data-dub-lang><input placeholder="Dub video URL" value="${esc(url || '')}" data-dub-url><button type="button" class="btn danger small">Remove</button>`; d.querySelector('button').addEventListener('click', () => d.remove()); return d; }
 $('addDub').addEventListener('click', () => $('dubRows').appendChild(dubRow()));
+function blurRow(b) { b = b || {}; const d = document.createElement('div'); d.className = 'dub-row blur-row'; const pc = (v, def) => Math.round((v == null ? def : v) * 100); d.innerHTML = `<input type="number" min="0" step="0.1" placeholder="from s" value="${b.from ?? ''}" data-b="from" title="From second"><input type="number" min="0" step="0.1" placeholder="to s" value="${b.to ?? ''}" data-b="to" title="To second"><input type="number" min="0" max="100" placeholder="x %" value="${pc(b.x, 0)}" data-b="x" title="Left %"><input type="number" min="0" max="100" placeholder="y %" value="${pc(b.y, 0)}" data-b="y" title="Top %"><input type="number" min="1" max="100" placeholder="w %" value="${pc(b.w, 1)}" data-b="w" title="Width %"><input type="number" min="1" max="100" placeholder="h %" value="${pc(b.h, 1)}" data-b="h" title="Height %"><input type="number" min="2" max="40" placeholder="blur" value="${b.sigma ?? 14}" data-b="sigma" title="Blur strength 2-40"><button type="button" class="btn danger small" onclick="this.parentNode.remove()">x</button>`; return d; }
+$('addBlur').addEventListener('click', () => $('blurRows').appendChild(blurRow()));
+function collectBlur() { return [...$('blurRows').querySelectorAll('.blur-row')].map((r) => { const g = (k) => parseFloat(r.querySelector('[data-b="' + k + '"]').value); const pc = (k, d) => { const v = g(k); return isNaN(v) ? d : v / 100; }; return { from: g('from'), to: g('to'), x: pc('x', 0), y: pc('y', 0), w: pc('w', 1), h: pc('h', 1), sigma: isNaN(g('sigma')) ? 14 : g('sigma') }; }).filter((b) => !isNaN(b.from) && !isNaN(b.to) && b.to > b.from); }
 function collectDubs() { return [...$('dubRows').querySelectorAll('.dub-row')].map((r) => ({ lang: r.querySelector('[data-dub-lang]').value.trim(), videoUrl: r.querySelector('[data-dub-url]').value.trim() })).filter((d) => d.lang && d.videoUrl); }
 async function loadEpisodesSection() {
   await refreshSeries();
@@ -876,14 +884,14 @@ async function shrinkImage(file, png, maxW) {
 }
 async function uploadEpPicture(epId, file) { return post('/episodes/' + encodeURIComponent(epId) + '/thumbnail', { dataBase64: await shrinkImage(file) }); }
 $('e_thumbFile').addEventListener('change', async (e) => { const f = e.target.files[0]; const pv = $('e_thumbPreview'); if (!f) { pv.classList.add('hidden'); return; } try { pv.src = await shrinkImage(f); pv.classList.remove('hidden'); } catch (err) { toast(err.message, true); } });
-function resetEpForm() { $('e_thumbPreview').classList.add('hidden'); $('epForm').reset(); $('e_id').value = ''; $('e_episodeNumber').value = 1; $('e_seasonNumber').value = 1; $('dubRows').innerHTML = ''; $('epFormTitle').textContent = 'New Episode'; }
+function resetEpForm() { $('e_thumbPreview').classList.add('hidden'); $('epForm').reset(); $('e_id').value = ''; $('e_episodeNumber').value = 1; $('e_seasonNumber').value = 1; $('dubRows').innerHTML = ''; $('blurRows').innerHTML = ''; $('epFormTitle').textContent = 'New Episode'; }
 $('epReset').addEventListener('click', resetEpForm);
 $('epForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const sid = $('epSeriesPick').value; if (!sid) { toast('Pick a series first', true); return; }
   const body = { seriesId: sid, episodeNumber: num('e_episodeNumber'), seasonNumber: num('e_seasonNumber') || 1, title: str('e_title') || null,
     description: str('e_description') || null, videoUrl: str('e_videoUrl') || null, qualityUrls: (() => { const o = {}; $('e_qualityUrls').value.split('\n').forEach((l) => { const m = /^\s*(\d{3,4}p)\s*[,= ]\s*(https?:\/\/\S+)/i.exec(l); if (m) o[m[1].toLowerCase()] = m[2]; }); return o; })(), thumbnailUrl: str('e_thumbnailUrl') || null,
-    durationSeconds: num('e_durationSeconds'), coinCost: num('e_coinCost') || 0, sortOrder: num('e_sortOrder'), isFree: $('e_isFree').checked, isVipOnly: $('e_isVipOnly').checked, dubs: collectDubs() };
+    durationSeconds: num('e_durationSeconds'), coinCost: num('e_coinCost') || 0, sortOrder: num('e_sortOrder'), isFree: $('e_isFree').checked, isVipOnly: $('e_isVipOnly').checked, dubs: collectDubs(), blurSegments: collectBlur() };
   Object.keys(body).forEach((k) => body[k] === undefined && delete body[k]);
   try { let epId = $('e_id').value; if (epId) { await patch('/episodes/' + encodeURIComponent(epId), body); toast('Episode updated'); } else { const created = await post('/episodes', body); epId = created && created.id; toast('Episode created'); }
     const f = $('e_thumbFile').files[0]; if (f && epId) { await uploadEpPicture(epId, f); toast('Episode picture uploaded'); }
@@ -896,7 +904,7 @@ $('epRows').addEventListener('click', async (e) => {
   if (ed) { const ep = epCache.find((x) => x.id === ed.dataset.editEp); if (!ep) return;
     $('e_id').value = ep.id; $('e_episodeNumber').value = ep.episodeNumber ?? 1; $('e_seasonNumber').value = ep.seasonNumber ?? 1; $('e_title').value = ep.title || ''; $('e_description').value = ep.description || '';
     $('e_videoUrl').value = ep.videoUrl || ''; try { const qm = ep.qualityUrls ? JSON.parse(ep.qualityUrls) : {}; $('e_qualityUrls').value = Object.entries(qm).map(([k, v]) => k + ', ' + v).join('\n'); } catch (e) { $('e_qualityUrls').value = ''; } $('e_thumbnailUrl').value = ep.thumbnailUrl || ''; $('e_durationSeconds').value = ep.durationSeconds ?? ''; $('e_coinCost').value = ep.coinCost ?? 0; $('e_sortOrder').value = ep.sortOrder ?? '';
-    $('e_isFree').checked = !!ep.isFree; $('e_isVipOnly').checked = !!ep.isVipOnly; $('dubRows').innerHTML = ''; (ep.dubs || []).forEach((d) => $('dubRows').appendChild(dubRow(d.lang, d.videoUrl)));
+    $('e_isFree').checked = !!ep.isFree; $('e_isVipOnly').checked = !!ep.isVipOnly; $('dubRows').innerHTML = ''; (ep.dubs || []).forEach((d) => $('dubRows').appendChild(dubRow(d.lang, d.videoUrl))); $('blurRows').innerHTML = ''; (ep.blurSegments || []).forEach((b) => $('blurRows').appendChild(blurRow(b)));
     $('epFormTitle').textContent = 'Edit Episode'; window.scrollTo({top:0,behavior:'smooth'}); }
   if (dl) { if (!confirm('Delete this episode?')) return; try { await del('/episodes/' + encodeURIComponent(dl.dataset.delEp)); toast('Episode deleted'); loadEpisodes(); } catch (err) { toast(err.message, true); } }
 });

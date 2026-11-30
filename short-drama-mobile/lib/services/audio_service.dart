@@ -27,6 +27,7 @@ class AudioService extends ChangeNotifier with WidgetsBindingObserver {
   void releaseSplash() {
     if (!_splashHold) return;
     _splashHold = false;
+    notifyListeners();
     _onWorld(force: true);
   }
 
@@ -83,6 +84,8 @@ class AudioService extends ChangeNotifier with WidgetsBindingObserver {
   int _sfxNext = 0;
   String? _track;
   bool _inPlayer = false;
+  bool get inPlayer => _inPlayer;
+  bool get splashHolding => _splashHold;
   bool _background = false;
   double musicVolume = 0.35;
   double sfxVolume = 0.7;
@@ -188,6 +191,7 @@ class AudioService extends ChangeNotifier with WidgetsBindingObserver {
   /// Call when the video player screen opens: music fades out and pauses.
   Future<void> enterPlayer() async {
     _inPlayer = true;
+    notifyListeners();
     await _fade(0, 500);
     if (_inPlayer) {
       try {
@@ -199,6 +203,7 @@ class AudioService extends ChangeNotifier with WidgetsBindingObserver {
   /// Call when the player closes: music fades back in.
   Future<void> exitPlayer() async {
     _inPlayer = false;
+    notifyListeners();
     if (!_shouldPlay || _music == null) return;
     try {
       _music!.play();

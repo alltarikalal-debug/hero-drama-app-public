@@ -23,6 +23,15 @@ const today = () => { const d = new Date(); const p = (n) => String(n).padStart(
 const utcToday = () => new Date().toISOString().slice(0, 10);
 const J = (v) => { try { return JSON.parse(v || '[]'); } catch { return []; } };
 
+// Blur segments: [{from,to,x,y,w,h,sigma}] seconds + fractions of the frame.
+function cleanBlur(v) {
+  if (!Array.isArray(v)) return [];
+  const n = (x, d) => (typeof x === 'number' && isFinite(x) ? x : d);
+  const c = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  return v.slice(0, 50).map((b) => ({ from: n(b && b.from, -1), to: n(b && b.to, -1), x: c(n(b && b.x, 0), 0, 1), y: c(n(b && b.y, 0), 0, 1), w: c(n(b && b.w, 1), 0.01, 1), h: c(n(b && b.h, 1), 0.01, 1), sigma: c(n(b && b.sigma, 14), 2, 40) })).filter((b) => b.from >= 0 && b.to > b.from);
+}
+function parseBlur(raw) { try { return raw ? cleanBlur(JSON.parse(raw)) : []; } catch { return []; } }
+
 function ok(res, data, status = 200) { send(res, status, { data }); }
 function err(res, status, code, message) { send(res, status, { error: { code, message } }); }
 function send(res, status, obj) {
@@ -986,7 +995,7 @@ async function handle(req, res, url, body) {
       const real = qm ? order.filter((l) => typeof qm[l] === 'string' && /^https?:\/\//i.test(qm[l])).map((label) => ({ label, url: qm[label] })) : [];
       if (real.length) qualities = real;
     } catch { /* keep default ladder */ }
-    const out = { videoUrl: resolvedUrl, qualities, captionLanguages: captions.readyLanguages(e.id) };
+    const out = { videoUrl: resolvedUrl, qualities, captionLanguages: captions.readyLanguages(e.id), blurSegments: parseBlur(e.blurSegments) };
     if (playbackSecret()) {
       const ttl = parseInt(process.env.PLAYBACK_URL_TTL_SECONDS || '3600', 10) || 3600;
       const exp = Math.floor(Date.now() / 1000) + ttl;
@@ -1800,16 +1809,16 @@ function adminHandle(req, res, url, body) {
       if (req.method === 'DELETE') { run('DELETE FROM episodes WHERE seriesId=?', id); run('DELETE FROM series WHERE id=?', id); return ok(res, { success: true }); } }
   }
   if (p.startsWith('/episodes')) {
-    if (req.method === 'GET' && p === '/episodes') { const sid = url.searchParams.get('seriesId'); const rows = sid ? all('SELECT * FROM episodes WHERE seriesId=? ORDER BY episodeNumber', sid) : all('SELECT * FROM episodes ORDER BY seriesId, episodeNumber LIMIT 500'); return ok(res, { items: rows.map((e) => ({ ...e, isFree: !!e.isFree, isVipOnly: !!e.isVipOnly, dubs: all('SELECT lang,videoUrl FROM episode_dubs WHERE episodeId=?', e.id) })) }); }
+    if (req.method === 'GET' && p === '/episodes') { const sid = url.searchParams.get('seriesId'); const rows = sid ? all('SELECT * FROM episodes WHERE seriesId=? ORDER BY episodeNumber', sid) : all('SELECT * FROM episodes ORDER BY seriesId, episodeNumber LIMIT 500'); return ok(res, { items: rows.map((e) => ({ ...e, blurSegments: parseBlur(e.blurSegments), isFree: !!e.isFree, isVipOnly: !!e.isVipOnly, dubs: all('SELECT lang,videoUrl FROM episode_dubs WHERE episodeId=?', e.id) })) }); }
     if (req.method === 'POST' && p === '/episodes') { const id = body.id || auth.uid();
       // A negative coinCost would make the unlock endpoint MINT coins.
       if (body.coinCost !== undefined && (!Number.isInteger(Number(body.coinCost)) || Number(body.coinCost) < 0)) return err(res, 400, 'VALIDATION', 'coinCost must be a non-negative integer');
-      run('INSERT INTO episodes(id,seriesId,seasonId,seasonNumber,episodeNumber,title,description,videoUrl,thumbnailUrl,durationSeconds,isFree,coinCost,isVipOnly,publishedAt,sortOrder) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', id, body.seriesId, body.seasonId || null, body.seasonNumber || 1, body.episodeNumber, body.title || null, body.description || null, body.videoUrl || null, body.thumbnailUrl || null, body.durationSeconds || null, body.isFree ? 1 : 0, body.coinCost || 0, body.isVipOnly ? 1 : 0, body.publishedAt || now(), body.sortOrder || body.episodeNumber || 0); (body.dubs || []).forEach((d) => run('INSERT OR REPLACE INTO episode_dubs(id,episodeId,lang,videoUrl) VALUES(?,?,?,?)', auth.uid(), id, d.lang, d.videoUrl)); if (body.qualityUrls && typeof body.qualityUrls === 'object') run('UPDATE episodes SET qualityUrls=? WHERE id=?', JSON.stringify(body.qualityUrls), id); if (body.videoUrl && settings.getSetting('captions_auto_generate') && settings.getSetting('captions_enabled')) { try { captions.enqueueCaptionJob(id); } catch (e) { console.error('[captions] auto-generate enqueue failed', e); } } return ok(res, get('SELECT * FROM episodes WHERE id=?', id), 201); }
+      run('INSERT INTO episodes(id,seriesId,seasonId,seasonNumber,episodeNumber,title,description,videoUrl,thumbnailUrl,durationSeconds,isFree,coinCost,isVipOnly,publishedAt,sortOrder) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', id, body.seriesId, body.seasonId || null, body.seasonNumber || 1, body.episodeNumber, body.title || null, body.description || null, body.videoUrl || null, body.thumbnailUrl || null, body.durationSeconds || null, body.isFree ? 1 : 0, body.coinCost || 0, body.isVipOnly ? 1 : 0, body.publishedAt || now(), body.sortOrder || body.episodeNumber || 0); (body.dubs || []).forEach((d) => run('INSERT OR REPLACE INTO episode_dubs(id,episodeId,lang,videoUrl) VALUES(?,?,?,?)', auth.uid(), id, d.lang, d.videoUrl)); if (body.qualityUrls && typeof body.qualityUrls === 'object') run('UPDATE episodes SET qualityUrls=? WHERE id=?', JSON.stringify(body.qualityUrls), id); if (Array.isArray(body.blurSegments)) run('UPDATE episodes SET blurSegments=? WHERE id=?', JSON.stringify(cleanBlur(body.blurSegments)), id); if (body.videoUrl && settings.getSetting('captions_auto_generate') && settings.getSetting('captions_enabled')) { try { captions.enqueueCaptionJob(id); } catch (e) { console.error('[captions] auto-generate enqueue failed', e); } } return ok(res, get('SELECT * FROM episodes WHERE id=?', id), 201); }
     if ((m = /^\/episodes\/([^/]+)$/.exec(p))) { const id = decodeURIComponent(m[1]);
       const existingEp = get('SELECT * FROM episodes WHERE id=?', id);
       if (!existingEp) return err(res, 404, 'NOT_FOUND', 'Episode not found');
       if (body.coinCost !== undefined && (!Number.isInteger(Number(body.coinCost)) || Number(body.coinCost) < 0)) return err(res, 400, 'VALIDATION', 'coinCost must be a non-negative integer');
-      if (req.method === 'PATCH') { if (body.qualityUrls && typeof body.qualityUrls === 'object') body.qualityUrls = JSON.stringify(body.qualityUrls); const F = ['seriesId', 'seasonId', 'seasonNumber', 'episodeNumber', 'title', 'description', 'videoUrl', 'thumbnailUrl', 'durationSeconds', 'coinCost', 'publishedAt', 'sortOrder', 'qualityUrls']; const cols = F.filter((f) => body[f] !== undefined); if (body.isFree !== undefined) { cols.push('isFree'); body.isFree = body.isFree ? 1 : 0; } if (body.isVipOnly !== undefined) { cols.push('isVipOnly'); body.isVipOnly = body.isVipOnly ? 1 : 0; } if (cols.length) run(`UPDATE episodes SET ${cols.map((c) => c + '=?').join(',')} WHERE id=?`, ...cols.map((c) => body[c]), id); if (Array.isArray(body.dubs)) { run('DELETE FROM episode_dubs WHERE episodeId=?', id); body.dubs.forEach((d) => run('INSERT INTO episode_dubs(id,episodeId,lang,videoUrl) VALUES(?,?,?,?)', auth.uid(), id, d.lang, d.videoUrl)); }
+      if (req.method === 'PATCH') { if (body.qualityUrls && typeof body.qualityUrls === 'object') body.qualityUrls = JSON.stringify(body.qualityUrls); if (Array.isArray(body.blurSegments)) body.blurSegments = JSON.stringify(cleanBlur(body.blurSegments)); const F = ['seriesId', 'seasonId', 'seasonNumber', 'episodeNumber', 'title', 'description', 'videoUrl', 'thumbnailUrl', 'durationSeconds', 'coinCost', 'publishedAt', 'sortOrder', 'qualityUrls', 'blurSegments']; const cols = F.filter((f) => body[f] !== undefined); if (body.isFree !== undefined) { cols.push('isFree'); body.isFree = body.isFree ? 1 : 0; } if (body.isVipOnly !== undefined) { cols.push('isVipOnly'); body.isVipOnly = body.isVipOnly ? 1 : 0; } if (cols.length) run(`UPDATE episodes SET ${cols.map((c) => c + '=?').join(',')} WHERE id=?`, ...cols.map((c) => body[c]), id); if (Array.isArray(body.dubs)) { run('DELETE FROM episode_dubs WHERE episodeId=?', id); body.dubs.forEach((d) => run('INSERT INTO episode_dubs(id,episodeId,lang,videoUrl) VALUES(?,?,?,?)', auth.uid(), id, d.lang, d.videoUrl)); }
         // Changing the video changes the audio: regenerate captions so tracks
         // never stay matched to the old audio (when auto-generate is on).
         if (body.videoUrl && body.videoUrl !== existingEp.videoUrl && settings.getSetting('captions_auto_generate') && settings.getSetting('captions_enabled')) { try { captions.enqueueCaptionJob(id); } catch (e) { console.error('[captions] regen enqueue failed', e); } }

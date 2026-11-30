@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:drama_now/widgets/music_mute_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -120,7 +121,10 @@ class MyApp extends StatelessWidget {
                 // Round 5 (item 12): the app-lock gate sits above the
                 // Navigator; it renders its child untouched until the
                 // lock arms (home shell) and locks.
-                child: AppLockGate(child: child!),
+                child: Stack(children: [
+                  Positioned.fill(child: AppLockGate(child: child!)),
+                  const MusicMuteButton(),
+                ]),
               );
             },
             // 🚨 END CRITICAL SECTION

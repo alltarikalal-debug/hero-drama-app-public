@@ -161,6 +161,7 @@ try { db.exec('ALTER TABLE series ADD COLUMN synopsisAr TEXT'); } catch { /* alr
 try { db.exec('ALTER TABLE series ADD COLUMN synopsisEn TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE series ADD COLUMN sourceLinks TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE episodes ADD COLUMN qualityUrls TEXT'); } catch { /* already present */ }
+try { db.exec('ALTER TABLE episodes ADD COLUMN blurSegments TEXT'); } catch { /* already present */ }
 db.exec(`CREATE TABLE IF NOT EXISTS sponsors(
   id TEXT PRIMARY KEY, name TEXT NOT NULL, logoUrl TEXT, linkUrl TEXT,
   area TEXT NOT NULL DEFAULT 'both', seriesId TEXT, sortOrder INTEGER DEFAULT 0,
