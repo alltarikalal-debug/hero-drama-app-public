@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../../services/character_service.dart';
+import '../character/character_choice_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide Provider;
 import 'package:intl/intl.dart';
@@ -302,6 +304,13 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
           if (user != null)
             _MenuItem(Icons.edit_rounded, 'Edit profile',
                 () => _openEditProfile(user)),
+          _MenuItem(
+              Icons.auto_awesome_rounded,
+              'Companion: ${context.watch<CharacterService>().current?.name ?? 'Classic'}',
+              () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const CharacterChoiceScreen()))),
           _MenuItem(Icons.monetization_on_rounded, 'My coins ($coins)',
               () => _openCoinHistory(coins)),
           _MenuItem(Icons.workspace_premium_rounded, 'Subscription', () {

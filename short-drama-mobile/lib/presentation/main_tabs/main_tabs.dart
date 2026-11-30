@@ -1,5 +1,8 @@
 import 'dart:ui' as ui;
 
+import 'package:provider/provider.dart';
+import '../../services/character_service.dart';
+import '../character/character_choice_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -87,6 +90,18 @@ class _MainTabsState extends State<MainTabs>
     // enabled lock gates here, never during the splash/consent chain.
     AppLockService.instance.arm();
     _loadContinueWatching();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowCharacterChoice());
+  }
+
+  /// First launch only: let the user pick a companion or Classic.
+  Future<void> _maybeShowCharacterChoice() async {
+    final svc = context.read<CharacterService>();
+    await svc.ready;
+    if (!mounted || !svc.needsChoice) return;
+    await Navigator.of(context).push(MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => const CharacterChoiceScreen()));
+    if (mounted && svc.choice == null) await svc.choose(CharacterService.classicId);
   }
 
   /// Latest in-progress Continue Watching entry → header progress bar.

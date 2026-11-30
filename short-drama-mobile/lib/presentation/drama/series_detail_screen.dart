@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/character_companion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sizer/sizer.dart';
@@ -167,6 +168,11 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                   children: [
                     SizedBox(height: 2.h),
                     _actionRow(s, isFav, isLiked, isFollowing),
+                    const CharacterBanner(
+                        pose: 'watching',
+                        height: 130,
+                        margin: EdgeInsets.fromLTRB(0, 40, 0, 4),
+                        message: 'Pick an episode below. I will watch with you.'),
                     SizedBox(height: 2.h),
                     if (s.synopsis != null && s.synopsis!.isNotEmpty)
                       _synopsis(s, textColor),

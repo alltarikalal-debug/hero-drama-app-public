@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/character_companion.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart' show ReadContext, WatchContext;
@@ -100,6 +101,10 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
               padding: EdgeInsets.only(top: 1.h, bottom: 4.h),
               children: [
                 CoinBalanceHeader(balance: state.coinBalance),
+                const CharacterBanner(
+                    pose: 'celebrate',
+                    height: 140,
+                    message: 'Keep your streak going to open the chest.'),
                 SizedBox(height: 1.6.h),
                 StreakLevelHeader(
                   streak: state.currentStreak,

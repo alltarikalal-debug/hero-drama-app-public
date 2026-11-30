@@ -12,6 +12,7 @@ import 'package:drama_now/widgets/custom_error_widget.dart';
 import 'package:drama_now/services/theme_provider.dart';
 import 'package:drama_now/services/user_provider.dart';
 import 'package:drama_now/services/locale_provider.dart';
+import 'package:drama_now/services/character_service.dart';
 import 'l10n/app_localizations.dart';
 
 void main() {
@@ -60,6 +61,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => ThemeProvider()),
           ChangeNotifierProvider(create: (_) => UserProvider()),
           ChangeNotifierProvider(create: (_) => LocaleProvider()),
+          ChangeNotifierProvider(create: (_) => CharacterService()),
         ],
         child: MyApp(),
       ),

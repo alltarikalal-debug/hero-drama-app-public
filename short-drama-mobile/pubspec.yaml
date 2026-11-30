@@ -105,6 +105,11 @@ flutter:
     - assets/mock/
     - assets/splash/
     - assets/posters/
+    - assets/characters/huoling/
+    - assets/characters/shenyue/
+    - assets/characters/fengyu/
+    - assets/characters/xuelian/
+    - assets/characters/jinlei/
   # CRITICAL ASSET MANAGEMENT RULES:
   # - DO NOT ADD NEW ASSET DIRECTORIES (assets/svg/, assets/icons/, etc.)
   # - ONLY USE EXISTING AND ITEMS AVAILABLE IN THE DIRECTORIES LISTED ABOVE (assets/, assets/images/)

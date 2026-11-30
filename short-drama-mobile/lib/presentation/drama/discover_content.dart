@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/character_companion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:sizer/sizer.dart';
@@ -98,6 +99,7 @@ class DiscoverContent extends ConsumerWidget {
         return ListView(
           padding: EdgeInsets.only(bottom: 3.h),
           children: [
+            const CharacterBanner(pose: 'greeting', height: 140),
             const _GenreChips(),
             const SponsorStrip(),
             if (ref.watch(discoverGenreChipProvider) != null)
