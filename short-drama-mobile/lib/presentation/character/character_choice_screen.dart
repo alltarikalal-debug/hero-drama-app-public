@@ -260,7 +260,9 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                                                 .translate(
                                                               offset: Offset(
                                                                   off * -70, 0),
-                                                              child: Opacity(
+                                                              child: Transform.scale(
+                                                                scale: 1 + 0.035 * math.sin(_fx.value * 2 * math.pi),
+                                                                child: Opacity(
                                                                 opacity: 0.10 +
                                                                     0.04 *
                                                                         math.sin(_fx.value *
@@ -284,6 +286,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                                                 ),
                                                               ),
                                                             ),
+                                                              ),
                                                           ),
                                                           CustomPaint(
                                                               painter: _CloudRim(

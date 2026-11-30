@@ -10,6 +10,7 @@ import '../presentation/notifications/notifications_screen.dart';
 import '../services/drama/drama_service.dart';
 import '../services/marketing/marketing_event_names.dart';
 import '../services/user_provider.dart';
+import 'light_line.dart';
 import '../widgets/discount_offer.dart';
 import 'header_glass_chip.dart';
 
@@ -76,7 +77,7 @@ class _AppHeaderState extends State<AppHeader> {
     final isPro = TestFlags.forceProForTest || userProvider.isPro;
     final coins = userProvider.user?.coinBalance ?? 0;
 
-    final content = Padding(
+    final inner = Padding(
       padding: AppHeader.pagePadding(context),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -185,6 +186,13 @@ class _AppHeaderState extends State<AppHeader> {
       ),
     );
 
+    final content = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        inner,
+        const Positioned(left: 16, right: 16, bottom: 0, child: LightLine()),
+      ],
+    );
     if (!widget.includeTopSafeArea) return content;
     return SafeArea(bottom: false, child: content);
   }
