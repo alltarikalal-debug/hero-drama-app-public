@@ -404,6 +404,11 @@ class MockApi {
           {'label': '720p', 'url': kSampleVideoUrl}
         ],
         'captionLanguages': ['ar', 'en'],
+        // Demo blur segments (dashboard: Episodes > Blur segments).
+        'blurSegments': [
+          {'from': 3, 'to': 6, 'x': 0.1, 'y': 0.35, 'w': 0.8, 'h': 0.2, 'sigma': 14},
+          {'from': 8, 'to': 10, 'sigma': 18},
+        ],
       });
     }
     if (p.startsWith('/series') || p.startsWith('/genres')) {

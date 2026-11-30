@@ -107,13 +107,23 @@ class RemoteConfigService {
   /// Base URL for the DramaNow web API (e.g. https://example.com). Trailing slash optional.
   String get apiBaseUrl {
     if (kDebugMode && _debugApiBaseUrl.isNotEmpty) return _debugApiBaseUrl;
-    final remote = _getString('api_base_url');
-    if (remote.isNotEmpty) return remote;
+    // The server address comes ONLY from the build (--dart-define). The
+    // Firebase project inherited from the original template can hold a
+    // published api_base_url that is not our server (it answered 405), so
+    // Remote Config is ignored unless a build opts in with
+    // --dart-define=USE_REMOTE_API_URL=true.
+    if (_useRemoteApiUrl) {
+      final remote = _getString('api_base_url');
+      if (remote.isNotEmpty) return remote;
+    }
     return _buildTimeApiBaseUrl;
   }
 
   /// Fallback server address baked in at build time:
   /// flutter build apk --dart-define=API_BASE_URL=https://your-server
+  static const bool _useRemoteApiUrl =
+      bool.fromEnvironment('USE_REMOTE_API_URL', defaultValue: false);
+
   static const String _buildTimeApiBaseUrl =
       String.fromEnvironment('API_BASE_URL', defaultValue: '');
 

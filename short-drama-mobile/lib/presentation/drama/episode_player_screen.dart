@@ -42,6 +42,7 @@ import 'widgets/player/edge_hud.dart';
 import 'widgets/player/lock_overlay.dart';
 import 'widgets/player/player_platform_service.dart';
 import 'widgets/player/seek_ripple.dart';
+import 'widgets/blur_overlay.dart';
 import 'widgets/sponsor_strip.dart';
 import 'widgets/sponsor_watermark.dart';
 import '../../services/episode_ads.dart';
@@ -1359,6 +1360,18 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   tag: 'series-poster-${widget.series.id}',
                   child: _PosterBackdrop(
                       url: _current.thumbnailUrl ?? widget.series.posterUrl),
+                ),
+
+              // Dashboard blur segments (per episode, from second X to Y).
+              if (c != null &&
+                  c.value.isInitialized &&
+                  (_playback?.blurSegments.isNotEmpty ?? false))
+                Positioned.fill(
+                  child: BlurSegmentsOverlay(
+                    listenable: c,
+                    positionOf: () => c.value.position,
+                    segments: _playback!.blurSegments,
+                  ),
                 ),
 
               // Brightness fallback dim overlay

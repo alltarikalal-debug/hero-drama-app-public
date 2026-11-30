@@ -28,16 +28,54 @@ bool qualityMenuVisible(List<QualityOption> qualities) {
       2;
 }
 
+/// A dashboard-defined blur over part of the video: from second [from] to
+/// second [to], over the whole frame or a region (fractions of the frame).
+class BlurSegment {
+  const BlurSegment({
+    required this.from,
+    required this.to,
+    this.x = 0,
+    this.y = 0,
+    this.w = 1,
+    this.h = 1,
+    this.sigma = 14,
+  });
+  final double from;
+  final double to;
+  final double x, y, w, h;
+  final double sigma;
+
+  bool activeAt(double seconds) => seconds >= from && seconds < to;
+
+  static BlurSegment? tryParse(dynamic j) {
+    if (j is! Map) return null;
+    double d(dynamic v, double def) => (v is num) ? v.toDouble() : def;
+    final f = d(j['from'], -1), t = d(j['to'], -1);
+    if (f < 0 || t <= f) return null;
+    return BlurSegment(
+      from: f,
+      to: t,
+      x: d(j['x'], 0).clamp(0.0, 1.0),
+      y: d(j['y'], 0).clamp(0.0, 1.0),
+      w: d(j['w'], 1).clamp(0.01, 1.0),
+      h: d(j['h'], 1).clamp(0.01, 1.0),
+      sigma: d(j['sigma'], 14).clamp(2.0, 40.0),
+    );
+  }
+}
+
 /// Result of `GET /episodes/:id/playback`.
 class EpisodePlayback {
   final String? videoUrl;
   final List<QualityOption> qualities;
   final List<String> captionLanguages;
+  final List<BlurSegment> blurSegments;
 
   const EpisodePlayback({
     this.videoUrl,
     this.qualities = const [],
     this.captionLanguages = const [],
+    this.blurSegments = const [],
   });
 
   factory EpisodePlayback.fromJson(Map<String, dynamic> json) {
@@ -63,6 +101,11 @@ class EpisodePlayback {
       videoUrl: rewriteMediaUrl(json['videoUrl'] as String?),
       qualities: qualities,
       captionLanguages: caps,
+      blurSegments: [
+        if (json['blurSegments'] is List)
+          for (final b in json['blurSegments'] as List)
+            if (BlurSegment.tryParse(b) != null) BlurSegment.tryParse(b)!,
+      ],
     );
   }
 
