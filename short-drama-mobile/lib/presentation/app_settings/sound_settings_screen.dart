@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../services/audio_service.dart';
 import '../../services/weather_service.dart';
 import '../../services/night_mode_service.dart';
+import '../../services/cinema_mode_service.dart';
 import '../../widgets/character_peek.dart';
 
 /// Music and sound-effect volume and mute. Music never plays during video.
@@ -56,6 +57,7 @@ class SoundSettingsScreen extends StatelessWidget {
         const Divider(),
         const _DanmakuSetting(),
         const _NightSetting(),
+        const _CinemaSetting(),
         const _WeatherSettings(),
       ]),
     );
@@ -73,6 +75,24 @@ class _NightSetting extends StatelessWidget {
         key: const ValueKey('night-switch'),
         title: const Text('Night reading mode (夜读)'),
         subtitle: const Text('Larger, calmer subtitles for late evening'),
+        value: n.enabled,
+        onChanged: n.setEnabled,
+      ),
+    );
+  }
+}
+
+class _CinemaSetting extends StatelessWidget {
+  const _CinemaSetting();
+  @override
+  Widget build(BuildContext context) {
+    final n = CinemaModeService.instance..load();
+    return ListenableBuilder(
+      listenable: n,
+      builder: (context, _) => SwitchListTile(
+        key: const ValueKey('cinema-switch'),
+        title: const Text('Cinema mode (影院模式)'),
+        subtitle: const Text('Open episodes with controls hidden and no flying comments'),
         value: n.enabled,
         onChanged: n.setEnabled,
       ),

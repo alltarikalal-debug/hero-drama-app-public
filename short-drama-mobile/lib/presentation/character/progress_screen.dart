@@ -8,6 +8,7 @@ import '../../services/character_service.dart';
 import '../../services/level_service.dart';
 import '../../services/stamps.dart';
 import '../../widgets/share_card.dart';
+import 'recap_gallery_screen.dart';
 import '../../widgets/character_peek.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 
@@ -117,6 +118,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   'Store purchases. Optional, never needed to progress.'),
               const SizedBox(height: 6),
               _stampGrid(),
+              TextButton(
+                key: const Key('recap_open'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecapGalleryScreen())),
+                child: const Text('无剧透回顾 · 名场面画廊'),
+              ),
               TextButton(
                 key: const Key('year_card'),
                 onPressed: () => showShareCardDialog(context,

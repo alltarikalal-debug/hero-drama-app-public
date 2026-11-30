@@ -44,6 +44,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
   ArenaSocialStore? _s;
   final _players = seedSocialPlayers();
   int _myPower = 0;
+  int _epsToday = 0;
   int _streak = 0;
   String? _note;
 
@@ -57,16 +58,18 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
 
   Future<void> _load() async {
     final s = await ArenaSocialStore.open();
-    int watching = 0, streak = 0;
+    int watching = 0, streak = 0, eps = 0;
     try {
       final lv = await LevelService().current();
       watching = lv.watching;
       streak = await LevelService().streak();
+      eps = await LevelService().episodesToday(_now);
     } catch (_) {}
     if (!mounted) return;
     setState(() {
       _s = s;
       _streak = streak;
+      _epsToday = eps;
       _myPower = challengePower(minutes: watching ~/ 2, episodes: watching ~/ 10, streak: streak);
     });
   }
@@ -107,6 +110,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
     return ListView(padding: const EdgeInsets.all(12), children: [
       if (_note != null)
         Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_note!, style: const TextStyle(color: _red))),
+      _duoCard(s, now),
       for (final p in _players)
         Card(
           color: Colors.white.withValues(alpha: 0.7),
@@ -155,6 +159,38 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
           ),
         ),
     ]);
+  }
+
+  Widget _duoCard(ArenaSocialStore s, DateTime now) {
+    final f = duoPartner(now);
+    final ready = duoReady(myEpisodesToday: _epsToday, now: now);
+    final claimed = s.duoClaimed(now);
+    return Card(
+      key: const Key('duo_card'),
+      color: const Color(0xFFFBE9C6),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(children: [
+          _avatar(f),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text('今日双人任务：和${f.name}各看完 1 集（今日已看 $_epsToday 集）',
+                style: const TextStyle(color: _ink)),
+          ),
+          TextButton(
+            key: const Key('duo_claim'),
+            onPressed: (ready && !claimed)
+                ? () async {
+                    await s.claimDuo(now);
+                    final g = await LevelService().recordBonusXp(kDuoXp, dailyCap: 60);
+                    if (mounted) setState(() => _note = '双人任务完成，经验 +$g');
+                  }
+                : null,
+            child: Text(claimed ? '已领取' : '领取'),
+          ),
+        ]),
+      ),
+    );
   }
 
   Widget _challenge(ArenaSocialStore s) {

@@ -4,6 +4,8 @@ import 'package:sizer/sizer.dart';
 import '../../../core/app_export.dart';
 import '../../../models/drama/series_model.dart';
 import '../../../widgets/tile_image.dart';
+import '../../../widgets/press_tilt.dart';
+import 'char_recommend.dart';
 import 'drama_section.dart';
 import 'lang_flags.dart';
 import 'series_badge.dart';
@@ -34,6 +36,7 @@ class SeriesPosterCard extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTap,
+      onLongPress: () => showCharacterRecommendation(context),
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
         width: w,
@@ -41,7 +44,8 @@ class SeriesPosterCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            ClipRRect(
+            PressTilt(
+              child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: SizedBox(
                 width: w,
@@ -110,6 +114,7 @@ class SeriesPosterCard extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
             ),
             SizedBox(height: 0.8.h),
             Text(

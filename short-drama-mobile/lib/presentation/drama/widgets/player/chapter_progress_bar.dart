@@ -101,7 +101,7 @@ class _ChapterProgressBarState extends State<ChapterProgressBar> {
                           widthFactor: playedFraction.toDouble(),
                           child: Container(
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFF5252),
+                              gradient: const LinearGradient(colors: [Color(0xFFB3261E), Color(0xFFE8C65A)]),
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -117,15 +117,13 @@ class _ChapterProgressBarState extends State<ChapterProgressBar> {
                             ),
                           ),
                         Positioned(
-                          left: width * playedFraction - 6,
+                          left: width * playedFraction - 14,
                           top: -4,
-                          child: Container(
-                            width: 12,
+                          child: const SizedBox(
+                            key: Key('sword_thumb'),
+                            width: 28,
                             height: 12,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFFF5252),
-                              shape: BoxShape.circle,
-                            ),
+                            child: CustomPaint(painter: SwordThumbPainter()),
                           ),
                         ),
                       ],
@@ -159,4 +157,26 @@ class _ChapterProgressBarState extends State<ChapterProgressBar> {
       },
     );
   }
+}
+
+/// Small sword used as the scrubber thumb: gold guard, pale blade pointing right.
+class SwordThumbPainter extends CustomPainter {
+  const SwordThumbPainter();
+  @override
+  void paint(Canvas c, Size s) {
+    final cy = s.height / 2;
+    final blade = Path()
+      ..moveTo(9, cy - 2)
+      ..lineTo(s.width - 5, cy - 2)
+      ..lineTo(s.width, cy)
+      ..lineTo(s.width - 5, cy + 2)
+      ..lineTo(9, cy + 2)
+      ..close();
+    c.drawPath(blade, Paint()..color = const Color(0xFFF2EFE6));
+    c.drawRect(Rect.fromLTWH(7, 0, 3, s.height), Paint()..color = const Color(0xFFE8C65A));
+    c.drawRect(Rect.fromLTWH(0, cy - 1.5, 7, 3), Paint()..color = const Color(0xFFB3261E));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }

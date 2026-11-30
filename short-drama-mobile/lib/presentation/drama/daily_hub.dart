@@ -9,6 +9,7 @@ import '../../services/engagement.dart';
 import '../../services/level_service.dart';
 import 'drama_navigation.dart';
 import 'taste_quiz.dart';
+import 'widgets/char_recommend.dart';
 
 String _dayStr(DateTime d) => '${d.year}-${d.month}-${d.day}';
 int _weekNo(DateTime d) => d.difference(DateTime(d.year, 1, 1)).inDays ~/ 7;
@@ -132,6 +133,11 @@ class _DailyHubCardState extends State<DailyHubCard> {
               child: Text('今日推荐  ${_series!.title}  >'),
             ),
         ],
+        TextButton(
+          key: const Key('char_rec_open'),
+          onPressed: () => showCharacterRecommendation(context),
+          child: const Text('角色推荐  Pick for me'),
+        ),
         if (_featured != null) ...[
           const Divider(height: 22),
           Text('今日精选  Featured today', style: TextStyle(color: gold, fontWeight: FontWeight.w700, fontSize: 15)),

@@ -5,6 +5,7 @@ import 'package:drama_now/presentation/arena/arena_social_screen.dart';
 import 'package:drama_now/services/arena/arena_social.dart';
 
 void main() {
+  duoTests();
   test('power is capped', () {
     expect(challengePower(minutes: 999, episodes: 99, streak: 99), 300);
     expect(challengePower(minutes: 10, episodes: 2, streak: 3), 26);
@@ -51,5 +52,14 @@ void main() {
     for (var i = 0; i < 10; i++) { await t.pump(const Duration(milliseconds: 100)); }
     expect(find.textContaining('名人堂'), findsWidgets);
     await t.pump(const Duration(seconds: 3));
+  });
+}
+
+void duoTests() {
+  test('duo needs an episode today and afternoon', () {
+    expect(duoReady(myEpisodesToday: 0, now: DateTime(2026, 1, 1, 15)), false);
+    expect(duoReady(myEpisodesToday: 1, now: DateTime(2026, 1, 1, 9)), false);
+    expect(duoReady(myEpisodesToday: 1, now: DateTime(2026, 1, 1, 15)), true);
+    expect(duoPartner(DateTime(2026, 3, 3)).id, duoPartner(DateTime(2026, 3, 3)).id);
   });
 }

@@ -126,7 +126,20 @@ class LevelService {
     return grant;
   }
 
-  Future<void> recordEpisodeWatched() => _add(_kEps, 1);
+  Future<void> recordEpisodeWatched([DateTime? now]) async {
+    await _add(_kEps, 1);
+    final p = await SharedPreferences.getInstance();
+    final today = dayKey(now ?? DateTime.now());
+    final n = p.getString('lvl_eps_day') == today ? (p.getInt('lvl_eps_today') ?? 0) : 0;
+    await p.setString('lvl_eps_day', today);
+    await p.setInt('lvl_eps_today', n + 1);
+  }
+
+  /// Episodes finished today (local counter).
+  Future<int> episodesToday([DateTime? now]) async {
+    final p = await SharedPreferences.getInstance();
+    return p.getString('lvl_eps_day') == dayKey(now ?? DateTime.now()) ? (p.getInt('lvl_eps_today') ?? 0) : 0;
+  }
   Future<void> recordSeriesFinished() => _add(_kSeries, 1);
 
   /// STUB: real store purchases (RevenueCat) call this later with the USD value.

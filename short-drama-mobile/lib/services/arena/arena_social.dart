@@ -72,6 +72,20 @@ String houseMilestone(int episodes) {
   return '进行中';
 }
 
+/// Daily duo quest: a demo friend (picked by day) and you each finish 1 episode.
+/// The friend's side is simulated offline: it counts as done from 12:00.
+SocialPlayer duoPartner(DateTime day) {
+  final ps = seedSocialPlayers();
+  return ps[(day.day + day.month) % ps.length];
+}
+
+bool duoReady({required int myEpisodesToday, required DateTime now}) =>
+    myEpisodesToday >= 1 && now.hour >= 12;
+
+/// Co-watch bonus: XP when you finish an episode on a day a friend also did
+/// (simulated). Small and capped by the caller.
+const kDuoXp = 15;
+
 class ArenaSocialStore {
   ArenaSocialStore(this._p);
   final SharedPreferences _p;
@@ -112,6 +126,9 @@ class ArenaSocialStore {
     await _p.setString('soc_gift_$id', dayStr(now));
     return true;
   }
+
+  bool duoClaimed(DateTime now) => _p.getString('soc_duo') == dayStr(now);
+  Future<void> claimDuo(DateTime now) => _p.setString('soc_duo', dayStr(now));
 
   String? get house => _p.getString('soc_house');
   Future<void> joinHouse(String? id) async =>

@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../services/night_mode_service.dart';
+import '../../services/cinema_mode_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 import 'package:video_player/video_player.dart';
@@ -242,6 +243,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   @override
   void initState() {
     super.initState();
+    CinemaModeService.instance.load().then((_) {
+      if (mounted && CinemaModeService.instance.enabled) setState(() => _controlsVisible = false);
+    });
     _audioHook(true);
     WidgetsBinding.instance.addObserver(this);
     _episodes = List.of(widget.episodes);
@@ -1954,7 +1958,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
             ),
 
           // Sparse preset-only danmaku (setting in Sound & effects, default on).
-          if (c != null && c.value.isInitialized)
+          if (c != null && c.value.isInitialized && !CinemaModeService.instance.enabled)
             Positioned.fill(
               child: DanmakuLayer(
                 key: ValueKey('dm-${_current.id}'),
