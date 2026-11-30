@@ -13,6 +13,7 @@ void main() {
             body: Stack(children: [LanternLayer(key: key, checkEvery: const Duration(hours: 1))]))));
     expect(find.byKey(const ValueKey('lantern')), findsNothing);
     (key.currentState as dynamic).spawn(force: true);
+    await t.pump(const Duration(milliseconds: 50));
     await t.pump(const Duration(seconds: 3));
     expect(find.byKey(const ValueKey('lantern')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('lantern')));
