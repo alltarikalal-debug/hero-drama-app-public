@@ -23,7 +23,8 @@ class CharacterChoiceScreen extends StatefulWidget {
 class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _fx =
-      AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+      AnimationController(vsync: this, duration: const Duration(seconds: 4))
+        ..repeat();
   late final PageController _page;
   int _index = 0;
   int _previewIndex = -1; // card showing its live miniature
@@ -65,12 +66,14 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
   }
 
   Future<void> _openQuiz() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TasteQuizScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const TasteQuizScreen()));
     if (!mounted) return;
     final id = context.read<CharacterService>().current?.id;
     final i = CharacterService.all.indexWhere((c) => c.id == id);
     if (i >= 0 && _page.hasClients) {
-      _page.animateToPage(i, duration: const Duration(milliseconds: 400), curve: Curves.easeOut);
+      _page.animateToPage(i,
+          duration: const Duration(milliseconds: 400), curve: Curves.easeOut);
     }
   }
 
@@ -79,8 +82,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
     if (id == null) return;
     await context.read<CharacterService>().choose(id);
     if (mounted) {
-      Navigator.of(context)
-          .pushNamedAndRemoveUntil('/home', (route) => false);
+      Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
     }
   }
 
@@ -103,258 +105,354 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(children: [
-        Positioned.fill(child: AnimatedContainer(
-        duration: const Duration(milliseconds: 450),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color.lerp(accent, Colors.black, 0.35)!,
-              Color.lerp(accent, Colors.black, 0.9)!,
-            ],
+        Positioned.fill(
+            child: AnimatedContainer(
+          duration: const Duration(milliseconds: 450),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color.lerp(accent, Colors.black, 0.35)!,
+                Color.lerp(accent, Colors.black, 0.9)!,
+              ],
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              const SizedBox(height: 8),
-              Row(children: const [
-                SmartBackButton(color: Colors.white),
-                Spacer(),
-                HeroLogoSafeZone(height: 64),
-                Spacer(),
-                SizedBox(width: 48),
-              ]),
-              const SizedBox(height: 6),
-              const Text('选择你的伙伴',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800)),
-              const SizedBox(height: 2),
-              Text('同一个应用，同样的剧。可随时在“我的”中更换。',
-                  style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.7),
-                      fontSize: 12.5)),
-              TextButton(
-                key: const Key('choice_quiz'),
-                onPressed: _openQuiz,
-                child: const Text('不确定？做个5题小测试', style: TextStyle(color: Color(0xFFE8C65A))),
-              ),
-              Expanded(
-                child: PageView.builder(
-                  controller: _page,
-                  itemCount: chars.length + 1,
-                  onPageChanged: (i) {
-                    setState(() => _index = i);
-                    _armDwell(i);
-                  },
-                  itemBuilder: (_, i) {
-                    if (i >= chars.length) return _classicCard(i);
-                    final c = chars[i];
-                    final peek = _previewIndex == i;
-                    final still = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-                    return TweenAnimationBuilder<double>(
-                      key: ValueKey('turn-$i'),
-                      tween: Tween<double>(end: peek ? 1.0 : 0.0),
-                      duration: Duration(milliseconds: peek ? 1100 : 250),
-                      curve: Curves.easeInOutCubic,
-                      builder: (_, v, child) => Transform(
-                        alignment: Alignment.center,
-                        transform: Matrix4.identity()
-                          ..setEntry(3, 2, 0.0012)
-                          ..scale(1.0 - 0.10 * v)
-                          ..rotateY(still ? 0 : v * 2 * math.pi),
-                        child: still
-                            ? child
-                            : Stack(children: [
-                                // Depth shadow under the card.
-                                Positioned.fill(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(26),
-                                        boxShadow: [
-                                          BoxShadow(
-                                              color: c.accent.withValues(alpha: 0.35),
-                                              blurRadius: 28,
-                                              offset: const Offset(0, 14)),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                child!,
-                                // Gold shimmer running around the border.
-                                Positioned.fill(
-                                  child: IgnorePointer(
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-                                      child: AnimatedBuilder(
-                                        animation: Listenable.merge([_fx, _page]),
-                                        builder: (_, __) {
-                                          final pg = _page.hasClients && _page.position.haveDimensions
-                                              ? (_page.page ?? i.toDouble())
-                                              : i.toDouble();
-                                          final off = (pg - i).clamp(-1.5, 1.5);
-                                          return ClipRRect(
-                                            borderRadius: BorderRadius.circular(26),
-                                            child: Stack(fit: StackFit.expand, children: [
-                                              // Per-world colour grade and vignette.
-                                              DecoratedBox(
-                                                decoration: BoxDecoration(
-                                                  gradient: RadialGradient(
-                                                    radius: 1.05,
-                                                    colors: [
-                                                      Colors.transparent,
-                                                      c.accent.withValues(alpha: 0.22),
-                                                      Colors.black.withValues(alpha: 0.35),
-                                                    ],
-                                                    stops: const [0.55, 0.85, 1.0],
-                                                  ),
-                                                ),
-                                              ),
-                                              // Calligraphy emblem drifting slower than the card (parallax).
-                                              Align(
-                                                alignment: const Alignment(0, -0.55),
-                                                child: Transform.translate(
-                                                  offset: Offset(off * -70, 0),
-                                                  child: Opacity(
-                                                    opacity: 0.10 + 0.04 * math.sin(_fx.value * 2 * math.pi),
-                                                    child: Text(
-                                                      _emblem[c.id] ?? '',
-                                                      style: TextStyle(
-                                                        fontSize: 190,
-                                                        height: 1,
-                                                        fontWeight: FontWeight.w900,
-                                                        color: c.accent2,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                              CustomPaint(painter: _ShimmerBorder(_fx.value, i == _index)),
-                                            ]),
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ]),
-                      ),
-                      child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 14),
-                      child: GestureDetector(
-                        onLongPress: () => setState(() => _previewIndex = i),
-                        onTap: () => i == _index
-                            ? _pick(c.id)
-                            : _page.animateToPage(i,
-                                duration: const Duration(milliseconds: 300),
-                                curve: Curves.easeOut),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(26),
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                c.accent.withValues(alpha: 0.55),
-                                Colors.black.withValues(alpha: 0.55),
-                              ],
-                            ),
-                            border: Border.all(
-                                color: c.accent2.withValues(alpha: 0.6),
-                                width: i == _index ? 2 : 1),
-                          ),
-                          child: Column(
-                            children: [
-                              Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.only(top: 12),
-                                  child: peek
-                                      ? WorldMini(character: c)
-                                      : LayoutBuilder(
-                                    builder: (_, cs) => Center(
-                                      child: AnimatedBuilder(
-                                        animation: _fx,
-                                        builder: (_, child) => Transform.scale(
-                                          scale: 1 + 0.012 * math.sin(_fx.value * 2 * math.pi),
-                                          alignment: Alignment.bottomCenter,
-                                          child: child,
-                                        ),
-                                        child: AnimatedCharacter(
-                                            character: c,
-                                            pose: 'greeting',
-                                            height: cs.maxHeight),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Text(kCnName[c.id] ?? c.name,
-                                  style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w800)),
-                              const SizedBox(height: 2),
-                              Text(c.tagline,
-                                  style: TextStyle(
-                                      color: c.accent2,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600)),
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-                                child: Text(c.subtitle,
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.75),
-                                        fontSize: 12.5)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ));
-                  },
+          child: SafeArea(
+            child: Column(
+              children: [
+                const SizedBox(height: 8),
+                Row(children: const [
+                  SmartBackButton(color: Colors.white),
+                  Spacer(),
+                  HeroLogoSafeZone(height: 64),
+                  Spacer(),
+                  SizedBox(width: 48),
+                ]),
+                const SizedBox(height: 6),
+                const Text('选择你的伙伴',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text('同一个应用，同样的剧。可随时在“我的”中更换。',
+                    style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.7),
+                        fontSize: 12.5)),
+                TextButton(
+                  key: const Key('choice_quiz'),
+                  onPressed: _openQuiz,
+                  child: const Text('不确定？做个5题小测试',
+                      style: TextStyle(color: Color(0xFFE8C65A))),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: accent,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16)),
-                    ),
-                    onPressed: () => _pick(isClassicPage ? CharacterService.classicId : ch.id),
-                    child: Text(isClassicPage ? '进入经典模式' : '与${kCnName[ch.id] ?? ch.name}同行',
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w700)),
+                Expanded(
+                  child: PageView.builder(
+                    controller: _page,
+                    itemCount: chars.length + 1,
+                    onPageChanged: (i) {
+                      setState(() => _index = i);
+                      _armDwell(i);
+                    },
+                    itemBuilder: (_, i) {
+                      if (i >= chars.length) return _classicCard(i);
+                      final c = chars[i];
+                      final peek = _previewIndex == i;
+                      final still =
+                          MediaQuery.maybeOf(context)?.disableAnimations ??
+                              false;
+                      return TweenAnimationBuilder<double>(
+                          key: ValueKey('turn-$i'),
+                          tween: Tween<double>(end: peek ? 1.0 : 0.0),
+                          duration: Duration(milliseconds: peek ? 1100 : 250),
+                          curve: Curves.easeInOutCubic,
+                          builder: (_, v, child) => Transform(
+                                alignment: Alignment.center,
+                                transform: Matrix4.identity()
+                                  ..setEntry(3, 2, 0.0012)
+                                  ..scale(1.0 - 0.10 * v)
+                                  ..rotateY(still ? 0 : v * 2 * math.pi),
+                                child: still
+                                    ? child
+                                    : Stack(children: [
+                                        // Depth shadow under the card.
+                                        Positioned.fill(
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 14),
+                                            child: DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                borderRadius:
+                                                    BorderRadius.circular(26),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                      color: c.accent
+                                                          .withValues(
+                                                              alpha: 0.35),
+                                                      blurRadius: 28,
+                                                      offset:
+                                                          const Offset(0, 14)),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        child!,
+                                        // Gold shimmer running around the border.
+                                        Positioned.fill(
+                                          child: IgnorePointer(
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 14),
+                                              child: AnimatedBuilder(
+                                                animation: Listenable.merge(
+                                                    [_fx, _page]),
+                                                builder: (_, __) {
+                                                  final pg = _page.hasClients &&
+                                                          _page.position
+                                                              .haveDimensions
+                                                      ? (_page.page ??
+                                                          i.toDouble())
+                                                      : i.toDouble();
+                                                  final off =
+                                                      (pg - i).clamp(-1.5, 1.5);
+                                                  return ClipRRect(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            26),
+                                                    child: Stack(
+                                                        fit: StackFit.expand,
+                                                        children: [
+                                                          // Per-world colour grade and vignette.
+                                                          DecoratedBox(
+                                                            decoration:
+                                                                BoxDecoration(
+                                                              gradient:
+                                                                  RadialGradient(
+                                                                radius: 1.05,
+                                                                colors: [
+                                                                  Colors
+                                                                      .transparent,
+                                                                  c.accent.withValues(
+                                                                      alpha:
+                                                                          0.22),
+                                                                  Colors.black
+                                                                      .withValues(
+                                                                          alpha:
+                                                                              0.35),
+                                                                ],
+                                                                stops: const [
+                                                                  0.55,
+                                                                  0.85,
+                                                                  1.0
+                                                                ],
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          // Calligraphy emblem drifting slower than the card (parallax).
+                                                          Align(
+                                                            alignment:
+                                                                const Alignment(
+                                                                    0, -0.55),
+                                                            child: Transform
+                                                                .translate(
+                                                              offset: Offset(
+                                                                  off * -70, 0),
+                                                              child: Opacity(
+                                                                opacity: 0.10 +
+                                                                    0.04 *
+                                                                        math.sin(_fx.value *
+                                                                            2 *
+                                                                            math.pi),
+                                                                child: Text(
+                                                                  _emblem[c
+                                                                          .id] ??
+                                                                      '',
+                                                                  style:
+                                                                      TextStyle(
+                                                                    fontSize:
+                                                                        190,
+                                                                    height: 1,
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .w900,
+                                                                    color: c
+                                                                        .accent2,
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          CustomPaint(
+                                                              painter: _CloudRim(
+                                                                  c.accent2)),
+                                                          CustomPaint(
+                                                              painter:
+                                                                  _ShimmerBorder(
+                                                                      _fx.value,
+                                                                      i ==
+                                                                          _index)),
+                                                        ]),
+                                                  );
+                                                },
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ]),
+                              ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 14),
+                            child: GestureDetector(
+                              onLongPress: () =>
+                                  setState(() => _previewIndex = i),
+                              onTap: () => i == _index
+                                  ? _pick(c.id)
+                                  : _page.animateToPage(i,
+                                      duration:
+                                          const Duration(milliseconds: 300),
+                                      curve: Curves.easeOut),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(26),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      c.accent.withValues(alpha: 0.55),
+                                      Colors.black.withValues(alpha: 0.55),
+                                    ],
+                                  ),
+                                  border: Border.all(
+                                      color: c.accent2.withValues(alpha: 0.6),
+                                      width: i == _index ? 2 : 1),
+                                ),
+                                child: Column(
+                                  children: [
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(top: 12),
+                                        child: peek
+                                            ? WorldMini(character: c)
+                                            : LayoutBuilder(
+                                                builder: (_, cs) => Center(
+                                                  child: AnimatedBuilder(
+                                                    animation: _fx,
+                                                    builder: (_, child) =>
+                                                        Transform.scale(
+                                                      scale: 1 +
+                                                          0.012 *
+                                                              math.sin(
+                                                                  _fx.value *
+                                                                      2 *
+                                                                      math.pi),
+                                                      alignment: Alignment
+                                                          .bottomCenter,
+                                                      child: child,
+                                                    ),
+                                                    child: AnimatedCharacter(
+                                                        character: c,
+                                                        pose: 'greeting',
+                                                        height: cs.maxHeight),
+                                                  ),
+                                                ),
+                                              ),
+                                      ),
+                                    ),
+                                    Text(kCnName[c.id] ?? c.name,
+                                        style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.w800)),
+                                    const SizedBox(height: 2),
+                                    Text(c.tagline,
+                                        style: TextStyle(
+                                            color: c.accent2,
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600)),
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          16, 4, 16, 14),
+                                      child: Text(c.subtitle,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                              color: Colors.white
+                                                  .withValues(alpha: 0.75),
+                                              fontSize: 12.5)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ));
+                    },
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () => _pick(CharacterService.classicId),
-                child: Text('经典模式（无伙伴）',
-                    style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontSize: 14)),
-              ),
-              const SizedBox(height: 6),
-            ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: AnimatedBuilder(
+                      animation: _fx,
+                      builder: (_, child) => DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                              color: const Color(0xFFE8C65A), width: 1.4),
+                          gradient: (MediaQuery.maybeOf(context)
+                                      ?.disableAnimations ??
+                                  false)
+                              ? null
+                              : LinearGradient(
+                                  begin:
+                                      Alignment(-1.6 + 3.2 * _fx.value, -0.3),
+                                  end: Alignment(-1.0 + 3.2 * _fx.value, 0.3),
+                                  colors: const [
+                                    Color(0x00FFFFFF),
+                                    Color(0x33FFF1C9),
+                                    Color(0x00FFFFFF),
+                                  ],
+                                ),
+                        ),
+                        child: child,
+                      ),
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16)),
+                        ),
+                        onPressed: () => _pick(
+                            isClassicPage ? CharacterService.classicId : ch.id),
+                        child: Text(
+                            isClassicPage
+                                ? '进入经典模式'
+                                : '与${kCnName[ch.id] ?? ch.name}同行',
+                            style: const TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => _pick(CharacterService.classicId),
+                  child: Text('经典模式（无伙伴）',
+                      style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontSize: 14)),
+                ),
+                const SizedBox(height: 6),
+              ],
+            ),
           ),
-        ),
-      )),
+        )),
         if (entering != null)
           Positioned.fill(
             child: WorldEntry(
@@ -424,7 +522,6 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
   }
 }
 
-
 /// A soft gold highlight that travels around the card border.
 class _ShimmerBorder extends CustomPainter {
   _ShimmerBorder(this.t, this.active);
@@ -434,7 +531,8 @@ class _ShimmerBorder extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (!active) return;
-    final r = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(26));
+    final r =
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(26));
     final p = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
@@ -452,7 +550,8 @@ class _ShimmerBorder extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ShimmerBorder o) => o.t != t || o.active != active;
+  bool shouldRepaint(covariant _ShimmerBorder o) =>
+      o.t != t || o.active != active;
 }
 
 const Map<String, String> _emblem = {
@@ -462,3 +561,31 @@ const Map<String, String> _emblem = {
   'xuelian': '雪',
   'jinlei': '金',
 };
+
+/// Traditional cloud-scroll rim: a row of small scallops along the top and
+/// bottom inside the card edge.
+class _CloudRim extends CustomPainter {
+  _CloudRim(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = color.withValues(alpha: 0.38);
+    const r = 9.0;
+    final n = ((s.width - 52) / (r * 2)).floor();
+    final x0 = (s.width - n * r * 2) / 2;
+    for (var i = 0; i < n; i++) {
+      final x = x0 + i * r * 2;
+      canvas.drawArc(
+          Rect.fromLTWH(x, 6, r * 2, r * 2), math.pi, math.pi, false, p);
+      canvas.drawArc(Rect.fromLTWH(x, s.height - 6 - r * 2, r * 2, r * 2), 0,
+          math.pi, false, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CloudRim o) => o.color != color;
+}
