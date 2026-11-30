@@ -218,7 +218,7 @@ void main() {
       await s.load();
       expect(s.keepScreenOn, isTrue);
       expect(s.hapticsEnabled, isTrue);
-      expect(s.protectionLevel, ProtectionLevel.playerOnly);
+      expect(s.protectionLevel, ProtectionLevel.wholeApp);
       expect(s.appLockEnabled, isFalse);
     });
 

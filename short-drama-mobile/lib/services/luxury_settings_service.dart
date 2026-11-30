@@ -39,7 +39,7 @@ class LuxurySettingsService extends ChangeNotifier {
 
   bool _keepScreenOn = true;
   bool _hapticsEnabled = true;
-  ProtectionLevel _protectionLevel = ProtectionLevel.playerOnly;
+  ProtectionLevel _protectionLevel = ProtectionLevel.wholeApp;
   bool _appLockEnabled = false;
 
   /// "Keep screen on while watching" (item 1). Default ON.
@@ -49,7 +49,7 @@ class LuxurySettingsService extends ChangeNotifier {
   /// switch in AppConfigService still applies on top of this.
   bool get hapticsEnabled => _hapticsEnabled;
 
-  /// Content protection level (item 3). Default: player only.
+  /// Content protection level (item 3). Default: whole app (screenshots and recording blocked).
   ProtectionLevel get protectionLevel => _protectionLevel;
 
   /// App lock master switch (item 12). Default OFF. The PIN itself lives
@@ -61,7 +61,7 @@ class LuxurySettingsService extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       _keepScreenOn = prefs.getBool(_kKeepScreenOn) ?? true;
       _hapticsEnabled = prefs.getBool(_kHaptics) ?? true;
-      _protectionLevel = _levelFromInt(prefs.getInt(_kProtectionLevel) ?? 1);
+      _protectionLevel = _levelFromInt(prefs.getInt(_kProtectionLevel) ?? 2);
       _appLockEnabled = prefs.getBool(_kAppLock) ?? false;
       _loaded = true;
       notifyListeners();
