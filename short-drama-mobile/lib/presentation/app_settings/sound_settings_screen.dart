@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/audio_service.dart';
+import '../../services/weather_service.dart';
 import '../../widgets/character_peek.dart';
 
 /// Music and sound-effect volume and mute. Music never plays during video.
@@ -50,6 +51,57 @@ class SoundSettingsScreen extends StatelessWidget {
           onChanged: a.sfxMuted ? null : (v) => a.setSfxVolume(v),
           onChangeEnd: (_) => a.sfx('tap'),
         ),
+        const Divider(),
+        const _WeatherSettings(),
+      ]),
+    );
+  }
+}
+
+class _WeatherSettings extends StatelessWidget {
+  const _WeatherSettings();
+
+  @override
+  Widget build(BuildContext context) {
+    final w = WeatherService.instance;
+    return ListenableBuilder(
+      listenable: w,
+      builder: (context, _) => Column(children: [
+        SwitchListTile(
+          key: const ValueKey('wx-switch'),
+          title: const Text('Weather events'),
+          subtitle: const Text('Rain, clouds and more, your character reacts. Never over video'),
+          value: w.enabled,
+          onChanged: w.setEnabled,
+        ),
+        if (w.enabled) ...[
+          Row(children: [
+            const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('Frequency')),
+            Expanded(
+              child: SegmentedButton<int>(
+                key: const ValueKey('wx-freq'),
+                segments: const [
+                  ButtonSegment(value: 1, label: Text('Rare')),
+                  ButtonSegment(value: 2, label: Text('Normal')),
+                  ButtonSegment(value: 3, label: Text('Often')),
+                ],
+                selected: {w.frequency},
+                onSelectionChanged: (s) => w.setFrequency(s.first),
+              ),
+            ),
+          ]),
+          Wrap(spacing: 8, children: [
+            for (final k in WxKind.values)
+              ActionChip(
+                key: ValueKey('wx-preview-${k.name}'),
+                label: Text('Preview ${WeatherService.label[k] ?? k.name}'),
+                onPressed: () {
+                  w.trigger(k);
+                  Navigator.of(context).maybePop();
+                },
+              ),
+          ]),
+        ],
       ]),
     );
   }

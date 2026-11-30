@@ -23,6 +23,7 @@ import '../drama/shorts_content.dart';
 import '../drama/rewards_content.dart';
 import '../drama/my_list_content.dart';
 import '../drama/profile_content.dart';
+import '../../services/weather_service.dart';
 
 /// Main 5-tab shell: Discover, Shorts, Rewards, My List, Profile.
 ///
@@ -142,6 +143,7 @@ class _MainTabsState extends State<MainTabs>
 
   @override
   void dispose() {
+    WeatherService.instance.shortsActive = false;
     TabRouter.unregister(_onTabTapped);
     _headerController.dispose();
     super.dispose();
@@ -151,6 +153,7 @@ class _MainTabsState extends State<MainTabs>
     if (_currentIndex != index) {
       AudioService.instance?.sfx('tab');
       setState(() => _currentIndex = index);
+      WeatherService.instance.shortsActive = index == 1;
       _revealHeader();
       _exitGuard.reset();
       if (index == 0) _loadContinueWatching();

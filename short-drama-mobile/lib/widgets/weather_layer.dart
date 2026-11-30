@@ -64,6 +64,8 @@ class _WeatherLayerState extends State<WeatherLayer>
       chars = Provider.of<CharacterService>(context, listen: false);
     } catch (_) {}
     final ch = (chars == null || chars.isClassic) ? null : chars.current;
+    final cs = chars;
+    _w.worldId = () => (cs == null || cs.isClassic) ? 'classic' : (cs.current?.id ?? 'classic');
     return Positioned.fill(
       child: IgnorePointer(
         child: AnimatedBuilder(
