@@ -23,6 +23,7 @@ import '../drama/shorts_content.dart';
 import '../drama/rewards_content.dart';
 import '../drama/my_list_content.dart';
 import '../drama/profile_content.dart';
+import '../drama/drama_navigation.dart';
 import '../../services/weather_service.dart';
 
 /// Main 5-tab shell: Discover, Shorts, Rewards, My List, Profile.
@@ -64,6 +65,8 @@ class _MainTabsState extends State<MainTabs>
   /// entry, shown as a thin bar in the collapsed header. Null = no
   /// in-progress entry → the bar is hidden (never faked).
   double? _cwProgress;
+  static bool _resumeShown = false; // once per app session
+  String? _resumeSeriesId;
 
   /// Drives the collapsing app header on the Home tab.
   /// 1.0 = header fully shown, 0.0 = header fully hidden (only the tabs remain).
@@ -124,6 +127,9 @@ class _MainTabsState extends State<MainTabs>
   }
 
   /// Latest in-progress Continue Watching entry → header progress bar.
+  bool get _offerResume =>
+      _currentIndex == 0 && !_resumeShown && _resumeSeriesId != null;
+
   Future<void> _loadContinueWatching() async {
     try {
       final history = await DramaService.instance.fetchWatchHistory(limit: 5);
@@ -132,10 +138,13 @@ class _MainTabsState extends State<MainTabs>
       for (final e in history) {
         if (!e.completed && e.episodeProgress > 0) {
           progress = e.episodeProgress;
+          _resumeSeriesId = e.series.id.toString();
           break;
         }
       }
-      if (progress != _cwProgress) setState(() => _cwProgress = progress);
+      if (progress != _cwProgress || _resumeSeriesId != null) {
+        setState(() => _cwProgress = progress);
+      }
     } catch (_) {
       // Header decoration only; failures keep the previous value.
     }
@@ -154,6 +163,7 @@ class _MainTabsState extends State<MainTabs>
       AudioService.instance?.sfx('tab');
       setState(() => _currentIndex = index);
       WeatherService.instance.shortsActive = index == 1;
+      if (index != 0) _resumeShown = true;
       _revealHeader();
       _exitGuard.reset();
       if (index == 0) _loadContinueWatching();
@@ -252,11 +262,21 @@ class _MainTabsState extends State<MainTabs>
              bottom: 64,
              child: IgnorePointer(
                ignoring: false,
-               child: CharacterPeek(
-                 key: const ValueKey('tab-peek'),
-                 line: _peekLines[_currentIndex],
-                 pose: _currentIndex == 2 ? 'celebrate' : 'greeting',
-                 height: 120,
+               child: GestureDetector(
+                 onTap: _offerResume
+                     ? () {
+                         _resumeShown = true;
+                         DramaNav.openSeriesById(context, _resumeSeriesId!);
+                       }
+                     : null,
+                 child: CharacterPeek(
+                   key: ValueKey(_offerResume ? 'resume-peek' : 'tab-peek'),
+                   line: _offerResume
+                       ? CharacterLines.of('continue', salt: 0)
+                       : _peekLines[_currentIndex],
+                   pose: _currentIndex == 2 ? 'celebrate' : 'greeting',
+                   height: 120,
+                 ),
                ),
              ),
            ),
