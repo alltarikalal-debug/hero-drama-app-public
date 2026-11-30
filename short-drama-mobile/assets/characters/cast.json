@@ -1,11 +1,51 @@
 {
-  "version": 1,
-  "note": "Cast is data-driven. Swap entries and drop art in assets/characters/<id>/. Poses: greeting, celebrate, crying, angry, watching, nextepisode, chest, present. Optional layers: head, eyes_closed, mouth_open, sleepy.",
-  "cast": [
-    {"id":"huoling","name":"Huo Ling","gender":"f","tagline":"Phoenix fire","accent":"#C0392B","accent2":"#E8B04A","outfits":[["battle","Battle Armor"],["festival","Lantern Festival"]]},
-    {"id":"shenyue","name":"Shen Yue","gender":"f","tagline":"Moon and water","accent":"#4A5BA8","accent2":"#C9D2F0","outfits":[["tidecaller","Tide Caller"],["stardancer","Star Dancer"]]},
-    {"id":"fengyu","name":"Feng Yu","gender":"f","tagline":"Wind and jade","accent":"#2E8B6E","accent2":"#CFE8D8","outfits":[]},
-    {"id":"xuelian","name":"Xue Lian","gender":"m","tagline":"Snow lotus","accent":"#5B7FA6","accent2":"#E6EEF7","outfits":[]},
-    {"id":"jinlei","name":"Jin Lei","gender":"m","tagline":"Golden thunder","accent":"#B8860B","accent2":"#F5D76E","outfits":[]}
-  ]
+ "version": 1,
+ "note": "Cast is data-driven. Swap entries and drop art in assets/characters/<id>/. Poses: greeting, celebrate, crying, angry, watching, nextepisode, chest, present. Optional layers: head, eyes_closed, mouth_open, sleepy.",
+ "cast": [
+  {
+   "id": "huoling",
+   "name": "Huo Ling",
+   "gender": "f",
+   "tagline": "Phoenix fire",
+   "accent": "#C0392B",
+   "accent2": "#E8B04A",
+   "outfits": []
+  },
+  {
+   "id": "shenyue",
+   "name": "Shen Yue",
+   "gender": "f",
+   "tagline": "Moon and water",
+   "accent": "#4A5BA8",
+   "accent2": "#C9D2F0",
+   "outfits": []
+  },
+  {
+   "id": "fengyu",
+   "name": "Feng Yu",
+   "gender": "m",
+   "tagline": "Wind and jade",
+   "accent": "#2E8B6E",
+   "accent2": "#CFE8D8",
+   "outfits": []
+  },
+  {
+   "id": "xuelian",
+   "name": "Xue Han",
+   "gender": "m",
+   "tagline": "Frost warden",
+   "accent": "#5B7FA6",
+   "accent2": "#E6EEF7",
+   "outfits": []
+  },
+  {
+   "id": "jinlei",
+   "name": "Jin Lei",
+   "gender": "f",
+   "tagline": "Golden thunder",
+   "accent": "#B8860B",
+   "accent2": "#F5D76E",
+   "outfits": []
+  }
+ ]
 }

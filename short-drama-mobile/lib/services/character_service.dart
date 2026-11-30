@@ -26,7 +26,19 @@ class HeroCharacter {
   /// Two unlockable outfits: (file key, label). Unlock at day 3 and day 7.
   final List<(String, String)> outfits;
 
-  String asset(String pose) => 'assets/characters/$id/$pose.webp';
+  static const Map<String, String> _fallback = {
+    'nextepisode': 'watching',
+    'chest': 'greeting',
+    'present': 'greeting',
+  };
+  String asset(String pose) =>
+      'assets/characters/$id/${_fallback[pose] ?? pose}.webp';
+  String blinkAsset(String pose) =>
+      'assets/characters/$id/${_fallback[pose] ?? pose}_blink.webp';
+  String talkAsset(String pose) =>
+      'assets/characters/$id/${_fallback[pose] ?? pose}_talk.webp';
+  String get headAsset => 'assets/characters/$id/head.webp';
+  String get avatarAsset => 'assets/characters/$id/avatar.webp';
   String outfitAsset(String key) => 'assets/characters/$id/outfit_$key.webp';
 }
 
@@ -46,7 +58,7 @@ class CharacterService extends ChangeNotifier {
         subtitle: 'Bold, warm and always first to the next episode',
         accent: Color(0xFFC0392B),
         accent2: Color(0xFFE8B04A),
-        outfits: [('battle', 'Battle Armor'), ('festival', 'Lantern Festival')]),
+        outfits: []),
     HeroCharacter(
         id: 'shenyue',
         name: 'Shen Yue',
@@ -54,7 +66,7 @@ class CharacterService extends ChangeNotifier {
         subtitle: 'Calm, graceful and a little mysterious',
         accent: Color(0xFF4A5BA8),
         accent2: Color(0xFFC9D2F0),
-        outfits: [('tidecaller', 'Tide Caller'), ('stardancer', 'Star Dancer')]),
+        outfits: []),
     HeroCharacter(
         id: 'fengyu',
         name: 'Feng Yu',
@@ -62,15 +74,15 @@ class CharacterService extends ChangeNotifier {
         subtitle: 'Playful wind spirit who keeps you smiling',
         accent: Color(0xFF3FA66A),
         accent2: Color(0xFFE8C65A),
-        outfits: [('stormdancer', 'Storm Dancer'), ('rainpoet', 'Rain Poet')]),
+        outfits: []),
     HeroCharacter(
         id: 'xuelian',
-        name: 'Xue Lian',
+        name: 'Xue Han',
         tagline: 'الهدوء اللي بيدفي',
         subtitle: 'Gentle snow lotus with a warm heart',
         accent: Color(0xFFA89FD4),
         accent2: Color(0xFFEAF2FF),
-        outfits: [('icemarshal', 'Ice Marshal'), ('springthaw', 'Spring Thaw')]),
+        outfits: []),
     HeroCharacter(
         id: 'jinlei',
         name: 'Jin Lei',
@@ -78,7 +90,7 @@ class CharacterService extends ChangeNotifier {
         subtitle: 'Thunder empress who guards your binge',
         accent: Color(0xFF6B4FB3),
         accent2: Color(0xFFE8C65A),
-        outfits: [('stormgeneral', 'Storm General'), ('midnighttea', 'Midnight Tea')]),
+        outfits: []),
   ];
 
   late final Future<void> ready;
