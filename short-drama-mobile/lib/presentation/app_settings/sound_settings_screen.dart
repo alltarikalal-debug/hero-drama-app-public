@@ -74,6 +74,13 @@ class _WeatherSettings extends StatelessWidget {
           value: w.enabled,
           onChanged: w.setEnabled,
         ),
+        SwitchListTile(
+          key: const ValueKey('calm-switch'),
+          title: const Text('Calm mode'),
+          subtitle: const Text('Ambient sound only, no animation'),
+          value: w.calm,
+          onChanged: w.setCalm,
+        ),
         if (w.enabled) ...[
           Row(children: [
             const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('Frequency')),

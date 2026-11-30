@@ -55,7 +55,7 @@ class _WeatherLayerState extends State<WeatherLayer>
   @override
   Widget build(BuildContext context) {
     final e = _w.current;
-    if (e == null) return const SizedBox.shrink();
+    if (e == null || _w.calm) return const SizedBox.shrink();
     if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
       return const SizedBox.shrink();
     }

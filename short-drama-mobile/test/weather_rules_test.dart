@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:drama_now/services/weather_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   const gap = Duration(minutes: 5);
@@ -17,5 +18,13 @@ void main() {
   test('gap shrinks with frequency', () {
     final r = math.Random(1);
     expect(WeatherService.gapFor(3, r) < WeatherService.gapFor(1, r), isTrue);
+  });
+  test('calm mode persists', () async {
+    SharedPreferences.setMockInitialValues({});
+    final w = WeatherService.instance;
+    await w.setCalm(true);
+    expect(w.calm, isTrue);
+    expect((await SharedPreferences.getInstance()).getBool('wx_calm'), isTrue);
+    await w.setCalm(false);
   });
 }

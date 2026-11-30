@@ -72,6 +72,9 @@ class WeatherService extends ChangeNotifier {
   }
 
   bool enabled = true;
+
+  /// Calm mode: ambient sound only, no animation, no character reaction.
+  bool calm = false;
   int frequency = 2;
   bool remoteOn = true;
   WeatherEvent? current;
@@ -121,6 +124,7 @@ class WeatherService extends ChangeNotifier {
       final p = await SharedPreferences.getInstance();
       enabled = p.getBool('wx_enabled') ?? true;
       frequency = p.getInt('wx_freq') ?? 2;
+      calm = p.getBool('wx_calm') ?? false;
     } catch (_) {}
     notifyListeners();
   }
@@ -131,6 +135,14 @@ class WeatherService extends ChangeNotifier {
     notifyListeners();
     try {
       (await SharedPreferences.getInstance()).setBool('wx_enabled', v);
+    } catch (_) {}
+  }
+
+  Future<void> setCalm(bool v) async {
+    calm = v;
+    notifyListeners();
+    try {
+      (await SharedPreferences.getInstance()).setBool('wx_calm', v);
     } catch (_) {}
   }
 
