@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:drama_now/widgets/music_mute_button.dart';
 import 'package:drama_now/widgets/weather_layer.dart';
+import 'package:drama_now/widgets/ink_transition.dart';
 import 'package:drama_now/widgets/atmosphere_layer.dart';
 import 'package:drama_now/widgets/lantern_layer.dart';
 import 'package:drama_now/services/weather_service.dart';
@@ -90,8 +91,8 @@ class MyApp extends StatelessWidget {
             navigatorKey: appNavigatorKey,
             navigatorObservers: [WeatherNavObserver()],
             title: 'HERO DRAMA',
-            theme: AppTheme.lightTheme,
-            darkTheme: AppTheme.darkTheme,
+            theme: AppTheme.lightTheme.copyWith(pageTransitionsTheme: kInkPageTransitions),
+            darkTheme: AppTheme.darkTheme.copyWith(pageTransitionsTheme: kInkPageTransitions),
             themeMode: themeProvider.themeMode,
             locale: localeProvider.locale,
             localizationsDelegates: const [
