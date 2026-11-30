@@ -46,3 +46,12 @@ Y) Cozy mode: dims Home, softens animation, optional sleep timer that pauses aft
 Z) Honest progress screen: one place showing level, bond, stars, stamps and streak, with exactly how each number is earned. No hidden formulas. Both modes.
 AA) Kind limits: optional "watch time" reminder the user sets, shown as a calm banner outside the player. Both modes.
 All free, offline-capable, built after the core order and F-O. Q-U as above.
+
+## Audio (user, 2:57): music, sounds and effects in every world AND Classic
+AB) AudioService (just_audio is already a dependency):
+ - One looping music track per world plus a Classic theme track. Crossfade on world change.
+ - Fades out when the player screen opens, fades back in on exit. Pauses on app background, resumes on foreground. Never plays during video.
+ - SFX hooks: tap, tab switch, level-up, accessory equip, ceremony, daily check-in, Arena rank change.
+ - Settings: music volume, SFX volume, mute toggles, saved locally. Default music low.
+ - Low-end: decode on demand, one music player and a small SFX pool, compressed audio (ogg/m4a), no preloading of other worlds.
+ - assets/audio/LICENSES.md lists every file with source URL, license and date checked. Only CC0 or equivalent. Unverified items are not shipped.
