@@ -441,6 +441,9 @@ class FallbackAdapter implements HttpClientAdapter {
   FallbackAdapter(this._real);
   final HttpClientAdapter _real;
 
+  /// Tests only: pretend a real server address is configured.
+  static String? baseOverride;
+
   @override
   void close({bool force = false}) => _real.close(force: force);
 
@@ -487,11 +490,28 @@ class FallbackAdapter implements HttpClientAdapter {
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     await MockApi.instance.ensureLoaded();
-    if (RemoteConfigService.instance.apiBaseUrl.isEmpty) {
+    if ((baseOverride ?? RemoteConfigService.instance.apiBaseUrl).isEmpty) {
       return _mock(options)!;
     }
     try {
-      return await _real.fetch(options, requestStream, cancelFuture);
+      final res = await _real.fetch(options, requestStream, cancelFuture);
+      // A host that is not our API (static site, parked server, sleeping
+      // free tier) answers 404/405/5xx or non-JSON. Serve the offline data
+      // instead of a red error. Real API errors (JSON with data/error) pass.
+      if (!looksLikeApi(res.statusCode, res.headers)) {
+        final canMock = MockApi.instance.respond(
+                options.method.toUpperCase(),
+                options.path.startsWith('http')
+                    ? Uri.parse(options.path).path.replaceFirst('/api/v1', '')
+                    : options.path,
+                options.queryParameters,
+                options.data is Map
+                    ? Map<String, dynamic>.from(options.data as Map)
+                    : <String, dynamic>{}) !=
+            null;
+        if (canMock) return _mock(options)!;
+      }
+      return res;
     } on DioException catch (e) {
       final t = e.type;
       if (t == DioExceptionType.connectionError ||
@@ -502,5 +522,16 @@ class FallbackAdapter implements HttpClientAdapter {
       }
       rethrow;
     }
+  }
+
+  /// True when the response looks like it came from our JSON API.
+  /// 404/405/5xx, or a non-JSON content type, means "wrong host".
+  static bool looksLikeApi(int? status, Map<String, List<String>> headers) {
+    final code = status ?? 0;
+    if (code == 404 || code == 405 || code >= 500) return false;
+    final ct = (headers[Headers.contentTypeHeader] ?? const <String>[])
+        .join(',')
+        .toLowerCase();
+    return ct.contains('json');
   }
 }
