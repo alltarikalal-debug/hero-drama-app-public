@@ -25,3 +25,15 @@ O) Arena Duels: weekly idle duels from existing states (angry vs angry, winner c
 Backend phase (server needed, built last with payment):
 P) Watch-party rooms: room code, friends' characters side by side on pre-roll and end screens, shared bond meter. App UI built with a stubbed repository.
 Rules held for all: free only, modest characters, logo safe zone, nothing over the player, same splash/logo/catalog in every world.
+
+## Second idea batch approved (user, 2:54) and mode scope
+Q) Country War: weekly competition between countries from Arena flags. Views add points to the user's country. Local seeded now, server later.
+R) Daily Fortune Stick (qiuqian): one ink stick per day suggests a series. Extends the Daily Audience.
+S) Predict the next episode: guess before opening, correct guess gives points. Cliffhanger as a game.
+T) Living world: dawn, night, rain and season from device time and season. Character sleeps and wakes. Worlds only.
+U) Sworn sibling: pick a friend's character, shared quests, grow together. Backend phase.
+
+Mode scope (decision by main, user delegated it):
+- BOTH Classic and worlds: Country War, Fortune Stick, Predict, mood recs (I), subtitles (H), light playback (J). No character needed, so they use neutral UI in Classic.
+- Worlds only (character-bound): duels, journal, constellation, scrapbook, watch reactions, time-of-day character, sworn sibling, Trial of the Week accessory.
+Classic stays the unchanged app plus the shared features above, nothing hidden.
