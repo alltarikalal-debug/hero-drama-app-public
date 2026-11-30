@@ -21,3 +21,7 @@ Safety rule: no free text from users anywhere. Only fixed emblems, preset Chines
    - tables: follows, challenge_rounds, round_entries, groups, group_members, group_goals, emotes.
    - endpoints: POST/DELETE /arena/follow/:id, POST /arena/like/:id, GET /arena/friends, GET /arena/rounds, POST /arena/rounds/:id/join, GET/POST /arena/groups, POST /arena/groups/:id/join, GET /arena/groups/:id.
    - Client runs on offline demo data from assets/mock/arena_social.json until a server exists.
+
+## Approved engagement ideas (all 10, user 6:05)
+1 streak dips instead of zeroing; 2 peak hour x2 points with golden cloud; 3 surprise box after finishing a series; 4 character-picked recommendations; 5 weekly character quest (3 series of a new genre); 6 seal gallery, title every 5 seals; 7 hall of fame (names only, cosmetic rewards); 8 friend gifts (star, lantern, no text); 9 co-watch bonus for friends; 10 featured episode of the day from the dashboard.
+Rules: daily caps on every point source, Chinese-only copy, no free text, offline demo data. Design taste: red and gold, ink, auspicious motifs, correct Simplified Chinese, festival touches.
