@@ -20,7 +20,10 @@ class CharacterChoiceScreen extends StatefulWidget {
   State<CharacterChoiceScreen> createState() => _CharacterChoiceScreenState();
 }
 
-class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
+class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _fx =
+      AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
   late final PageController _page;
   int _index = 0;
   int _previewIndex = -1; // card showing its live miniature
@@ -45,6 +48,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
   @override
   void dispose() {
     _dwell?.cancel();
+    _fx.dispose();
     _page.dispose();
     super.dispose();
   }
@@ -162,7 +166,41 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
                           ..setEntry(3, 2, 0.0012)
                           ..scale(1.0 - 0.10 * v)
                           ..rotateY(still ? 0 : v * 2 * math.pi),
-                        child: child,
+                        child: still
+                            ? child
+                            : Stack(children: [
+                                // Depth shadow under the card.
+                                Positioned.fill(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(26),
+                                        boxShadow: [
+                                          BoxShadow(
+                                              color: c.accent.withValues(alpha: 0.35),
+                                              blurRadius: 28,
+                                              offset: const Offset(0, 14)),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                child!,
+                                // Gold shimmer running around the border.
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                                      child: AnimatedBuilder(
+                                        animation: _fx,
+                                        builder: (_, __) => CustomPaint(
+                                            painter: _ShimmerBorder(_fx.value, i == _index)),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ]),
                       ),
                       child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -198,10 +236,18 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
                                       ? WorldMini(character: c)
                                       : LayoutBuilder(
                                     builder: (_, cs) => Center(
-                                      child: AnimatedCharacter(
-                                          character: c,
-                                          pose: 'greeting',
-                                          height: cs.maxHeight),
+                                      child: AnimatedBuilder(
+                                        animation: _fx,
+                                        builder: (_, child) => Transform.scale(
+                                          scale: 1 + 0.012 * math.sin(_fx.value * 2 * math.pi),
+                                          alignment: Alignment.bottomCenter,
+                                          child: child,
+                                        ),
+                                        child: AnimatedCharacter(
+                                            character: c,
+                                            pose: 'greeting',
+                                            height: cs.maxHeight),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -333,4 +379,35 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen> {
       ),
     );
   }
+}
+
+
+/// A soft gold highlight that travels around the card border.
+class _ShimmerBorder extends CustomPainter {
+  _ShimmerBorder(this.t, this.active);
+  final double t;
+  final bool active;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (!active) return;
+    final r = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(26));
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..shader = SweepGradient(
+        transform: GradientRotation(t * 2 * math.pi),
+        colors: const [
+          Color(0x00FFD36B),
+          Color(0xFFFFE9A8),
+          Color(0x00FFD36B),
+          Color(0x00FFD36B),
+        ],
+        stops: const [0.0, 0.08, 0.2, 1.0],
+      ).createShader(Offset.zero & size);
+    canvas.drawRRect(r, p);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ShimmerBorder o) => o.t != t || o.active != active;
 }
