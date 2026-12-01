@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 
@@ -88,7 +89,20 @@ class RemoteConfigService {
       );
 
       await _remoteConfig.setDefaults(_emptyDefaults);
-      await _remoteConfig.fetchAndActivate();
+      // Startup speed: use the values cached from the last launch right away
+      // and refresh in the background. Waiting for the network fetch here held
+      // the splash for up to 10-17 s on slow connections.
+      try {
+        await _remoteConfig.activate();
+      } catch (_) {}
+      unawaited(() async {
+        try {
+          await _remoteConfig.fetchAndActivate();
+          debugPrint('Remote Config refreshed in background');
+        } catch (e) {
+          debugPrint('Remote Config background refresh failed: $e');
+        }
+      }());
 
       _initialized = true;
       debugPrint('✅ Remote Config Service initialized');

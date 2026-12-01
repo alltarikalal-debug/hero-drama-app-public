@@ -40,7 +40,7 @@ class AppBootstrap {
     unawaited(_clearCacheQuietly());
 
     try {
-      await FirebaseService.initialize();
+      await FirebaseService.initialize().timeout(const Duration(seconds: 5));
       debugPrint('✅ Firebase and Remote Config loaded');
     } catch (e) {
       debugPrint('❌ Failed to initialize Firebase: $e');
