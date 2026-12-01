@@ -82,7 +82,7 @@ const server = http.createServer(async (req, res) => {
       return fs.createReadStream(file).pipe(res);
     }
     if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
-      const rel = url.pathname === '/admin' ? 'index.html' : decodeURIComponent(url.pathname.slice('/admin/'.length));
+      const rel = (url.pathname === '/admin' || url.pathname === '/admin/') ? 'index.html' : decodeURIComponent(url.pathname.slice('/admin/'.length));
       const file = path.join(ADMIN_DIR, rel);
       if (!file.startsWith(ADMIN_DIR + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
         res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found');

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import '../checkin_streak.dart';
 import 'dart:typed_data';
 
@@ -41,6 +42,31 @@ class MockApi {
   String? _lanternDay;
   int _lanternN = 0;
   static const int kLanternCoinsPerDay = 5;
+  // --- coin economy (one balance, every earn path credits it, every sink
+  // debits it) -------------------------------------------------------------
+  int _spent = 0; // total coins debited
+  final Set<String> _tasksDone = {}; // starter task slugs claimed
+  final Set<String> _unlocked = {}; // episode ids bought with coins
+  final Set<String> _chestsClaimed = {};
+  final Map<String, String> _missionClaims = {}; // slug -> day claimed
+  String? _adDay;
+  int _adCoinsToday = 0;
+  String? _wheelDay;
+  int _wheelSpinsUsed = 0;
+  String? _dayCounters;
+  final Set<String> _watchedToday = {}; // episode ids started today
+  final Set<String> _likedToday = {};
+  final Set<String> _sharedToday = {};
+  int _watchSecondsToday = 0;
+  int _watchClaimedToday = 0;
+  bool _referred = false;
+  static const int kFreeEpisodes = 3;
+  static const int kEpisodeCoinCost = 20;
+  static const int kAdCoinsPerDay = 200; // hard daily cap on ad coins
+  static const int kReferralCoins = 50;
+  final math.Random _rnd = math.Random();
+
+  int get _balance => 30 + _ciBonus - _spent;
   // Coin ledger shown on the wallet history screen. Every credit goes through
   // _credit so the header, rewards screen and history share one balance.
   final List<Map<String, dynamic>> _ledger = [];
@@ -50,9 +76,83 @@ class MockApi {
       'id': 'tx-${_ledger.length + 1}-${clock().millisecondsSinceEpoch}',
       'amount': amount,
       'type': type,
-      'balanceAfter': 30 + _ciBonus,
+      'balanceAfter': _balance,
       'createdAt': clock().toUtc().toIso8601String(),
     });
+  }
+
+  void _debit(int amount, String type) {
+    _spent += amount;
+    _ledger.add({
+      'id': 'tx-${_ledger.length + 1}-${clock().millisecondsSinceEpoch}',
+      'amount': -amount,
+      'type': type,
+      'balanceAfter': _balance,
+      'createdAt': clock().toUtc().toIso8601String(),
+    });
+  }
+
+  /// Day-scoped counters reset at local midnight.
+  void _rollDay() {
+    final today = dayKey(clock());
+    if (_dayCounters == today) return;
+    _dayCounters = today;
+    _adDay = today;
+    _adCoinsToday = 0;
+    _wheelDay = today;
+    _wheelSpinsUsed = 0;
+    _watchedToday.clear();
+    _likedToday.clear();
+    _sharedToday.clear();
+    _watchSecondsToday = 0;
+    _watchClaimedToday = 0;
+  }
+
+  Map<String, dynamic> get _rewardsRaw => _raw['rewards'] as Map<String, dynamic>;
+
+  int _missionTarget(String slug) {
+    for (final m in (_rewardsRaw['missions'] as List)) {
+      if ((m as Map)['slug'] == slug) return (m['target'] as num).toInt();
+    }
+    return 1;
+  }
+
+  int _missionCoins(String slug) {
+    for (final m in (_rewardsRaw['missions'] as List)) {
+      if ((m as Map)['slug'] == slug) return (m['coins'] as num).toInt();
+    }
+    return 0;
+  }
+
+  int _missionProgress(String slug, bool checkedIn) {
+    switch (slug) {
+      case 'watch_3_episodes':
+        return _watchedToday.length;
+      case 'watch_15_minutes':
+        return _watchSecondsToday ~/ 60;
+      case 'like_3_series':
+        return _likedToday.length;
+      case 'share_1_series':
+        return _sharedToday.length;
+      case 'daily_checkin':
+        return checkedIn ? 1 : 0;
+      default:
+        return 0;
+    }
+  }
+
+  int get _streakNow {
+    _rollDay();
+    final now = clock();
+    final claimed = _ciLast == dayKey(now);
+    return liveStreak(_ciLast, _ciStreak, now) + (claimed ? 0 : 0);
+  }
+
+  int _watchClaimable(int blockMinutes, int coinsPerBlock, int dailyCap) {
+    final blocks = _watchSecondsToday ~/ (blockMinutes * 60);
+    final raw = blocks * coinsPerBlock - _watchClaimedToday;
+    final left = dailyCap - _watchClaimedToday;
+    return math.max(0, math.min(raw, left));
   }
 
   DateTime Function() clock = DateTime.now;
@@ -88,6 +188,24 @@ class MockApi {
       _ledger
         ..clear()
         ..addAll([for (final e in (m['ledger'] as List? ?? const [])) Map<String, dynamic>.from(e as Map)]);
+      _spent = (m['spent'] as num?)?.toInt() ?? 0;
+      _tasksDone.addAll(((m['tasksDone'] as List?) ?? const []).cast<String>());
+      _unlocked.addAll(((m['unlocked'] as List?) ?? const []).cast<String>());
+      _chestsClaimed
+          .addAll(((m['chestsClaimed'] as List?) ?? const []).cast<String>());
+      ((m['missionClaims'] as Map?) ?? const {})
+          .forEach((k, v) => _missionClaims['$k'] = '$v');
+      _adDay = m['adDay'] as String?;
+      _adCoinsToday = (m['adCoinsToday'] as num?)?.toInt() ?? 0;
+      _wheelDay = m['wheelDay'] as String?;
+      _wheelSpinsUsed = (m['wheelSpinsUsed'] as num?)?.toInt() ?? 0;
+      _dayCounters = m['dayCounters'] as String?;
+      _watchedToday.addAll(((m['watchedToday'] as List?) ?? const []).cast<String>());
+      _likedToday.addAll(((m['likedToday'] as List?) ?? const []).cast<String>());
+      _sharedToday.addAll(((m['sharedToday'] as List?) ?? const []).cast<String>());
+      _watchSecondsToday = (m['watchSecondsToday'] as num?)?.toInt() ?? 0;
+      _watchClaimedToday = (m['watchClaimedToday'] as num?)?.toInt() ?? 0;
+      _referred = m['referred'] == true;
     } catch (_) {}
   }
 
@@ -109,6 +227,22 @@ class MockApi {
             'lanternDay': _lanternDay,
             'lanternN': _lanternN,
             'ledger': _ledger,
+            'spent': _spent,
+            'tasksDone': _tasksDone.toList(),
+            'unlocked': _unlocked.toList(),
+            'chestsClaimed': _chestsClaimed.toList(),
+            'missionClaims': _missionClaims,
+            'adDay': _adDay,
+            'adCoinsToday': _adCoinsToday,
+            'wheelDay': _wheelDay,
+            'wheelSpinsUsed': _wheelSpinsUsed,
+            'dayCounters': _dayCounters,
+            'watchedToday': _watchedToday.toList(),
+            'likedToday': _likedToday.toList(),
+            'sharedToday': _sharedToday.toList(),
+            'watchSecondsToday': _watchSecondsToday,
+            'watchClaimedToday': _watchClaimedToday,
+            'referred': _referred,
           }));
     } catch (_) {}
   }
@@ -170,24 +304,28 @@ class MockApi {
     _loaded = true;
   }
 
-  Map<String, dynamic> _episode(String seriesId, [int n = 1]) => {
-        'id': '$seriesId-ep$n',
-        'seriesId': seriesId,
-        'seasonId': '$seriesId-s1',
-        'seasonNumber': 1,
-        'episodeNumber': n,
-        'title': 'Episode $n',
-        'description': 'Demo video until the real episode file is uploaded.',
-        'thumbnailUrl': null,
-        'durationSeconds': 50,
-        'isFree': true,
-        'coinCost': 0,
-        'isVipOnly': false,
-        'isUnlocked': true,
-        'publishedAt': '2026-11-29T00:00:00.000Z',
-        'viewCount': 0,
-        'sortOrder': n,
-      };
+  Map<String, dynamic> _episode(String seriesId, [int n = 1]) {
+    final id = '$seriesId-ep$n';
+    final free = n <= kFreeEpisodes;
+    return {
+      'id': id,
+      'seriesId': seriesId,
+      'seasonId': '$seriesId-s1',
+      'seasonNumber': 1,
+      'episodeNumber': n,
+      'title': 'Episode $n',
+      'description': 'Demo video until the real episode file is uploaded.',
+      'thumbnailUrl': null,
+      'durationSeconds': 50,
+      'isFree': free,
+      'coinCost': free ? 0 : kEpisodeCoinCost,
+      'isVipOnly': false,
+      'isUnlocked': free || _unlocked.contains(id),
+      'publishedAt': '2026-11-29T00:00:00.000Z',
+      'viewCount': 0,
+      'sortOrder': n,
+    };
+  }
 
   List<Map<String, dynamic>> _episodes(String seriesId) {
     final total = ((_byId[seriesId]?['totalEpisodes'] as num?)?.toInt() ?? 1)
@@ -196,12 +334,13 @@ class MockApi {
   }
 
   Map<String, dynamic> _rewardsNow() {
+    _rollDay();
     final now = clock();
     final claimed = _ciLast == dayKey(now);
     final streak = liveStreak(_ciLast, _ciStreak, now);
     final idx = claimed ? dayIndexFor(_ciStreak) : dayIndexFor(streak + 1);
-    final r = Map<String, dynamic>.from(_raw['rewards'] as Map);
-    r['coinBalance'] = 30 + _ciBonus;
+    final r = Map<String, dynamic>.from(_rewardsRaw);
+    r['coinBalance'] = _balance;
     r['claimedToday'] = claimed;
     r['currentDay'] = idx;
     r['currentStreak'] = streak;
@@ -214,6 +353,52 @@ class MockApi {
           'isToday': i == idx,
         }
     ];
+    // Starter tasks: one-shot, each pays once and stays completed.
+    r['tasks'] = [
+      for (final t in (_rewardsRaw['tasks'] as List))
+        {
+          ...Map<String, dynamic>.from(t as Map),
+          'completed': _tasksDone.contains('${t['slug']}'),
+          'progress': _tasksDone.contains('${t['slug']}') ? 1 : 0,
+        }
+    ];
+    // Daily missions: progress comes from real activity today.
+    r['missions'] = [
+      for (final m in (_rewardsRaw['missions'] as List))
+        () {
+          final slug = '${(m as Map)['slug']}';
+          final prog = _missionProgress(slug, claimed);
+          final target = (m['target'] as num?)?.toInt() ?? 1;
+          return {
+            ...Map<String, dynamic>.from(m),
+            'progress': prog,
+            'completed': prog >= target,
+            'claimed': _missionClaims[slug] == dayKey(now),
+          };
+        }()
+    ];
+    final wheel = Map<String, dynamic>.from(_rewardsRaw['wheel'] as Map);
+    final free = (wheel['freeSpinsPerDay'] as num?)?.toInt() ?? 3;
+    wheel['spinsLeft'] = math.max(0, free - _wheelSpinsUsed);
+    r['wheel'] = wheel;
+    // Chests unlock on the check-in streak and pay once.
+    r['chests'] = [
+      for (final c in (_rewardsRaw['chests'] as List))
+        {
+          ...Map<String, dynamic>.from(c as Map),
+          'unlocked': streak >= ((c['threshold'] as num?)?.toInt() ?? 1),
+          'claimed': _chestsClaimed.contains('${c['id']}'),
+        }
+    ];
+    final wt = Map<String, dynamic>.from(_rewardsRaw['watchTime'] as Map);
+    final block = (wt['blockMinutes'] as num?)?.toInt() ?? 10;
+    final per = (wt['coinsPerBlock'] as num?)?.toInt() ?? 10;
+    final cap = (wt['dailyCapCoins'] as num?)?.toInt() ?? 100;
+    wt['minutesToday'] = _watchSecondsToday ~/ 60;
+    wt['claimedCoinsToday'] = _watchClaimedToday;
+    wt['claimableCoins'] = _watchClaimable(block, per, cap);
+    r['watchTime'] = wt;
+    r['hasReferred'] = _referred;
     return r;
   }
 
@@ -260,19 +445,19 @@ class MockApi {
           _lanternN = 0;
         }
         if (_lanternN >= kLanternCoinsPerDay) {
-          return ok({'success': false, 'coins': 0, 'balance': 30 + _ciBonus, 'capped': true});
+          return ok({'success': false, 'coins': 0, 'balance': _balance, 'capped': true});
         }
         _lanternN += 1;
         _credit(1, 'lantern_coin');
         _save();
-        return ok({'success': true, 'coins': 1, 'balance': 30 + _ciBonus});
+        return ok({'success': true, 'coins': 1, 'balance': _balance});
       }
       if (p == '/rewards/checkin') {
         final now = clock();
         if (_ciLast == dayKey(now)) {
           return ok({
             'coins': 0,
-            'balance': 30 + _ciBonus,
+            'balance': _balance,
             'alreadyClaimed': true,
             'streak': _ciStreak
           });
@@ -282,7 +467,7 @@ class MockApi {
         final c = kCheckinCoins[dayIndexFor(_ciStreak) - 1];
         _credit(c, 'daily_checkin');
         _save();
-        return ok({'coins': c, 'balance': 30 + _ciBonus, 'streak': _ciStreak});
+        return ok({'coins': c, 'balance': _balance, 'streak': _ciStreak});
       }
       final sm =
           RegExp(r'^/series/([^/]+)/(favorite|like|follow|rate|comments)$')
@@ -296,6 +481,10 @@ class MockApi {
             return ok({'success': true});
           case 'like':
             data['like'] == false ? _liked.remove(id) : _liked.add(id);
+            if (data['like'] != false) {
+              _rollDay();
+              _likedToday.add(id);
+            }
             _save();
             return ok(
                 {'success': true, 'likeCount': _liked.contains(id) ? 1 : 0});
@@ -347,6 +536,14 @@ class MockApi {
           };
           _hist[sid] = row;
           final old = _prog[sid]?[epId];
+          // Watch-time and mission progress come from real playback.
+          _rollDay();
+          _watchedToday.add(epId);
+          final prev = (old?['positionSeconds'] as num?)?.toInt() ?? 0;
+          final nowPos = (row['positionSeconds'] as num?)?.toInt() ?? 0;
+          final delta = nowPos - prev;
+          _watchSecondsToday +=
+              delta > 0 && delta < 3600 ? delta : (delta >= 3600 ? 0 : 0);
           (_prog[sid] ??= {})[epId] = {
             ...row,
             'completed': row['completed'] == true || old?['completed'] == true,
@@ -354,6 +551,175 @@ class MockApi {
           _save();
         }
         return ok({'ok': true});
+      }
+      // --- coin economy: earn -------------------------------------------
+      if (p == '/rewards/ad') {
+        _rollDay();
+        final amount = (data['amount'] as num?)?.toInt() ?? 5;
+        if (_adCoinsToday >= kAdCoinsPerDay) {
+          return ok({
+            'success': false,
+            'coins': 0,
+            'balance': _balance,
+            'capped': true
+          });
+        }
+        final grant = math.min(amount, kAdCoinsPerDay - _adCoinsToday);
+        _adCoinsToday += grant;
+        _credit(grant, 'rewarded_ad');
+        _save();
+        return ok({'success': true, 'coins': grant, 'balance': _balance});
+      }
+      final taskM =
+          RegExp(r'^/rewards/tasks/([^/]+)/complete$').firstMatch(p);
+      if (taskM != null) {
+        final slug = taskM.group(1)!;
+        if (_tasksDone.contains(slug)) {
+          return ok({'success': false, 'coins': 0, 'balance': _balance});
+        }
+        var coins = 5;
+        for (final t in (_rewardsRaw['tasks'] as List)) {
+          if ((t as Map)['slug'] == slug) {
+            coins = (t['coins'] as num?)?.toInt() ?? 5;
+          }
+        }
+        _tasksDone.add(slug);
+        _credit(coins, 'task_$slug');
+        _save();
+        return ok({'success': true, 'coins': coins, 'balance': _balance});
+      }
+      if (p == '/rewards/wheel/spin') {
+        _rollDay();
+        final wheel = _rewardsRaw['wheel'] as Map;
+        final free = (wheel['freeSpinsPerDay'] as num?)?.toInt() ?? 3;
+        final cost = (wheel['extraSpinCost'] as num?)?.toInt() ?? 20;
+        final left = math.max(0, free - _wheelSpinsUsed);
+        var paid = false;
+        if (left > 0) {
+          _wheelSpinsUsed += 1;
+        } else {
+          if (_balance < cost) {
+            return ok({
+              'success': false,
+              'code': 'INSUFFICIENT_COINS',
+              'message': 'Need $cost coins, balance is $_balance',
+              'balance': _balance
+            });
+          }
+          _debit(cost, 'wheel_extra_spin');
+          paid = true;
+        }
+        final segments =
+            ((wheel['segments'] as List?) ?? const [2, 5, 10]).cast<num>();
+        final idx = _rnd.nextInt(segments.length);
+        final coins = segments[idx].toInt();
+        if (coins > 0) _credit(coins, 'wheel_spin');
+        _save();
+        return ok({
+          'success': true,
+          'segmentIndex': idx,
+          'coins': coins,
+          'paidSpin': paid,
+          'balance': _balance,
+          'spinsLeft': math.max(0, free - _wheelSpinsUsed),
+        });
+      }
+      final chestM = RegExp(r'^/rewards/chests/([^/]+)/claim$').firstMatch(p);
+      if (chestM != null) {
+        final id = chestM.group(1)!;
+        Map? def;
+        for (final c in (_rewardsRaw['chests'] as List)) {
+          if ((c as Map)['id'] == id) def = c;
+        }
+        if (def == null) return ok({'success': false, 'coins': 0});
+        final streak = _streakNow;
+        if (streak < ((def['threshold'] as num?)?.toInt() ?? 1) ||
+            _chestsClaimed.contains(id)) {
+          return ok({'success': false, 'coins': 0, 'balance': _balance});
+        }
+        final coins = (def['coins'] as num?)?.toInt() ?? 0;
+        _chestsClaimed.add(id);
+        _credit(coins, 'chest_$id');
+        _save();
+        return ok({'success': true, 'coins': coins, 'balance': _balance});
+      }
+      if (p == '/rewards/watch-time/claim') {
+        _rollDay();
+        final wt = _rewardsRaw['watchTime'] as Map;
+        final block = (wt['blockMinutes'] as num?)?.toInt() ?? 10;
+        final per = (wt['coinsPerBlock'] as num?)?.toInt() ?? 10;
+        final cap = (wt['dailyCapCoins'] as num?)?.toInt() ?? 100;
+        final coins = _watchClaimable(block, per, cap);
+        if (coins <= 0) {
+          return ok({'success': false, 'coins': 0, 'balance': _balance});
+        }
+        _watchClaimedToday += coins;
+        _credit(coins, 'watch_time');
+        _save();
+        return ok({'success': true, 'coins': coins, 'balance': _balance});
+      }
+      final missM =
+          RegExp(r'^/rewards/missions/([^/]+)/claim$').firstMatch(p);
+      if (missM != null) {
+        _rollDay();
+        final slug = missM.group(1)!;
+        final today = dayKey(clock());
+        final prog = _missionProgress(slug, _ciLast == today);
+        if (prog < _missionTarget(slug) || _missionClaims[slug] == today) {
+          return ok({'success': false, 'coins': 0, 'balance': _balance});
+        }
+        final coins = _missionCoins(slug);
+        _missionClaims[slug] = today;
+        _credit(coins, 'mission_$slug');
+        _save();
+        return ok({'success': true, 'coins': coins, 'balance': _balance});
+      }
+      if (p == '/auth/referral') {
+        final code = '${data['code'] ?? ''}'.trim().toUpperCase();
+        final mine = '${_rewardsRaw['referralCode'] ?? ''}'.toUpperCase();
+        if (code.isEmpty || code == mine || _referred) {
+          return ok({'success': false, 'coins': 0, 'balance': _balance});
+        }
+        _referred = true;
+        _credit(kReferralCoins, 'referral');
+        _save();
+        return ok({'success': true, 'coins': kReferralCoins, 'balance': _balance});
+      }
+      if (p == '/content/share') {
+        _rollDay();
+        final sid = '${data['seriesId'] ?? ''}';
+        if (sid.isNotEmpty) _sharedToday.add(sid);
+        _save();
+        return ok({'success': true});
+      }
+      // --- coin economy: spend ------------------------------------------
+      final unlockM = RegExp(r'^/episodes/([^/]+)/unlock$').firstMatch(p);
+      if (unlockM != null) {
+        final epId = unlockM.group(1)!;
+        final m = RegExp(r'^(.*)-ep(\d+)$').firstMatch(epId);
+        if (m == null) return ok({'success': false, 'code': 'NOT_FOUND'});
+        final n = int.tryParse(m.group(2)!) ?? 1;
+        if (n <= kFreeEpisodes || _unlocked.contains(epId)) {
+          return ok({'success': true, 'alreadyUnlocked': true, 'balance': _balance});
+        }
+        if (_balance < kEpisodeCoinCost) {
+          return ok({
+            'success': false,
+            'code': 'INSUFFICIENT_COINS',
+            'message': 'Need $kEpisodeCoinCost coins, balance is $_balance',
+            'balance': _balance,
+            'cost': kEpisodeCoinCost
+          });
+        }
+        _debit(kEpisodeCoinCost, 'episode_unlock');
+        _unlocked.add(epId);
+        _save();
+        return ok({
+          'success': true,
+          'coins': kEpisodeCoinCost,
+          'balance': _balance,
+          'isUnlocked': true
+        });
       }
       return ok({'ok': true});
     }
@@ -443,7 +809,7 @@ class MockApi {
       case '/auth/me':
         final meMap = Map<String, dynamic>.from(_raw['me'] as Map);
         final u = Map<String, dynamic>.from(meMap['user'] as Map);
-        u['coinBalance'] = 30 + _ciBonus;
+        u['coinBalance'] = _balance;
         meMap['user'] = u;
         return ok(meMap);
       case '/me/transactions':
@@ -466,7 +832,7 @@ class MockApi {
           });
         }
       case '/me/coins':
-        return ok({'balance': 30 + _ciBonus});
+        return ok({'balance': _balance});
       case '/rewards':
         return ok(_rewardsNow());
       case '/notifications':

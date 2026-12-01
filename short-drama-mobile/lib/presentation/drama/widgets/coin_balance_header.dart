@@ -8,26 +8,17 @@ class CoinGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // The real coin art, not a "$" placeholder: the same icon the header chip
+    // and the wallet use, so the glyph reads as a coin everywhere.
+    return SizedBox(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFFFE082), Color(0xFFFFB300)],
-        ),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        '\$',
-        style: TextStyle(
-          color: const Color(0xFF7A5200),
-          fontSize: size * 0.6,
-          fontWeight: FontWeight.w900,
-          height: 1,
-        ),
+      child: Image.asset(
+        'assets/images/coin.png',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
       ),
     );
   }

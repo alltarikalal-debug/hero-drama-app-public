@@ -73,6 +73,10 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
   bool _blink = false;
   bool _talk = false;
   bool _noAnimations = false;
+  late final AnimationController _gesture = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 2600));
+  Timer? _gestureTimer;
+  ui.Image? _gestureImg;
   Timer? _blinkTimer;
   Timer? _talkTimer;
   Timer? _moodTimer;
@@ -88,6 +92,7 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
       ..repeat();
     CharacterExpression.instance.addListener(_onExpression);
     _load();
+    _scheduleGesture(first: true);
   }
 
   @override
@@ -126,6 +131,36 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
     } catch (_) {
       return null;
     }
+  }
+
+  /// ZZZ-style idle life: every few seconds the companion plays a short
+  /// gesture (hand raised, joyful lean, cheer) by easing into another pose of
+  /// the same character and back. Not skeletal animation: the art is flat
+  /// poses, so this is a timed pose blend on top of breathing and sway.
+  void _scheduleGesture({bool first = false}) {
+    _gestureTimer?.cancel();
+    if (!mounted) return;
+    final ms = first ? 2200 : 5200 + _rnd.nextInt(4200);
+    _gestureTimer = Timer(Duration(milliseconds: ms), () async {
+      if (!mounted) return;
+      if (!_facesAllowed || _moodImg != null || _talk) {
+        _scheduleGesture();
+        return;
+      }
+      const poses = ['greeting', 'joyful', 'celebrate', 'touched'];
+      final options = poses.where((p) => p != widget.pose).toList();
+      final pose = options[_rnd.nextInt(options.length)];
+      final img = await _tryLoad(widget.character.asset(pose));
+      if (!mounted || img == null) {
+        _scheduleGesture();
+        return;
+      }
+      setState(() => _gestureImg = img);
+      await _gesture.forward(from: 0);
+      if (!mounted) return;
+      setState(() => _gestureImg = null);
+      _scheduleGesture();
+    });
   }
 
   void _scheduleBlink() {
@@ -294,8 +329,19 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
     _blinkTimer?.cancel();
     _talkTimer?.cancel();
     _moodTimer?.cancel();
+    _gestureTimer?.cancel();
+    _gesture.dispose();
     _c.dispose();
     super.dispose();
+  }
+
+  /// 0..1 blend weight of the gesture pose: ease in, hold, ease out.
+  double _gestureMix() {
+    if (_gestureImg == null) return 0;
+    final v = _gesture.value;
+    if (v < 0.16) return Curves.easeOut.transform(v / 0.16);
+    if (v < 0.72) return 1;
+    return 1 - Curves.easeInOut.transform((v - 0.72) / 0.28);
   }
 
   @override
@@ -313,7 +359,7 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
         width: w * 1.25,
         height: widget.height,
         child: AnimatedBuilder(
-          animation: _c,
+          animation: Listenable.merge([_c, _gesture]),
           builder: (_, __) => CustomPaint(
             painter: _CharPainter(
               img,
@@ -322,6 +368,8 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
               widget.glow,
               widget.particles,
               _layers,
+              _gestureImg,
+              _gestureMix(),
             ),
           ),
         ),
@@ -340,7 +388,9 @@ class _AccLayer {
 
 class _CharPainter extends CustomPainter {
   _CharPainter(this.img, this.t, this.ch, this.glow, this.particles,
-      [this.layers = const []]);
+      [this.layers = const [], this.img2, this.mix = 0]);
+  final ui.Image? img2;
+  final double mix;
   final List<_AccLayer> layers;
   final ui.Image img;
   final double t; // 0..1 over 8 seconds
@@ -375,11 +425,13 @@ class _CharPainter extends CustomPainter {
 
     // Float + breathing (scale anchored at the feet).
     final float = math.sin(t * tau * 1.0) * size.height * 0.012;
-    final breathe = 1 + math.sin(t * tau * 2.0) * 0.012;
+    final breathe = 1 + math.sin(t * tau * 2.0) * 0.016 + mix * 0.012;
     canvas.save();
     final footY = size.height - (size.height - h) / 2 + float;
     canvas.translate(cx, footY);
     canvas.scale(breathe, breathe);
+    // Slow weight shift: a faint lean around the feet.
+    canvas.rotate(math.sin(t * tau * 1.0 + 0.6) * 0.012 + mix * 0.01);
 
     void drawLayers(bool behind) {
       for (final l in layers) {
@@ -415,11 +467,22 @@ class _CharPainter extends CustomPainter {
     for (var i = 0; i < strips; i++) {
       final y = i / strips; // 0 top .. 1 bottom
       // Hair/cloth sway: bigger toward the bottom hem and a little at top.
-      final amp = (0.15 + 0.85 * y * y) * w * 0.012 + (1 - y) * w * 0.003;
+      final amp = (0.15 + 0.85 * y * y) * w * 0.022 + (1 - y) * w * 0.005;
       final dx = math.sin(t * tau * 2 + y * 3.2) * amp;
       final src = Rect.fromLTWH(0, i * srcH, img.width.toDouble(), srcH + 1);
       final dst = Rect.fromLTWH(-w / 2 + dx, -h + i * dstH, w, dstH + 0.8);
       canvas.drawImageRect(img, src, dst, paint);
+      final g = img2;
+      if (g != null && mix > 0.01) {
+        final gs = g.height / strips;
+        canvas.drawImageRect(
+            g,
+            Rect.fromLTWH(0, i * gs, g.width.toDouble(), gs + 1),
+            dst,
+            Paint()
+              ..filterQuality = FilterQuality.medium
+              ..color = Color.fromRGBO(255, 255, 255, mix));
+      }
     }
     drawLayers(false);
     canvas.restore();
