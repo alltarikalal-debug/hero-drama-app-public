@@ -69,6 +69,11 @@ class AudioService extends ChangeNotifier with WidgetsBindingObserver {
     'open': 'assets/audio/sfx/open.ogg',
     'wx_rain': 'assets/audio/sfx/wx_rain.ogg',
     'wx_storm': 'assets/audio/sfx/wx_storm.ogg',
+    'wx_thunder': 'assets/audio/sfx/wx_thunder.ogg',
+    'wx_wind': 'assets/audio/sfx/wx_wind.ogg',
+    'wx_snow': 'assets/audio/sfx/wx_snow.ogg',
+    'wx_petals': 'assets/audio/sfx/wx_petals.ogg',
+    'wx_fire': 'assets/audio/sfx/wx_fire.ogg',
   };
 
   /// Dashboard-controlled track URLs per world id (incl. 'classic'). Empty
@@ -253,6 +258,13 @@ class AudioService extends ChangeNotifier with WidgetsBindingObserver {
       await _amb!.setAsset(file);
       await _amb!.setVolume((sfxVolume * 0.9).clamp(0.0, 1.0));
       _amb!.play();
+    } catch (_) {}
+  }
+
+  /// Stops the weather ambient early (event ended or calm mode turned on).
+  Future<void> stopAmbient() async {
+    try {
+      await _amb?.stop();
     } catch (_) {}
   }
 

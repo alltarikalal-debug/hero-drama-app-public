@@ -39,6 +39,7 @@ class WeatherOverlayPainter extends CustomPainter {
     required this.env,
     required this.seed,
     this.tint = const Color(0xFFE4EAF5),
+    this.quality = 1.0,
   });
 
   final WxKind kind;
@@ -51,20 +52,41 @@ class WeatherOverlayPainter extends CustomPainter {
   final int seed;
   final Color tint;
 
+  /// 1.0 normal, lower on slow devices: scales rain lines and cloud count.
+  final double quality;
+
   static final Paint _puff = Paint();
 
-  double _r(int i, int k) {
+  static double rnd(int seed, int i, int k) {
     final v = math.sin(i * 12.9898 + k * 78.233 + seed * 3.17) * 43758.5453;
     return v - v.floorToDouble();
+  }
+
+  double _r(int i, int k) => rnd(seed, i, k);
+
+  /// Period between strikes, seconds.
+  static const strikePeriod = 3.2;
+
+  /// Start time (s) of the strike in slot [n].
+  static double strikeStart(int seed, int n) =>
+      n * strikePeriod + 0.6 + rnd(seed, n, 91) * 1.2;
+
+  /// Strike start times inside an event of [total] seconds. Audio uses the
+  /// same list, so thunder follows the flash.
+  static List<double> strikeTimes(int seed, double total) {
+    final out = <double>[];
+    for (var n = 0; strikeStart(seed, n) < total - 0.8; n++) {
+      out.add(strikeStart(seed, n));
+    }
+    return out;
   }
 
   /// Flash level 0..1 and bolt x position for lightning at time [secs].
   /// Strikes are a double flicker every ~3.2 s, deterministic per seed.
   (double, double, int) lightning(Size size) {
-    const period = 3.2;
-    final n = (secs / period).floor();
-    final local = secs - n * period;
-    final start = 0.6 + _r(n, 91) * 1.2;
+    final n = (secs / strikePeriod).floor();
+    final local = secs - n * strikePeriod;
+    final start = strikeStart(seed, n) - n * strikePeriod;
     double f = 0;
     double flick(double d, double len) =>
         d >= 0 && d < len ? math.pow(1 - d / len, 1.6).toDouble() : 0;
@@ -91,7 +113,8 @@ class WeatherOverlayPainter extends CustomPainter {
 
   void _cloudBank(Canvas c, Size s, {required int count, required double top, required double band, required double sizeMin, required double sizeVar, required double speed, required double alpha, required Color col, required int salt, required double lit}) {
     final w = s.width, h = s.height;
-    for (var i = 0; i < count; i++) {
+    final cnt = math.max(2, (count * (0.5 + 0.5 * quality)).round());
+    for (var i = 0; i < cnt; i++) {
       final k = i + salt * 40;
       final sp = speed * (0.7 + _r(k, 5) * 0.6);
       final cx = ((_r(k, 4) + secs * sp / 1.0) % 1.5 - 0.25) * w;
@@ -130,12 +153,14 @@ class WeatherOverlayPainter extends CustomPainter {
           .withValues(alpha: alpha * env)
       ..strokeWidth = width
       ..strokeCap = StrokeCap.round;
-    for (var i = 0; i < n; i++) {
+    final cnt = (n * quality).round();
+    for (var i = 0; i < cnt; i++) {
       final k = i + layer * 1000;
       final sp = speed * (0.85 + _r(k, 1) * 0.3);
       final y = (((secs * sp * 0.5) + _r(k, 2)) % 1.0) * (h + len * 2) - len;
-      final x = _r(k, 3) * (w + 80) - 40 + y * wind;
-      c.drawLine(Offset(x, y), Offset(x - len * wind * 1.6, y + len), p);
+      final gust = 1 + 0.5 * math.sin(secs * 1.3 + layer);
+      final x = _r(k, 3) * (w + 80) - 40 + y * wind * gust;
+      c.drawLine(Offset(x, y), Offset(x - len * wind * gust * 1.6, y + len), p);
     }
   }
 
@@ -240,5 +265,5 @@ class WeatherOverlayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant WeatherOverlayPainter o) =>
-      o.secs != secs || o.kind != kind || o.env != env || o.tint != tint;
+      o.secs != secs || o.kind != kind || o.env != env || o.tint != tint || o.quality != quality;
 }

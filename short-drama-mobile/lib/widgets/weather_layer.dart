@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
+
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 
 import '../services/app_config_service.dart';
@@ -28,12 +30,31 @@ class _WeatherLayerState extends State<WeatherLayer>
   final WeatherService _w = WeatherService.instance;
   int _shownId = -1;
 
+  /// 1.0 normally; drops to 0.55 when frames run slow (low-end phones) so the
+  /// overlay never costs the app its smoothness. Sticky within a session.
+  double _quality = 1.0;
+  int _slow = 0, _seen = 0;
+
+  void _timings(List<FrameTiming> ts) {
+    if (_w.current == null || _quality < 1.0) return;
+    for (final t in ts) {
+      _seen++;
+      if (t.totalSpan.inMilliseconds > 22) _slow++;
+    }
+    if (_seen >= 45) {
+      if (_slow / _seen > 0.25 && mounted) setState(() => _quality = 0.55);
+      _seen = 0;
+      _slow = 0;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _w.remoteOn = AppConfigService.instance.feature('weather_events') && AppConfigService.instance.expWeather;
     _w.start();
     _w.addListener(_onChange);
+    SchedulerBinding.instance.addTimingsCallback(_timings);
   }
 
   void _onChange() {
@@ -49,6 +70,7 @@ class _WeatherLayerState extends State<WeatherLayer>
   @override
   void dispose() {
     _w.removeListener(_onChange);
+    SchedulerBinding.instance.removeTimingsCallback(_timings);
     _c.dispose();
     super.dispose();
   }
@@ -86,7 +108,8 @@ class _WeatherLayerState extends State<WeatherLayer>
                             secs: t * e.duration.inMilliseconds / 1000.0,
                             env: env,
                             seed: e.id,
-                            tint: weatherTintFor(_w.worldId()))
+                            tint: weatherTintFor(_w.worldId()),
+                            quality: _quality)
                         : WeatherPainter(e.kind, t, env, e.id),
                   ),
                 ),

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/weather_overlay.dart';
 import 'audio_service.dart';
 
 enum WxKind { rain, storm, clouds, snow, petals, sparks }
@@ -39,10 +40,10 @@ class WeatherService extends ChangeNotifier {
   static const Map<WxKind, String?> sound = {
     WxKind.rain: 'wx_rain',
     WxKind.storm: 'wx_storm',
-    WxKind.clouds: null,
-    WxKind.snow: null,
-    WxKind.petals: null,
-    WxKind.sparks: null,
+    WxKind.clouds: 'wx_wind',
+    WxKind.snow: 'wx_snow',
+    WxKind.petals: 'wx_petals',
+    WxKind.sparks: 'wx_fire',
   };
 
   static const Map<WxKind, String> label = {
@@ -180,17 +181,38 @@ class WeatherService extends ChangeNotifier {
     _gap = gapFor(frequency, _rand);
     final s = sound[kind];
     if (s != null) AudioService.instance?.ambient(s);
+    _cancelThunder();
+    if (kind == WxKind.storm) {
+      // Thunder rolls in shortly after each flash (same schedule as the painter).
+      for (final st in WeatherOverlayPainter.strikeTimes(current!.id, dur.inMilliseconds / 1000.0)) {
+        _thunder.add(Timer(Duration(milliseconds: ((st + 0.35) * 1000).round()), () {
+          if (current?.kind == WxKind.storm) AudioService.instance?.sfx('wx_thunder');
+        }));
+      }
+    }
     notifyListeners();
     _end?.cancel();
     _end = Timer(dur, () {
       current = null;
+      _cancelThunder();
       notifyListeners();
     });
     return true;
   }
 
+  final List<Timer> _thunder = [];
+
+  void _cancelThunder() {
+    for (final t in _thunder) {
+      t.cancel();
+    }
+    _thunder.clear();
+  }
+
   void _stop() {
     _end?.cancel();
+    _cancelThunder();
+    AudioService.instance?.stopAmbient();
     current = null;
   }
 

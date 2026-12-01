@@ -1,10 +1,13 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:drama_now/services/audio_service.dart';
 import 'package:drama_now/services/weather_service.dart';
 import 'package:drama_now/widgets/weather_overlay.dart';
 
 void main() {
+  soundTests();
   test('overlay handles clouds, rain, storm only', () {
     expect(overlayHandles(WxKind.clouds), isTrue);
     expect(overlayHandles(WxKind.rain), isTrue);
@@ -34,5 +37,22 @@ void main() {
       if (f > maxF) maxF = f;
     }
     expect(maxF, greaterThan(0.8));
+  });
+}
+
+void soundTests() {
+  test('every weather kind has a bundled ambient and thunder follows strikes', () {
+    for (final k in WxKind.values) {
+      final name = WeatherService.sound[k];
+      expect(name, isNotNull, reason: k.name);
+      expect(AudioService.sfxFile[name], isNotNull, reason: k.name);
+      expect(File(AudioService.sfxFile[name]!).existsSync(), isTrue, reason: k.name);
+    }
+    expect(File(AudioService.sfxFile['wx_thunder']!).existsSync(), isTrue);
+    final ts = WeatherOverlayPainter.strikeTimes(4, 8);
+    expect(ts, isNotEmpty);
+    for (final t in ts) {
+      expect(t, lessThan(7.3));
+    }
   });
 }
