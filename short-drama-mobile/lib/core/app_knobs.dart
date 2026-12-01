@@ -34,7 +34,7 @@ class AppKnobs {
   // Poster bubbles (replaced the lantern). Bubbles show real catalogue posters.
   static const int bubbleCheckSeconds = _qa ? 5 : 25; // spawn roll interval
   static const int bubbleSpawnPercent = _qa ? 100 : 35; // chance per roll
-  static const int bubbleMaxAtOnce = 3;
+  static const int bubbleMaxAtOnce = 1; // user: never more than one bubble (or its chip) on screen
   static const int bubbleRiseSeconds = _qa ? 150 : 9; // time to float across the screen
   static const int bubbleOfferSeconds = 5; // "Watch <title>" chip lifetime
   static const int bubbleCatalogueTtlSeconds = 120; // re-read posters this often

@@ -106,7 +106,7 @@ class _BubbleLayerState extends State<BubbleLayer>
   Future<bool> spawn({bool force = false}) async {
     final w = WeatherService.instance;
     if (w.blocked || w.calm || !mounted) return false;
-    if (_bubbles.where((b) => !b.popped).length >= AppKnobs.bubbleMaxAtOnce) {
+    if (_bubbles.length >= AppKnobs.bubbleMaxAtOnce) {
       return false;
     }
     final pct = widget.spawnPercent ?? AppKnobs.bubbleSpawnPercent;
@@ -114,7 +114,7 @@ class _BubbleLayerState extends State<BubbleLayer>
     final cat = await _catalogue();
     if (cat.isEmpty || !mounted || w.blocked) return false;
     // Re-check after the await: two rolls can overlap while the catalogue loads.
-    if (_bubbles.where((b) => !b.popped).length >= AppKnobs.bubbleMaxAtOnce) {
+    if (_bubbles.length >= AppKnobs.bubbleMaxAtOnce) {
       return false;
     }
     final s = cat[_rand.nextInt(cat.length)];
