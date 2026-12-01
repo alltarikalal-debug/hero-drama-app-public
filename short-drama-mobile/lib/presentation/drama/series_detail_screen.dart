@@ -24,6 +24,7 @@ import 'widgets/series_badge.dart';
 import 'widgets/series_feedback.dart';
 import 'widgets/series_poster_card.dart';
 import '../../widgets/share_card.dart';
+import 'widgets/poster_marks.dart';
 import 'widgets/promo_banner.dart';
 import 'widgets/sponsor_strip.dart';
 
@@ -244,6 +245,23 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
               borderRadius: 0,
               isDark: isDark,
             ),
+          ),
+        ),
+        Positioned(
+          left: 4.w,
+          top: MediaQuery.of(context).padding.top + 56,
+          child: const PosterLogo(size: 34),
+        ),
+        Positioned(
+          right: 4.w,
+          top: MediaQuery.of(context).padding.top + 56,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              CountryFlagChip(code: s.country, fontSize: 16),
+              const SizedBox(height: 4),
+              EpisodeCountChip(count: s.totalEpisodes, fontSize: 12),
+            ],
           ),
         ),
         Positioned.fill(

@@ -3,6 +3,27 @@ import 'package:flutter/material.dart';
 import '../../core/media_url.dart';
 
 /// A short-drama series (multi-episode vertical drama).
+/// PREVIEW ONLY: while the catalogue has no country data, every series gets a
+/// stable pseudo-random flag (seeded by its id, so it never reshuffles) so the
+/// badge can be judged visually. Flags are NOT real nationalities. Set to
+/// false once real `country` data exists; explicit data always wins.
+const bool kDemoRandomFlags = true;
+
+const List<String> kDemoCountries = [
+  'CN', 'IN', 'KR', 'JP', 'BR', 'MX', 'AR', 'CO', 'NG', 'ZA',
+  'EG', 'KE', 'US', 'TR', 'TH', 'ID', 'CL', 'GH',
+];
+
+/// Stable (FNV-1a) pick from [kDemoCountries] for a series id.
+String demoCountryFor(String id) {
+  var h = 0x811c9dc5;
+  for (final u in id.codeUnits) {
+    h ^= u;
+    h = (h * 0x01000193) & 0xFFFFFFFF;
+  }
+  return kDemoCountries[h % kDemoCountries.length];
+}
+
 class SeriesModel {
   final String id;
   final String slug;
@@ -117,7 +138,9 @@ class SeriesModel {
       title: SeriesModel._pickTitle(json),
       synopsis: json['synopsis'] as String?,
       tagline: json['tagline'] as String?,
-      country: (json['country'] as String?)?.trim().toUpperCase(),
+      country: ((json['country'] as String?)?.trim().toUpperCase().isNotEmpty ?? false)
+          ? (json['country'] as String).trim().toUpperCase()
+          : (kDemoRandomFlags ? demoCountryFor(json['id'] as String) : null),
       coverImageUrl: rewriteMediaUrl(json['coverImageUrl'] as String?),
       heroImageUrl: rewriteMediaUrl(json['heroImageUrl'] as String?),
       trailerUrl: rewriteMediaUrl(json['trailerUrl'] as String?),

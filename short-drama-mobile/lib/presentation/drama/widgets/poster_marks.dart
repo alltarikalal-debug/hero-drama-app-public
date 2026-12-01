@@ -17,19 +17,16 @@ class PosterLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Bare mark: no box, halo or shadow behind it (hero_logo.png is already
+    // transparent around the red play-button H).
     return IgnorePointer(
-      child: Container(
+      child: SizedBox(
         key: const ValueKey('poster-logo'),
         width: size,
         height: size,
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.35),
-          borderRadius: BorderRadius.circular(size * 0.28),
-        ),
-        padding: EdgeInsets.all(size * 0.08),
         child: Image.asset('assets/images/hero_logo.png',
             fit: BoxFit.contain,
-            cacheWidth: 96,
+            cacheWidth: 128,
             errorBuilder: (_, __, ___) => const SizedBox()),
       ),
     );
