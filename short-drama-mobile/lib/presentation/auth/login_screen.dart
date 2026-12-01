@@ -42,6 +42,12 @@ class FirebaseAuthActions implements AuthActions {
 
   @override
   Future<void> signInEmail(String email, String password) async {
+    // Offline library mode: no server to authenticate against, so any
+    // credentials open the bundled catalogue instead of dead-ending on
+    // Firebase. Real builds keep the Firebase path below.
+    try {
+      if (await AuthService.instance.signInOffline(email: email)) return;
+    } catch (_) {/* no Firebase in this environment: fall through */}
     try {
       final cred = await AuthService.instance.signInWithEmailAndPassword(
         email: email,
@@ -65,6 +71,11 @@ class FirebaseAuthActions implements AuthActions {
     required String email,
     required String password,
   }) async {
+    try {
+      if (await AuthService.instance.signInOffline(email: email, name: name)) {
+        return;
+      }
+    } catch (_) {/* no Firebase in this environment: fall through */}
     try {
       final cred = await AuthService.instance.signUpWithEmailAndPassword(
         email: email,

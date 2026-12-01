@@ -215,7 +215,12 @@ class MockApi {
     if (method != 'GET') {
       if (p == '/auth/firebase' ||
           p == '/auth/refresh' ||
-          p == '/auth/relink') {
+          p == '/auth/relink' ||
+          p == '/auth/login' ||
+          p == '/auth/register') {
+        // Offline library: there is no server to check credentials against,
+        // so any email/password opens the bundled catalogue. Without this the
+        // login screen was a dead end in mock mode.
         return ok(_raw['auth']);
       }
       if (p == '/auth/logout') return ok({'ok': true});

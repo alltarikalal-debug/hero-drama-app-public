@@ -126,6 +126,16 @@ class AuthService {
     return true;
   }
 
+  /// Offline library mode (no server address): accept any email/password
+  /// locally instead of calling Firebase, because there is no backend to
+  /// authenticate against and the owner must always be able to reach the
+  /// bundled catalogue. Returns false when a real server is configured, so
+  /// the normal Firebase path stays in charge.
+  Future<bool> signInOffline({String? email, String? name}) async {
+    if (!RemoteConfigService.instance.isMockMode) return false;
+    return _offlineGuestSession();
+  }
+
   /// Offline library mode (no server address): start a local guest session
   /// served by the bundled data when Firebase sign-in is unavailable.
   Future<bool> _offlineGuestSession() async {

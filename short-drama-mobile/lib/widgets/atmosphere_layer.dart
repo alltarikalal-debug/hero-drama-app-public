@@ -207,21 +207,17 @@ class _SkyPainter extends CustomPainter {
               ).createShader(r));
         break;
       case DayPart.night:
-        final c = Offset(s.width * 0.84, s.height * 0.09);
-        canvas.drawCircle(
-            c,
-            46,
+        // Night is a cool wash only. No moon disc and no star dots: a small
+        // white circle sitting on every page reads as a stray UI dot, not
+        // as sky, and the owner reported exactly that.
+        canvas.drawRect(
+            r,
             Paint()
               ..shader = const RadialGradient(
-                colors: [Color(0x40DCE6FF), Color(0x00DCE6FF)],
-              ).createShader(Rect.fromCircle(center: c, radius: 46)));
-        canvas.drawCircle(c, 9, Paint()..color = const Color(0xCCF3F6FF));
-        for (var i = 0; i < 16; i++) {
-          final x = ((i * 0.6180339) % 1.0) * s.width;
-          final y = ((i * 0.3819660 + 0.1) % 0.45) * s.height;
-          final tw = 0.35 + 0.35 * math.sin(t * 2 * math.pi * 2 + i);
-          canvas.drawCircle(Offset(x, y), 1.1, Paint()..color = Colors.white.withValues(alpha: tw.clamp(0.0, 1.0)));
-        }
+                center: Alignment(0.6, -0.9),
+                radius: 1.1,
+                colors: [Color(0x1ADCE6FF), Color(0x00DCE6FF)],
+              ).createShader(r));
         break;
     }
   }
