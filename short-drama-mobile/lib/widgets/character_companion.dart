@@ -13,7 +13,6 @@ import '../services/home_prefs.dart';
 import '../services/audio_service.dart';
 import '../services/level_service.dart';
 import '../services/time_of_day_scene.dart';
-import 'weather_video_backdrop.dart';
 
 final Map<String, Future<ui.Image>> _imgCache = {};
 
@@ -546,10 +545,7 @@ class CharacterBanner extends StatelessWidget {
               Positioned.fill(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(20),
-                  child: Stack(fit: StackFit.expand, children: [
-                    SceneBackdrop(charId: ch.id),
-                    WeatherVideoBackdrop(charId: ch.id),
-                  ]),
+                  child: SceneBackdrop(charId: ch.id),
                 ),
               ),
               Positioned(
