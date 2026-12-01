@@ -9,7 +9,8 @@ timeout 90 adb shell am start -n com.shortdrama.watch/.MainActivity
 sleep 5
 (timeout 200 adb shell screenrecord --time-limit "${REC_SECONDS:-60}" --bit-rate 4000000 /sdcard/rec.mp4 >/dev/null 2>&1 </dev/null &)
 sleep 8
-timeout 90 adb exec-out screencap -p > shot_01_launch.png
+shot() { timeout 60 adb shell screencap -p /sdcard/s.png; timeout 60 adb pull /sdcard/s.png "$1" || true; }
+shot shot_01_launch.png
 timeout 90 adb shell uiautomator dump /sdcard/ui.xml || true
 timeout 90 adb pull /sdcard/ui.xml ui_01.xml || true
 i=2
@@ -22,7 +23,7 @@ for c in "${CMDS[@]}"; do
     *) timeout 90 adb shell $c ;;
   esac
   sleep 3
-  timeout 90 adb exec-out screencap -p > "shot_$(printf %02d $i)_step.png"
+  shot "shot_$(printf %02d $i)_step.png"
   timeout 90 adb shell uiautomator dump /sdcard/ui.xml || true
   timeout 90 adb pull /sdcard/ui.xml "ui_$(printf %02d $i).xml" || true
   i=$((i+1))

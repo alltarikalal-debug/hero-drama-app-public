@@ -14,6 +14,14 @@ import 'package:drama_now/services/firebase/remote_config_service.dart';
 typedef FirebaseReExchange = Future<bool> Function();
 
 /// HTTP client for DramaNow `/api/v1` (Bearer JWT + envelope unwrap).
+/// Dio refuses a base URL without a host on Android/iOS ("Must be a valid URL
+/// on platforms other than Web"). With no server configured the base is empty,
+/// so use a placeholder host. Offline requests never leave the device: the
+/// FallbackAdapter answers them from the bundled library.
+String apiBaseWithPath(String baseUrl) => baseUrl.isEmpty
+    ? 'http://offline.invalid/api/v1'
+    : '$baseUrl/api/v1';
+
 class ApiClient {
   ApiClient._();
   static final ApiClient instance = ApiClient._();
@@ -90,7 +98,7 @@ class ApiClient {
         RemoteConfigService.instance.apiBaseUrl.replaceAll(RegExp(r'/$'), '');
     final dio = Dio(
       BaseOptions(
-        baseUrl: '$baseUrl/api/v1',
+        baseUrl: apiBaseWithPath(baseUrl),
         connectTimeout: const Duration(seconds: 20),
         receiveTimeout: const Duration(seconds: 30),
         headers: {
@@ -164,7 +172,7 @@ class ApiClient {
               .replaceAll(RegExp(r'/$'), '');
           final bare = Dio(
             BaseOptions(
-              baseUrl: '$baseUrl/api/v1',
+              baseUrl: apiBaseWithPath(baseUrl),
               headers: {
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
@@ -278,7 +286,7 @@ class ApiClient {
         RemoteConfigService.instance.apiBaseUrl.replaceAll(RegExp(r'/$'), '');
     final bare = Dio(
       BaseOptions(
-        baseUrl: '$baseUrl/api/v1',
+        baseUrl: apiBaseWithPath(baseUrl),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
