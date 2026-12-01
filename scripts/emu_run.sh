@@ -27,6 +27,9 @@ findnode() {
   python3 - "$1" <<'PYX'
 import re,sys,html
 want=sys.argv[1].lower()
+last=want.startswith('last:')
+if last: want=want[5:]
+res=None
 try: s=open('q.xml',encoding='utf8',errors='ignore').read()
 except Exception: sys.exit(0)
 for m in re.finditer(r'<node [^>]*>',s):
@@ -38,7 +41,9 @@ for m in re.finditer(r'<node [^>]*>',s):
     if want in lab and b:
         x1,y1,x2,y2=map(int,b.groups())
         if x2-x1>=318 and y2-y1>=630: continue
-        print((x1+x2)//2,(y1+y2)//2); break
+        res=((x1+x2)//2,(y1+y2)//2)
+        if not last: break
+if res: print(*res)
 PYX
 }
 IFS=';' read -ra CMDS <<< "${TAPS:-}"
