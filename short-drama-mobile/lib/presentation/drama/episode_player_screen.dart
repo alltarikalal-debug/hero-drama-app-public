@@ -2,6 +2,7 @@ import '../../core/zt.dart';
 import '../../core/qa_autopilot.dart';
 import '../../services/engagement.dart';
 import 'daily_hub.dart';
+import 'drama_navigation.dart';
 import '../../widgets/danmaku_layer.dart';
 import 'package:drama_now/services/api/video_controller_factory.dart';
 import 'dart:async';
@@ -34,6 +35,7 @@ import '../../services/player_tutorial.dart';
 import '../../services/wakelock_service.dart';
 import '../../services/drama/drama_entitlement_service.dart';
 import '../../services/drama/drama_service.dart';
+import '../../services/drama/series_suggestion.dart';
 import '../../services/drama/playback_service.dart';
 import '../../services/audio_service.dart';
 import '../../services/user_provider.dart';
@@ -885,6 +887,134 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       _showSeal = true;
       _sealTitle = n % 5 == 0 ? SealBook.titleFor(n) : null;
     });
+    // Let the seal land first; the offer must not cover the celebration.
+    Future.delayed(const Duration(milliseconds: 1600), _offerNextSeries);
+  }
+
+  /// Batch 2, item 3: finishing a series is a dead end today. One beat after
+  /// the seal lands, offer the next series from the same genre. Nothing is
+  /// invented: the pick comes from the catalogue's own genre list, ordered by
+  /// views, and only when a different series exists.
+  bool _nextOfferShown = false;
+
+  Future<void> _offerNextSeries() async {
+    if (!mounted || _nextOfferShown) return;
+    final genreId = widget.series.genreId;
+    if (genreId == null || genreId.isEmpty) return;
+    final list = await DramaService.instance
+        .fetchSeriesByGenre(genreId, limit: 20, sort: 'views');
+    if (!mounted || list.isEmpty) return;
+    final next = pickNextSeries(list, widget.series.id);
+    if (next == null) return;
+    _nextOfferShown = true;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        return SafeArea(
+          child: Container(
+            margin: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF15121B),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white.withOpacity(0.10)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Series finished',
+                  style: theme.textTheme.labelMedium
+                      ?.copyWith(color: Colors.white54, letterSpacing: 1.2),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        width: 78,
+                        height: 108,
+                        child: (next.coverImageUrl ?? '').isEmpty
+                            ? const ColoredBox(color: Color(0xFF241F2E))
+                            : Image.network(next.coverImageUrl!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    const ColoredBox(color: Color(0xFF241F2E))),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Up next',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                                color: const Color(0xFFE8C57A),
+                                fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            next.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            [
+                              if ((next.genreName ?? '').isNotEmpty)
+                                next.genreName!,
+                              '${next.totalEpisodes} episodes',
+                            ].join('  ·  '),
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: Colors.white60),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        child: const Text('Not now',
+                            style: TextStyle(color: Colors.white70)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFE8C57A),
+                          foregroundColor: Colors.black,
+                        ),
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          DramaNav.openSeries(context, next);
+                        },
+                        child: const Text('Watch'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _handleEpisodeEnd() {
