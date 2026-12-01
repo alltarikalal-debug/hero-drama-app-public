@@ -121,6 +121,11 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   VideoPlayerController? _preloadedController;
   int _preloadedIndex = -1;
   bool _preloading = false;
+  /// Keep-alive of the episode just left (swipe-back is instant) and which
+  /// episode index the live [_controller] belongs to.
+  VideoPlayerController? _prevController;
+  int _prevIndex = -1;
+  int _controllerIndex = -1;
 
   /// PiP (item 6): while in Picture-in-Picture the app reports a
   /// paused lifecycle state even though the video is on screen — the
@@ -425,12 +430,19 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     _tickCaption = null;
     _showResumeBanner = false;
     _resumeBannerSeconds = null;
-    _disposeController();
+    _stashOrDisposeController();
     // A preload for a different episode than the one now loading is
     // worthless (episode skipped, language switched, retry, …) — drop
     // it. A preload FOR this episode survives to the adoption below.
-    if (_preloadedController != null && _preloadedIndex != _index) {
+    if (_preloadedController != null &&
+        _preloadedIndex != _index &&
+        _preloadedIndex != _index + 1) {
       _disposePreload();
+    }
+    if (_prevController != null &&
+        _prevIndex != _index &&
+        _prevIndex != _index - 1) {
+      _disposePrev();
     }
     final episode = _current;
     final access = DramaEntitlementService.instance.accessFor(episode, _isVip);
@@ -502,6 +514,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
           seekTo: seekTo ?? resumeSeek, autoPlay: true);
     }
     if (!ok || gen != _loadGen) return;
+    _controllerIndex = _index;
     if (_resumeBannerSeconds != null && mounted) {
       setState(() => _showResumeBanner = true);
     }
@@ -521,10 +534,20 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   /// episode. Returns false on any mismatch/failure, in which case the
   /// caller falls back to a normal network init.
   Future<bool> _adoptPreloaded({Duration? seekTo}) async {
-    final pre = _preloadedController;
-    if (pre == null || _preloadedIndex != _index) return false;
-    _preloadedController = null;
-    _preloadedIndex = -1;
+    VideoPlayerController? pre;
+    var fromPrev = false;
+    if (_prevController != null && _prevIndex == _index) {
+      pre = _prevController;
+      _prevController = null;
+      _prevIndex = -1;
+      fromPrev = true;
+    } else if (_preloadedController != null && _preloadedIndex == _index) {
+      pre = _preloadedController;
+      _preloadedController = null;
+      _preloadedIndex = -1;
+    }
+    if (pre == null) return false;
+    debugPrint('PRELOAD adopt ep index=$_index from=${fromPrev ? "kept-previous" : "preloaded-next"}');
     if (!pre.value.isInitialized) {
       await pre.dispose();
       return false;
@@ -578,6 +601,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     }
     if (!mounted || _index + 1 != nextIndex) return;
     _preloading = true;
+    debugPrint('PRELOAD start next ep index=$nextIndex');
     try {
       // Resolve the URL exactly like _load() does (playback payload
       // first, stored quality applied, legacy single-URL fallback).
@@ -608,12 +632,48 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       _disposePreload();
       _preloadedController = controller;
       _preloadedIndex = nextIndex;
+      debugPrint('PRELOAD ready next ep index=$nextIndex (initialized, paused)');
       // Deliberately left paused at 0; _adoptPreloaded starts it.
     } catch (_) {
       // Silent by design.
     } finally {
       _preloading = false;
     }
+  }
+
+  /// Moves the live controller into the keep-alive slot when the user steps
+  /// to a neighbouring episode (so stepping back is instant); otherwise
+  /// disposes it as before.
+  void _stashOrDisposeController() {
+    final c = _controller;
+    final idx = _controllerIndex;
+    if (c != null &&
+        c.value.isInitialized &&
+        idx >= 0 &&
+        (idx == _index - 1 || idx == _index + 1)) {
+      c.removeListener(_onTick);
+      c.pause();
+      _controller = null;
+      if (idx == _index + 1) {
+        // stepped back: the episode we left is the next one, already warm
+        _preloadedController?.dispose();
+        _preloadedController = c;
+        _preloadedIndex = idx;
+      } else {
+        _prevController?.dispose();
+        _prevController = c;
+        _prevIndex = idx;
+        debugPrint('PRELOAD kept previous ep index=$idx alive');
+      }
+      return;
+    }
+    _disposeController();
+  }
+
+  void _disposePrev() {
+    _prevController?.dispose();
+    _prevController = null;
+    _prevIndex = -1;
   }
 
   void _disposePreload() {
@@ -684,6 +744,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     });
     _disposeController();
     _disposePreload(); // preloaded URL carries the old quality
+    _disposePrev();
     await _initController(url, seekTo: pos, autoPlay: wasPlaying);
   }
 
@@ -1186,6 +1247,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     if (_episodes.isNotEmpty) _record();
     _disposeController();
     _disposePreload();
+    _disposePrev();
     // Round 5 teardown: release the wakelock, clear the native PiP
     // state, drop player-only content protection, and restore the
     // app-wide edge-to-edge system UI (mirrors main.dart).
