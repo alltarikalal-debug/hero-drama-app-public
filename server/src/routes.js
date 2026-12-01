@@ -486,6 +486,11 @@ async function handle(req, res, url, body) {
   const q = url.searchParams;
   const rawLimit = parseInt(q.get('limit') || '40', 10);
   const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(rawLimit, 100)) : 40; // clamp: a negative LIMIT in SQLite means "no limit"
+  // Paging for the public list endpoints: ?offset= walks the catalogue.
+  const pageOffset = (params) => {
+    const raw = parseInt(params.get('offset') || '0', 10);
+    return Number.isFinite(raw) ? Math.max(0, Math.min(raw, 100000)) : 0;
+  };
   // ---------- PUBLIC APP CONFIG (no auth; EXEMPT from maintenance — the app needs it to know maintenance is on) ----------
   if (req.method === 'GET' && p === '/config') {
     const S = settings.getSettings();
@@ -876,13 +881,24 @@ async function handle(req, res, url, body) {
   }
   if (req.method === 'GET' && p === '/categories') return ok(res, { genres: all('SELECT * FROM genres ORDER BY sortOrder').map(genreJson) });
   let m;
-  if (req.method === 'GET' && (m = /^\/genres\/([^/]+)\/series$/.exec(p)))
-    return ok(res, { series: all('SELECT * FROM series WHERE genreId=? ORDER BY sortOrder LIMIT ?', decodeURIComponent(m[1]), limit).map(seriesJson) });
+  if (req.method === 'GET' && (m = /^\/genres\/([^/]+)\/series$/.exec(p))) {
+    const gid = decodeURIComponent(m[1]);
+    const gOffset = pageOffset(q);
+    const gTotal = Number((get('SELECT COUNT(*) AS c FROM series WHERE genreId=?', gid) || {}).c) || 0;
+    const gRows = all('SELECT * FROM series WHERE genreId=? ORDER BY sortOrder LIMIT ? OFFSET ?', gid, limit, gOffset);
+    return ok(res, { series: gRows.map(seriesJson), total: gTotal, limit, offset: gOffset, hasMore: gOffset + gRows.length < gTotal });
+  }
   if (req.method === 'GET' && p === '/discover') {
     const f = q.get('filter') || 'popular';
     const order = f === 'latest' ? 'releaseYear DESC, createdAt DESC' : f === 'ranking' ? 'rankScore DESC' : 'viewCount DESC';
-    const rows = all(`SELECT * FROM series ORDER BY ${order} LIMIT ?`, limit);
-    if (f !== 'ranking') return ok(res, { series: rows.map(seriesJson) });
+    // Paging: the catalogue is far bigger than one page, so callers must be able
+    // to walk past the first screen. offset is clamped to a sane range and the
+    // response carries total/limit/offset/hasMore so a client can stop.
+    const dOffset = pageOffset(q);
+    const dTotal = Number((get('SELECT COUNT(*) AS c FROM series') || {}).c) || 0;
+    const rows = all(`SELECT * FROM series ORDER BY ${order} LIMIT ? OFFSET ?`, limit, dOffset);
+    const page = { total: dTotal, limit, offset: dOffset, hasMore: dOffset + rows.length < dTotal };
+    if (f !== 'ranking') return ok(res, { ...page, series: rows.map(seriesJson) });
     // Ranking responses gain rankDelta vs the stored daily snapshot
     // (prevIndex - currentIndex; positive = moved up). First ever = all 0.
     const fullOrder = all('SELECT id FROM series ORDER BY rankScore DESC').map((r) => r.id);
@@ -898,7 +914,7 @@ async function handle(req, res, url, body) {
     if (!snap || snap.date !== today()) {
       run("INSERT INTO meta(key,value) VALUES('rank_snapshot',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", JSON.stringify({ date: today(), order: fullOrder }));
     }
-    return ok(res, { series });
+    return ok(res, { ...page, series });
   }
   if (req.method === 'GET' && p === '/for-you')
     // SIM-C Bug 2: same personalized logic as GET /home's For You section
@@ -919,8 +935,10 @@ async function handle(req, res, url, body) {
       if (needle && ((Array.isArray(tags) && tags.some((t) => String(t).toLowerCase().includes(needle))) || (s.tags || '').toLowerCase().includes(needle))) return 1;
       return 2;
     };
-    const ranked = matched.sort((a, b) => rankOf(a) - rankOf(b)).slice(0, limit);
-    return ok(res, { series: ranked.map(seriesJson) });
+    const rankedAll = matched.sort((a, b) => rankOf(a) - rankOf(b));
+    const sOffset = pageOffset(q);
+    const ranked = rankedAll.slice(sOffset, sOffset + limit);
+    return ok(res, { series: ranked.map(seriesJson), total: rankedAll.length, limit, offset: sOffset, hasMore: sOffset + ranked.length < rankedAll.length });
   }
   if (req.method === 'GET' && p === '/home') {
     // Honor the app's ?locale= when sections exist for it; fall back to 'en'.
