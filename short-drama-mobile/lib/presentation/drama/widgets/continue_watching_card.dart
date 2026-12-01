@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'poster_marks.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
@@ -50,6 +52,16 @@ class ContinueWatchingCard extends StatelessWidget {
                       fallbackIcon: Icons.movie_rounded,
                       isDark: isDark,
                     ),
+                    const Positioned(left: 6, top: 6, child: PosterLogo(size: 26)),
+                    Positioned(
+                        right: 6,
+                        top: 6,
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              CountryFlagChip(code: entry.series.country),
+                              EpisodeCountChip(count: entry.series.totalEpisodes),
+                            ])),
                     Container(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(

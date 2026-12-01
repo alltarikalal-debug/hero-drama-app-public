@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'poster_marks.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
 
@@ -56,11 +58,24 @@ class RankingListTile extends StatelessWidget {
               child: SizedBox(
                 width: 15.w,
                 height: 15.w * 4 / 3,
-                child: TileImage(
-                  imageUrl: series.posterUrl,
-                  fallbackIcon: Icons.movie_rounded,
-                  isDark: isDark,
-                ),
+                child: Stack(fit: StackFit.expand, children: [
+                  TileImage(
+                    imageUrl: series.posterUrl,
+                    fallbackIcon: Icons.movie_rounded,
+                    isDark: isDark,
+                  ),
+                  const Positioned(left: 2, top: 2, child: PosterLogo(size: 18)),
+                  Positioned(
+                      right: 2,
+                      bottom: 2,
+                      child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            CountryFlagChip(code: series.country, fontSize: 10),
+                            EpisodeCountChip(count: series.totalEpisodes, fontSize: 8),
+                          ])),
+                ]),
               ),
             ),
             SizedBox(width: 3.w),

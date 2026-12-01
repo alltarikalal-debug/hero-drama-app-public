@@ -9,6 +9,10 @@ class SeriesModel {
   final String title;
   final String? synopsis;
   final String? tagline;
+
+  /// ISO country of origin (e.g. CN, KR), from the catalogue's `country`
+  /// field. Null when the data does not say; no flag is shown then.
+  final String? country;
   final String? coverImageUrl;
   final String? heroImageUrl;
   final String? trailerUrl;
@@ -42,6 +46,7 @@ class SeriesModel {
     required this.title,
     this.synopsis,
     this.tagline,
+    this.country,
     this.coverImageUrl,
     this.heroImageUrl,
     this.trailerUrl,
@@ -112,6 +117,7 @@ class SeriesModel {
       title: SeriesModel._pickTitle(json),
       synopsis: json['synopsis'] as String?,
       tagline: json['tagline'] as String?,
+      country: (json['country'] as String?)?.trim().toUpperCase(),
       coverImageUrl: rewriteMediaUrl(json['coverImageUrl'] as String?),
       heroImageUrl: rewriteMediaUrl(json['heroImageUrl'] as String?),
       trailerUrl: rewriteMediaUrl(json['trailerUrl'] as String?),

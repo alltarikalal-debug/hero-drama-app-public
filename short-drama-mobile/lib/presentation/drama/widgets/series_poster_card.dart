@@ -8,6 +8,7 @@ import '../../../widgets/press_tilt.dart';
 import 'char_recommend.dart';
 import 'drama_section.dart';
 import 'lang_flags.dart';
+import 'poster_marks.dart';
 import 'series_badge.dart';
 
 /// Portrait poster tile for a series: cover + badge + view count + title/meta.
@@ -76,11 +77,27 @@ class SeriesPosterCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    Positioned(
+                        top: 1.5.w,
+                        left: 1.5.w,
+                        child: PosterLogo(size: (w * 0.2).clamp(20.0, 34.0))),
                     if (badge != null)
                       Positioned(
-                          top: 1.5.w,
+                          top: 1.5.w + (w * 0.2).clamp(20.0, 34.0) + 4,
                           left: 1.5.w,
                           child: SeriesBadge(kind: badge)),
+                    Positioned(
+                        right: 1.5.w,
+                        bottom: 1.w,
+                        child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              CountryFlagChip(code: series.country),
+                              if (series.country != null && series.totalEpisodes > 0)
+                                const SizedBox(height: 3),
+                              EpisodeCountChip(count: series.totalEpisodes),
+                            ])),
                     if (series.dubLanguages.isNotEmpty)
                       Positioned(
                         top: 1.5.w,
