@@ -20,18 +20,43 @@ shot shot_01_launch.png
 timeout 90 adb shell uiautomator dump /sdcard/ui.xml || true
 timeout 90 adb pull /sdcard/ui.xml ui_01.xml || true
 i=2
+# Find a node by label in the live UI tree and print its centre "x y".
+findnode() {
+  timeout 60 adb shell uiautomator dump /sdcard/q.xml >/dev/null 2>&1 || true
+  timeout 60 adb pull /sdcard/q.xml q.xml >/dev/null 2>&1 || true
+  python3 - "$1" <<'PYX'
+import re,sys,html
+want=sys.argv[1].lower()
+try: s=open('q.xml',encoding='utf8',errors='ignore').read()
+except Exception: sys.exit(0)
+for m in re.finditer(r'<node [^>]*>',s):
+    n=m.group(0)
+    t=re.search(r'(?:text|content-desc)="([^"]*)"',n)
+    cd=re.search(r'content-desc="([^"]*)"',n); tx=re.search(r' text="([^"]*)"',n)
+    lab=html.unescape((cd.group(1) if cd else '')+' '+(tx.group(1) if tx else '')).lower()
+    b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+    if want in lab and b:
+        x1,y1,x2,y2=map(int,b.groups())
+        if x2-x1>=318 and y2-y1>=630: continue
+        print((x1+x2)//2,(y1+y2)//2); break
+PYX
+}
 IFS=';' read -ra CMDS <<< "${TAPS:-}"
 for c in "${CMDS[@]}"; do
   [ -z "$c" ] && continue
   echo "STEP $i: $c"
+  quiet=0
   case "$c" in
-    sleep*) $c ;;
+    sleep*) $c; quiet=1 ;;
+    q:tapt:*) xy=$(findnode "${c#q:tapt:}"); echo "FOUND ${c#q:tapt:} -> $xy"; [ -n "$xy" ] && timeout 60 adb shell input tap $xy; quiet=1; sleep 1 ;;
+    tapt:*) xy=$(findnode "${c#tapt:}"); echo "FOUND ${c#tapt:} -> $xy"; [ -n "$xy" ] && timeout 60 adb shell input tap $xy ;;
+    q:*) timeout 90 adb shell ${c#q:}; quiet=1 ;;
     *) timeout 90 adb shell $c ;;
   esac
-  sleep 3
-  shot "shot_$(printf %02d $i)_step.png"
-  timeout 90 adb shell uiautomator dump /sdcard/ui.xml || true
-  timeout 90 adb pull /sdcard/ui.xml "ui_$(printf %02d $i).xml" || true
+  if [ "$quiet" = 0 ]; then
+    sleep 2
+    shot "shot_$(printf %02d $i)_step.png"
+  fi
   i=$((i+1))
 done
 sleep 4
