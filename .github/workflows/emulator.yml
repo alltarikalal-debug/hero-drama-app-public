@@ -8,12 +8,17 @@ on:
         description: 'Semicolon separated adb input commands, e.g. "input tap 180 700;input swipe 180 600 180 200 300"'
         required: false
         default: ''
+      apk_run_id:
+        description: 'Reuse the x64 APK artifact of this earlier run id (skips the build)'
+        required: false
+        default: ''
       record_seconds:
         description: 'Screen recording length in seconds (max 170)'
         required: false
         default: '150'
 jobs:
   build:
+    if: ${{ github.event.inputs.apk_run_id == '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,12 +41,16 @@ jobs:
           retention-days: 3
   video:
     needs: build
+    if: ${{ always() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: x64-apk
           path: short-drama-mobile/build/app/outputs/flutter-apk
+          run-id: ${{ github.event.inputs.apk_run_id || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -49,41 +58,17 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Run on emulator, record screen and log
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          TAPS: ${{ github.event.inputs.taps }}
+          REC_SECONDS: ${{ github.event.inputs.record_seconds }}
+          APK: short-drama-mobile/build/app/outputs/flutter-apk/app-release.apk
         with:
           api-level: 30
           target: google_apis
           arch: x86_64
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            set -x
-            adb logcat -c || true
-            adb install -r short-drama-mobile/build/app/outputs/flutter-apk/app-release.apk
-            adb shell am start -n com.shortdrama.watch/.MainActivity
-            sleep 5
-            adb shell screenrecord --time-limit ${{ github.event.inputs.record_seconds }} --bit-rate 4000000 /sdcard/rec.mp4 &
-            sleep 8
-            adb exec-out screencap -p > shot_01_launch.png
-            adb shell uiautomator dump /sdcard/ui.xml || true
-            adb pull /sdcard/ui.xml ui_01.xml || true
-            IFS=';' read -ra CMDS <<< "${{ github.event.inputs.taps }}"
-            i=2
-            for c in "${CMDS[@]}"; do
-              if [ -z "$c" ]; then continue; fi
-              echo "STEP $i: $c"
-              adb shell $c
-              sleep 3
-              adb exec-out screencap -p > "shot_$(printf %02d $i)_step.png"
-              adb shell uiautomator dump /sdcard/ui.xml || true
-              adb pull /sdcard/ui.xml "ui_$(printf %02d $i).xml" || true
-              i=$((i+1))
-            done
-            sleep 4
-            adb shell pkill -INT screenrecord || true
-            sleep 4
-            adb pull /sdcard/rec.mp4 rec.mp4 || true
-            adb logcat -d > logcat.txt || true
-            ls -la
+          script: bash scripts/emu_run.sh
       - uses: actions/upload-artifact@v4
         with:
           name: emulator-run
