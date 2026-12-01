@@ -4,13 +4,18 @@ set -x
 exec > >(tee -a run_log.txt) 2>&1
 A='timeout 60 adb'
 adb logcat -c || true
+shot() { timeout 60 adb shell screencap -p /sdcard/s.png; timeout 60 adb pull /sdcard/s.png "$1" || true; }
+timeout 30 adb shell input keyevent KEYCODE_WAKEUP || true
 timeout 170 adb install -r "$APK"
 (timeout 300 adb logcat -v threadtime > logcat_live.txt 2>&1 </dev/null &)
+shot shot_00_home_before_app.png
+timeout 30 adb shell dumpsys power | grep -a -E 'mWakefulness|Display Power' || true
+timeout 30 adb shell wm size || true
 timeout 90 adb shell am start -n com.shortdrama.watch/.MainActivity --ez enable-impeller false
 sleep 5
 (timeout 200 adb shell screenrecord --time-limit "${REC_SECONDS:-60}" --bit-rate 4000000 /sdcard/rec.mp4 >/dev/null 2>&1 </dev/null &)
 sleep 8
-shot() { timeout 60 adb shell screencap -p /sdcard/s.png; timeout 60 adb pull /sdcard/s.png "$1" || true; }
+timeout 30 adb shell dumpsys window | grep -a -E 'mCurrentFocus|mFocusedApp' || true
 shot shot_01_launch.png
 timeout 90 adb shell uiautomator dump /sdcard/ui.xml || true
 timeout 90 adb pull /sdcard/ui.xml ui_01.xml || true
