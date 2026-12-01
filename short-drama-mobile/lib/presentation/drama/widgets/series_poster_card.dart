@@ -105,29 +105,6 @@ class SeriesPosterCard extends StatelessWidget {
                         child:
                             LangFlags(codes: series.dubLanguages, fontSize: 11),
                       ),
-                    Positioned(
-                      left: 2.w,
-                      bottom: 1.w,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.play_arrow_rounded,
-                              color: Colors.white, size: 14),
-                          SizedBox(width: 0.5.w),
-                          Text(
-                            series.viewCountLabel,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              shadows: [
-                                Shadow(color: Colors.black54, blurRadius: 3),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
               ),
