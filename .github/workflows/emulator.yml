@@ -16,6 +16,11 @@ jobs:
   video:
     runs-on: ubuntu-latest
     steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/lib/node_modules /opt/microsoft /usr/lib/jvm/*8* 2>/dev/null || true
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          df -h /
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
@@ -29,6 +34,10 @@ jobs:
           flutter pub get
           flutter build apk --release --target-platform android-x64 --dart-define=API_BASE_URL=
           ls -la build/app/outputs/flutter-apk/
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/app-release.apk
+          rm -rf build/app/intermediates build/app/tmp build/app/generated ~/.gradle/caches ~/.gradle/daemon android/.gradle .dart_tool || true
+          mkdir -p build/app/outputs/flutter-apk && cp /tmp/app-release.apk build/app/outputs/flutter-apk/app-release.apk
+          df -h /
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
