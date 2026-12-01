@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_knobs.dart';
 import '../core/app_navigator.dart';
+import '../core/qa_autopilot.dart';
 import '../models/drama/series_model.dart';
 import '../presentation/drama/drama_navigation.dart';
 import '../presentation/drama/widgets/coin_balance_header.dart';
@@ -79,6 +80,7 @@ class _BubbleLayerState extends State<BubbleLayer>
   @override
   void initState() {
     super.initState();
+    QaAutopilot.start();
     _timer = Timer.periodic(
         widget.checkEvery ??
             const Duration(seconds: AppKnobs.bubbleCheckSeconds),

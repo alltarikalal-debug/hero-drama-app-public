@@ -1,4 +1,5 @@
 import '../../core/zt.dart';
+import '../../core/qa_autopilot.dart';
 import '../../services/engagement.dart';
 import 'daily_hub.dart';
 import '../../widgets/danmaku_layer.dart';
@@ -416,7 +417,26 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     }
   }
 
+  bool _qaDriven = false;
+
+  /// QA only: scripted swipes so the emulator run can show preload at work.
+  void _qaDrive() {
+    if (!QaAutopilot.enabled || _qaDriven) return;
+    _qaDriven = true;
+    final steps = <int>[1, -1, 1, 1];
+    var at = 14;
+    for (final d in steps) {
+      Timer(Duration(seconds: at), () {
+        if (!mounted) return;
+        debugPrint('AUTOPILOT swipe ${d > 0 ? "next" : "back"} from index=$_index');
+        _goToEpisode(_index + d, viaSwipe: true);
+      });
+      at += 9;
+    }
+  }
+
   Future<void> _load({Duration? seekTo}) async {
+    final loadWatch = Stopwatch()..start();
     if (_episodes.isEmpty) return;
     final gen = ++_loadGen;
     _cancelAutoNext();
@@ -515,6 +535,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     }
     if (!ok || gen != _loadGen) return;
     _controllerIndex = _index;
+    debugPrint('PLAYER index=$_index playing after ${loadWatch.elapsedMilliseconds} ms');
+    _qaDrive();
     if (_resumeBannerSeconds != null && mounted) {
       setState(() => _showResumeBanner = true);
     }

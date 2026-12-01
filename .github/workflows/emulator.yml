@@ -12,6 +12,10 @@ on:
         description: 'Reuse the x64 APK artifact of this earlier run id (skips the build)'
         required: false
         default: ''
+      autopilot:
+        description: 'Build with QA_AUTOPILOT (opens the player and swipes by itself)'
+        required: false
+        default: 'false'
       record_seconds:
         description: 'Screen recording length in seconds (max 170)'
         required: false
@@ -35,7 +39,7 @@ jobs:
           HD_ABIS: x86_64
         run: |
           flutter pub get
-          flutter build apk --release --target-platform android-x64 --dart-define=API_BASE_URL= --dart-define=QA_CAPTURE=true
+          flutter build apk --release --target-platform android-x64 --dart-define=API_BASE_URL= --dart-define=QA_CAPTURE=true --dart-define=QA_AUTOPILOT=${{ github.event.inputs.autopilot }}
           ls -la build/app/outputs/flutter-apk/
       - uses: actions/upload-artifact@v4
         with:
