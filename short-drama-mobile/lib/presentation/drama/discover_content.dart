@@ -292,44 +292,146 @@ class DiscoverContent extends ConsumerWidget {
   }
 
   Widget _list(BuildContext context, WidgetRef ref, DiscoverFilter filter) {
-    final async = ref.watch(discoverListProvider);
-    return AsyncRefreshBuilder(
-      asyncValue: async,
-      onRefresh: () => ref.refresh(discoverListProvider.future),
-      builder: (context, series) {
-        if (series.isEmpty) {
-          return const Center(child: Text('Nothing here yet'));
-        }
-        if (filter == DiscoverFilter.ranking) {
-          return ListView.builder(
-            padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 3.h),
-            itemCount: series.length,
-            itemBuilder: (_, i) => RankingListTile(
-              rank: i + 1,
-              series: series[i],
-              onTap: () => DramaNav.openSeries(context, series[i]),
-            ),
-          );
-        }
-        return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 3.h),
-          child: Wrap(
-            spacing: 2.w,
-            runSpacing: 2.h,
-            children: [
-              for (final s in series)
-                SeriesPosterCard(
-                  series: s,
-                  width: 28.5.w,
-                  onTap: () => DramaNav.openSeries(context, s),
-                ),
-            ],
-          ),
-        );
-      },
+    // Paged: the catalogue is far bigger than one response, and the newest
+    // imports sort to the top of Latest, so this list must keep loading.
+    return _PagedSeriesList(
+      key: ValueKey('discover-${filter.name}'),
+      filter: filter,
+      ranking: filter == DiscoverFilter.ranking,
     );
   }
 }
+
+/// Paged Popular/Latest/Ranking list: 60 series per request, appending as the
+/// user scrolls, with pull-to-refresh resetting to the first page.
+class _PagedSeriesList extends StatefulWidget {
+  const _PagedSeriesList(
+      {super.key, required this.filter, required this.ranking});
+
+  final DiscoverFilter filter;
+  final bool ranking;
+
+  @override
+  State<_PagedSeriesList> createState() => _PagedSeriesListState();
+}
+
+class _PagedSeriesListState extends State<_PagedSeriesList> {
+  static const int _pageSize = 60;
+  final List<SeriesModel> _items = [];
+  int _offset = 0;
+  bool _hasMore = true;
+  bool _loading = false;
+  bool _firstLoadDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadMore());
+  }
+
+  Future<void> _loadMore() async {
+    if (_loading || !_hasMore) return;
+    setState(() => _loading = true);
+    final page = await DramaService.instance
+        .fetchDiscoverPage(widget.filter, limit: _pageSize, offset: _offset);
+    if (!mounted) return;
+    setState(() {
+      _items.addAll(page.items);
+      _offset += page.items.length;
+      _hasMore = page.hasMore && page.items.isNotEmpty;
+      _loading = false;
+      _firstLoadDone = true;
+    });
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _items.clear();
+      _offset = 0;
+      _hasMore = true;
+      _firstLoadDone = false;
+    });
+    await _loadMore();
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.metrics.axis == Axis.vertical &&
+        n.metrics.pixels >= n.metrics.maxScrollExtent - 600) {
+      _loadMore();
+    }
+    return false;
+  }
+
+  Widget get _footer => _loading
+      ? Padding(
+          padding: EdgeInsets.symmetric(vertical: 2.h),
+          child: const Center(
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        )
+      : SizedBox(height: 1.h);
+
+  @override
+  Widget build(BuildContext context) {
+    if (_items.isEmpty) {
+      return Center(
+        child:
+            !_firstLoadDone ? const GlyphLoader() : const Text('Nothing here yet'),
+      );
+    }
+    if (widget.ranking) {
+      return RefreshIndicator(
+        onRefresh: _refresh,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: ListView.builder(
+            padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 3.h),
+            itemCount: _items.length + 1,
+            itemBuilder: (_, i) {
+              if (i == _items.length) return _footer;
+              return RankingListTile(
+                rank: i + 1,
+                series: _items[i],
+                onTap: () => DramaNav.openSeries(context, _items[i]),
+              );
+            },
+          ),
+        ),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 3.h),
+          child: Column(
+            children: [
+              Wrap(
+                spacing: 2.w,
+                runSpacing: 2.h,
+                children: [
+                  for (final s in _items)
+                    SeriesPosterCard(
+                      series: s,
+                      width: 28.5.w,
+                      onTap: () => DramaNav.openSeries(context, s),
+                    ),
+                ],
+              ),
+              _footer,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 
 /// Compact horizontal tile used inside the "What's Hot" 3-row grid.
 class _HotTile extends StatelessWidget {

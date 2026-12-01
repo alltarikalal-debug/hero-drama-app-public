@@ -297,6 +297,31 @@ class DramaService {
     }
   }
 
+  /// One page of the Discover lists. The catalogue holds over a thousand
+  /// series and the server caps a page at 100, so the tabs page through it
+  /// with offset/total/hasMore instead of showing only the first 100 forever.
+  Future<DiscoverPage> fetchDiscoverPage(DiscoverFilter filter,
+      {int limit = 60, int offset = 0}) async {
+    try {
+      final filterName = switch (filter) {
+        DiscoverFilter.popular || DiscoverFilter.categories => 'popular',
+        DiscoverFilter.latest => 'latest',
+        DiscoverFilter.ranking => 'ranking',
+      };
+      final data = await _api.get(
+        '/discover',
+        query: {'filter': filterName, 'limit': limit, 'offset': offset},
+      );
+      final items = _parseSeriesList(data['series']);
+      final total = (data['total'] as num?)?.toInt() ?? items.length;
+      final hasMore = data['hasMore'] == true ||
+          (items.isNotEmpty && offset + items.length < total);
+      return DiscoverPage(items: items, total: total, hasMore: hasMore);
+    } catch (_) {
+      return const DiscoverPage(items: [], total: 0, hasMore: false);
+    }
+  }
+
   /// A curated "For You" feed for the Shorts tab.
   Future<List<SeriesModel>> fetchForYou({int limit = 40}) async {
     try {
@@ -895,4 +920,14 @@ class DramaService {
       await _api.post('/notifications/read');
     } catch (_) {/* best-effort */}
   }
+}
+
+/// One page of a paged Discover list (see DramaService.fetchDiscoverPage).
+class DiscoverPage {
+  final List<SeriesModel> items;
+  final int total;
+  final bool hasMore;
+
+  const DiscoverPage(
+      {required this.items, required this.total, required this.hasMore});
 }

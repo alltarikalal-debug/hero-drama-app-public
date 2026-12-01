@@ -20,6 +20,14 @@ on:
         description: 'Screen recording length in seconds (max 170)'
         required: false
         default: '150'
+      api_url:
+        description: 'API base URL baked into the QA build (empty = offline/mock mode)'
+        required: false
+        default: ''
+      series_id:
+        description: 'QA only: series the autopilot opens in the player'
+        required: false
+        default: ''
 permissions:
   contents: read
   actions: read
@@ -39,7 +47,7 @@ jobs:
           HD_ABIS: x86_64
         run: |
           flutter pub get
-          flutter build apk --release --target-platform android-x64 --dart-define=API_BASE_URL= --dart-define=QA_CAPTURE=true --dart-define=QA_AUTOPILOT=${{ github.event.inputs.autopilot }}
+          flutter build apk --release --target-platform android-x64 --dart-define=API_BASE_URL=${{ github.event.inputs.api_url }} --dart-define=QA_CAPTURE=true --dart-define=QA_AUTOPILOT=${{ github.event.inputs.autopilot }} --dart-define=QA_SERIES_ID=${{ github.event.inputs.series_id }}
           ls -la build/app/outputs/flutter-apk/
       - uses: actions/upload-artifact@v4
         with:
