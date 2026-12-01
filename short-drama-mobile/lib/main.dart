@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:drama_now/widgets/music_mute_button.dart';
 import 'package:drama_now/widgets/weather_layer.dart';
 import 'package:drama_now/widgets/ink_transition.dart';
-import 'package:drama_now/widgets/lantern_layer.dart';
+import 'package:drama_now/widgets/bubble_layer.dart';
 import 'package:drama_now/services/weather_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -131,7 +131,7 @@ class MyApp extends StatelessWidget {
                 child: Stack(children: [
                   Positioned.fill(child: AppLockGate(child: child!)),
                   const WeatherLayer(),
-                  const LanternLayer(),
+                  const BubbleLayer(),
                   const MusicMuteButton(),
                 ]),
               );

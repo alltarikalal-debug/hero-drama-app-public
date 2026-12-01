@@ -1,0 +1,342 @@
+import '../core/zt.dart';
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:provider/provider.dart';
+
+import '../core/app_knobs.dart';
+import '../core/app_navigator.dart';
+import '../models/drama/series_model.dart';
+import '../presentation/drama/drama_navigation.dart';
+import '../presentation/drama/widgets/coin_balance_header.dart';
+import '../providers/drama/drama_providers.dart'
+    show rewardsProvider, coinBalanceProvider;
+import '../services/audio_service.dart';
+import '../services/drama/drama_service.dart';
+import '../services/level_service.dart';
+import '../services/user_provider.dart';
+import '../services/weather_service.dart';
+import 'app_header.dart';
+import 'tile_image.dart';
+
+/// Floating poster bubbles (replaces the lantern).
+///
+/// Every bubble shows the poster of a REAL series, read live from the
+/// catalogue ([DramaService.fetchForYou] -> [SeriesModel.posterUrl]). Nothing
+/// is copied: change a series cover in the catalogue and the bubbles change
+/// on their next spawn (the list is re-read every [AppKnobs.bubbleCatalogueTtlSeconds]).
+///
+/// Two jobs per bubble:
+///  * coin source: tapping pops it and pays 1 coin (daily cap
+///    [AppKnobs.lanternCoinsPerDay], same ledger as every other earn path);
+///  * ad for the series: after the pop a "Watch <title>" chip stays for a few
+///    seconds; tapping it opens that series' page. When the daily coin cap is
+///    reached the bubble still pops and still offers the series.
+/// Never over the player, dialogs or the paywall, never in calm mode (see
+/// [WeatherService.blocked]).
+class BubbleLayer extends StatefulWidget {
+  const BubbleLayer({super.key, this.checkEvery, this.spawnPercent});
+  final Duration? checkEvery;
+  final int? spawnPercent;
+
+  /// Test hooks.
+  static Future<({int coins, int balance})?> Function()? claimOverride;
+  static Future<List<SeriesModel>> Function()? catalogueOverride;
+  static void Function(SeriesModel)? openOverride;
+
+  @override
+  State<BubbleLayer> createState() => _BubbleLayerState();
+}
+
+class _B {
+  _B(this.series, this.x, TickerProvider v, int ms)
+      : c = AnimationController(vsync: v, duration: Duration(milliseconds: ms));
+  final SeriesModel series;
+  final double x;
+  final AnimationController c;
+  bool popped = false;
+  bool coin = false;
+  bool offer = false; // show the "Watch" chip
+  Offset at = Offset.zero;
+}
+
+class _BubbleLayerState extends State<BubbleLayer>
+    with TickerProviderStateMixin {
+  static const double kSize = 72;
+  Timer? _timer;
+  final _rand = math.Random();
+  final List<_B> _bubbles = [];
+  List<SeriesModel> _cat = const [];
+  DateTime _catAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  late final AnimationController _fly = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 750));
+  bool _flying = false;
+  Offset _from = Offset.zero, _to = Offset.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(
+        widget.checkEvery ??
+            const Duration(seconds: AppKnobs.bubbleCheckSeconds),
+        (_) => spawn());
+  }
+
+  @visibleForTesting
+  void debugForgetCatalogue() => _catAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  Future<List<SeriesModel>> _catalogue() async {
+    final fresh = DateTime.now().difference(_catAt).inSeconds <
+        AppKnobs.bubbleCatalogueTtlSeconds;
+    if (_cat.isNotEmpty && fresh) return _cat;
+    final list = await (BubbleLayer.catalogueOverride ??
+        () => DramaService.instance.fetchForYou(limit: 30))();
+    _cat = [
+      for (final s in list)
+        if ((s.posterUrl ?? '').isNotEmpty) s
+    ];
+    _catAt = DateTime.now();
+    return _cat;
+  }
+
+  /// Starts a bubble if allowed. Returns whether one started.
+  Future<bool> spawn({bool force = false}) async {
+    final w = WeatherService.instance;
+    if (w.blocked || w.calm || !mounted) return false;
+    if (_bubbles.where((b) => !b.popped).length >= AppKnobs.bubbleMaxAtOnce) {
+      return false;
+    }
+    final pct = widget.spawnPercent ?? AppKnobs.bubbleSpawnPercent;
+    if (!force && _rand.nextInt(100) >= pct) return false;
+    final cat = await _catalogue();
+    if (cat.isEmpty || !mounted || w.blocked) return false;
+    final s = cat[_rand.nextInt(cat.length)];
+    final b = _B(s, 0.12 + _rand.nextDouble() * 0.7, this, 9000);
+    b.c.addStatusListener((st) {
+      if (st == AnimationStatus.completed && !b.popped) _remove(b);
+    });
+    setState(() => _bubbles.add(b));
+    b.c.forward(from: 0);
+    return true;
+  }
+
+  void _remove(_B b) {
+    b.c.dispose();
+    if (mounted) setState(() => _bubbles.remove(b));
+  }
+
+  Offset _pos(_B b, Size size) {
+    final t = b.c.value;
+    final y = size.height + 20 - t * (size.height * 0.95);
+    final x = b.x * size.width + math.sin(t * 11 + b.x * 7) * 18;
+    return Offset(x, y);
+  }
+
+  Future<void> _pop(_B b) async {
+    if (b.popped) return;
+    final size = MediaQuery.of(context).size;
+    final p = _pos(b, size);
+    b.c.stop();
+    UserProvider? up;
+    try {
+      up = context.read<UserProvider>();
+    } catch (_) {}
+    setState(() {
+      b.popped = true;
+      b.offer = true;
+      b.at = p;
+    });
+    final coin =
+        await (BubbleLayer.claimOverride ?? DramaService.instance.claimLanternCoin)();
+    await LevelService().recordBonusXp(8);
+    AudioService.instance?.sfx('success');
+    if (!mounted) return;
+    setState(() => b.coin = coin != null);
+    if (coin != null) {
+      _from = Offset(p.dx + kSize / 2, p.dy + kSize / 2);
+      _to = CoinTarget.rect()?.center ?? Offset(size.width - 60, 50);
+      setState(() => _flying = true);
+      await _fly.forward(from: 0);
+      up?.applyCoinBalance(coin.balance);
+      try {
+        final c = ProviderScope.containerOf(context, listen: false);
+        c.invalidate(rewardsProvider);
+        c.invalidate(coinBalanceProvider);
+      } catch (_) {}
+      if (mounted) setState(() => _flying = false);
+    }
+    Timer(const Duration(seconds: AppKnobs.bubbleOfferSeconds), () {
+      if (mounted && _bubbles.contains(b)) _remove(b);
+    });
+  }
+
+  void _open(_B b) {
+    final s = b.series;
+    _remove(b);
+    final open = BubbleLayer.openOverride;
+    if (open != null) return open(s);
+    final ctx = appNavigatorKey.currentContext;
+    if (ctx != null) DramaNav.openSeries(ctx, s);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    for (final b in _bubbles) {
+      b.c.dispose();
+    }
+    _fly.dispose();
+    super.dispose();
+  }
+
+  Widget _bubble(_B b) {
+    return SizedBox(
+      width: kSize,
+      height: kSize,
+      child: Stack(alignment: Alignment.center, children: [
+        // soft glow
+        Container(
+          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
+            BoxShadow(
+                color: const Color(0xFF8FD8FF).withValues(alpha: 0.45),
+                blurRadius: 16,
+                spreadRadius: 1),
+          ]),
+        ),
+        // the poster, from the live catalogue
+        ClipOval(
+          child: SizedBox(
+            width: kSize - 6,
+            height: kSize - 6,
+            child: TileImage(
+              imageUrl: b.series.posterUrl,
+              style: TileImageStyle.cover,
+              borderRadius: 0,
+              fallbackIcon: Icons.movie_rounded,
+              isDark: true,
+            ),
+          ),
+        ),
+        // glass film + rim + highlight
+        IgnorePointer(
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                center: const Alignment(-0.35, -0.4),
+                radius: 1.0,
+                colors: [
+                  Colors.white.withValues(alpha: 0.38),
+                  Colors.white.withValues(alpha: 0.04),
+                  const Color(0xFF9AD8FF).withValues(alpha: 0.28),
+                ],
+                stops: const [0.0, 0.55, 1.0],
+              ),
+              border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.75), width: 1.6),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_bubbles.isEmpty || WeatherService.instance.blocked) {
+      return const SizedBox.shrink();
+    }
+    final size = MediaQuery.of(context).size;
+    return Positioned.fill(
+      child: AnimatedBuilder(
+        animation: Listenable.merge([..._bubbles.map((b) => b.c), _fly]),
+        builder: (_, __) {
+          final kids = <Widget>[];
+          for (final b in _bubbles) {
+            final p = b.popped ? b.at : _pos(b, size);
+            if (!b.popped) {
+              kids.add(Positioned(
+                left: p.dx,
+                top: p.dy,
+                child: Semantics(
+                  button: true,
+                  label: 'Bubble ${b.series.title}',
+                  child: GestureDetector(
+                    key: ValueKey('bubble-${b.series.id}'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _pop(b),
+                    child: _bubble(b),
+                  ),
+                ),
+              ));
+            } else if (b.offer) {
+              final left = (p.dx - 40).clamp(8.0, size.width - 188.0);
+              kids.add(Positioned(
+                left: left,
+                top: p.dy.clamp(80.0, size.height - 120.0),
+                child: GestureDetector(
+                  key: ValueKey('bubble-offer-${b.series.id}'),
+                  onTap: () => _open(b),
+                  child: Container(
+                    width: 180,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xEE1B1020),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFFFD36B)),
+                    ),
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            b.coin
+                                ? zt('+1 金币', '+1 coin')
+                                : zt('今日金币已满', 'Daily bubble coins used'),
+                            style: const TextStyle(
+                                color: Color(0xFFFFD36B),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                decoration: TextDecoration.none),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Watch ${b.series.title} \u203A',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                decoration: TextDecoration.none),
+                          ),
+                        ]),
+                  ),
+                ),
+              ));
+            }
+          }
+          if (_flying) {
+            final t = Curves.easeInCubic.transform(_fly.value);
+            final x = _from.dx + (_to.dx - _from.dx) * t;
+            final y = _from.dy +
+                (_to.dy - _from.dy) * t -
+                math.sin(t * math.pi) * 60;
+            kids.add(Positioned(
+              left: x - 14,
+              top: y - 14,
+              child: IgnorePointer(
+                  child: Transform.scale(
+                      scale: 1.3 - 0.5 * t, child: const CoinGlyph(size: 28))),
+            ));
+          }
+          return Stack(children: kids);
+        },
+      ),
+    );
+  }
+}

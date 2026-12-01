@@ -30,4 +30,12 @@ class AppKnobs {
   static const int adCoinsPerDay = 200; // cap on rewarded-ad coins per day
   static const int referralCoins = 50; // referral code bonus (once)
   static const int lanternCoinsPerDay = 5; // lantern taps paying a coin per day
+
+  // Poster bubbles (replaced the lantern). Bubbles show real catalogue posters.
+  static const int bubbleCheckSeconds = _qa ? 5 : 25; // spawn roll interval
+  static const int bubbleSpawnPercent = _qa ? 100 : 35; // chance per roll
+  static const int bubbleMaxAtOnce = 3;
+  static const int bubbleOfferSeconds = 5; // "Watch <title>" chip lifetime
+  static const int bubbleCatalogueTtlSeconds = 120; // re-read posters this often
+  static const bool _qa = bool.fromEnvironment('QA_CAPTURE');
 }
