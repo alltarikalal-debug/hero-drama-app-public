@@ -35,7 +35,7 @@ class AppKnobs {
   static const int bubbleCheckSeconds = _qa ? 5 : 25; // spawn roll interval
   static const int bubbleSpawnPercent = _qa ? 100 : 35; // chance per roll
   static const int bubbleMaxAtOnce = 3;
-  static const int bubbleRiseSeconds = _qa ? 40 : 9; // time to float across the screen
+  static const int bubbleRiseSeconds = _qa ? 150 : 9; // time to float across the screen
   static const int bubbleOfferSeconds = 5; // "Watch <title>" chip lifetime
   static const int bubbleCatalogueTtlSeconds = 120; // re-read posters this often
   static const bool _qa = bool.fromEnvironment('QA_CAPTURE');

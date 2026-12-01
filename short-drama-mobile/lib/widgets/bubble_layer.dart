@@ -113,6 +113,10 @@ class _BubbleLayerState extends State<BubbleLayer>
     if (!force && _rand.nextInt(100) >= pct) return false;
     final cat = await _catalogue();
     if (cat.isEmpty || !mounted || w.blocked) return false;
+    // Re-check after the await: two rolls can overlap while the catalogue loads.
+    if (_bubbles.where((b) => !b.popped).length >= AppKnobs.bubbleMaxAtOnce) {
+      return false;
+    }
     final s = cat[_rand.nextInt(cat.length)];
     final b = _B(s, 0.12 + _rand.nextDouble() * 0.7, this, AppKnobs.bubbleRiseSeconds * 1000);
     b.c.addStatusListener((st) {
