@@ -253,11 +253,11 @@ class DramaService {
   // ---------------------------------------------------------------------------
 
   Future<List<SeriesModel>> fetchSeriesByGenre(String genreId,
-      {int limit = 60}) async {
+      {int limit = 60, String? sort}) async {
     try {
       final data = await _api.get(
         '/genres/$genreId/series',
-        query: {'limit': limit},
+        query: {'limit': limit, if (sort != null && sort.isNotEmpty) 'sort': sort},
       );
       return _parseSeriesList(data['series']);
     } catch (_) {

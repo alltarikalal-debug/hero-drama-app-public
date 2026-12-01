@@ -527,7 +527,18 @@ class _GenreResults extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(categorySeriesProvider(genreId));
+    final sort = ref.watch(discoverSortProvider);
+    final async = ref.watch(categorySeriesSortedProvider((genreId, sort)));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SortChips(genreId: genreId),
+        Expanded(child: _results(context, ref, async)),
+      ],
+    );
+  }
+
+  Widget _results(BuildContext context, WidgetRef ref, AsyncValue<List<SeriesModel>> async) {
     return async.when(
       loading: () => Padding(
         padding: EdgeInsets.all(8.w),
@@ -555,6 +566,45 @@ class _GenreResults extends ConsumerWidget {
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// Sort selector for genre results. Only the three orders the catalogue can
+/// actually answer are offered; there is no fake "recommended" option.
+class _SortChips extends ConsumerWidget {
+  const _SortChips({required this.genreId});
+  final String genreId;
+
+  static const _options = <(String?, String)>[
+    (null, 'Catalogue'),
+    ('views', 'Most watched'),
+    ('newest', 'Newest'),
+    ('episodes', 'Shortest'),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sel = ref.watch(discoverSortProvider);
+    return SizedBox(
+      height: 4.6.h,
+      child: ListView(
+        key: const Key('sort_chips'),
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(horizontal: 4.w),
+        children: [
+          for (final o in _options)
+            Padding(
+              padding: EdgeInsets.only(right: 2.w),
+              child: ChoiceChip(
+                label: Text(o.$2),
+                selected: sel == o.$1,
+                onSelected: (_) =>
+                    ref.read(discoverSortProvider.notifier).state = o.$1,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

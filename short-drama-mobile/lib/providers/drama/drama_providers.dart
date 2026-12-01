@@ -50,6 +50,15 @@ final categorySeriesProvider =
   return _service.fetchSeriesByGenre(genreId);
 });
 
+/// Same shelf, with a sort applied (most watched / newest / shortest).
+final categorySeriesSortedProvider = FutureProvider.family<List<SeriesModel>,
+    (String, String?)>((ref, key) {
+  return _service.fetchSeriesByGenre(key.$1, sort: key.$2);
+});
+
+/// Sort chosen on the genre results: null = catalogue order.
+final discoverSortProvider = StateProvider<String?>((_) => null);
+
 final seriesDetailProvider =
     FutureProvider.family<SeriesDetailData?, String>((ref, seriesId) {
   return _service.fetchSeriesDetail(seriesId);
