@@ -573,6 +573,11 @@ class SpriteDrift extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The painted rain sprites read as fat comets on a phone; rain and storm
+    // are drawn entirely by the code painter (layered streaks, splashes).
+    if (kind == WxKind.rain || kind == WxKind.storm) {
+      return const SizedBox.shrink();
+    }
     final size = MediaQuery.sizeOf(context);
     final idx = spriteIndex(kind);
     final rising = kind == WxKind.sparks;
