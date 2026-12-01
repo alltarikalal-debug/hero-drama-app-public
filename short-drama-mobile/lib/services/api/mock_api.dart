@@ -950,10 +950,12 @@ class MockApi {
           final all = [
             for (final e in _ledger.reversed) e,
             {
+              // The opening balance, whatever the knob says: a hardcoded 30
+              // here made the wallet history disagree with the real balance.
               'id': 'tx-welcome',
-              'amount': 30,
+              'amount': AppKnobs.startingCoins,
               'type': 'welcome_bonus',
-              'balanceAfter': 30,
+              'balanceAfter': AppKnobs.startingCoins,
               'createdAt': '2026-01-01T00:00:00Z',
             }
           ];

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:drama_now/core/app_knobs.dart';
 import 'package:drama_now/services/api/mock_api.dart';
 
 /// End-to-end coin economy: every earn path must credit the one balance, every
@@ -20,7 +21,7 @@ void main() {
         m.respond('POST', p, {}, d)!['data'] as Map;
 
     // The vault the header reads and the rewards screen agree from the start.
-    expect(bal(), 30);
+    expect(bal(), AppKnobs.startingCoins);
     expect(rewards()['coinBalance'], bal());
 
     // 1. daily check-in
