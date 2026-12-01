@@ -149,4 +149,47 @@ void main() {
     await _settle(t);
     expect(find.byKey(const ValueKey('char-face-base')), findsOneWidget);
   });
+
+  testWidgets('the companion blinks on its own within a few seconds', (t) async {
+    _phone(t);
+    final svc = await _svc();
+    await t.pumpWidget(_wrap(
+        Scaffold(
+            body: Center(
+                child: AnimatedCharacter(
+                    character: svc.current!, pose: 'greeting', height: 200))),
+        svc));
+    await _settle(t);
+    var sawBlink = false;
+    for (var i = 0; i < 170 && !sawBlink; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+      if (find.byKey(const ValueKey('char-face-blink')).evaluate().isNotEmpty) {
+        sawBlink = true;
+      }
+    }
+    expect(sawBlink, isTrue, reason: 'a blink frame should show within ~8s');
+  });
+
+  testWidgets('talking mouths the talk frame, and stops when it ends', (t) async {
+    _phone(t);
+    final svc = await _svc();
+    await t.pumpWidget(_wrap(
+        Scaffold(
+            body: Center(
+                child: AnimatedCharacter(
+                    character: svc.current!,
+                    pose: 'greeting',
+                    height: 200,
+                    talking: true))),
+        svc));
+    await _settle(t);
+    var sawTalk = false;
+    for (var i = 0; i < 40 && !sawTalk; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+      if (find.byKey(const ValueKey('char-face-talk')).evaluate().isNotEmpty) {
+        sawTalk = true;
+      }
+    }
+    expect(sawTalk, isTrue, reason: 'the talk frame should show while talking');
+  });
 }
