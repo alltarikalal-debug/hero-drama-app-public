@@ -133,6 +133,9 @@ class _BubbleLayerState extends State<BubbleLayer>
   }
 
   Offset _pos(_B b, Size size) {
+    if (AppKnobs.bubbleQaPinned) {
+      return Offset(size.width / 2 - kSize / 2, size.height * 0.45);
+    }
     final t = b.c.value;
     final y = size.height + 20 - t * (size.height * 0.95);
     final x = b.x * size.width + math.sin(t * 11 + b.x * 7) * 18;

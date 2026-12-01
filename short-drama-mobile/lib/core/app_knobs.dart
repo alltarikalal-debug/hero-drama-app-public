@@ -36,6 +36,8 @@ class AppKnobs {
   static const int bubbleSpawnPercent = 100; // chance per roll
   static const int bubbleMaxAtOnce = 1; // user: never more than one bubble (or its chip) on screen
   static const int bubbleRiseSeconds = _qa ? 150 : 9; // time to float across the screen
+  /// QA recordings only: park the bubble mid-screen so the emulator script can tap it.
+  static const bool bubbleQaPinned = _qa;
   static const int bubbleOfferSeconds = 5; // "Watch <title>" chip lifetime
   static const int bubbleCatalogueTtlSeconds = 120; // re-read posters this often
   static const bool _qa = bool.fromEnvironment('QA_CAPTURE');
