@@ -2,6 +2,7 @@ import '../../widgets/glyph_loader.dart';
 import 'package:flutter/material.dart';
 import '../arena/arena_screen.dart';
 import '../../services/home_prefs.dart';
+import '../../services/interest_prefs.dart';
 import '../../services/audio_service.dart';
 import '../../widgets/character_companion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -105,6 +106,7 @@ class DiscoverContent extends ConsumerWidget {
           padding: EdgeInsets.only(bottom: 3.h),
           children: [
             const ContinueWatchingCard(),
+            const _PickedForYou(),
             const CharacterBanner(pose: 'greeting', height: 140),
             const _PlayNow(),
             const _ArenaEntry(),
@@ -968,6 +970,77 @@ class _ContinueWatchingCardState extends State<ContinueWatchingCard> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "Picked for you": the shelf driven by the first-run interest picker.
+/// Reads the saved genres and shows that genre's real catalogue shelf. Renders
+/// nothing when no interests were chosen (skipped), so a skip leaves Discover
+/// exactly as it was.
+class _PickedForYou extends ConsumerStatefulWidget {
+  const _PickedForYou();
+
+  @override
+  ConsumerState<_PickedForYou> createState() => _PickedForYouState();
+}
+
+class _PickedForYouState extends ConsumerState<_PickedForYou> {
+  List<String> _genres = const [];
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    InterestPrefs.genres().then((g) {
+      if (mounted) setState(() {
+        _genres = g;
+        _loaded = true;
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_loaded || _genres.isEmpty) return const SizedBox.shrink();
+    final async = ref.watch(categorySeriesProvider(_genres.first));
+    return async.when(
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (items) {
+        if (items.isEmpty) return const SizedBox.shrink();
+        final shown = items.take(12).toList();
+        return Column(
+          key: const Key('picked_for_you'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.h),
+              child: Text('Picked for you',
+                  style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppTheme.textPrimaryDark
+                          : AppTheme.textPrimaryLight)),
+            ),
+            SizedBox(
+              height: 32.h,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.symmetric(horizontal: 4.w),
+                itemCount: shown.length,
+                separatorBuilder: (_, __) => SizedBox(width: 3.w),
+                itemBuilder: (_, i) => SeriesPosterCard(
+                  series: shown[i],
+                  width: 28.w,
+                  onTap: () => DramaNav.openSeries(context, shown[i]),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

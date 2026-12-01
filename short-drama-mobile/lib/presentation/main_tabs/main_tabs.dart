@@ -17,6 +17,8 @@ import '../../core/tab_router.dart';
 import '../../services/app_lock_service.dart';
 import '../../services/double_back_guard.dart';
 import '../../services/drama/drama_service.dart';
+import '../../services/interest_prefs.dart';
+import '../onboarding/interest_picker_screen.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/main_tab_bar.dart';
 import '../../widgets/top_toast.dart';
@@ -108,7 +110,10 @@ class _MainTabsState extends State<MainTabs>
     // enabled lock gates here, never during the splash/consent chain.
     AppLockService.instance.arm();
     _loadContinueWatching();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowCharacterChoice());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _maybeShowCharacterChoice();
+      await _maybeShowInterests();
+    });
     _appOpenAd();
     // Repeating Home ad (dashboard: "Repeat every N seconds"): checked every 5 s
     // while Home is the visible screen.
@@ -151,6 +156,21 @@ class _MainTabsState extends State<MainTabs>
         builder: (_) => const CharacterChoiceScreen()));
     if (mounted && svc.choice == null) await svc.choose(CharacterService.classicId);
     if (mounted) await CharacterSplash.maybeShow(context);
+  }
+
+  /// First run only: a short interest picker so Discover is not generic on
+  /// day one. Skippable, and it never blocks the catalogue: it is a pushed
+  /// route over an already-built Discover.
+  Future<void> _maybeShowInterests() async {
+    try {
+      if (await InterestPrefs.isDone()) return;
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => const InterestPickerScreen()));
+    } catch (_) {
+      // Never let onboarding preferences keep anyone out of the app.
+    }
   }
 
   /// Latest in-progress Continue Watching entry → header progress bar.

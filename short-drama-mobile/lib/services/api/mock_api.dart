@@ -968,6 +968,28 @@ class MockApi {
         return ok({'balance': _balance});
       case '/rewards':
         return ok(_rewardsNow());
+      case '/catalogue/facets':
+        // What the catalogue can actually answer for filters and the
+        // first-run interest picker. Computed, never invented.
+        final countries = <String>{};
+        final years = <String>{};
+        final genres = <String, String>{};
+        for (final s in _series) {
+          final c = '${s['country'] ?? s['language'] ?? ''}'.trim();
+          if (c.isNotEmpty) countries.add(c);
+          final y = '${s['releaseYear'] ?? ''}'.trim();
+          if (y.isNotEmpty) years.add(y);
+          final gid = '${s['genreId'] ?? ''}'.trim();
+          final gname = '${s['genreName'] ?? ''}'.trim();
+          if (gid.isNotEmpty && gname.isNotEmpty) genres[gid] = gname;
+        }
+        return ok({
+          'countries': countries.toList()..sort(),
+          'years': years.toList()..sort((a, b) => b.compareTo(a)),
+          'genres': [
+            for (final e in genres.entries) {'id': e.key, 'name': e.value}
+          ],
+        });
       case '/notifications':
         return ok(_raw['notifications']);
       case '/shorts':

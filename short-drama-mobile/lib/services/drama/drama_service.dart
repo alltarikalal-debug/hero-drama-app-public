@@ -7,6 +7,7 @@ import '../../models/drama/content_type.dart';
 import '../../models/drama/episode_model.dart';
 import '../../models/drama/short_item.dart';
 import '../../models/drama/genre_model.dart';
+import '../../models/drama/catalogue_facets.dart';
 import '../../models/drama/sponsor_model.dart';
 import '../../models/drama/home_section_model.dart';
 import '../../models/drama/notification_model.dart';
@@ -231,6 +232,18 @@ class DramaService {
           .toList();
     } catch (_) {
       return [];
+    }
+  }
+
+  /// What the catalogue can answer: the countries, years and genres that
+  /// actually exist in it. Used by the first-run interest picker and by any
+  /// filter UI, so neither ever offers a value with nothing behind it.
+  Future<CatalogueFacets> fetchCatalogueFacets() async {
+    try {
+      final data = await _api.get('/catalogue/facets');
+      return CatalogueFacets.fromJson(data);
+    } catch (_) {
+      return const CatalogueFacets(countries: [], years: [], genres: []);
     }
   }
 
