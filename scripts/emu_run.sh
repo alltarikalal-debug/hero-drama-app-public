@@ -48,6 +48,13 @@ for c in "${CMDS[@]}"; do
   quiet=0
   case "$c" in
     sleep*) $c; quiet=1 ;;
+    q:settle) # loop: dismiss ads / pick companion until Discover shows "Play now"
+      for n in $(seq 1 40); do
+        xy=$(findnode "Play now"); [ -n "$xy" ] && { echo "SETTLED after $n"; break; }
+        xy=$(findnode "Close"); [ -n "$xy" ] && { echo "tap Close $xy"; timeout 60 adb shell input tap $xy; sleep 3; continue; }
+        xy=$(findnode "Walk with"); [ -n "$xy" ] && { echo "tap Walk $xy"; timeout 60 adb shell input tap $xy; sleep 6; continue; }
+        sleep 3
+      done; quiet=1 ;;
     q:tapt:*) xy=$(findnode "${c#q:tapt:}"); echo "FOUND ${c#q:tapt:} -> $xy"; [ -n "$xy" ] && timeout 60 adb shell input tap $xy; quiet=1; sleep 1 ;;
     tapt:*) xy=$(findnode "${c#tapt:}"); echo "FOUND ${c#tapt:} -> $xy"; [ -n "$xy" ] && timeout 60 adb shell input tap $xy ;;
     q:*) timeout 90 adb shell ${c#q:}; quiet=1 ;;
