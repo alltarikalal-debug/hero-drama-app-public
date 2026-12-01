@@ -26,7 +26,11 @@ class AppKnobs {
   // ---- Coin economy ----
   static const int freeEpisodes = 3; // episodes 1..N are free
   static const int episodeCoinCost = 20; // price of each later episode
-  static const int startingCoins = 30; // balance of a new user
+  /// Balance of a new user. Deliberately at least the cheapest accessory
+  /// (assets/config/accessories.json: 250, Pearl Earrings) so the first shop
+  /// visit is not always a broke screen; 250 also covers 12 episode unlocks
+  /// at 20 each.
+  static const int startingCoins = 250;
   static const int adCoinsPerDay = 200; // cap on rewarded-ad coins per day
   static const int referralCoins = 50; // referral code bonus (once)
   static const int lanternCoinsPerDay = 5; // lantern taps paying a coin per day
