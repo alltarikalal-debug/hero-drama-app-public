@@ -450,6 +450,23 @@ class MockApi {
         } catch (_) {}
         return ok({'user': me});
       }
+      if (p == '/accessories/purchase') {
+        // Companion accessory: a sink on the one real balance.
+        final cost = int.tryParse('${data['cost'] ?? query['cost'] ?? ''}') ?? 0;
+        if (cost <= 0) return ok({'success': false, 'code': 'BAD_REQUEST'});
+        if (_balance < cost) {
+          return ok({
+            'success': false,
+            'code': 'INSUFFICIENT_COINS',
+            'message': 'Need $cost coins, balance is $_balance',
+            'balance': _balance,
+            'cost': cost
+          });
+        }
+        _debit(cost, 'accessory');
+        _save();
+        return ok({'success': true, 'coins': cost, 'balance': _balance});
+      }
       if (p == '/rewards/lantern') {
         final today = dayKey(clock());
         if (_lanternDay != today) {

@@ -817,6 +817,19 @@ class DramaService {
     } catch (_) {/* best-effort */}
   }
 
+  /// Companion accessory purchase: debits the one real balance.
+  /// Returns {success, balance} or {success:false, code:INSUFFICIENT_COINS}.
+  Future<Map<String, dynamic>> purchaseAccessory(String itemId, int cost) async {
+    try {
+      return await _api.post('/accessories/purchase',
+          data: {'itemId': itemId, 'cost': cost});
+    } on ApiException catch (e) {
+      return {'success': false, 'code': e.code, 'message': e.message};
+    } catch (_) {
+      return {'success': false, 'message': 'error'};
+    }
+  }
+
   /// Attempt to unlock an episode with coins. Returns the unlock result map.
   Future<Map<String, dynamic>> unlockEpisode(String episodeId) async {
     try {

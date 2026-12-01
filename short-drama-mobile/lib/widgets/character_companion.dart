@@ -846,7 +846,7 @@ Future<void> showOutfitSheet(BuildContext context) {
                   fontSize: 17,
                   fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text(zt('${acc.coins} 金币（测试余额，暂无真实支付）', '${acc.coins} coins (demo balance, no real payment)'),
+          Text(zt('${acc.coins} 金币', 'Your balance: ${acc.coins} coins'),
               style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
           const SizedBox(height: 10),

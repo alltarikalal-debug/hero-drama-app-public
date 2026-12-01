@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'api/mock_api.dart';
+import 'drama/drama_service.dart';
 import 'level_service.dart';
 
 class AccessoryItem {
@@ -26,20 +28,27 @@ class AccessoryAnchor {
 }
 
 /// Accessory ownership, equipping and per-character anchors. Data comes from
-/// assets/config/accessories.json. Coins are a LOCAL STUB until real payment
-/// is wired: nothing is charged anywhere.
+/// assets/config/accessories.json. Purchases spend the app's ONE coin balance
+/// (see DramaService.purchaseAccessory); there is no separate wallet.
 class AccessoryService extends ChangeNotifier {
   AccessoryService() {
     ready = _load();
+    MockApi.balanceFeed.addListener(notifyListeners);
   }
 
-  static const int startingCoins = 2000; // stub test balance
+  @override
+  void dispose() {
+    MockApi.balanceFeed.removeListener(notifyListeners);
+    super.dispose();
+  }
+
   late final Future<void> ready;
   List<AccessoryItem> catalog = const [];
   Map<String, dynamic> _anchors = {};
   final Set<String> _owned = {}; // "<charId>:<itemId>"
   final Map<String, Map<String, String>> _equipped = {}; // char -> slot -> item
-  int coins = startingCoins;
+  /// The real balance (same number as the header pill).
+  int get coins => MockApi.balanceFeed.value ?? 0;
 
   Future<void> _load() async {
     try {
@@ -58,7 +67,6 @@ class AccessoryService extends ChangeNotifier {
     } catch (_) {}
     try {
       final p = await SharedPreferences.getInstance();
-      coins = p.getInt('acc_coins') ?? startingCoins;
       _owned.addAll(p.getStringList('acc_owned') ?? const []);
       final eq = p.getString('acc_equipped');
       if (eq != null) {
@@ -73,7 +81,6 @@ class AccessoryService extends ChangeNotifier {
   Future<void> _save() async {
     try {
       final p = await SharedPreferences.getInstance();
-      await p.setInt('acc_coins', coins);
       await p.setStringList('acc_owned', _owned.toList());
       await p.setString('acc_equipped', jsonEncode(_equipped));
     } catch (_) {}
@@ -110,12 +117,14 @@ class AccessoryService extends ChangeNotifier {
       ? 'assets/accessories/$charId/${itemId}_full.webp'
       : 'assets/accessories/$charId/$itemId.webp';
 
-  /// STUBBED purchase: spends local coins, equips immediately, and tells the
-  /// level service (support score). Real payment replaces the coin check.
+  /// Purchase: debits the real balance, equips immediately, and tells the
+  /// level service (support score).
   Future<bool> buyAndEquip(String charId, AccessoryItem it) async {
     if (!owns(charId, it.id)) {
-      if (coins < it.coins) return false;
-      coins -= it.coins;
+      final r = await DramaService.instance.purchaseAccessory(it.id, it.coins);
+      if (r['success'] != true) return false;
+      final bal = (r['balance'] as num?)?.toInt();
+      if (bal != null) MockApi.balanceFeed.value = bal;
       _owned.add('$charId:${it.id}');
       try {
         await LevelService().recordAccessorySupport(it.coins);
