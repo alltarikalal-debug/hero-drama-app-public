@@ -5,7 +5,7 @@ import '../checkin_streak.dart';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show ValueNotifier, debugPrint;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -67,7 +67,17 @@ class MockApi {
   static const int kReferralCoins = AppKnobs.referralCoins;
   final math.Random _rnd = math.Random();
 
-  int get _balance => AppKnobs.startingCoins + _ciBonus - _spent;
+  /// Live balance for UI chips (header pill). Null until the offline mock
+  /// has loaded; real backends keep using the signed-in user's balance.
+  static final ValueNotifier<int?> balanceFeed = ValueNotifier<int?>(null);
+
+  int get _balance {
+    final b = AppKnobs.startingCoins + _ciBonus - _spent;
+    if (balanceFeed.value != b) {
+      Future.microtask(() => balanceFeed.value = b);
+    }
+    return b;
+  }
   // Coin ledger shown on the wallet history screen. Every credit goes through
   // _credit so the header, rewards screen and history share one balance.
   final List<Map<String, dynamic>> _ledger = [];
@@ -190,6 +200,7 @@ class MockApi {
         ..clear()
         ..addAll([for (final e in (m['ledger'] as List? ?? const [])) Map<String, dynamic>.from(e as Map)]);
       _spent = (m['spent'] as num?)?.toInt() ?? 0;
+      balanceFeed.value = _balance;
       _tasksDone.addAll(((m['tasksDone'] as List?) ?? const []).cast<String>());
       _unlocked.addAll(((m['unlocked'] as List?) ?? const []).cast<String>());
       _chestsClaimed

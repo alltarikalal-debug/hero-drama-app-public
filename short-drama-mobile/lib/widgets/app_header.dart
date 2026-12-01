@@ -10,6 +10,7 @@ import '../presentation/notifications/notifications_screen.dart';
 import '../services/drama/drama_service.dart';
 import '../services/marketing/marketing_event_names.dart';
 import '../services/user_provider.dart';
+import '../services/api/mock_api.dart';
 import 'light_line.dart';
 import '../widgets/discount_offer.dart';
 import 'header_glass_chip.dart';
@@ -103,8 +104,10 @@ class _AppHeaderState extends State<AppHeader> {
                 children: [
                   KeyedSubtree(key: _coinKey, child: const CoinGlyph(size: 14)),
                   SizedBox(width: 1.w),
-                  Text(
-                    '$coins',
+                  ValueListenableBuilder<int?>(
+                    valueListenable: MockApi.balanceFeed,
+                    builder: (_, feed, __) => Text(
+                    '${feed ?? coins}',
                     style: TextStyle(
                       fontSize: 10.sp,
                       fontWeight: FontWeight.w800,
@@ -112,6 +115,7 @@ class _AppHeaderState extends State<AppHeader> {
                           ? AppTheme.textPrimaryDark
                           : AppTheme.textPrimaryLight,
                     ),
+                  ),
                   ),
                 ],
               ),
