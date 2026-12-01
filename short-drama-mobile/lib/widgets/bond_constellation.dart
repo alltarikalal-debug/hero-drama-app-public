@@ -1,3 +1,4 @@
+import '../core/zt.dart';
 import 'package:flutter/material.dart';
 
 /// Bond diary card: the journal scroll as a parchment backdrop with the
@@ -44,11 +45,11 @@ class BondConstellationCard extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(40, 34, 40, 34),
           child: Column(children: [
-            Text('$charName 的星图',
+            Text(zt('$charName 的星图', '$charName\'s star map'),
                 style: const TextStyle(
                     color: _ink, fontSize: 15, fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
-            Text('$stars / $total 星 · $title',
+            Text(zt('$stars / $total 星 · $title', '$stars / $total stars · $title'),
                 key: const ValueKey('bond-stars'),
                 style: const TextStyle(color: _ink, fontSize: 12.5)),
             Expanded(

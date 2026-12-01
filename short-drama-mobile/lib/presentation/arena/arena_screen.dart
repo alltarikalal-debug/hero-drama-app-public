@@ -1,3 +1,4 @@
+import '../../core/zt.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/character_peek.dart';
 import 'package:provider/provider.dart';
@@ -69,14 +70,14 @@ class _ArenaScreenState extends State<ArenaScreen> {
                     TextButton(
                       onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const ArenaSocialScreen())),
-                      child: const Text('好友 · 擂台 · 茶馆', style: TextStyle(color: _ink)),
+                      child: Text(zt(zt('好友 · 擂台 · 茶馆', 'Friends · Arena · Tea house'), 'Friends · Arena · Tea house'), style: TextStyle(color: _ink)),
                     ),
                     const SmartBackButton(color: _ink),
                   ]),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: pad + 8),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      const Text('Arena',
+                      Text('Arena',
                           style: TextStyle(
                               fontFamily: 'serif',
                               fontSize: 40,
@@ -89,7 +90,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
                         decoration: BoxDecoration(
                             color: const Color(0xFFB3261E),
                             borderRadius: BorderRadius.circular(4)),
-                        child: const Text('竞技',
+                        child: Text(zt(zt('竞技', 'Compete'), 'Compete'),
                             style: TextStyle(color: Colors.white, fontSize: 11)),
                       ),
                     ]),
@@ -109,8 +110,8 @@ class _ArenaScreenState extends State<ArenaScreen> {
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) =>
                                     const ColoredBox(color: Color(0xFF8A1C14))),
-                            const Center(
-                              child: Text('各国排行',
+                            Center(
+                              child: Text(zt(zt('各国排行', 'Rankings by country'), 'Rankings by country'),
                                   style: TextStyle(
                                       color: Color(0xFFFFE7A8),
                                       fontSize: 20,

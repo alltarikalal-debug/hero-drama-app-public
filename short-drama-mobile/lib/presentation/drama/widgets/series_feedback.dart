@@ -109,11 +109,12 @@ class _SeriesFeedbackState extends State<SeriesFeedback> {
             const Spacer(),
             // Free-text comments are hidden: the app has no user-generated content (store policy).
             if (kSeriesCommentsEnabled)
-            TextButton.icon(
-              onPressed: _openComments,
-              icon: Icon(Icons.chat_bubble_outline_rounded, color: c, size: 18),
-              label: Text('Comments', style: TextStyle(color: c)),
-            ),
+              TextButton.icon(
+                onPressed: _openComments,
+                icon:
+                    Icon(Icons.chat_bubble_outline_rounded, color: c, size: 18),
+                label: Text('Comments', style: TextStyle(color: c)),
+              ),
           ],
         ),
       ],

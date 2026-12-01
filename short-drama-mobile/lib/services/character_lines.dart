@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
-/// Everything a companion says is simplified Chinese (the app is Chinese
-/// first; no Arabic next to characters). One place, easy to review.
+import '../core/zt.dart';
+
+/// Everything a companion says: simplified Chinese for the zh locale,
+/// English for everyone else. One place, easy to review.
 class CharacterLines {
   CharacterLines._();
 
@@ -33,8 +35,34 @@ class CharacterLines {
     'autumn': ['秋叶落了，一页一页翻过。'],
   };
 
+  static const Map<String, List<String>> _en = {
+    'tab0': ['Welcome back. Tap Play now and I will quietly keep you company.', 'What are we watching today? I am with you.'],
+    'tab2': ['Your daily rewards are here. Even a small step counts.', 'Do not forget to claim today\'s reward.'],
+    'tab3': ['Your list is waiting for you.', 'Every drama you saved is here.'],
+    'tab4': ['This is your page: world, level, settings.'],
+    'endEpisode': ['What an episode. The next one starts right away.', 'One good episode after another. Keep going.'],
+    'rain': ['It is raining, let me hold an umbrella.', 'I love the sound of rain.', 'Do not get wet, come closer.'],
+    'storm': ['Wow, that thunder was loud!', 'The thunder made me jump.'],
+    'lightning': ['Look, lightning!'],
+    'clouds': ['That cloud is huge.', 'Look up, the clouds are moving.'],
+    'snow': ['It is snowing. Catch a flake.', 'Snow falls so quietly.'],
+    'petals': ['Petals are drifting in on the wind.', 'The breeze smells of flowers.'],
+    'sparks': ['Sparks are flying.', 'All that golden light is beautiful.'],
+    'lantern': ['A lantern is falling, tap it quick!', 'Catch this lantern.'],
+    'lanternGot': ['Got it. A little XP for you.'],
+    'night': ['It is late and I am a bit sleepy.', 'Good night. More drama tomorrow.'],
+    'dawn': ['Dawn has come, a new day.', 'Good morning. Let us watch together today.'],
+    'sleepy': ['Mmm... let me nap for a moment.'],
+    'seal': ['You finished the whole thing. Time for a golden seal.'],
+    'continue': ['Let us pick up where you left off.'],
+    'calm': ['Calm mode: sound only, no animation.'],
+    'watcher': ['I was stunned by that scene too.', 'My heart skipped at that moment.', 'Iconic scene! Did you see it?'],
+    'newYear': ['Happy New Year, may all go well!'],
+    'autumn': ['Autumn leaves fall, one page at a time.'],
+  };
+
   static String of(String key, {int? salt}) {
-    final l = _lines[key];
+    final l = (ZT.code == 'zh' ? _lines : _en)[key];
     if (l == null || l.isEmpty) return '';
     return l[(salt ?? _r.nextInt(1 << 20)) % l.length];
   }

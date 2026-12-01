@@ -1,3 +1,4 @@
+import '../../core/zt.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -19,7 +20,7 @@ class _TasteQuizScreenState extends State<TasteQuizScreen> {
   Widget build(BuildContext context) {
     final done = _votes.length >= kQuizQuestions.length;
     return Scaffold(
-      appBar: AppBar(title: const Text('品味测试  Taste quiz')),
+      appBar: AppBar(title: Text(zt('品味测试  Taste quiz', 'Taste quiz'))),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: done ? _result(context) : _question(),
@@ -30,9 +31,12 @@ class _TasteQuizScreenState extends State<TasteQuizScreen> {
   Widget _question() {
     final q = kQuizQuestions[_votes.length];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('${_votes.length + 1} / ${kQuizQuestions.length}', style: const TextStyle(color: Colors.white54)),
+      Text('${_votes.length + 1} / ${kQuizQuestions.length}',
+          style: const TextStyle(color: Colors.white54)),
       const SizedBox(height: 10),
-      Text(q.$1, key: const Key('quiz_question'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+      Text(q.$1,
+          key: const Key('quiz_question'),
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
       const SizedBox(height: 18),
       for (final a in q.$2)
         Padding(
@@ -42,7 +46,9 @@ class _TasteQuizScreenState extends State<TasteQuizScreen> {
             child: OutlinedButton(
               key: Key('quiz_${a.$2}_${_votes.length}'),
               onPressed: () => setState(() => _votes.add(a.$2)),
-              child: Padding(padding: const EdgeInsets.all(10), child: Text(a.$1, style: const TextStyle(fontSize: 16))),
+              child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Text(a.$1, style: const TextStyle(fontSize: 16))),
             ),
           ),
         ),
@@ -53,9 +59,11 @@ class _TasteQuizScreenState extends State<TasteQuizScreen> {
     final id = quizResult(_votes);
     final c = CharacterService.all.where((x) => x.id == id).firstOrNull;
     return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Text('你的世界', style: TextStyle(color: c?.accent2 ?? Colors.white70)),
+      Text(zt('你的世界', 'Your world'), style: TextStyle(color: c?.accent2 ?? Colors.white70)),
       const SizedBox(height: 8),
-      Text(c?.name ?? id, key: const Key('quiz_result'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+      Text(c?.name ?? id,
+          key: const Key('quiz_result'),
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
       const SizedBox(height: 6),
       if (c != null) Text(c.tagline),
       const SizedBox(height: 22),
@@ -69,7 +77,9 @@ class _TasteQuizScreenState extends State<TasteQuizScreen> {
         },
         child: const Text('Choose this world'),
       ),
-      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Keep my current world')),
+      TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Keep my current world')),
     ]);
   }
 }

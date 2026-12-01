@@ -318,24 +318,48 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                   context,
                   MaterialPageRoute(
                       builder: (_) => const CharacterChoiceScreen()))),
-          _MenuItem(Icons.trending_up_rounded, 'Level & progress', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProgressScreen()))),
-          _MenuItem(Icons.groups_rounded, 'Watch party', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WatchPartyLobbyScreen()))),
-          _MenuItem(Icons.photo_album_rounded, 'Scrapbook', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ScrapbookScreen()))),
-          _MenuItem(Icons.hourglass_bottom_rounded, 'Free trial', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TrialScreen()))),
-          _MenuItem(Icons.volume_up_rounded, 'Sound', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SoundSettingsScreen()))),
-          _MenuItem(Icons.public_rounded, 'Change world', () => SmartBackButton.changeWorld(context)),
+          _MenuItem(
+              Icons.trending_up_rounded,
+              'Level & progress',
+              () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ProgressScreen()))),
+          _MenuItem(
+              Icons.groups_rounded,
+              'Watch party',
+              () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const WatchPartyLobbyScreen()))),
+          _MenuItem(
+              Icons.photo_album_rounded,
+              'Scrapbook',
+              () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ScrapbookScreen()))),
+          _MenuItem(
+              Icons.hourglass_bottom_rounded,
+              'Free trial',
+              () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const TrialScreen()))),
+          _MenuItem(
+              Icons.volume_up_rounded,
+              'Sound',
+              () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const SoundSettingsScreen()))),
+          _MenuItem(Icons.public_rounded, 'Change world',
+              () => SmartBackButton.changeWorld(context)),
           if (!context.watch<CharacterService>().isClassic)
             _MenuItem(Icons.logout_rounded, 'Exit world (Classic)',
                 () => SmartBackButton.exitWorld(context)),
-          _MenuItem(
-              Icons.emoji_events_rounded,
+          _MenuItem(Icons.emoji_events_rounded,
               'Arena card on Home: ${HomePrefs.instance.showArena.value ? 'on' : 'off'}',
               () async {
-            await HomePrefs.instance.setArena(!HomePrefs.instance.showArena.value);
+            await HomePrefs.instance
+                .setArena(!HomePrefs.instance.showArena.value);
             if (mounted) setState(() {});
           }),
-          _MenuItem(
-              Icons.face_retouching_natural_rounded,
+          _MenuItem(Icons.face_retouching_natural_rounded,
               'Companion banner: ${HomePrefs.instance.showCompanion.value ? 'on' : 'off'}',
               () async {
             await HomePrefs.instance

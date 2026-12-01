@@ -52,7 +52,8 @@ class ContinueWatchingCard extends StatelessWidget {
                       fallbackIcon: Icons.movie_rounded,
                       isDark: isDark,
                     ),
-                    const Positioned(left: 6, top: 6, child: PosterLogo(size: 26)),
+                    const Positioned(
+                        left: 6, top: 6, child: PosterLogo(size: 26)),
                     Positioned(
                         right: 6,
                         top: 6,
@@ -60,7 +61,8 @@ class ContinueWatchingCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               CountryFlagChip(code: entry.series.country),
-                              EpisodeCountChip(count: entry.series.totalEpisodes),
+                              EpisodeCountChip(
+                                  count: entry.series.totalEpisodes),
                             ])),
                     Container(
                       decoration: BoxDecoration(

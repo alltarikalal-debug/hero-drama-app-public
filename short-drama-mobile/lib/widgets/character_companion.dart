@@ -1,3 +1,4 @@
+import '../core/zt.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -574,7 +575,7 @@ class CharacterBanner extends StatelessWidget {
                                   color: Colors.black.withValues(alpha: 0.45),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(color: ch.accent2)),
-                              child: Text('${snap.data!.level}级',
+                              child: Text(zt('${snap.data!.level}级', 'Lv ${snap.data!.level}'),
                                   key: const ValueKey('banner-level'),
                                   style: const TextStyle(
                                       color: Colors.white,
@@ -733,7 +734,7 @@ Future<void> showOutfitSheet(BuildContext context) {
                 CharacterExpression.instance.trigger(CharacterMood.joyful);
               } else if (ctx.mounted) {
                 ScaffoldMessenger.of(ctx).showSnackBar(
-                    const SnackBar(content: Text('金币不足')));
+                    SnackBar(content: Text(zt('金币不足', 'Not enough coins'))));
               }
             }
           },
@@ -759,7 +760,7 @@ Future<void> showOutfitSheet(BuildContext context) {
                   style: const TextStyle(color: Colors.white, fontSize: 11.5)),
               Padding(
                 padding: const EdgeInsets.only(bottom: 6, top: 2),
-                child: Text(on ? '已装备' : owned ? '已拥有' : '${it.coins} 金币',
+                child: Text(on ? zt('已装备', 'Equipped') : owned ? zt('已拥有', 'Owned') : zt('${it.coins} 金币', '${it.coins} coins'),
                     style: TextStyle(
                         color: on ? ch.accent2 : Colors.white70, fontSize: 11)),
               ),
@@ -776,13 +777,13 @@ Future<void> showOutfitSheet(BuildContext context) {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(children: [
-          Text('${ch.name}的饰品',
+          Text(zt('${ch.name}的饰品', '${ch.name}\'s accessories'),
               style: const TextStyle(
                   color: Colors.white,
                   fontSize: 17,
                   fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text('${acc.coins} 金币（测试余额，暂无真实支付）',
+          Text(zt('${acc.coins} 金币（测试余额，暂无真实支付）', '${acc.coins} coins (demo balance, no real payment)'),
               style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
           const SizedBox(height: 10),

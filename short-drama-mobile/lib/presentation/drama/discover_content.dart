@@ -389,21 +389,22 @@ class _HotTile extends StatelessWidget {
                     height: 1.2,
                   ),
                 ),
-                SizedBox(height: 0.4.h),
-                Row(
-                  children: [
-                    Icon(Icons.play_arrow_rounded,
-                        size: 12, color: textColor.withValues(alpha: 0.5)),
-                    SizedBox(width: 0.5.w),
-                    Text(
-                      series.viewCountLabel,
-                      style: TextStyle(
-                        color: textColor.withValues(alpha: 0.5),
-                        fontSize: 8.5.sp,
+                if (series.viewCount > 0) SizedBox(height: 0.4.h),
+                if (series.viewCount > 0)
+                  Row(
+                    children: [
+                      Icon(Icons.play_arrow_rounded,
+                          size: 12, color: textColor.withValues(alpha: 0.5)),
+                      SizedBox(width: 0.5.w),
+                      Text(
+                        series.viewCountLabel,
+                        style: TextStyle(
+                          color: textColor.withValues(alpha: 0.5),
+                          fontSize: 8.5.sp,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -614,37 +615,41 @@ class _BecauseYouWatched extends StatelessWidget {
   }
 }
 
-
 /// Arena entry on Home. Adds one card; removes nothing. Works in Classic and worlds.
 class _ArenaEntry extends StatelessWidget {
   const _ArenaEntry();
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
       valueListenable: HomePrefs.instance.showArena,
-      builder: (context, on, _) => !on ? const SizedBox.shrink() : Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-        child: Material(
-          color: const Color(0xFF2B2118),
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ArenaScreen())),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(children: [
-                Icon(Icons.emoji_events_rounded, color: Color(0xFFE8C77B)),
-                SizedBox(width: 10),
-                Expanded(
-                    child: Text('ARENA  ·  see your rank',
-                        style: TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 0.5))),
-                Icon(Icons.chevron_right_rounded, color: Colors.white70),
-              ]),
-            ),
-          ),
-        ),
-      ));
+      builder: (context, on, _) => !on
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: Material(
+                color: const Color(0xFF2B2118),
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ArenaScreen())),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    child: Row(children: [
+                      Icon(Icons.emoji_events_rounded,
+                          color: Color(0xFFE8C77B)),
+                      SizedBox(width: 10),
+                      Expanded(
+                          child: Text('ARENA  ·  see your rank',
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.5))),
+                      Icon(Icons.chevron_right_rounded, color: Colors.white70),
+                    ]),
+                  ),
+                ),
+              ),
+            ));
 }
 
 /// One-tap "Play now" / "Continue" on Home. Resumes the latest unfinished
@@ -671,7 +676,8 @@ class _PlayNowState extends State<_PlayNow> {
       for (final e in h) {
         if (!e.completed) {
           if (mounted) {
-            setState(() => _label = 'Continue: ${e.series.title} · Ep ${e.episodeNumber}');
+            setState(() =>
+                _label = 'Continue: ${e.series.title} · Ep ${e.episodeNumber}');
           }
           return;
         }
@@ -710,7 +716,9 @@ class _PlayNowState extends State<_PlayNow> {
       final eps = await svc.fetchEpisodes(series.id);
       if (eps.isEmpty || !mounted) return;
       await DramaNav.openPlayer(context,
-          series: series, episodes: eps, startIndex: idx.clamp(0, eps.length - 1));
+          series: series,
+          episodes: eps,
+          startIndex: idx.clamp(0, eps.length - 1));
     } catch (_) {
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -735,15 +743,19 @@ class _PlayNowState extends State<_PlayNow> {
                     ? const SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 26),
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.play_arrow_rounded,
+                        color: Colors.white, size: 26),
                 const SizedBox(width: 10),
                 Expanded(
                     child: Text(_label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15))),
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15))),
               ]),
             ),
           ),

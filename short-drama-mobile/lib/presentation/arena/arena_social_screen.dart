@@ -1,3 +1,4 @@
+import '../../core/zt.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/arena/arena_social.dart';
@@ -17,8 +18,7 @@ Color _accent(String charId) {
   return _gold;
 }
 
-const _cn = {'huoling': '火铃', 'shenyue': '沈月', 'fengyu': '风羽', 'xuelian': '雪寒', 'jinlei': '金蕾'};
-String _charName(String charId) => _cn[charId] ?? '';
+String _charName(String charId) => charName(charId);
 
 Widget _avatar(SocialPlayer p, {double size = 44}) => Container(
       width: size,
@@ -92,11 +92,11 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
           backgroundColor: _paper,
           foregroundColor: _ink,
           elevation: 0,
-          title: const Text('擂台 · Social', style: TextStyle(fontFamily: 'serif')),
-          bottom: const TabBar(
+          title: Text(zt('擂台 · Social', 'Arena · Social'), style: TextStyle(fontFamily: 'serif')),
+          bottom: TabBar(
             labelColor: _ink,
             indicatorColor: _gold,
-            tabs: [Tab(text: '好友'), Tab(text: '擂台赛'), Tab(text: '茶馆'), Tab(text: '名人堂')],
+            tabs: [Tab(text: zt('好友', 'Friends')), Tab(text: zt('擂台赛', 'Arena')), Tab(text: zt('茶馆', 'Tea house')), Tab(text: zt('名人堂', 'Hall of fame'))],
           ),
         ),
         body: s == null
@@ -124,35 +124,35 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(p.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _ink)),
-                    Text('${_charName(p.charId)} · 连续 ${p.streak} 天 · 战力 ${p.power}',
+                    Text(zt('${_charName(p.charId)} · 连续 ${p.streak} 天 · 战力 ${p.power}', '${_charName(p.charId)} · ${p.streak}-day streak · power ${p.power}'),
                         style: TextStyle(fontSize: 12, color: _ink.withValues(alpha: 0.6))),
                   ]),
                 ),
                 if (s.isFriend(p))
-                  const Text('好友', style: TextStyle(color: _red, fontWeight: FontWeight.w700)),
+                  Text(zt('好友', 'Friends'), style: TextStyle(color: _red, fontWeight: FontWeight.w700)),
               ]),
               Wrap(spacing: 6, children: [
                 TextButton(
                   onPressed: () => _do(() => s.toggleFollow(p.id)),
-                  child: Text(s.follows.contains(p.id) ? '已关注' : '关注'),
+                  child: Text(s.follows.contains(p.id) ? zt('已关注', 'Following') : zt('关注', 'Follow')),
                 ),
                 TextButton(
                   onPressed: s.likes.contains(p.id) ? null : () => _do(() => s.like(p.id)),
-                  child: Text(s.likes.contains(p.id) ? '已赞' : '点赞'),
+                  child: Text(s.likes.contains(p.id) ? zt('已赞', 'Liked') : zt('点赞', 'Like')),
                 ),
                 if (s.isFriend(p)) ...[
                   TextButton(
                     onPressed: s.canEmote(p.id, now)
-                        ? () => _do(() => s.sendEmote(p.id, now), '已发送：${kEmotes.first}')
+                        ? () => _do(() => s.sendEmote(p.id, now), zt('已发送：${kEmotes.first}', 'Sent: ${kEmotes.first}'))
                         : null,
-                    child: Text(s.canEmote(p.id, now) ? kEmotes.first : '今日已发'),
+                    child: Text(s.canEmote(p.id, now) ? kEmotes.first : zt('今日已发', 'Sent today')),
                   ),
                   for (final g in kGifts)
                     TextButton(
                       onPressed: s.canGift(p.id, now)
-                          ? () => _do(() => s.sendGift(p.id, now), '已送出${g.$2}')
+                          ? () => _do(() => s.sendGift(p.id, now), zt('已送出${g.$2}', 'Gift sent: ${g.$2}'))
                           : null,
-                      child: Text(s.canGift(p.id, now) ? '送${g.$2}' : '今日已送'),
+                      child: Text(s.canGift(p.id, now) ? zt('送${g.$2}', 'Send ${g.$2}') : zt('今日已送', 'Sent today')),
                     ),
                 ],
               ]),
@@ -175,7 +175,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
           _avatar(f),
           const SizedBox(width: 10),
           Expanded(
-            child: Text('今日双人任务：和${f.name}各看完 1 集（今日已看 $_epsToday 集）',
+            child: Text(zt('今日双人任务：和${f.name}各看完 1 集（今日已看 $_epsToday 集）', 'Duo quest today: each watch 1 episode with ${f.name} ($_epsToday watched today)'),
                 style: const TextStyle(color: _ink)),
           ),
           TextButton(
@@ -184,10 +184,10 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
                 ? () async {
                     await s.claimDuo(now);
                     final g = await LevelService().recordBonusXp(kDuoXp, dailyCap: 60);
-                    if (mounted) setState(() => _note = '双人任务完成，经验 +$g');
+                    if (mounted) setState(() => _note = zt('双人任务完成，经验 +$g', 'Duo quest done, XP +$g'));
                   }
                 : null,
-            child: Text(claimed ? '已领取' : '领取'),
+            child: Text(claimed ? zt('已领取', 'Claimed') : zt('领取', 'Claim')),
           ),
         ]),
       ),
@@ -211,11 +211,11 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
                 fit: BoxFit.cover,
                 alignment: const Alignment(0, 0.15),
                 errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF1B2238))),
-            const Align(
+            Align(
               alignment: Alignment.bottomCenter,
               child: Padding(
                 padding: EdgeInsets.only(bottom: 10),
-                child: Text('擂台赛',
+                child: Text(zt('擂台赛', 'Arena'),
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 20,
@@ -228,22 +228,22 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
         ),
       ),
       const SizedBox(height: 10),
-      Text('第 ${roundIndex(now) + 1} 轮 / 每日 3 轮', style: const TextStyle(fontSize: 18, color: _ink, fontFamily: 'serif')),
+      Text(zt('第 ${roundIndex(now) + 1} 轮 / 每日 3 轮', 'Round ${roundIndex(now) + 1} of 3 today'), style: const TextStyle(fontSize: 18, color: _ink, fontFamily: 'serif')),
       const SizedBox(height: 8),
-      Text('战力 = 观看分钟 + 完成集数 + 连续天数加成，每日有上限。当前连续 $_streak 天。',
+      Text(zt('战力 = 观看分钟 + 完成集数 + 连续天数加成，每日有上限。当前连续 $_streak 天。', 'Power = minutes watched + episodes finished + streak bonus, capped daily. Current streak: $_streak days.'),
           style: TextStyle(color: _ink.withValues(alpha: 0.7))),
       const SizedBox(height: 16),
       Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-        _power('你', _myPower),
-        const Text('VS', style: TextStyle(fontSize: 22, color: _red, fontWeight: FontWeight.w800)),
-        _power('对手', joined ? opp : null),
+        _power(zt('你', 'You'), _myPower),
+        Text('VS', style: TextStyle(fontSize: 22, color: _red, fontWeight: FontWeight.w800)),
+        _power(zt('对手', 'Opponent'), joined ? opp : null),
       ]),
       const SizedBox(height: 16),
       if (!joined)
         FilledButton(
             style: FilledButton.styleFrom(backgroundColor: _red),
             onPressed: () => _do(() => s.joinRound(key)),
-            child: const Text('参加本轮'))
+            child: Text(zt('参加本轮', 'Join this round')))
       else if (!s.roundPaid(key))
         FilledButton(
             style: FilledButton.styleFrom(backgroundColor: _gold),
@@ -254,13 +254,13 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
                 await s.addSeason(20);
                 CharacterExpression.instance.trigger(CharacterMood.surprised);
               }
-              if (mounted) setState(() => _note = win ? '获胜！经验 +20' : '再接再厉');
+              if (mounted) setState(() => _note = win ? zt('获胜！经验 +20', 'You win! XP +20') : zt('再接再厉', 'Keep going'));
             },
-            child: const Text('结算本轮'))
+            child: Text(zt('结算本轮', 'Settle this round')))
       else
-        Text(win ? '本轮获胜' : '本轮告负，下一轮再来', style: const TextStyle(color: _red, fontSize: 16)),
+        Text(win ? zt('本轮获胜', 'You won this round') : zt('本轮告负，下一轮再来', 'You lost this round, try the next one'), style: const TextStyle(color: _red, fontSize: 16)),
       const SizedBox(height: 16),
-      Text('赛季段位：${seasonTier(s.seasonPoints)}（${s.seasonPoints} 分）', style: const TextStyle(color: _ink)),
+      Text(zt('赛季段位：${seasonTier(s.seasonPoints)}（${s.seasonPoints} 分）', 'Season rank: ${seasonTier(s.seasonPoints)} (${s.seasonPoints} pts)'), style: const TextStyle(color: _ink)),
       if (_note != null) Text(_note!, style: const TextStyle(color: _red)),
     ]);
   }
@@ -292,7 +292,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _ink))),
                   TextButton(
                     onPressed: full ? null : () => _do(() => s.joinHouse(joined ? null : h.id)),
-                    child: Text(joined ? '退出' : (full ? '已满' : '加入')),
+                    child: Text(joined ? zt('退出', 'Leave') : (full ? zt('已满', 'Full') : zt('加入', 'Join'))),
                   ),
                 ]),
                 const SizedBox(height: 6),
@@ -301,9 +301,9 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
                     color: _gold,
                     backgroundColor: _ink.withValues(alpha: 0.1)),
                 const SizedBox(height: 4),
-                Text('本周 $eps / ${TeaHouse.goal} 集 · ${houseMilestone(eps)}',
+                Text(zt('本周 $eps / ${TeaHouse.goal} 集 · ${houseMilestone(eps)}', 'This week $eps / ${TeaHouse.goal} eps · ${houseMilestone(eps)}'),
                     style: TextStyle(fontSize: 12, color: _ink.withValues(alpha: 0.6))),
-                if (joined) Text('每看一集，点亮一盏灯笼 🏮', style: TextStyle(fontSize: 12, color: _ink.withValues(alpha: 0.6))),
+                if (joined) Text(zt('每看一集，点亮一盏灯笼 🏮', 'Every episode you watch lights a lantern 🏮'), style: TextStyle(fontSize: 12, color: _ink.withValues(alpha: 0.6))),
               ]),
             ),
           );
@@ -314,7 +314,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
   Widget _fame(ArenaSocialStore s) {
     final top = [..._players]..sort((a, b) => b.power.compareTo(a.power));
     return ListView(padding: const EdgeInsets.all(12), children: [
-      const Text('名人堂 · 仅显示名字，奖励为外观', style: TextStyle(color: _ink, fontFamily: 'serif', fontSize: 16)),
+      Text(zt('名人堂 · 仅显示名字，奖励为外观', 'Hall of fame · names only, rewards are cosmetic'), style: TextStyle(color: _ink, fontFamily: 'serif', fontSize: 16)),
       const SizedBox(height: 8),
       for (var i = 0; i < 10 && i < top.length; i++)
         ListTile(

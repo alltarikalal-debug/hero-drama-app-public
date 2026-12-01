@@ -1,7 +1,8 @@
+import '../core/zt.dart';
 /// Local recommendations and spoiler-free recap. Pure, no network.
 
 /// The genre each character likes (matches the demo genres).
-const kCharacterGenre = {
+final kCharacterGenre = {
   'huoling': 'Revenge',
   'shenyue': 'Romance',
   'fengyu': 'Fantasy',
@@ -9,18 +10,18 @@ const kCharacterGenre = {
   'jinlei': 'CEO / Billionaire',
 };
 
-const kCharacterCn = {'huoling': '火铃', 'shenyue': '沈月', 'fengyu': '风羽', 'xuelian': '雪寒', 'jinlei': '金蕾'};
+final ZhNames kCharacterCn = ZhNames();
 
 /// Emotion words per genre (no plot, so no spoilers).
-const kGenreEmotion = {
-  'Romance': '心动',
-  'Revenge': '热血',
-  'CEO / Billionaire': '霸气',
-  'Urban': '日常',
-  'Fantasy': '奇幻',
-  'Suspense': '紧张',
-  'Kids / Family': '温馨',
-  'Werewolf': '神秘',
+final kGenreEmotion = {
+  'Romance': zt('心动', 'Heartbeat'),
+  'Revenge': zt('热血', 'Fierce'),
+  'CEO / Billionaire': zt('霸气', 'Bold'),
+  'Urban': zt('日常', 'Everyday'),
+  'Fantasy': zt('奇幻', 'Magical'),
+  'Suspense': zt('紧张', 'Tense'),
+  'Kids / Family': zt('温馨', 'Warm'),
+  'Werewolf': zt('神秘', 'Mysterious'),
 };
 
 class RecItem {
@@ -57,7 +58,7 @@ List<(String, int)> recapEmotions(List<RecItem> all, Set<String> finished) {
 }
 
 String recapLine(List<(String, int)> emotions, int seals) {
-  if (seals == 0) return '还没有印章。看完一部剧，这里会记下你的心情。';
+  if (seals == 0) return zt('还没有印章。看完一部剧，这里会记下你的心情。', 'No stamps yet. Finish a drama and your mood is recorded here.');
   final top = emotions.isEmpty ? '' : emotions.first.$1;
-  return '你已集齐 $seals 枚印章${top.isEmpty ? '' : '，最多的心情是「$top」'}。';
+  return zt('你已集齐 $seals 枚印章${top.isEmpty ? '' : '，最多的心情是「$top」'}。', 'You have $seals stamps${top.isEmpty ? '' : ', most often feeling "$top"'}.');
 }

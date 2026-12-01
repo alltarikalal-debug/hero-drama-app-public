@@ -1,3 +1,4 @@
+import '../../../core/zt.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -17,7 +18,8 @@ Future<void> showCharacterRecommendation(BuildContext context) async {
   if (cid == null) return;
   final list = await DramaService.instance.fetchForYou(limit: 30);
   final finished = (await SealBook.all()).toSet();
-  final id = recommendFor(cid, [for (final s in list) RecItem(s.id.toString(), s.genreName)], finished);
+  final id = recommendFor(cid,
+      [for (final s in list) RecItem(s.id.toString(), s.genreName)], finished);
   final pick = list.where((s) => s.id.toString() == id).firstOrNull;
   if (pick == null || !context.mounted) return;
   await showModalBottomSheet<void>(
@@ -26,16 +28,22 @@ Future<void> showCharacterRecommendation(BuildContext context) async {
     builder: (ctx) => Padding(
       padding: const EdgeInsets.all(20),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('${kCharacterCn[cid] ?? ''}推荐', style: const TextStyle(color: Color(0xFFE8C65A), fontSize: 16, fontWeight: FontWeight.w700)),
+        Text(zt('${charName(cid ?? '')}推荐', '${charName(cid ?? '')} recommends'),
+            style: const TextStyle(
+                color: Color(0xFFE8C65A),
+                fontSize: 16,
+                fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        Text(pick.title, key: const Key('rec_title'), style: const TextStyle(color: Colors.white, fontSize: 20)),
+        Text(pick.title,
+            key: const Key('rec_title'),
+            style: const TextStyle(color: Colors.white, fontSize: 20)),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: () {
             Navigator.of(ctx).pop();
             DramaNav.openSeries(context, pick);
           },
-          child: const Text('去看看'),
+          child: Text(zt('去看看', 'Take a look')),
         ),
       ]),
     ),

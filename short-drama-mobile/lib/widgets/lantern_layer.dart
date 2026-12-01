@@ -1,3 +1,4 @@
+import '../core/zt.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -163,7 +164,7 @@ class _LanternLayerState extends State<LanternLayer>
                 onTap: _tap,
                 child: _popped
                     ? Text(
-                        _coinGot ? '+1 金币' : (_granted > 0 ? '+$_granted 经验' : '今日灯笼已满'),
+                        _coinGot ? zt('+1 金币', '+1 coin') : (_granted > 0 ? zt('+$_granted 经验', '+$_granted XP') : zt('今日灯笼已满', 'Lantern limit reached today')),
                         style: const TextStyle(
                             color: Color(0xFFFFD36B),
                             fontSize: 18,

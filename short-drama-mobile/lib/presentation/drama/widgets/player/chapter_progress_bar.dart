@@ -101,7 +101,10 @@ class _ChapterProgressBarState extends State<ChapterProgressBar> {
                           widthFactor: playedFraction.toDouble(),
                           child: Container(
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(colors: [Color(0xFFB3261E), Color(0xFFE8C65A)]),
+                              gradient: const LinearGradient(colors: [
+                                Color(0xFFB3261E),
+                                Color(0xFFE8C65A)
+                              ]),
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -173,8 +176,10 @@ class SwordThumbPainter extends CustomPainter {
       ..lineTo(9, cy + 2)
       ..close();
     c.drawPath(blade, Paint()..color = const Color(0xFFF2EFE6));
-    c.drawRect(Rect.fromLTWH(7, 0, 3, s.height), Paint()..color = const Color(0xFFE8C65A));
-    c.drawRect(Rect.fromLTWH(0, cy - 1.5, 7, 3), Paint()..color = const Color(0xFFB3261E));
+    c.drawRect(Rect.fromLTWH(7, 0, 3, s.height),
+        Paint()..color = const Color(0xFFE8C65A));
+    c.drawRect(Rect.fromLTWH(0, cy - 1.5, 7, 3),
+        Paint()..color = const Color(0xFFB3261E));
   }
 
   @override

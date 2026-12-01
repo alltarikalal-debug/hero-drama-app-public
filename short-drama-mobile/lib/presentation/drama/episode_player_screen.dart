@@ -1,3 +1,4 @@
+import '../../core/zt.dart';
 import '../../services/engagement.dart';
 import 'daily_hub.dart';
 import '../../widgets/danmaku_layer.dart';
@@ -247,7 +248,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   void initState() {
     super.initState();
     CinemaModeService.instance.load().then((_) {
-      if (mounted && CinemaModeService.instance.enabled) setState(() => _controlsVisible = false);
+      if (mounted && CinemaModeService.instance.enabled)
+        setState(() => _controlsVisible = false);
     });
     _audioHook(true);
     WidgetsBinding.instance.addObserver(this);
@@ -730,7 +732,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     }
     final pos = c.value.position.inSeconds;
     final dur = c.value.duration.inSeconds;
-    if (watcherMomentReached(pos, AppConfigService.instance.expWatcherSeconds, _watcherFired)) {
+    if (watcherMomentReached(
+        pos, AppConfigService.instance.expWatcherSeconds, _watcherFired)) {
       _watcherPending = true;
     }
     if (_watcherPending) {
@@ -779,7 +782,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     await LevelService().recordSeriesFinished();
     try {
       final gs = await DramaService.instance.fetchGenres();
-      await QuestStore.onSeriesFinished(widget.series.genreName, [for (final g in gs) g.name], DateTime.now());
+      await QuestStore.onSeriesFinished(widget.series.genreName,
+          [for (final g in gs) g.name], DateTime.now());
     } catch (_) {}
     final n = (await SealBook.all()).length;
     AudioService.instance?.sfx('success');
@@ -1519,7 +1523,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 ListenableBuilder(
                     listenable: NightModeService.instance..load(),
                     builder: (_, __) => CaptionOverlay(
-                        text: caption, fontSize: NightModeService.instance.scaled(_captionFontSizePx))),
+                        text: caption,
+                        fontSize: NightModeService.instance
+                            .scaled(_captionFontSizePx))),
 
               if (_controlsVisible &&
                   !_locked &&
@@ -1630,7 +1636,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   bottom: 120,
                   child: CharacterPeek(
                     key: const ValueKey('end-peek'),
-                    line: CharacterLines.of(_watcherPending ? 'watcher' : 'endEpisode', salt: _index),
+                    line: CharacterLines.of(
+                        _watcherPending ? 'watcher' : 'endEpisode',
+                        salt: _index),
                     pose: 'celebrate',
                     height: 130,
                   ),
@@ -1638,7 +1646,11 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
 
               // Watcher character: only while paused (never over playing video),
               // at a moment set in the dashboard.
-              if (_watcherPending && !_showAutoNext && c != null && c.value.isInitialized && !c.value.isPlaying)
+              if (_watcherPending &&
+                  !_showAutoNext &&
+                  c != null &&
+                  c.value.isInitialized &&
+                  !c.value.isPlaying)
                 Positioned(
                   left: 0,
                   bottom: 120,
@@ -1657,9 +1669,10 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                     onDone: () async {
                       if (mounted) setState(() => _showSeal = false);
                       final prize = surpriseBox(widget.series.id.toString());
-                      final got = await LevelService().recordBonusXp(prize.amount, dailyCap: 200);
+                      final got = await LevelService()
+                          .recordBonusXp(prize.amount, dailyCap: 200);
                       if (mounted && got > 0) {
-                        showTopToastInfo(context, '宝箱  ${prize.label}  +$got');
+                        showTopToastInfo(context, zt('宝箱  ${prize.label}  +$got', 'Chest  ${prize.label}  +$got'));
                       }
                     },
                   ),
@@ -1989,7 +2002,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
             ),
 
           // Sparse preset-only danmaku (setting in Sound & effects, default on).
-          if (c != null && c.value.isInitialized && !CinemaModeService.instance.enabled)
+          if (c != null &&
+              c.value.isInitialized &&
+              !CinemaModeService.instance.enabled)
             Positioned.fill(
               child: DanmakuLayer(
                 key: ValueKey('dm-${_current.id}'),

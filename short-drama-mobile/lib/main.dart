@@ -20,6 +20,7 @@ import 'package:drama_now/services/locale_provider.dart';
 import 'package:drama_now/services/character_service.dart';
 import 'package:drama_now/services/accessory_service.dart';
 import 'package:drama_now/services/audio_service.dart';
+import 'core/zt.dart';
 import 'l10n/app_localizations.dart';
 
 void main() {
@@ -119,6 +120,7 @@ class MyApp extends StatelessWidget {
             },
             // 🚨 CRITICAL: NEVER REMOVE OR MODIFY
             builder: (context, child) {
+              ZT.sync(context);
               return MediaQuery(
                 data: MediaQuery.of(context).copyWith(
                   textScaler: TextScaler.linear(1.0),

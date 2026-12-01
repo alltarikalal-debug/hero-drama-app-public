@@ -1,3 +1,4 @@
+import '../../core/zt.dart';
 import '../../services/festivals.dart';
 import 'dart:async';
 
@@ -613,29 +614,29 @@ class _SplashScreenState extends State<SplashScreen>
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         if (festivalFor(DateTime.now()) != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 4),
+            padding: EdgeInsets.only(bottom: 4),
             child: Text(festivalFor(DateTime.now())!.greeting,
-                key: const Key('splash_festival'),
-                style: const TextStyle(color: Color(0xFFE8C65A), fontSize: 16, fontWeight: FontWeight.w700)),
+                key: Key('splash_festival'),
+                style: TextStyle(color: Color(0xFFE8C65A), fontSize: 16, fontWeight: FontWeight.w700)),
           ),
         Text(loadingProverb(DateTime.now()),
-            key: const Key('splash_proverb'),
+            key: Key('splash_proverb'),
             style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
       ],
     );
   }
 }
 
-const kLoadingProverbs = [
-  '千里之行，始于足下',
-  '慢工出细活',
-  '好戏在后头',
-  '一寸光阴一寸金',
-  '山重水复疑无路，柳暗花明又一村',
-  '读万卷书，行万里路',
+final kLoadingProverbs = [
+  zt('千里之行，始于足下', 'A journey of a thousand miles begins with a single step'),
+  zt('慢工出细活', 'Good things take time'),
+  zt('好戏在后头', 'The best is yet to come'),
+  zt('一寸光阴一寸金', 'Time is gold'),
+  zt('山重水复疑无路，柳暗花明又一村', 'When the road seems to end, a new view appears'),
+  zt('读万卷书，行万里路', 'Read ten thousand books, walk ten thousand miles'),
 ];
 
 /// One proverb per day, in simplified Chinese.

@@ -1,3 +1,4 @@
+import '../core/zt.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -27,7 +28,7 @@ class HeroCharacter {
   /// Two unlockable outfits: (file key, label). Unlock at day 3 and day 7.
   final List<(String, String)> outfits;
 
-  static const Map<String, String> _fallback = {
+  static final Map<String, String> _fallback = {
     'nextepisode': 'watching',
     'chest': 'greeting',
     'present': 'greeting',
@@ -48,47 +49,47 @@ class CharacterService extends ChangeNotifier {
     ready = _load();
   }
 
-  static const String classicId = 'classic';
-  static const String _key = 'character_choice_v1';
+  static final String classicId = 'classic';
+  static final String _key = 'character_choice_v1';
 
-  static const List<HeroCharacter> all = [
+  static final List<HeroCharacter> all = [
     HeroCharacter(
         id: 'huoling',
         name: 'Huo Ling',
-        tagline: '凤凰烈焰',
-        subtitle: '热烈勇敢，总是第一个看下一集',
+        tagline: zt('凤凰烈焰', 'Phoenix flame'),
+        subtitle: zt('热烈勇敢，总是第一个看下一集', 'Fiery and brave, always first to the next episode'),
         accent: Color(0xFFC0392B),
         accent2: Color(0xFFE8B04A),
         outfits: []),
     HeroCharacter(
         id: 'shenyue',
         name: 'Shen Yue',
-        tagline: '明月清泉',
-        subtitle: '沉静优雅，带一点神秘',
+        tagline: zt('明月清泉', 'Moon and spring'),
+        subtitle: zt('沉静优雅，带一点神秘', 'Calm, graceful, a little mysterious'),
         accent: Color(0xFF4A5BA8),
         accent2: Color(0xFFC9D2F0),
         outfits: []),
     HeroCharacter(
         id: 'fengyu',
         name: 'Feng Yu',
-        tagline: '笑语清风',
-        subtitle: '顽皮的风之灵，让你笑口常开',
+        tagline: zt('笑语清风', 'Laughter on the breeze'),
+        subtitle: zt('顽皮的风之灵，让你笑口常开', 'A playful wind spirit who keeps you smiling'),
         accent: Color(0xFF3FA66A),
         accent2: Color(0xFFE8C65A),
         outfits: []),
     HeroCharacter(
         id: 'xuelian',
         name: 'Xue Han',
-        tagline: '静中藏暖',
-        subtitle: '温柔的雪莲，心怀暖意',
+        tagline: zt('静中藏暖', 'Warmth in stillness'),
+        subtitle: zt('温柔的雪莲，心怀暖意', 'A gentle snow lotus with a warm heart'),
         accent: Color(0xFFA89FD4),
         accent2: Color(0xFFEAF2FF),
         outfits: []),
     HeroCharacter(
         id: 'jinlei',
         name: 'Jin Lei',
-        tagline: '护你周全的女帝',
-        subtitle: '雷霆女帝，守护你的追剧时光',
+        tagline: zt('护你周全的女帝', 'The empress who watches over you'),
+        subtitle: zt('雷霆女帝，守护你的追剧时光', 'Thunder empress, guarding your watch time'),
         accent: Color(0xFF6B4FB3),
         accent2: Color(0xFFE8C65A),
         outfits: []),

@@ -122,15 +122,16 @@ class FeaturedHeroCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                        SizedBox(width: 3.w),
-                        Text(
-                          '${series.viewCountLabel} views',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            fontSize: 9.5.sp,
-                            fontWeight: FontWeight.w600,
+                        if (series.viewCount > 0) SizedBox(width: 3.w),
+                        if (series.viewCount > 0)
+                          Text(
+                            '${series.viewCountLabel} views',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 9.5.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ],

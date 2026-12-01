@@ -1,3 +1,4 @@
+import '../../core/zt.dart';
 import '../../widgets/danmaku_layer.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -73,7 +74,7 @@ class _NightSetting extends StatelessWidget {
       listenable: n,
       builder: (context, _) => SwitchListTile(
         key: const ValueKey('night-switch'),
-        title: const Text('Night reading mode (夜读)'),
+        title: Text(zt('Night reading mode (夜读)', 'Night reading mode')),
         subtitle: const Text('Larger, calmer subtitles for late evening'),
         value: n.enabled,
         onChanged: n.setEnabled,
@@ -91,7 +92,7 @@ class _CinemaSetting extends StatelessWidget {
       listenable: n,
       builder: (context, _) => SwitchListTile(
         key: const ValueKey('cinema-switch'),
-        title: const Text('Cinema mode (影院模式)'),
+        title: Text(zt('Cinema mode (影院模式)', 'Cinema mode')),
         subtitle: const Text('Open episodes with controls hidden and no flying comments'),
         value: n.enabled,
         onChanged: n.setEnabled,
@@ -110,7 +111,7 @@ class _DanmakuSetting extends StatelessWidget {
       listenable: d,
       builder: (context, _) => SwitchListTile(
         key: const ValueKey('danmaku-switch'),
-        title: const Text('Flying comments (弹幕)'),
+        title: Text(zt('Flying comments (弹幕)', 'Flying comments')),
         subtitle: const Text('A few preset emoji and phrases drift over the video. No typing, no chat'),
         value: d.enabled,
         onChanged: d.setEnabled,

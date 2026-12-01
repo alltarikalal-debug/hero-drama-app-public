@@ -1,3 +1,4 @@
+import '../core/zt.dart';
 import 'dart:math' as math;
 
 /// Pure engagement rules (no UI, no network). Unit-tested.
@@ -30,8 +31,8 @@ BoxPrize surpriseBox(String seriesId) {
   // Offline-honest: every prize is bonus XP (the only thing the app can grant
   // without a server). A golden box is rarer and bigger.
   final r = math.Random(seriesId.hashCode & 0x7fffffff);
-  if (r.nextInt(100) < 20) return BoxPrize('xp', 80, '金色宝箱 经验');
-  return BoxPrize('xp', 30 + r.nextInt(31), '宝箱 经验');
+  if (r.nextInt(100) < 20) return BoxPrize('xp', 80, zt('金色宝箱 经验', 'Golden chest XP'));
+  return BoxPrize('xp', 30 + r.nextInt(31), zt('宝箱 经验', 'Chest XP'));
 }
 
 /// Daily fortune stick (每日一签), tied to one series from [seriesIds].
@@ -42,12 +43,12 @@ class Fortune {
   final String? seriesId;
 }
 
-const _fortunes = [
-  ('上上签', '今日宜追剧，好运自来。'),
-  ('上签', '一集未完，一集又起，福气正好。'),
-  ('中上签', '慢慢看，故事自会给你答案。'),
-  ('中签', '心静则剧好，今晚适合看完一部。'),
-  ('小吉', '有缘人在下一集出现。'),
+final _fortunes = [
+  (zt('上上签', 'Great fortune'), zt('今日宜追剧，好运自来。', 'A good day to binge, luck will follow.')),
+  (zt('上签', 'Good fortune'), zt('一集未完，一集又起，福气正好。', 'One episode ends, another begins. Perfect luck.')),
+  (zt('中上签', 'Fair fortune'), zt('慢慢看，故事自会给你答案。', 'Take it slow, the story will give you answers.')),
+  (zt('中签', 'Steady fortune'), zt('心静则剧好，今晚适合看完一部。', 'A calm mind enjoys drama more. Tonight suits finishing a series.')),
+  (zt('小吉', 'Small luck'), zt('有缘人在下一集出现。', 'Someone special appears next episode.')),
 ];
 
 Fortune fortuneFor(DateTime day, List<String> seriesIds) {
@@ -75,12 +76,12 @@ class Quest {
 }
 
 /// Taste quiz: 5 questions, each answer votes for a character id.
-const kQuizQuestions = <(String, List<(String, String)>)>[
-  ('你喜欢怎样的故事？', [('热血复仇', 'huoling'), ('月下深情', 'shenyue'), ('江湖潇洒', 'fengyu'), ('冰雪孤傲', 'xuelian'), ('金戈铁马', 'jinlei')]),
-  ('周末晚上你会？', [('追完一整部', 'huoling'), ('安静看一集', 'shenyue'), ('出门走走', 'fengyu'), ('泡茶发呆', 'xuelian'), ('约朋友打擂台', 'jinlei')]),
-  ('你最喜欢的颜色？', [('烈焰红', 'huoling'), ('月光蓝', 'shenyue'), ('樱花粉', 'fengyu'), ('冰雪白', 'xuelian'), ('黄金色', 'jinlei')]),
-  ('遇到难题你会？', [('直接冲上去', 'huoling'), ('静静思考', 'shenyue'), ('随机应变', 'fengyu'), ('冷静分析', 'xuelian'), ('召集伙伴', 'jinlei')]),
-  ('你想要怎样的陪伴？', [('热情鼓励', 'huoling'), ('温柔守候', 'shenyue'), ('轻松有趣', 'fengyu'), ('沉稳可靠', 'xuelian'), ('豪爽仗义', 'jinlei')]),
+final kQuizQuestions = <(String, List<(String, String)>)>[
+  (zt('你喜欢怎样的故事？', 'What kind of story do you like?'), [(zt('热血复仇', 'Fiery revenge'), 'huoling'), (zt('月下深情', 'Love under the moon'), 'shenyue'), (zt('江湖潇洒', 'Free-spirited adventure'), 'fengyu'), (zt('冰雪孤傲', 'Cold and proud'), 'xuelian'), (zt('金戈铁马', 'Epic battles'), 'jinlei')]),
+  (zt('周末晚上你会？', 'On a weekend night you...'), [(zt('追完一整部', 'Finish a whole series'), 'huoling'), (zt('安静看一集', 'Watch one quiet episode'), 'shenyue'), (zt('出门走走', 'Go for a walk'), 'fengyu'), (zt('泡茶发呆', 'Make tea and daydream'), 'xuelian'), (zt('约朋友打擂台', 'Challenge friends in the arena'), 'jinlei')]),
+  (zt('你最喜欢的颜色？', 'Your favourite colour?'), [(zt('烈焰红', 'Flame red'), 'huoling'), (zt('月光蓝', 'Moonlight blue'), 'shenyue'), (zt('樱花粉', 'Cherry pink'), 'fengyu'), (zt('冰雪白', 'Snow white'), 'xuelian'), (zt('黄金色', 'Gold'), 'jinlei')]),
+  (zt('遇到难题你会？', 'Facing a problem, you...'), [(zt('直接冲上去', 'Charge right in'), 'huoling'), (zt('静静思考', 'Think quietly'), 'shenyue'), (zt('随机应变', 'Improvise'), 'fengyu'), (zt('冷静分析', 'Analyse calmly'), 'xuelian'), (zt('召集伙伴', 'Rally your friends'), 'jinlei')]),
+  (zt('你想要怎样的陪伴？', 'What company do you want?'), [(zt('热情鼓励', 'Warm encouragement'), 'huoling'), (zt('温柔守候', 'Gentle presence'), 'shenyue'), (zt('轻松有趣', 'Light and fun'), 'fengyu'), (zt('沉稳可靠', 'Steady and reliable'), 'xuelian'), (zt('豪爽仗义', 'Generous and loyal'), 'jinlei')]),
 ];
 
 /// Most-voted character; ties go to the earliest answer given.
@@ -101,8 +102,8 @@ String quizResult(List<String> votes) {
 }
 
 /// Sparse danmaku: at most [maxLines] comments alive at once, preset only.
-const kDanmakuPresets = [
-  '😂', '😭', '❤️', '👏', '🔥', '太好看了', '加油', '心疼', '燃起来了', '泪目', '名场面', '期待下一集',
+final kDanmakuPresets = [
+  '😂', '😭', '❤️', '👏', '🔥', zt('太好看了', 'So good'), zt('加油', 'Go'), zt('心疼', 'Heartbroken'), zt('燃起来了', 'So hyped'), zt('泪目', 'Tears'), zt('名场面', 'Iconic scene'), zt('期待下一集', 'Can\'t wait for next'),
 ];
 
 bool canShowDanmaku(int alive, {int maxLines = 2}) => alive < maxLines;

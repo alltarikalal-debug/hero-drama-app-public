@@ -47,68 +47,69 @@ class SeriesPosterCard extends StatelessWidget {
           children: [
             PressTilt(
               child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: w,
-                height: imgH,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    TileImage(
-                      imageUrl: series.posterUrl,
-                      style: TileImageStyle.cover,
-                      borderRadius: 12,
-                      fallbackIcon: Icons.movie_rounded,
-                      isDark: isDark,
-                    ),
-                    // bottom gradient for the view-count chip
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: Container(
-                        height: imgH * 0.4,
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                            colors: [Colors.black54, Colors.transparent],
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: w,
+                  height: imgH,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      TileImage(
+                        imageUrl: series.posterUrl,
+                        style: TileImageStyle.cover,
+                        borderRadius: 12,
+                        fallbackIcon: Icons.movie_rounded,
+                        isDark: isDark,
+                      ),
+                      // bottom gradient for the view-count chip
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          height: imgH * 0.4,
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: [Colors.black54, Colors.transparent],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    Positioned(
-                        top: 1.5.w,
-                        left: 1.5.w,
-                        child: PosterLogo(size: (w * 0.2).clamp(20.0, 34.0))),
-                    if (badge != null)
                       Positioned(
-                          top: 1.5.w + (w * 0.2).clamp(20.0, 34.0) + 4,
+                          top: 1.5.w,
                           left: 1.5.w,
-                          child: SeriesBadge(kind: badge)),
-                    Positioned(
-                        right: 1.5.w,
-                        bottom: 1.w,
-                        child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              CountryFlagChip(code: series.country),
-                              if (series.country != null && series.totalEpisodes > 0)
-                                const SizedBox(height: 3),
-                              EpisodeCountChip(count: series.totalEpisodes),
-                            ])),
-                    if (series.dubLanguages.isNotEmpty)
+                          child: PosterLogo(size: (w * 0.2).clamp(20.0, 34.0))),
+                      if (badge != null)
+                        Positioned(
+                            top: 1.5.w + (w * 0.2).clamp(20.0, 34.0) + 4,
+                            left: 1.5.w,
+                            child: SeriesBadge(kind: badge)),
                       Positioned(
-                        top: 1.5.w,
-                        right: 1.5.w,
-                        child:
-                            LangFlags(codes: series.dubLanguages, fontSize: 11),
-                      ),
-                  ],
+                          right: 1.5.w,
+                          bottom: 1.w,
+                          child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                CountryFlagChip(code: series.country),
+                                if (series.country != null &&
+                                    series.totalEpisodes > 0)
+                                  const SizedBox(height: 3),
+                                EpisodeCountChip(count: series.totalEpisodes),
+                              ])),
+                      if (series.dubLanguages.isNotEmpty)
+                        Positioned(
+                          top: 1.5.w,
+                          right: 1.5.w,
+                          child: LangFlags(
+                              codes: series.dubLanguages, fontSize: 11),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
             ),
             SizedBox(height: 0.8.h),
             Text(

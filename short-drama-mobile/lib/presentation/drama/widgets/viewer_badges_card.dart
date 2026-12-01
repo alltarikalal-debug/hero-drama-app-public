@@ -107,7 +107,6 @@ class ViewerBadgesCard extends StatelessWidget {
   }
 }
 
-
 /// A small red carved seal (印) tilted like a hand stamp.
 class RedSeal extends StatelessWidget {
   const RedSeal({super.key, this.size = 22});

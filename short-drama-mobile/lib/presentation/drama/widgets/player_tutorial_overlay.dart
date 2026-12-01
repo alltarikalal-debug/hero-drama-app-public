@@ -1,3 +1,4 @@
+import '../../../core/zt.dart';
 import 'package:flutter/material.dart';
 
 /// One-time coach-mark overlay teaching the player's luxury gestures
@@ -9,26 +10,26 @@ class PlayerTutorialOverlay extends StatelessWidget {
 
   const PlayerTutorialOverlay({super.key, required this.onDismiss});
 
-  static const List<(IconData, String, String)> hints = [
+  static final List<(IconData, String, String)> hints = [
     (
       Icons.swipe_vertical_rounded,
-      '上下滑动',
-      '切换上一集或下一集',
+      zt('上下滑动', 'Swipe up or down'),
+      zt('切换上一集或下一集', 'Go to the previous or next episode'),
     ),
     (
       Icons.fast_forward_rounded,
-      '双击两侧',
-      '快进或快退10秒',
+      zt('双击两侧', 'Double-tap the sides'),
+      zt('快进或快退10秒', 'Skip forward or back 10 seconds'),
     ),
     (
       Icons.speed_rounded,
-      '长按',
-      '按住时两倍速播放',
+      zt('长按', 'Press and hold'),
+      zt('按住时两倍速播放', 'Plays at 2x while held'),
     ),
     (
       Icons.brightness_6_rounded,
-      '拖动边缘',
-      '左侧调亮度，右侧调音量',
+      zt('拖动边缘', 'Drag an edge'),
+      zt('左侧调亮度，右侧调音量', 'Left edge brightness, right edge volume'),
     ),
   ];
 
@@ -44,8 +45,8 @@ class PlayerTutorialOverlay extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  '播放手势',
+                Text(
+                  zt('播放手势', 'Player gestures'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.white,
@@ -54,8 +55,8 @@ class PlayerTutorialOverlay extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  '几个小技巧，让观看更顺手：',
+                Text(
+                  zt('几个小技巧，让观看更顺手：', 'A few tips to make watching easier:'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.white70, fontSize: 14),
                 ),
@@ -102,7 +103,7 @@ class PlayerTutorialOverlay extends StatelessWidget {
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: onDismiss,
-                  child: const Text('知道了'),
+                  child: Text(zt('知道了', 'Got it')),
                 ),
               ],
             ),

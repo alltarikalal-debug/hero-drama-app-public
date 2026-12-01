@@ -43,8 +43,8 @@ class _MusicMuteButtonState extends State<MusicMuteButton>
           _pulse.repeat();
         }
         return Positioned(
-          right: 8,
-          bottom: MediaQuery.of(context).padding.bottom + 96,
+          right: 4,
+          bottom: MediaQuery.of(context).padding.bottom + 70,
           child: Stack(
               alignment: Alignment.center,
               clipBehavior: Clip.none,
@@ -67,21 +67,21 @@ class _MusicMuteButtonState extends State<MusicMuteButton>
                     ),
                   ),
                 Material(
-                  color: Colors.black.withValues(alpha: 0.45),
+                  color: Colors.black.withValues(alpha: 0.32),
                   shape: const CircleBorder(),
                   child: InkWell(
                     key: const ValueKey('music-mute-button'),
                     customBorder: const CircleBorder(),
                     onTap: () => a.setMusicMuted(!muted),
                     child: Padding(
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(6),
                       child: Icon(
                         muted
                             ? Icons.music_off_rounded
                             : Icons.music_note_rounded,
-                        size: 20,
+                        size: 18,
                         color:
-                            Colors.white.withValues(alpha: muted ? 0.6 : 0.9),
+                            Colors.white.withValues(alpha: muted ? 0.5 : 0.7),
                         semanticLabel: muted ? 'Music off' : 'Music on',
                       ),
                     ),

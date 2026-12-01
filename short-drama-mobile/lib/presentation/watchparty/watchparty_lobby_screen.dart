@@ -1,3 +1,4 @@
+import '../../core/zt.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -139,13 +140,13 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
             Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Watch party',
+                  Text('Watch party',
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 24,
                           fontWeight: FontWeight.w900)),
                   const SizedBox(height: 2),
-                  Text('一起看 · ${widget.dramaTitle ?? 'No drama picked yet'}',
+                  Text(zt('一起看 · ${widget.dramaTitle ?? 'No drama picked yet'}', 'Watch together · ${widget.dramaTitle ?? 'No drama picked yet'}'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white60, fontSize: 12.5)),

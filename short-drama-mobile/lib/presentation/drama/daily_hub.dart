@@ -1,3 +1,4 @@
+import '../../core/zt.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,11 +19,14 @@ int _weekNo(DateTime d) => d.difference(DateTime(d.year, 1, 1)).inDays ~/ 7;
 class QuestStore {
   static Future<int> progress(DateTime now) async {
     final p = await SharedPreferences.getInstance();
-    return p.getString('quest_week') == '${now.year}-${_weekNo(now)}' ? (p.getInt('quest_n') ?? 0) : 0;
+    return p.getString('quest_week') == '${now.year}-${_weekNo(now)}'
+        ? (p.getInt('quest_n') ?? 0)
+        : 0;
   }
 
   /// Call when a series is finished. Returns true when this finish completed the quest.
-  static Future<bool> onSeriesFinished(String? genreName, List<String> genres, DateTime now) async {
+  static Future<bool> onSeriesFinished(
+      String? genreName, List<String> genres, DateTime now) async {
     if (genreName == null || genres.isEmpty) return false;
     if (questGenre(now, genres) != genreName) return false;
     final p = await SharedPreferences.getInstance();
@@ -56,6 +60,7 @@ class _DailyHubCardState extends State<DailyHubCard> {
     if (id == null) return null;
     return _all.where((x) => x.id.toString() == id.toString()).firstOrNull;
   }
+
   List<GenreModel> _genres = [];
   List<SeriesModel> _all = [];
   int _qn = 0;
@@ -95,7 +100,8 @@ class _DailyHubCardState extends State<DailyHubCard> {
 
   Future<void> _draw() async {
     final now = DateTime.now();
-    (await SharedPreferences.getInstance()).setString('fortune_day', _dayStr(now));
+    (await SharedPreferences.getInstance())
+        .setString('fortune_day', _dayStr(now));
     if (!mounted) return;
     setState(() {
       _drawn = true;
@@ -109,7 +115,8 @@ class _DailyHubCardState extends State<DailyHubCard> {
     final now = DateTime.now();
     final names = [for (final g in _genres) g.name];
     final qg = questGenre(now, names);
-    final peak = peakHourFor(now, override: AppConfigService.instance.expPeakHour);
+    final peak =
+        peakHourFor(now, override: AppConfigService.instance.expPeakHour);
     final gold = const Color(0xFFE8C65A);
     return Container(
       key: const Key('daily_hub'),
@@ -121,10 +128,15 @@ class _DailyHubCardState extends State<DailyHubCard> {
         border: Border.all(color: gold.withValues(alpha: 0.5)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('每日一签  Daily stick', style: TextStyle(color: gold, fontWeight: FontWeight.w700, fontSize: 15)),
+        Text(zt('每日一签  Daily stick', 'Daily stick'),
+            style: TextStyle(
+                color: gold, fontWeight: FontWeight.w700, fontSize: 15)),
         const SizedBox(height: 8),
         if (!_drawn)
-          FilledButton(key: const Key('fortune_draw'), onPressed: _all.isEmpty ? null : _draw, child: const Text('抽签  Draw today\'s stick'))
+          FilledButton(
+              key: const Key('fortune_draw'),
+              onPressed: _all.isEmpty ? null : _draw,
+              child: Text(zt('抽签  Draw today\'s stick', 'Draw today\'s stick')))
         else if (_fortune != null) ...[
           Row(children: [
             Image.asset('assets/art/charm_${DateTime.now().day % 8}.webp',
@@ -140,17 +152,19 @@ class _DailyHubCardState extends State<DailyHubCard> {
           if (_series != null)
             TextButton(
               onPressed: () => DramaNav.openSeries(context, _series!),
-              child: Text('今日推荐  ${_series!.title}  >'),
+              child: Text(zt('今日推荐  ${_series!.title}  >', 'Today\'s pick  ${_series!.title}  >')),
             ),
         ],
         TextButton(
           key: const Key('char_rec_open'),
           onPressed: () => showCharacterRecommendation(context),
-          child: const Text('角色推荐  Pick for me'),
+          child: Text(zt('角色推荐  Pick for me', 'Pick for me')),
         ),
         if (_featured != null) ...[
           const Divider(height: 22),
-          Text('今日精选  Featured today', style: TextStyle(color: gold, fontWeight: FontWeight.w700, fontSize: 15)),
+          Text(zt('今日精选  Featured today', 'Featured today'),
+              style: TextStyle(
+                  color: gold, fontWeight: FontWeight.w700, fontSize: 15)),
           TextButton(
             key: const Key('featured_open'),
             onPressed: () => DramaNav.openSeries(context, _featured!),
@@ -159,19 +173,30 @@ class _DailyHubCardState extends State<DailyHubCard> {
         ],
         if (qg.isNotEmpty) ...[
           const Divider(height: 22),
-          Text('本周任务  Weekly quest', style: TextStyle(color: gold, fontWeight: FontWeight.w700, fontSize: 15)),
+          Text(zt('本周任务  Weekly quest', 'Weekly quest'),
+              style: TextStyle(
+                  color: gold, fontWeight: FontWeight.w700, fontSize: 15)),
           const SizedBox(height: 6),
-          Text('Finish 3 series in "$qg" this week  ($_qn/3)  +60 XP', key: const Key('quest_text'), style: const TextStyle(color: Colors.white, fontSize: 13)),
+          Text('Finish 3 series in "$qg" this week  ($_qn/3)  +60 XP',
+              key: const Key('quest_text'),
+              style: const TextStyle(color: Colors.white, fontSize: 13)),
           const SizedBox(height: 6),
-          LinearProgressIndicator(value: (_qn / 3).clamp(0, 1).toDouble(), color: gold, backgroundColor: Colors.white12),
+          LinearProgressIndicator(
+              value: (_qn / 3).clamp(0, 1).toDouble(),
+              color: gold,
+              backgroundColor: Colors.white12),
         ],
         const Divider(height: 22),
         TextButton(
           key: const Key('quiz_open'),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TasteQuizScreen())),
-          child: const Text('品味测试  Which world suits you? (5 questions)'),
+          onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const TasteQuizScreen())),
+          child: Text(zt('品味测试  Which world suits you? (5 questions)', 'Which world suits you? (5 questions)')),
         ),
-        Text('Peak hour today: $peak:00 to ${peak + 1}:00, watch points x2 (金云)', key: const Key('peak_text'), style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+        Text(
+            'Peak hour today: $peak:00 to ${peak + 1}:00, watch points x2',
+            key: const Key('peak_text'),
+            style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
       ]),
     );
   }

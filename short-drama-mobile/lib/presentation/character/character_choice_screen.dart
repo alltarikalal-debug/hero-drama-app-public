@@ -1,3 +1,4 @@
+import '../../core/zt.dart';
 import 'dart:math' as math;
 import '../../widgets/hero_logo_safe_zone.dart';
 import 'dart:async';
@@ -130,20 +131,20 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                   SizedBox(width: 48),
                 ]),
                 const SizedBox(height: 6),
-                const Text('选择你的伙伴',
+                Text(zt('选择你的伙伴', 'Choose your companion'),
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 20,
                         fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
-                Text('同一个应用，同样的剧。可随时在“我的”中更换。',
+                Text(zt('同一个应用，同样的剧。可随时在“我的”中更换。', 'Same app, same dramas. You can change this anytime in Profile.'),
                     style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.7),
                         fontSize: 12.5)),
                 TextButton(
                   key: const Key('choice_quiz'),
                   onPressed: _openQuiz,
-                  child: const Text('不确定？做个5题小测试',
+                  child: Text(zt('不确定？做个5题小测试', 'Not sure? Take the 5-question quiz'),
                       style: TextStyle(color: Color(0xFFE8C65A))),
                 ),
                 Expanded(
@@ -435,8 +436,8 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                             isClassicPage ? CharacterService.classicId : ch.id),
                         child: Text(
                             isClassicPage
-                                ? '进入经典模式'
-                                : '与${kCnName[ch.id] ?? ch.name}同行',
+                                ? zt('进入经典模式', 'Enter Classic mode')
+                                : zt('与${kCnName[ch.id] ?? ch.name}同行', 'Walk with ${ch.name}'),
                             style: const TextStyle(
                                 fontSize: 16, fontWeight: FontWeight.w700)),
                       ),
@@ -446,7 +447,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: () => _pick(CharacterService.classicId),
-                  child: Text('经典模式（无伙伴）',
+                  child: Text(zt('经典模式（无伙伴）', 'Classic mode (no companion)'),
                       style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.85),
                           fontSize: 14)),
@@ -498,22 +499,22 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                   padding: const EdgeInsets.only(top: 12, left: 10, right: 10),
                   child: peek
                       ? const WorldMini(character: null)
-                      : const Center(
-                          child: Text('经典',
+                      : Center(
+                          child: Text(zt('经典', 'Classic'),
                               style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 64,
                                   fontWeight: FontWeight.w800))),
                 ),
               ),
-              const Text('经典模式',
+              Text(zt('经典模式', 'Classic mode'),
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 22,
                       fontWeight: FontWeight.w800)),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(16, 4, 16, 14),
-                child: Text('不带伙伴，保留原有的全部功能',
+                child: Text(zt('不带伙伴，保留原有的全部功能', 'No companion, every feature stays'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white70, fontSize: 12.5)),
               ),

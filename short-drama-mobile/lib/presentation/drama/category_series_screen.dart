@@ -22,7 +22,8 @@ class CategorySeriesScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppTheme.pageBackground(isDark),
-      appBar: AppBar(leading: const SmartBackButton(), 
+      appBar: AppBar(
+        leading: const SmartBackButton(),
         title: Text(genre.name),
         backgroundColor: Colors.transparent,
       ),

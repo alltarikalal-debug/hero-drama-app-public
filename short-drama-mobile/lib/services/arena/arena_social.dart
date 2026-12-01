@@ -1,3 +1,4 @@
+import '../../core/zt.dart';
 import 'dart:math' as math;
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,11 +9,11 @@ import '../character_service.dart';
 /// generated; follows, likes, emotes and gifts are stored on the device.
 /// A server-backed version replaces [ArenaSocialStore] later.
 
-const kFriendNames = [
-  '云舒', '清河', '落霞', '星野', '听雪', '晚风', '青梧', '墨竹', '流萤', '临风', '南乔', '锦瑟',
+final kFriendNames = [
+  zt('云舒', 'Yunshu'), zt('清河', 'Qinghe'), zt('落霞', 'Luoxia'), zt('星野', 'Xingye'), zt('听雪', 'Tingxue'), zt('晚风', 'Wanfeng'), zt('青梧', 'Qingwu'), zt('墨竹', 'Mozhu'), zt('流萤', 'Liuying'), zt('临风', 'Linfeng'), zt('南乔', 'Nanqiao'), zt('锦瑟', 'Jinse'),
 ];
-const kEmotes = ['加油', '好看', '佩服', '赞'];
-const kGifts = [('star', '星星'), ('lantern', '灯笼')];
+final kEmotes = [zt('加油', 'Go'), zt('好看', 'Great'), zt('佩服', 'Respect'), zt('赞', 'Nice')];
+final kGifts = [('star', zt('星星', 'Star')), ('lantern', zt('灯笼', 'Lantern'))];
 
 class SocialPlayer {
   const SocialPlayer(this.id, this.name, this.charId, this.power, this.streak, this.followsMe);
@@ -44,32 +45,32 @@ int opponentPower(String key) => 90 + math.Random(key.hashCode & 0x7fffffff).nex
 
 /// Season ladder tier by points.
 String seasonTier(int points) {
-  if (points >= 1500) return '玉';
-  if (points >= 800) return '金';
-  if (points >= 300) return '银';
-  return '铜';
+  if (points >= 1500) return zt('玉', 'Jade');
+  if (points >= 800) return zt('金', 'Gold');
+  if (points >= 300) return zt('银', 'Silver');
+  return zt('铜', 'Bronze');
 }
 
 class TeaHouse {
   const TeaHouse(this.id, this.emblem, this.name, this.members, this.weeklyEpisodes);
   final String id, emblem, name;
   final int members, weeklyEpisodes;
-  static const goal = 500;
-  static const maxMembers = 30;
+  static final goal = 500;
+  static final maxMembers = 30;
 }
 
-const kTeaHouses = [
-  TeaHouse('t1', '🏮', '红灯茶馆', 24, 310),
-  TeaHouse('t2', '🌙', '月下茶馆', 18, 220),
-  TeaHouse('t3', '🍃', '清风茶馆', 27, 405),
-  TeaHouse('t4', '❄️', '雪岭茶馆', 12, 140),
+final kTeaHouses = [
+  TeaHouse('t1', '🏮', zt('红灯茶馆', 'Red Lantern Tea House'), 24, 310),
+  TeaHouse('t2', '🌙', zt('月下茶馆', 'Moonlit Tea House'), 18, 220),
+  TeaHouse('t3', '🍃', zt('清风茶馆', 'Breeze Tea House'), 27, 405),
+  TeaHouse('t4', '❄️', zt('雪岭茶馆', 'Snow Ridge Tea House'), 12, 140),
 ];
 
 /// Group milestone label from pooled episodes.
 String houseMilestone(int episodes) {
-  if (episodes >= TeaHouse.goal) return '目标达成';
-  if (episodes >= 250) return '已过半';
-  return '进行中';
+  if (episodes >= TeaHouse.goal) return zt('目标达成', 'Goal reached');
+  if (episodes >= 250) return zt('已过半', 'Over halfway');
+  return zt('进行中', 'In progress');
 }
 
 /// Daily duo quest: a demo friend (picked by day) and you each finish 1 episode.

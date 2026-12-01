@@ -1,3 +1,4 @@
+import '../core/zt.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -173,14 +174,14 @@ class SmartBackButton extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
               leading: const Icon(Icons.home_rounded),
-              title: const Text('回到首页'),
+              title: Text(zt('回到首页', 'Back to home')),
               onTap: () {
                 Navigator.pop(ctx);
                 goHome(context);
               }),
           ListTile(
               leading: const Icon(Icons.public_rounded),
-              title: const Text('更换世界'),
+              title: Text(zt('更换世界', 'Change world')),
               onTap: () {
                 Navigator.pop(ctx);
                 changeWorld(context);
@@ -188,7 +189,7 @@ class SmartBackButton extends StatelessWidget {
           if (inWorld)
             ListTile(
                 leading: const Icon(Icons.logout_rounded),
-                title: const Text('退出世界（经典）'),
+                title: Text(zt('退出世界（经典）', 'Exit world (Classic)')),
                 onTap: () {
                   Navigator.pop(ctx);
                   exitWorld(context);

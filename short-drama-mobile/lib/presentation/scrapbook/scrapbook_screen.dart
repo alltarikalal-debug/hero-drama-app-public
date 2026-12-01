@@ -1,3 +1,4 @@
+import '../../core/zt.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -232,14 +233,14 @@ class _ScrapbookScreenState extends State<ScrapbookScreen> {
             child: Row(children: [
               const SmartBackButton(color: Colors.white),
               const SizedBox(width: 2),
-              const Expanded(
+              Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Scrapbook',
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 20,
                           fontWeight: FontWeight.w900)),
-                  Text('剪贴簿 · your drama memories',
+                  Text(zt('剪贴簿 · your drama memories', 'Scrapbook · your drama memories'),
                       style: TextStyle(color: Colors.white54, fontSize: 11)),
                 ]),
               ),

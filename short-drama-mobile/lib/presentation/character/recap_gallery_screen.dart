@@ -1,3 +1,4 @@
+import '../../core/zt.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/drama/series_model.dart';
@@ -51,8 +52,8 @@ class _RecapGalleryScreenState extends State<RecapGalleryScreen> {
         appBar: AppBar(
           backgroundColor: const Color(0xFF1B1410),
           foregroundColor: Colors.white,
-          title: const Text('回顾 · 画廊'),
-          bottom: const TabBar(indicatorColor: Color(0xFFE8C65A), tabs: [Tab(text: '无剧透回顾'), Tab(text: '名场面画廊')]),
+          title: Text(zt('回顾 · 画廊', 'Recap · Gallery')),
+          bottom: TabBar(indicatorColor: Color(0xFFE8C65A), tabs: [Tab(text: zt('无剧透回顾', 'Spoiler-free recap')), Tab(text: zt('名场面画廊', 'Scene gallery'))]),
         ),
         body: !_ready
             ? const Center(child: CircularProgressIndicator(color: Color(0xFFE8C65A)))
@@ -72,11 +73,11 @@ class _RecapGalleryScreenState extends State<RecapGalleryScreen> {
             ),
         ]),
         const SizedBox(height: 16),
-        const Text('只记录心情，不剧透剧情。', style: TextStyle(color: Colors.white54, fontSize: 12)),
+        Text(zt('只记录心情，不剧透剧情。', 'Moods only, no spoilers.'), style: TextStyle(color: Colors.white54, fontSize: 12)),
       ]);
 
   Widget _gallery() => _done.isEmpty
-      ? const Center(child: Text('看完一部剧，海报会收进画廊', key: Key('gallery_empty'), style: TextStyle(color: Colors.white70)))
+      ? Center(child: Text(zt('看完一部剧，海报会收进画廊', 'Finish a drama and its poster joins the gallery'), key: Key('gallery_empty'), style: TextStyle(color: Colors.white70)))
       : GridView.count(
           crossAxisCount: 3,
           padding: const EdgeInsets.all(12),

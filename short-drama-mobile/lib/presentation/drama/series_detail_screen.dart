@@ -174,7 +174,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                         pose: 'watching',
                         height: 130,
                         margin: EdgeInsets.fromLTRB(0, 40, 0, 4),
-                        message: 'Pick an episode below. I will watch with you.'),
+                        message:
+                            'Pick an episode below. I will watch with you.'),
                     SizedBox(height: 2.h),
                     if (s.synopsis != null && s.synopsis!.isNotEmpty)
                       _synopsis(s, textColor),
@@ -310,7 +311,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                   if (s.genreName != null) s.genreName!,
                   s.episodeLabel,
                   if (s.releaseYear != null) '${s.releaseYear}',
-                  '★ ${s.ratingAvg.toStringAsFixed(1)}',
+                  if (s.ratingAvg > 0) '★ ${s.ratingAvg.toStringAsFixed(1)}',
                 ].join('  ·  '),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.85),
@@ -480,7 +481,9 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
     try {
       if (mounted) {
         await showShareCardDialog(context,
-            title: s.title, line: s.tagline ?? 'HERO DRAMA · Microdrama', poster: s.posterUrl);
+            title: s.title,
+            line: s.tagline ?? 'HERO DRAMA · Microdrama',
+            poster: s.posterUrl);
         return;
       }
       await SharePlus.instance.share(ShareParams(text: parts.join('\n')));

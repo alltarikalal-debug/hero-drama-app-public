@@ -1,3 +1,4 @@
+import '../core/zt.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,14 +11,7 @@ import 'character_companion.dart';
 import 'weather_layer.dart';
 
 /// Simplified Chinese display names for the five companions.
-const Map<String, String> kCnName = {
-  'huoling': '火铃',
-  'shenyue': '沈月',
-  'fengyu': '风羽',
-  'xuelian': '雪寒',
-  'jinlei': '金蕾',
-  'classic': '经典',
-};
+const ZhNames kCnName = ZhNames();
 
 /// Weather used for the miniature world of each id.
 WxKind miniWeather(String id) =>
@@ -83,8 +77,8 @@ class _WorldMiniState extends State<WorldMini>
                 glow: false),
           )
         else
-          const Center(
-              child: Text('经典',
+          Center(
+              child: Text(zt('经典', 'Classic'),
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 44,

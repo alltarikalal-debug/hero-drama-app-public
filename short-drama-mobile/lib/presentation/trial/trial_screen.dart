@@ -1,3 +1,4 @@
+import '../../core/zt.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/trial_service.dart';
@@ -128,11 +129,11 @@ class _TrialScreenState extends State<TrialScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            const Text('Free trial',
+            Text('Free trial',
                 style: TextStyle(
                     color: ink, fontSize: 30, fontWeight: FontWeight.w900, height: 1.1)),
             const SizedBox(height: 4),
-            Text('免费试用 · ${_state.days} 天',
+            Text(zt('免费试用 · ${_state.days} 天', 'Free trial · ${_state.days} days'),
                 style: TextStyle(
                     color: ink.withValues(alpha: 0.7),
                     fontSize: 14,

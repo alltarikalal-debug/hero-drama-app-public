@@ -64,7 +64,8 @@ class RankingListTile extends StatelessWidget {
                     fallbackIcon: Icons.movie_rounded,
                     isDark: isDark,
                   ),
-                  const Positioned(left: 2, top: 2, child: PosterLogo(size: 18)),
+                  const Positioned(
+                      left: 2, top: 2, child: PosterLogo(size: 18)),
                   Positioned(
                       right: 2,
                       bottom: 2,
@@ -73,7 +74,8 @@ class RankingListTile extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             CountryFlagChip(code: series.country, fontSize: 10),
-                            EpisodeCountChip(count: series.totalEpisodes, fontSize: 8),
+                            EpisodeCountChip(
+                                count: series.totalEpisodes, fontSize: 8),
                           ])),
                 ]),
               ),
@@ -116,21 +118,22 @@ class RankingListTile extends StatelessWidget {
                       fontSize: 9.sp,
                     ),
                   ),
-                  SizedBox(height: 0.4.h),
-                  Row(
-                    children: [
-                      Icon(Icons.play_arrow_rounded,
-                          size: 14, color: textColor.withValues(alpha: 0.55)),
-                      SizedBox(width: 0.5.w),
-                      Text(
-                        '${series.viewCountLabel} views',
-                        style: TextStyle(
-                          color: textColor.withValues(alpha: 0.55),
-                          fontSize: 8.5.sp,
+                  if (series.viewCount > 0) SizedBox(height: 0.4.h),
+                  if (series.viewCount > 0)
+                    Row(
+                      children: [
+                        Icon(Icons.play_arrow_rounded,
+                            size: 14, color: textColor.withValues(alpha: 0.55)),
+                        SizedBox(width: 0.5.w),
+                        Text(
+                          '${series.viewCountLabel} views',
+                          style: TextStyle(
+                            color: textColor.withValues(alpha: 0.55),
+                            fontSize: 8.5.sp,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
                 ],
               ),
             ),

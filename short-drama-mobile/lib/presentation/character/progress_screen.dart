@@ -1,3 +1,4 @@
+import '../../core/zt.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -139,19 +140,19 @@ class _ProgressScreenState extends State<ProgressScreen> {
               TextButton(
                 key: const Key('recap_open'),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecapGalleryScreen())),
-                child: const Text('无剧透回顾 · 名场面画廊'),
+                child: Text(zt('无剧透回顾 · 名场面画廊', 'Spoiler-free recap · Scene gallery')),
               ),
               TextButton(
                 key: const Key('year_card'),
                 onPressed: () => showShareCardDialog(context,
-                    title: '我的观影之年',
-                    line: '看完 $_eps 集 · 追完 $_series 部 · 连续 $_streak 天 · ${starsFor(_stamps)} 枚印章'),
-                child: const Text('生成我的观影之年卡片'),
+                    title: zt('我的观影之年', 'My year in drama'),
+                    line: zt('看完 $_eps 集 · 追完 $_series 部 · 连续 $_streak 天 · ${starsFor(_stamps)} 枚印章', '$_eps episodes · $_series series · $_streak-day streak · ${starsFor(_stamps)} stamps')),
+                child: Text(zt('生成我的观影之年卡片', 'Create my year card')),
               ),
               const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text('累计 ${b.total} 经验',
+                child: Text(zt('累计 ${b.total} 经验', '${b.total} XP total'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: accent.withValues(alpha: 0.95),
                         fontWeight: FontWeight.w700)),
@@ -174,7 +175,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           Row(children: [
             const Icon(Icons.star_rounded, color: Colors.amberAccent),
             const SizedBox(width: 6),
-            Text('${starsFor(_stamps)} / ${_stamps.length} 星 · ${sealTitle(starsFor(_stamps))}',
+            Text(zt('${starsFor(_stamps)} / ${_stamps.length} 星 · ${sealTitle(starsFor(_stamps))}', '${starsFor(_stamps)} / ${_stamps.length} stars · ${sealTitle(starsFor(_stamps))}'),
                 style: const TextStyle(
                     color: Colors.white, fontWeight: FontWeight.w800)),
           ]),
@@ -291,7 +292,7 @@ class _Ring extends StatelessWidget {
                   color: Colors.black.withValues(alpha: 0.75),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: accent)),
-              child: Text('${b.level} 级',
+              child: Text(zt('${b.level} 级', 'Lv ${b.level}'),
                   style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
@@ -394,7 +395,7 @@ class _LevelUpDialogState extends State<LevelUpDialog>
                 const SizedBox(height: 8),
                 Opacity(
                   opacity: Curves.easeIn.transform(((_c.value - 0.4) * 2).clamp(0, 1)),
-                  child: const Text('升级！',
+                  child: Text(zt('升级！', 'Level up!'),
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 28,

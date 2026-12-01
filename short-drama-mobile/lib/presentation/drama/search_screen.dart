@@ -179,8 +179,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       ],
                     )
                   : resultsAsync.when(
-                      loading: () =>
-                          const Center(child: GlyphLoader()),
+                      loading: () => const Center(child: GlyphLoader()),
                       error: (_, __) =>
                           const Center(child: Text('Search failed')),
                       data: (results) {

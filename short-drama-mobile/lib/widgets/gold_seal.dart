@@ -1,3 +1,4 @@
+import '../core/zt.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Which series the viewer has finished (one gold seal each). Feeds the seal
 /// gallery and the title every 5 seals.
 class SealBook {
-  static const _k = 'gold_seals_v1';
+  static final _k = 'gold_seals_v1';
 
   /// Records [seriesId]. Returns true only the first time (a new seal).
   static Future<bool> award(String seriesId) async {
@@ -22,7 +23,7 @@ class SealBook {
 
   /// A title for every 5 seals.
   static String? titleFor(int seals) {
-    const titles = ['初出茅庐', '小有名气', '剧坛行者', '追剧达人', '一代剧神'];
+    final titles = [zt('初出茅庐', 'Rookie'), zt('小有名气', 'Rising star'), zt('剧坛行者', 'Drama walker'), zt('追剧达人', 'Binge master'), zt('一代剧神', 'Drama legend')];
     if (seals < 5) return null;
     return titles[((seals ~/ 5) - 1).clamp(0, titles.length - 1)];
   }
@@ -80,7 +81,7 @@ class _GoldSealStampState extends State<GoldSealStamp>
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Text('全剧终',
+                Text(zt('全剧终', 'The End'),
                     style: TextStyle(
                         color: Color(0xFFFFD36B),
                         fontSize: 26,
@@ -89,7 +90,7 @@ class _GoldSealStampState extends State<GoldSealStamp>
                 if (widget.title != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text('获得称号：${widget.title}',
+                    child: Text(zt('获得称号：${widget.title}', 'Title earned: ${widget.title}'),
                         style: const TextStyle(
                             color: Colors.white,
                             fontSize: 15,

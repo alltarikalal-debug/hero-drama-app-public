@@ -1,3 +1,4 @@
+import '../core/zt.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -90,7 +91,7 @@ Future<void> showShareCardDialog(BuildContext context,
               await shareCardImage(key, text: '$title www.herodramaapp.com');
               if (ctx.mounted) Navigator.of(ctx).pop();
             },
-            child: const Text('分享图片'),
+            child: Text(zt('分享图片', 'Share image')),
           ),
         ]),
       ),
