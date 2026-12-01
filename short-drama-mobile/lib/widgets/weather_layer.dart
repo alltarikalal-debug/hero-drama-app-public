@@ -8,6 +8,7 @@ import '../services/character_lines.dart';
 import '../services/character_service.dart';
 import '../services/weather_service.dart';
 import 'character_companion.dart';
+import 'weather_overlay.dart';
 
 /// App-wide weather layer. Draws the effect and lets the companion react:
 /// umbrella in rain, startle at thunder, look up at clouds, catch snow,
@@ -76,9 +77,18 @@ class _WeatherLayerState extends State<WeatherLayer>
                 .clamp(0.0, 1.0);
             return Stack(children: [
               Positioned.fill(
-                child: CustomPaint(
-                  key: ValueKey('weather-${e.kind.name}'),
-                  painter: WeatherPainter(e.kind, t, env, e.id),
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    key: ValueKey('weather-${e.kind.name}'),
+                    painter: overlayHandles(e.kind)
+                        ? WeatherOverlayPainter(
+                            kind: e.kind,
+                            secs: t * e.duration.inMilliseconds / 1000.0,
+                            env: env,
+                            seed: e.id,
+                            tint: weatherTintFor(_w.worldId()))
+                        : WeatherPainter(e.kind, t, env, e.id),
+                  ),
                 ),
               ),
               Positioned.fill(
