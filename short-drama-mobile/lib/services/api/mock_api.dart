@@ -744,7 +744,9 @@ class MockApi {
                   'skipSeconds': 3,
                   'placement': 'home',
                   'everyN': 1,
-                  'maxPerDay': 200,
+                  // QA walkthrough builds show each ad once so the tour is not
+                  // blocked; shipping keeps the dashboard demo cap.
+                  'maxPerDay': const bool.fromEnvironment('QA_CAPTURE') ? 1 : 200,
                   // QA walkthrough builds only (--dart-define=QA_CAPTURE=true)
                   // park the repeat so every tab can be toured.
                   'repeatSeconds': const bool.fromEnvironment('QA_CAPTURE') ? 3600 : 15,
@@ -766,7 +768,7 @@ class MockApi {
                 // Demo build: the cap used to be 1/day and survived APK updates
                 // (SharedPreferences), so a re-install over an older build never
                 // showed the ad again. A real server sets this from the dashboard.
-                'maxPerDay': 500,
+                'maxPerDay': const bool.fromEnvironment('QA_CAPTURE') ? 1 : 500,
               }
             ]
           });
