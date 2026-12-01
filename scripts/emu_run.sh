@@ -5,7 +5,8 @@ exec > >(tee -a run_log.txt) 2>&1
 A='timeout 60 adb'
 adb logcat -c || true
 timeout 170 adb install -r "$APK"
-timeout 90 adb shell am start -n com.shortdrama.watch/.MainActivity
+(timeout 300 adb logcat -v threadtime > logcat_live.txt 2>&1 </dev/null &)
+timeout 90 adb shell am start -n com.shortdrama.watch/.MainActivity --ez enable-impeller false
 sleep 5
 (timeout 200 adb shell screenrecord --time-limit "${REC_SECONDS:-60}" --bit-rate 4000000 /sdcard/rec.mp4 >/dev/null 2>&1 </dev/null &)
 sleep 8
@@ -33,5 +34,6 @@ timeout 90 adb shell pkill -INT screenrecord || true
 sleep 5
 timeout 90 adb pull /sdcard/rec.mp4 rec.mp4 || true
 timeout 90 adb logcat -d > logcat.txt || true
+timeout 30 adb get-state || true
 ls -la
 exit 0
