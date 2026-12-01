@@ -42,9 +42,13 @@ class _MusicMuteButtonState extends State<MusicMuteButton>
         } else if (!_pulse.isAnimating) {
           _pulse.repeat();
         }
+        // Placement zone: top bar, left of the coin chip. It used to float
+        // bottom-right and sat on top of Claim buttons, the sponsor bar's X and
+        // the picker CTA. The top row is free on every tab (logo at the far
+        // left, coin / PRO / bell / settings at the right).
         return Positioned(
-          right: 4,
-          bottom: MediaQuery.of(context).padding.bottom + 70,
+          left: 44,
+          top: MediaQuery.of(context).padding.top + 4,
           child: Stack(
               alignment: Alignment.center,
               clipBehavior: Clip.none,
@@ -54,8 +58,8 @@ class _MusicMuteButtonState extends State<MusicMuteButton>
                     child: AnimatedBuilder(
                       animation: _pulse,
                       builder: (_, __) => Container(
-                        width: 36 + 22 * _pulse.value,
-                        height: 36 + 22 * _pulse.value,
+                        width: 30 + 14 * _pulse.value,
+                        height: 30 + 14 * _pulse.value,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
@@ -74,7 +78,7 @@ class _MusicMuteButtonState extends State<MusicMuteButton>
                     customBorder: const CircleBorder(),
                     onTap: () => a.setMusicMuted(!muted),
                     child: Padding(
-                      padding: const EdgeInsets.all(6),
+                      padding: const EdgeInsets.all(5),
                       child: Icon(
                         muted
                             ? Icons.music_off_rounded
