@@ -121,6 +121,40 @@ class _AppHeaderState extends State<AppHeader> {
               ),
             ),
           ),
+          // Day streak, only when there is one: a check-in updates it live.
+          ValueListenableBuilder<int?>(
+            valueListenable: MockApi.streakFeed,
+            builder: (_, streak, __) {
+              if (streak == null || streak <= 0) return const SizedBox.shrink();
+              return Padding(
+                padding: EdgeInsets.only(left: 2.w),
+                child: HeaderGlassChip(
+                  isDark: isDark,
+                  height: badgeHeight,
+                  borderRadius: BorderRadius.circular(badgeHeight / 2),
+                  padding: EdgeInsets.symmetric(horizontal: 2.w),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.local_fire_department_rounded,
+                          size: 12.sp, color: const Color(0xFFFF7A45)),
+                      SizedBox(width: 0.8.w),
+                      Text(
+                        '$streak',
+                        style: TextStyle(
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.w800,
+                          color: isDark
+                              ? AppTheme.textPrimaryDark
+                              : AppTheme.textPrimaryLight,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
           SizedBox(width: 2.w),
           if (!isPro) ...[
             HeaderGlassProChip(

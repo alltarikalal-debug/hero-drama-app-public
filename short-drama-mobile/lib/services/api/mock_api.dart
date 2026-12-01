@@ -350,6 +350,7 @@ class MockApi {
     final now = clock();
     final claimed = _ciLast == dayKey(now);
     final streak = liveStreak(_ciLast, _ciStreak, now);
+    streakFeed.value = streak;
     final idx = claimed ? dayIndexFor(_ciStreak) : dayIndexFor(streak + 1);
     final r = Map<String, dynamic>.from(_rewardsRaw);
     r['coinBalance'] = _balance;
@@ -511,6 +512,9 @@ class MockApi {
     return rails;
   }
 
+  /// Live day-streak for the header chip, so a check-in updates it at once.
+  static final ValueNotifier<int?> streakFeed = ValueNotifier<int?>(null);
+
   List<Map<String, dynamic>> _take(Iterable<Map<String, dynamic>> it, int n) =>
       it.take(n).toList();
 
@@ -593,6 +597,7 @@ class MockApi {
         final c = kCheckinCoins[dayIndexFor(_ciStreak) - 1];
         _credit(c, 'daily_checkin');
         _save();
+        streakFeed.value = _ciStreak;
         return ok({'coins': c, 'balance': _balance, 'streak': _ciStreak});
       }
       final sm =
