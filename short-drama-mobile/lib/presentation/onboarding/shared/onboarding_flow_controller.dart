@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../services/api/token_store.dart';
+import '../../../services/firebase/remote_config_service.dart';
 import '../../../services/auth/auth_service.dart';
 import '../../../services/marketing/marketing_analytics_service.dart';
 import '../../../services/marketing/marketing_funnel_events.dart';
@@ -47,6 +48,24 @@ void navigateOnboardingExit(
     }
   }
   if (!context.mounted) return;
+  if (!hasSession && RemoteConfigService.instance.isMockMode) {
+    // Offline library mode: there is no server, so parking the user at a
+    // login wall would show him an empty app. Open the bundled catalogue
+    // instead; Profile still offers sign-in. Consent screens are unaffected
+    // (they are separate steps before this exit).
+    () async {
+      var ok = false;
+      try {
+        ok = await AuthService.instance.signInOffline();
+      } catch (_) {}
+      if (!context.mounted) return;
+      Navigator.pushReplacementNamed(
+        context,
+        ok ? withSessionRoute : '/login',
+      );
+    }();
+    return;
+  }
   Navigator.pushReplacementNamed(
     context,
     hasSession ? withSessionRoute : '/login',

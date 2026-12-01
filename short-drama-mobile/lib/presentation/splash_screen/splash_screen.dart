@@ -324,6 +324,20 @@ class _SplashScreenState extends State<SplashScreen>
       final restored = await AuthService.instance.restoreSession();
       if (!mounted) return;
       if (!restored) {
+        // Offline library mode: no server, no login wall. Create the local
+        // session and open the catalogue; the login screen stays reachable
+        // from Profile. Real builds keep the '/login' gate below.
+        if (RemoteConfigService.instance.isMockMode) {
+          var offline = false;
+          try {
+            offline = await AuthService.instance.signInOffline();
+          } catch (_) {}
+          if (!mounted) return;
+          if (offline) {
+            Navigator.pushReplacementNamed(context, '/home');
+            return;
+          }
+        }
         Navigator.pushReplacementNamed(context, '/login');
         return;
       }
