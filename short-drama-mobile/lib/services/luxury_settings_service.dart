@@ -39,7 +39,12 @@ class LuxurySettingsService extends ChangeNotifier {
 
   bool _keepScreenOn = true;
   bool _hapticsEnabled = true;
-  ProtectionLevel _protectionLevel = ProtectionLevel.wholeApp;
+  /// QA builds (emulator walkthrough) pass --dart-define=QA_CAPTURE=true so the
+  /// screen can be recorded. Release builds leave it unset: whole-app
+  /// protection stays the default.
+  static const bool _qaCapture = bool.fromEnvironment('QA_CAPTURE');
+  ProtectionLevel _protectionLevel =
+      _qaCapture ? ProtectionLevel.off : ProtectionLevel.wholeApp;
   bool _appLockEnabled = false;
 
   /// "Keep screen on while watching" (item 1). Default ON.
@@ -61,7 +66,7 @@ class LuxurySettingsService extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       _keepScreenOn = prefs.getBool(_kKeepScreenOn) ?? true;
       _hapticsEnabled = prefs.getBool(_kHaptics) ?? true;
-      _protectionLevel = _levelFromInt(prefs.getInt(_kProtectionLevel) ?? 2);
+      _protectionLevel = _levelFromInt(prefs.getInt(_kProtectionLevel) ?? (_qaCapture ? 0 : 2));
       _appLockEnabled = prefs.getBool(_kAppLock) ?? false;
       _loaded = true;
       notifyListeners();
