@@ -221,8 +221,8 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   static const _onboardingImages = [
-    'assets/images/onboarding/onboarding_welcome.png',
-    'assets/images/onboarding/onboarding_ai_covers.png',
+    'assets/images/onboarding/onboarding_welcome.webp',
+    'assets/images/onboarding/onboarding_ai_covers.webp',
   ];
 
   Future<void> _preloadOnboardingImages(BuildContext context) async {

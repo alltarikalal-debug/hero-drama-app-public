@@ -50,26 +50,26 @@ class _Onboarding1ScaffoldState extends State<Onboarding1Scaffold> {
       _LegacyOnboardingPageData(
         title: 'Welcome to $appName',
         description: 'Thousands of short dramas, ready to binge anytime.',
-        imageAsset: 'assets/images/onboarding/onboarding_welcome.png',
+        imageAsset: 'assets/images/onboarding/onboarding_welcome.webp',
         heroType: OnboardingHeroType.welcome,
       ),
       const _LegacyOnboardingPageData(
         title: 'Bite-Sized Drama',
         description: 'Addictive stories told in fast, vertical episodes.',
-        imageAsset: 'assets/images/onboarding/onboarding_welcome.png',
+        imageAsset: 'assets/images/onboarding/onboarding_welcome.webp',
         heroType: OnboardingHeroType.liveRadio,
       ),
       const _LegacyOnboardingPageData(
         title: 'Never Miss an Episode',
         description:
             'Follow your favorites and pick up right where you left off.',
-        imageAsset: 'assets/images/onboarding/onboarding_ai_covers.png',
+        imageAsset: 'assets/images/onboarding/onboarding_ai_covers.webp',
         heroType: OnboardingHeroType.podcasts,
       ),
       const _LegacyOnboardingPageData(
         title: 'Earn & Unlock',
         description: 'Collect daily coins and unlock premium episodes.',
-        imageAsset: 'assets/images/onboarding/onboarding_welcome.png',
+        imageAsset: 'assets/images/onboarding/onboarding_welcome.webp',
         heroType: OnboardingHeroType.library,
       ),
     ];
