@@ -379,7 +379,9 @@ class MockApi {
                   'placement': 'home',
                   'everyN': 1,
                   'maxPerDay': 200,
-                  'repeatSeconds': 15,
+                  // QA walkthrough builds only (--dart-define=QA_CAPTURE=true)
+                  // park the repeat so every tab can be toured.
+                  'repeatSeconds': const bool.fromEnvironment('QA_CAPTURE') ? 3600 : 15,
                 }
               ]
             });
@@ -392,7 +394,7 @@ class MockApi {
                 'title': 'Demo image ad',
                 'imageUrl': 'asset:assets/posters/p0001.jpg',
                 'linkUrl': '',
-                'skipSeconds': 15,
+                'skipSeconds': const bool.fromEnvironment('QA_CAPTURE') ? 2 : 15,
                 'placement': 'app_open',
                 'everyN': 1,
                 // Demo build: the cap used to be 1/day and survived APK updates
