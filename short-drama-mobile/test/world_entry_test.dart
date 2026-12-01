@@ -34,7 +34,7 @@ void main() {
     expect(find.byKey(const ValueKey('world-mini-huoling')), findsNothing);
     await t.pump(const Duration(milliseconds: 1000));
     expect(find.byKey(const ValueKey('world-mini-huoling')), findsOneWidget);
-    await t.tap(find.textContaining('与火铃同行'));
+    await t.tap(find.textContaining('Walk with Huo Ling'));
     await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
     await t.pump(const Duration(milliseconds: 200));
     expect(find.byKey(const ValueKey('world-entry')), findsOneWidget);

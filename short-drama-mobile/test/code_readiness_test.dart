@@ -153,12 +153,12 @@ void main() {
           ),
         ),
       );
-      expect(find.text('播放手势'), findsOneWidget);
-      expect(find.text('上下滑动'), findsOneWidget);
-      expect(find.text('双击两侧'), findsOneWidget);
-      expect(find.text('长按'), findsOneWidget);
-      expect(find.text('拖动边缘'), findsOneWidget);
-      await tester.tap(find.text('知道了'));
+      expect(find.text('Player gestures'), findsOneWidget);
+      expect(find.text('Swipe up or down'), findsOneWidget);
+      expect(find.text('Double-tap the sides'), findsOneWidget);
+      expect(find.text('Press and hold'), findsOneWidget);
+      expect(find.text('Drag an edge'), findsOneWidget);
+      await tester.tap(find.text('Got it'));
       expect(dismissed, isTrue);
     });
   });

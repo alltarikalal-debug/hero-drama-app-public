@@ -15,8 +15,8 @@ void main() {
   });
   test('recap has emotions and no titles', () {
     final r = recapEmotions(all, {'2', '3', '1'});
-    expect(r.first, ('热血', 2));
-    expect(recapLine(r, 3), contains('热血'));
-    expect(recapLine([], 0), contains('还没有印章'));
+    expect(r.first, ('Fierce', 2));
+    expect(recapLine(r, 3), contains('Fierce'));
+    expect(recapLine([], 0), contains('No stamps yet'));
   });
 }

@@ -10,19 +10,19 @@ void main() {
     expect(await SealBook.award('a'), isFalse);
     expect((await SealBook.all()).length, 1);
     expect(SealBook.titleFor(4), isNull);
-    expect(SealBook.titleFor(5), '初出茅庐');
-    expect(SealBook.titleFor(10), '小有名气');
-    expect(SealBook.titleFor(500), '一代剧神');
+    expect(SealBook.titleFor(5), 'Rookie');
+    expect(SealBook.titleFor(10), 'Rising star');
+    expect(SealBook.titleFor(500), 'Drama legend');
   });
 
   testWidgets('stamp shows then finishes', (t) async {
     var done = 0;
     await t.pumpWidget(MaterialApp(
-        home: Scaffold(body: GoldSealStamp(title: '初出茅庐', onDone: () => done++))));
+        home: Scaffold(body: GoldSealStamp(title: 'Rookie', onDone: () => done++))));
     await t.pump(const Duration(milliseconds: 50));
     await t.pump(const Duration(milliseconds: 600));
-    expect(find.text('全剧终'), findsOneWidget);
-    expect(find.textContaining('初出茅庐'), findsOneWidget);
+    expect(find.text('The End'), findsOneWidget);
+    expect(find.textContaining('Rookie'), findsOneWidget);
     await t.pump(const Duration(seconds: 3));
     expect(done, 1);
   });

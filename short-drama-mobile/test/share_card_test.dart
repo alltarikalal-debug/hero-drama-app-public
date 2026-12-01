@@ -5,10 +5,10 @@ import 'package:drama_now/widgets/share_card.dart';
 
 void main() {
   test('seal title every 5 seals', () {
-    expect(sealTitle(0), '新客');
-    expect(sealTitle(5), '常客');
-    expect(sealTitle(10), '剧迷');
-    expect(sealTitle(99), '大侠');
+    expect(sealTitle(0), 'Newcomer');
+    expect(sealTitle(5), 'Regular');
+    expect(sealTitle(10), 'Drama fan');
+    expect(sealTitle(99), 'Legend');
   });
   testWidgets('share card shows title, site and no overflow', (t) async {
     await t.pumpWidget(const MaterialApp(

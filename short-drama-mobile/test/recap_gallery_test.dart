@@ -12,7 +12,7 @@ void main() {
     });
     for (var i = 0; i < 5; i++) { await t.pump(const Duration(milliseconds: 200)); }
     expect(find.byKey(const Key('recap_line')), findsOneWidget);
-    await t.tap(find.text('名场面画廊'));
+    await t.tap(find.text('Scene gallery'));
     for (var i = 0; i < 10; i++) { await t.pump(const Duration(milliseconds: 100)); }
     expect(find.byKey(const Key('gallery_empty')), findsOneWidget);
   });

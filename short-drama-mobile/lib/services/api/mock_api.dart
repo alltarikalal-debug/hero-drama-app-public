@@ -936,7 +936,15 @@ class MockApi {
         ],
       });
     }
-    if (p.startsWith('/series') || p.startsWith('/genres')) {
+    if (p.startsWith('/genres/')) {
+      // Genre browsing: only that genre's series (the dashboard's genre rows).
+      final gid = p.substring('/genres/'.length).split('/').first;
+      final rows = _series
+          .where((s) => s['genreId'] == gid || s['genre'] == gid)
+          .toList();
+      return ok({'series': _take(rows, limit)});
+    }
+    if (p.startsWith('/series')) {
       return ok({'series': _take(_series, limit)});
     }
     if (p == '/me/library/my-list') {

@@ -11,8 +11,8 @@ void main() {
     expect(challengePower(minutes: 10, episodes: 2, streak: 3), 26);
   });
   test('tiers and rounds', () {
-    expect(seasonTier(0), '铜');
-    expect(seasonTier(1600), '玉');
+    expect(seasonTier(0), 'Bronze');
+    expect(seasonTier(1600), 'Jade');
     expect(roundIndex(DateTime(2026, 1, 1, 17)), 2);
     expect(opponentPower('k'), opponentPower('k'));
   });
@@ -40,17 +40,17 @@ void main() {
       await Future.delayed(const Duration(seconds: 2));
     });
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('好友'), findsWidgets);
-    expect(find.text('擂台赛'), findsOneWidget);
-    await t.tap(find.text('擂台赛'));
+    expect(find.text('Friends'), findsWidgets);
+    expect(find.text('Arena').first, findsOneWidget);
+    await t.tap(find.text('Arena').first);
     for (var i = 0; i < 10; i++) { await t.pump(const Duration(milliseconds: 100)); }
     expect(find.textContaining('VS'), findsOneWidget);
-    await t.tap(find.text('茶馆'));
+    await t.tap(find.text('Tea house'));
     for (var i = 0; i < 10; i++) { await t.pump(const Duration(milliseconds: 100)); }
-    expect(find.textContaining('红灯茶馆'), findsOneWidget);
-    await t.tap(find.text('名人堂'));
+    expect(find.textContaining('Red Lantern Tea House'), findsOneWidget);
+    await t.tap(find.text('Hall of fame').first);
     for (var i = 0; i < 10; i++) { await t.pump(const Duration(milliseconds: 100)); }
-    expect(find.textContaining('名人堂'), findsWidgets);
+    expect(find.textContaining('Hall of fame'), findsWidgets);
     await t.pump(const Duration(seconds: 3));
   });
 }
