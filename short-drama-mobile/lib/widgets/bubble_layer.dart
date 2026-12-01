@@ -114,7 +114,7 @@ class _BubbleLayerState extends State<BubbleLayer>
     final cat = await _catalogue();
     if (cat.isEmpty || !mounted || w.blocked) return false;
     final s = cat[_rand.nextInt(cat.length)];
-    final b = _B(s, 0.12 + _rand.nextDouble() * 0.7, this, 9000);
+    final b = _B(s, 0.12 + _rand.nextDouble() * 0.7, this, AppKnobs.bubbleRiseSeconds * 1000);
     b.c.addStatusListener((st) {
       if (st == AnimationStatus.completed && !b.popped) _remove(b);
     });
