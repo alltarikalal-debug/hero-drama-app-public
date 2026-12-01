@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../services/character_service.dart';
 import '../../services/scrapbook_store.dart';
-import '../../widgets/character_companion.dart';
 import '../../widgets/character_peek.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 
