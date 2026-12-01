@@ -1,0 +1,135 @@
+name: Deploy API
+
+# Deploys the Hero Drama API (server/) to Cloudflare Workers.
+# Needs one repository secret: CLOUDFLARE_API_TOKEN.
+# Optional repository variables: CLOUDFLARE_ACCOUNT_ID, FIREBASE_PROJECT_ID.
+#
+# Run it from the Actions tab: "Deploy API" -> "Run workflow".
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Check the token
+        env:
+          CF_ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          FIREBASE_PROJECT: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::Repository secret CLOUDFLARE_API_TOKEN is missing. Settings -> Secrets and variables -> Actions -> New repository secret."
+            exit 1
+          fi
+          if [ -n "${CF_ACCOUNT:-}" ]; then echo "CLOUDFLARE_ACCOUNT_ID=$CF_ACCOUNT" >> "$GITHUB_ENV"; fi
+          if [ -n "${FIREBASE_PROJECT:-}" ]; then echo "FIREBASE_PROJECT_ID=$FIREBASE_PROJECT" >> "$GITHUB_ENV"; fi
+          npx --yes wrangler@4 whoami
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate bundled schema
+        run: node scripts/gen-schema.mjs
+
+      - name: Set server secrets
+        run: |
+          set -euo pipefail
+          # The app signing key and the admin token are derived from the Cloudflare
+          # token with HMAC-SHA256, so repeat deploys keep the same values instead of
+          # logging every user out. They cannot be reversed into the Cloudflare token.
+          JWT_SECRET=$(printf '%s' 'hero-drama/jwt/v1' | openssl dgst -sha256 -hmac "$CLOUDFLARE_API_TOKEN" -r | awk '{print $1}')
+          ADMIN_TOKEN=$(printf '%s' 'hero-drama/admin/v1' | openssl dgst -sha256 -hmac "$CLOUDFLARE_API_TOKEN" -r | awk '{print $1}')
+          printf '%s' "$JWT_SECRET" | npx wrangler secret put JWT_SECRET
+          printf '%s' "$ADMIN_TOKEN" | npx wrangler secret put ADMIN_TOKEN
+          if [ -n "${FIREBASE_PROJECT_ID:-}" ]; then
+            printf '%s' "$FIREBASE_PROJECT_ID" | npx wrangler secret put FIREBASE_PROJECT_ID
+            echo "Firebase token verification: ON (project $FIREBASE_PROJECT_ID)"
+          else
+            echo "Firebase token verification: OFF (dev mode, any token is accepted). Add repository variable FIREBASE_PROJECT_ID to turn it on."
+          fi
+          {
+            echo "### Admin token"
+            echo ""
+            echo "Use it in the admin dashboard and as the \`x-admin-token\` header for the import endpoint."
+            echo ""
+            echo '```'
+            echo "$ADMIN_TOKEN"
+            echo '```'
+            echo ""
+            echo "Visible to anyone with access to this repository's Actions runs. Changing the Cloudflare token changes this value."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "ADMIN_TOKEN=$ADMIN_TOKEN" >> "$GITHUB_ENV"
+
+      - name: Deploy Worker
+        id: deploy
+        run: |
+          set -euo pipefail
+          npx wrangler deploy | tee /tmp/deploy.out
+          URL=$(grep -oE 'https://[a-zA-Z0-9._-]+\.workers\.dev' /tmp/deploy.out | head -1 || true)
+          if [ -z "$URL" ]; then
+            echo "::error::Could not read the workers.dev URL from the wrangler output."
+            exit 1
+          fi
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "### API URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$URL\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Wait for health
+        run: |
+          set -euo pipefail
+          URL="${{ steps.deploy.outputs.url }}"
+          echo "First request boots the Durable Object, which applies migrations/*.sql."
+          for i in $(seq 1 40); do
+            if curl -sf -m 5 "$URL/health" -o /tmp/health.json; then cat /tmp/health.json; echo; exit 0; fi
+            sleep 3
+          done
+          echo "::error::/health did not answer within 2 minutes."
+          curl -s -m 5 "$URL/health" || true
+          exit 1
+
+      - name: Seed catalogue
+        run: |
+          set -euo pipefail
+          node scripts/seed-catalogue.mjs --url "${{ steps.deploy.outputs.url }}" --token "$ADMIN_TOKEN" --episodes 3 --episodes-series 10 | tee /tmp/seed.out
+
+      - name: Smoke test
+        run: node scripts/smoke.mjs --url "${{ steps.deploy.outputs.url }}"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Hero Drama API"
+            echo ""
+            echo "- API URL: \`${{ steps.deploy.outputs.url }}\`"
+            echo "- Health: \`${{ steps.deploy.outputs.url }}/health\`"
+            echo "- Job result: ${{ job.status }}"
+            echo ""
+            echo "### Admin token"
+            echo ""
+            echo '```'
+            echo "${ADMIN_TOKEN:-<not set>}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
