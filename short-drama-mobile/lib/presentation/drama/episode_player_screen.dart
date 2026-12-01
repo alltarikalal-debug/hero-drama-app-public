@@ -2,7 +2,6 @@ import '../../core/zt.dart';
 import '../../services/engagement.dart';
 import 'daily_hub.dart';
 import '../../widgets/danmaku_layer.dart';
-import '../../services/image_ads.dart';
 import 'package:drama_now/services/api/video_controller_factory.dart';
 import 'dart:async';
 
@@ -732,6 +731,17 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     }
     final pos = c.value.position.inSeconds;
     final dur = c.value.duration.inSeconds;
+    if (playingNow) {
+      unawaited(EpisodeAds.instance.onPosition(
+        episodeId: _current.id,
+        positionSec: pos,
+        durationSec: dur,
+        pause: () => _controller?.pause(),
+        resume: () {
+          if (mounted) _controller?.play();
+        },
+      ));
+    }
     if (watcherMomentReached(
         pos, AppConfigService.instance.expWatcherSeconds, _watcherFired)) {
       _watcherPending = true;
@@ -977,22 +987,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     _record();
     setState(() => _index = index);
     _load();
-    // One AdMob interstitial every N episode changes (dashboard-set).
-    unawaited(EpisodeAds.instance.onEpisodeChanged(
-      pause: () => _controller?.pause(),
-      resume: () {
-        if (mounted) _controller?.play();
-      },
-    ));
-    // Dashboard image ad between episodes (own frequency, never with AdMob).
-    unawaited(Future<void>.delayed(const Duration(milliseconds: 1200), () {
-      if (!mounted) return Future<void>.value();
-      return ImageAdService.instance.trigger(context, 'between_episodes',
-          pause: () => _controller?.pause(),
-          resume: () {
-            if (mounted) _controller?.play();
-          });
-    }));
+    // No ads on episode change: the player shows ONE AdMob interstitial per
+    // episode at a random moment (EpisodeAds.onPosition, called from _onTick).
     if (viaSwipe) {
       _haptic();
       final ep = _episodes[index];

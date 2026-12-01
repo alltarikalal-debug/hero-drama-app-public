@@ -55,7 +55,13 @@ class LuxurySettingsService extends ChangeNotifier {
   bool get hapticsEnabled => _hapticsEnabled;
 
   /// Content protection level (item 3). Default: whole app (screenshots and recording blocked).
-  ProtectionLevel get protectionLevel => _protectionLevel;
+  ProtectionLevel get protectionLevel =>
+      protectionLocked ? ProtectionLevel.wholeApp : _protectionLevel;
+
+  /// Owner decision: in shipping builds the user can NOT switch screenshot /
+  /// recording protection off. Only the QA capture build (emulator
+  /// walkthroughs) is unlocked.
+  static const bool protectionLocked = !_qaCapture;
 
   /// App lock master switch (item 12). Default OFF. The PIN itself lives
   /// in secure storage via AppLockService; this flag only says "on".
@@ -101,6 +107,7 @@ class LuxurySettingsService extends ChangeNotifier {
   }
 
   Future<void> setProtectionLevel(ProtectionLevel level) async {
+    if (protectionLocked) return;
     _protectionLevel = level;
     notifyListeners();
     await _persist((p) => p.setInt(_kProtectionLevel, _levelToInt(level)));

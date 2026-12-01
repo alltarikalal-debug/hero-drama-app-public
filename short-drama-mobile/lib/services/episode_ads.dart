@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -18,8 +19,6 @@ class EpisodeAds {
   static const _testAndroid = 'ca-app-pub-3940256099942544/1033173712';
   static const _testIos = 'ca-app-pub-3940256099942544/4411468910';
 
-  int _changes = 0;
-  DateTime? _lastShown;
   bool _showing = false;
   bool _sdkReady = false;
   bool get isShowing => _showing;
@@ -53,25 +52,54 @@ class EpisodeAds {
         : _testIos;
   }
 
-  Future<void> onEpisodeChanged({
+  // ---- Player ad rule (owner decision, Dec 1) --------------------------
+  // Exactly ONE Google AdMob interstitial per episode, at a random moment
+  // inside the episode, never at the very start and never in the last part.
+  // No other ad is shown inside the player. Change the window here.
+  static const double kEarliestFraction = 0.15;
+  static const double kLatestFraction = 0.85;
+  static const int kEarliestSeconds = 8;
+
+  final Set<String> _doneEpisodes = {};
+  String? _armedEpisode;
+  int _triggerAtSec = -1;
+
+  /// Random trigger second for an episode of [durationSec] seconds (pure,
+  /// unit-tested). Short clips use the midpoint.
+  static int pickTriggerSecond(int durationSec, math.Random rnd) {
+    if (durationSec <= 0) return -1;
+    if (durationSec < 20) return durationSec ~/ 2;
+    final lo = math.max(kEarliestSeconds, (durationSec * kEarliestFraction).round());
+    final hi = math.max(lo + 1, (durationSec * kLatestFraction).round());
+    return lo + rnd.nextInt(hi - lo);
+  }
+
+  /// Called from the player's position ticks. Shows the single interstitial
+  /// once the random moment is reached; at most once per episode.
+  Future<void> onPosition({
+    required String episodeId,
+    required int positionSec,
+    required int durationSec,
+    required VoidCallback pause,
+    required VoidCallback resume,
+  }) async {
+    if (durationSec <= 0 || _doneEpisodes.contains(episodeId)) return;
+    if (_armedEpisode != episodeId) {
+      _armedEpisode = episodeId;
+      _triggerAtSec = pickTriggerSecond(durationSec, math.Random());
+    }
+    if (positionSec < _triggerAtSec) return;
+    if (_showing || !AppConfigService.instance.interstitialEnabled) return;
+    if (!(Platform.isAndroid || Platform.isIOS)) return;
+    _doneEpisodes.add(episodeId);
+    await _show(pause: pause, resume: resume);
+  }
+
+  Future<void> _show({
     required VoidCallback pause,
     required VoidCallback resume,
   }) async {
     try {
-      final cfg = AppConfigService.instance;
-      _changes++;
-      if (!(Platform.isAndroid || Platform.isIOS)) return;
-      if (!shouldShow(
-        changeCount: _changes,
-        every: cfg.interstitialEveryEpisodes,
-        now: DateTime.now(),
-        lastShown: _lastShown,
-        minGap: Duration(seconds: cfg.interstitialMinGapSeconds),
-        showing: _showing,
-        enabled: cfg.interstitialEnabled,
-      )) {
-        return;
-      }
       _showing = true;
       if (!_sdkReady) {
         await MobileAds.instance.initialize();
@@ -85,7 +113,6 @@ class EpisodeAds {
           onAdLoaded: (ad) {
             ad.fullScreenContentCallback = FullScreenContentCallback(
               onAdShowedFullScreenContent: (_) {
-                _lastShown = DateTime.now();
                 pause();
               },
               onAdDismissedFullScreenContent: (ad) {

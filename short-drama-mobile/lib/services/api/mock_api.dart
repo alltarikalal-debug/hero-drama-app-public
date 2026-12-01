@@ -10,6 +10,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:drama_now/services/firebase/remote_config_service.dart';
+import 'package:drama_now/core/app_knobs.dart';
 
 /// Offline "mock data" mode.
 ///
@@ -41,7 +42,7 @@ class MockApi {
   int _ciStreak = 0, _ciBonus = 0;
   String? _lanternDay;
   int _lanternN = 0;
-  static const int kLanternCoinsPerDay = 5;
+  static const int kLanternCoinsPerDay = AppKnobs.lanternCoinsPerDay;
   // --- coin economy (one balance, every earn path credits it, every sink
   // debits it) -------------------------------------------------------------
   int _spent = 0; // total coins debited
@@ -60,13 +61,13 @@ class MockApi {
   int _watchSecondsToday = 0;
   int _watchClaimedToday = 0;
   bool _referred = false;
-  static const int kFreeEpisodes = 3;
-  static const int kEpisodeCoinCost = 20;
-  static const int kAdCoinsPerDay = 200; // hard daily cap on ad coins
-  static const int kReferralCoins = 50;
+  static const int kFreeEpisodes = AppKnobs.freeEpisodes;
+  static const int kEpisodeCoinCost = AppKnobs.episodeCoinCost;
+  static const int kAdCoinsPerDay = AppKnobs.adCoinsPerDay;
+  static const int kReferralCoins = AppKnobs.referralCoins;
   final math.Random _rnd = math.Random();
 
-  int get _balance => 30 + _ciBonus - _spent;
+  int get _balance => AppKnobs.startingCoins + _ciBonus - _spent;
   // Coin ledger shown on the wallet history screen. Every credit goes through
   // _credit so the header, rewards screen and history share one balance.
   final List<Map<String, dynamic>> _ledger = [];
@@ -741,15 +742,15 @@ class MockApi {
                   'title': 'Demo repeating image ad',
                   'imageUrl': 'asset:assets/posters/p0002.jpg',
                   'linkUrl': '',
-                  'skipSeconds': 3,
+                  'skipSeconds': AppKnobs.imageAdSkipSeconds,
                   'placement': 'home',
                   'everyN': 1,
                   // QA walkthrough builds show each ad once so the tour is not
                   // blocked; shipping keeps the dashboard demo cap.
-                  'maxPerDay': const bool.fromEnvironment('QA_CAPTURE') ? 1 : 200,
+                  'maxPerDay': const bool.fromEnvironment('QA_CAPTURE') ? 1 : AppKnobs.imageAdHomeMaxPerDay,
                   // QA walkthrough builds only (--dart-define=QA_CAPTURE=true)
                   // park the repeat so every tab can be toured.
-                  'repeatSeconds': const bool.fromEnvironment('QA_CAPTURE') ? 3600 : 15,
+                  'repeatSeconds': const bool.fromEnvironment('QA_CAPTURE') ? 3600 : AppKnobs.imageAdRepeatSeconds,
                 }
               ]
             });
@@ -762,13 +763,13 @@ class MockApi {
                 'title': 'Demo image ad',
                 'imageUrl': 'asset:assets/posters/p0001.jpg',
                 'linkUrl': '',
-                'skipSeconds': const bool.fromEnvironment('QA_CAPTURE') ? 2 : 15,
+                'skipSeconds': AppKnobs.imageAdSkipSeconds,
                 'placement': 'app_open',
                 'everyN': 1,
                 // Demo build: the cap used to be 1/day and survived APK updates
                 // (SharedPreferences), so a re-install over an older build never
                 // showed the ad again. A real server sets this from the dashboard.
-                'maxPerDay': const bool.fromEnvironment('QA_CAPTURE') ? 1 : 500,
+                'maxPerDay': const bool.fromEnvironment('QA_CAPTURE') ? 1 : AppKnobs.imageAdAppOpenMaxPerDay,
               }
             ]
           });

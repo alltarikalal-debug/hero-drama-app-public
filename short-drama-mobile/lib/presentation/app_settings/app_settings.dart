@@ -392,7 +392,12 @@ class _AppSettingsState extends State<AppSettings>
                                     isDark: isDark,
                                     textColor: textColor,
                                     secondaryTextColor: secondaryTextColor,
-                                    onTap: _showProtectionPicker,
+                                    onTap: LuxurySettingsService.protectionLocked
+                                        ? () => ScaffoldMessenger.of(context)
+                                            .showSnackBar(const SnackBar(
+                                                content: Text(
+                                                    'Screenshots and screen recording are blocked to protect the content.')))
+                                        : _showProtectionPicker,
                                     trailing: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
