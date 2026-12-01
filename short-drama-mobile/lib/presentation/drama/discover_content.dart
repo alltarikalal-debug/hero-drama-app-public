@@ -12,6 +12,7 @@ import '../../core/app_export.dart';
 import '../../models/drama/content_type.dart';
 import '../../models/drama/home_section_model.dart';
 import '../../models/drama/series_model.dart';
+import '../../models/drama/watch_history_model.dart';
 import '../../providers/drama/drama_providers.dart';
 import '../../widgets/async_refresh_builder.dart';
 import '../../widgets/tile_image.dart';
@@ -103,6 +104,7 @@ class DiscoverContent extends ConsumerWidget {
         return ListView(
           padding: EdgeInsets.only(bottom: 3.h),
           children: [
+            const ContinueWatchingCard(),
             const CharacterBanner(pose: 'greeting', height: 140),
             const _PlayNow(),
             const _ArenaEntry(),
@@ -761,4 +763,161 @@ class _PlayNowState extends State<_PlayNow> {
           ),
         ),
       );
+}
+
+/// "Continue watching" card, first thing on Discover.
+///
+/// Shows the series poster, the episode and how much is left, and one tap
+/// reopens the player on that episode. The player itself seeks to the saved
+/// position from the watch-history record, so the card never has to carry it.
+/// Renders nothing when there is no unfinished episode, so it is never a
+/// decorative empty box.
+class ContinueWatchingCard extends StatefulWidget {
+  const ContinueWatchingCard({super.key});
+
+  @override
+  State<ContinueWatchingCard> createState() => _ContinueWatchingCardState();
+}
+
+class _ContinueWatchingCardState extends State<ContinueWatchingCard> {
+  WatchHistoryEntry? _entry;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final h = await DramaService.instance.fetchWatchHistory(limit: 8);
+      for (final e in h) {
+        if (!e.completed) {
+          if (mounted) setState(() => _entry = e);
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _resume() async {
+    final e = _entry;
+    if (e == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final eps = await DramaService.instance.fetchEpisodes(e.series.id);
+      if (eps.isEmpty || !mounted) return;
+      final idx = (e.episodeNumber - 1).clamp(0, eps.length - 1);
+      await DramaNav.openPlayer(context,
+          series: e.series, episodes: eps, startIndex: idx);
+      if (mounted) setState(() => _busy = false);
+      await _load();
+    } catch (_) {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = _entry;
+    if (e == null) return const SizedBox.shrink();
+    final left = e.durationSeconds > 0
+        ? Duration(seconds: (e.durationSeconds - e.positionSeconds).clamp(0, 1 << 30))
+        : null;
+    final leftLabel = left == null
+        ? ''
+        : left.inMinutes >= 1
+            ? '${left.inMinutes} min left'
+            : '${left.inSeconds} s left';
+    return Padding(
+      padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: _resume,
+          child: Container(
+            padding: EdgeInsets.all(2.w),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              color: Colors.black.withValues(alpha: 0.35),
+              border: Border.all(
+                  color: const Color(0xFFE8C65A).withValues(alpha: 0.45)),
+            ),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: SizedBox(
+                    width: 18.w,
+                    height: 18.w,
+                    child: TileImage(imageUrl: e.series.coverImageUrl),
+                  ),
+                ),
+                SizedBox(width: 3.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Continue watching',
+                          style: TextStyle(
+                              color: const Color(0xFFE8C65A),
+                              fontSize: 10.5.sp,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.4)),
+                      SizedBox(height: 0.3.h),
+                      Text(e.series.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w700)),
+                      SizedBox(height: 0.3.h),
+                      Text(
+                          [e.progressLabel, leftLabel]
+                              .where((s) => s.isNotEmpty)
+                              .join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              color: Colors.white70, fontSize: 10.sp)),
+                      SizedBox(height: 0.5.h),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: e.episodeProgress,
+                          minHeight: 3,
+                          backgroundColor: Colors.white24,
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                              Color(0xFFE8C65A)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(width: 2.w),
+                Container(
+                  width: 10.w,
+                  height: 10.w,
+                  decoration: const BoxDecoration(
+                      shape: BoxShape.circle, color: Color(0xFFE8C65A)),
+                  child: _busy
+                      ? const Padding(
+                          padding: EdgeInsets.all(6),
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.black))
+                      : const Icon(Icons.play_arrow_rounded,
+                          color: Colors.black, size: 22),
+                ),
+                SizedBox(width: 1.w),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

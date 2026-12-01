@@ -414,6 +414,103 @@ class MockApi {
     return r;
   }
 
+  /// Country / genre / year filters and a sort, applied to any series list.
+  /// Every parameter is optional; an unknown or empty value means "no filter".
+  /// Country reads the catalogue's `language`/`country` field, which is what
+  /// the dashboard stores today.
+  List<Map<String, dynamic>> _filtered(
+      Iterable<Map<String, dynamic>> rows, Map<String, dynamic> query, int n) {
+    var out = rows.toList();
+    final q = '${query['q'] ?? ''}'.toLowerCase().trim();
+    if (q.isNotEmpty) {
+      out = out
+          .where((s) =>
+              '${s['title']}'.toLowerCase().contains(q) ||
+              '${s['titleAr'] ?? ''}'.toLowerCase().contains(q) ||
+              '${s['titleEn'] ?? ''}'.toLowerCase().contains(q))
+          .toList();
+    }
+    final country = '${query['country'] ?? ''}'.toLowerCase().trim();
+    if (country.isNotEmpty) {
+      out = out
+          .where((s) =>
+              '${s['country'] ?? s['language'] ?? ''}'.toLowerCase() == country)
+          .toList();
+    }
+    final genre = '${query['genre'] ?? ''}'.toLowerCase().trim();
+    if (genre.isNotEmpty) {
+      out = out
+          .where((s) =>
+              '${s['genreId'] ?? ''}'.toLowerCase() == genre ||
+              '${s['genreName'] ?? ''}'.toLowerCase() == genre)
+          .toList();
+    }
+    final year = '${query['year'] ?? ''}'.trim();
+    if (year.isNotEmpty) {
+      out = out.where((s) => '${s['releaseYear'] ?? ''}' == year).toList();
+    }
+    final sort = '${query['sort'] ?? ''}'.toLowerCase().trim();
+    int views(Map<String, dynamic> s) => (s['viewCount'] as num?)?.toInt() ?? 0;
+    switch (sort) {
+      case 'views':
+      case 'most_watched':
+        out.sort((a, b) => views(b).compareTo(views(a)));
+        break;
+      case 'newest':
+        out.sort((a, b) {
+          final c = ((b['releaseYear'] as num?)?.toInt() ?? 0)
+              .compareTo((a['releaseYear'] as num?)?.toInt() ?? 0);
+          return c != 0 ? c : views(b).compareTo(views(a));
+        });
+        break;
+      case 'completed':
+        out.sort((a, b) {
+          final c = (b['isCompleted'] == true ? 1 : 0)
+              .compareTo(a['isCompleted'] == true ? 1 : 0);
+          return c != 0 ? c : views(b).compareTo(views(a));
+        });
+        break;
+      case 'episodes':
+        out.sort((a, b) => ((a['totalEpisodes'] as num?)?.toInt() ?? 0)
+            .compareTo((b['totalEpisodes'] as num?)?.toInt() ?? 0));
+        break;
+    }
+    return _take(out, n);
+  }
+
+  /// Named collections built only from catalogue fields, so nothing on screen
+  /// is invented. Each rail is (id, title, subtitle, series).
+  List<(String, String, String, List<Map<String, dynamic>>)> _curatedRails() {
+    int views(Map<String, dynamic> s) => (s['viewCount'] as num?)?.toInt() ?? 0;
+    int eps(Map<String, dynamic> s) => (s['totalEpisodes'] as num?)?.toInt() ?? 0;
+    List<Map<String, dynamic>> pick(bool Function(Map<String, dynamic>) test,
+        {int n = 20, bool shortestFirst = false}) {
+      final rows = _series.where(test).toList();
+      rows.sort(shortestFirst
+          ? (a, b) => eps(a).compareTo(eps(b))
+          : (a, b) => views(b).compareTo(views(a)));
+      return _take(rows, n);
+    }
+
+    final rails = <(String, String, String, List<Map<String, dynamic>>)>[];
+    void add(String id, String title, String subtitle,
+        List<Map<String, dynamic>> rows) {
+      if (rows.isNotEmpty) rails.add((id, title, subtitle, rows));
+    }
+
+    add('rail-top10', 'Top 10 most watched', 'What everyone is on right now',
+        pick((s) => true, n: 10));
+    add('rail-one-night', 'Finishes in one night', '40 episodes or fewer',
+        pick((s) => eps(s) > 0 && eps(s) <= 40, shortestFirst: true));
+    add('rail-romance', 'Romance', 'The biggest shelf in the library',
+        pick((s) => '${s['genreName']}' == 'Romance'));
+    add('rail-family', 'Kids & family', 'Family-safe drama',
+        pick((s) => '${s['genreName']}' == 'Kids / Family'));
+    add('rail-epic', 'Epic runs', '150 episodes or more',
+        pick((s) => eps(s) >= 150));
+    return rails;
+  }
+
   List<Map<String, dynamic>> _take(Iterable<Map<String, dynamic>> it, int n) =>
       it.take(n).toList();
 
@@ -880,6 +977,15 @@ class MockApi {
                 'series': [
                   for (final id in (s['ids'] as List)) _byId[id as String]
                 ]
+              },
+            // Curated rails, computed from catalogue fields (no invented data).
+            for (final rail in _curatedRails())
+              {
+                'id': rail.$1,
+                'title': rail.$2,
+                'subtitle': rail.$3,
+                'sectionType': 'series_carousel',
+                'series': rail.$4,
               }
           ]
         });
@@ -889,13 +995,14 @@ class MockApi {
       case '/search':
         final q = '${query['q'] ?? ''}'.toLowerCase();
         return ok({
-          'series': _take(
+          'series': _filtered(
               _series.where((s) =>
                   '${s['title']}'.toLowerCase().contains(q) ||
                   '${s['titleAr'] ?? ''}'.toLowerCase().contains(q) ||
                   '${s['titleEn'] ?? ''}'.toLowerCase().contains(q) ||
                   '${s['genreName'] ?? ''}'.toLowerCase().contains(q) ||
                   '${s['synopsis']}'.toLowerCase().contains(q)),
+              query,
               limit)
         });
     }
@@ -942,10 +1049,10 @@ class MockApi {
       final rows = _series
           .where((s) => s['genreId'] == gid || s['genre'] == gid)
           .toList();
-      return ok({'series': _take(rows, limit)});
+      return ok({'series': _filtered(rows, query, limit)});
     }
     if (p.startsWith('/series')) {
-      return ok({'series': _take(_series, limit)});
+      return ok({'series': _filtered(_series, query, limit)});
     }
     if (p == '/me/library/my-list') {
       return ok({
