@@ -62,7 +62,10 @@ class AnimatedCharacter extends StatefulWidget {
 }
 
 class _AnimatedCharacterState extends State<AnimatedCharacter>
-    with SingleTickerProviderStateMixin {
+    // Two controllers share this state: the idle breath (_c) and the gesture
+    // cycle (_gesture). SingleTickerProviderStateMixin allows only one, and the
+    // second one threw in debug/test builds.
+    with TickerProviderStateMixin {
   late final AnimationController _c;
   ui.Image? _img;
   String? _loadedAsset;
