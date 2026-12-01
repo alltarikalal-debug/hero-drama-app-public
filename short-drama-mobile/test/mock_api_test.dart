@@ -10,7 +10,7 @@ void main() {
     final m = MockApi.instance;
     await m.ensureLoaded();
     final home = m.respond('GET', '/home', {})!['data']['sections'] as List;
-    expect(home.length, 8);
+    expect(home.length, greaterThanOrEqualTo(8)); // 8 base shelves + curated rails
     final all =
         home.firstWhere((s) => s['slug'] == 'all-dramas')['series'] as List;
     expect(all.length, 1000);
