@@ -4,6 +4,7 @@ import '../checkin_streak.dart';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -122,6 +123,20 @@ class MockApi {
       jsonDecode(await rootBundle.loadString('assets/mock/$name.json'));
 
   Future<void> _load() async {
+    try {
+      await _loadInner();
+      debugPrint('MOCK: loaded ${_series.length} series, ${_home.length} home sections');
+    } catch (e, st) {
+      // A single unreadable asset used to kill the whole offline library for
+      // the session with nothing but empty screens. Log it and allow a retry.
+      debugPrint('MOCK LOAD FAILED: $e');
+      debugPrint('$st');
+      _loading = null;
+      rethrow;
+    }
+  }
+
+  Future<void> _loadInner() async {
     _series = ((await _asset('series')) as List)
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();

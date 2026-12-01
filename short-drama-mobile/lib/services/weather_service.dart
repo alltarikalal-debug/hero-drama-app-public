@@ -67,9 +67,11 @@ class WeatherService extends ChangeNotifier {
       enabled && remoteOn && !blocked && !eventActive && sinceLast >= gap;
 
   /// Gap between events for a frequency level (1 rare, 2 normal, 3 often).
+  /// Normal is the owner's number: about ten seconds of clear sky, then the
+  /// next event, so browsing keeps showing weather instead of one burst.
   static Duration gapFor(int freq, math.Random r) {
-    final base = switch (freq) { 1 => 6, 3 => 2, _ => 3 };
-    return Duration(seconds: base * 60 + r.nextInt(base * 30));
+    final base = switch (freq) { 1 => 25, 3 => 7, _ => 10 };
+    return Duration(seconds: base + r.nextInt(base ~/ 2 + 1));
   }
 
   bool enabled = true;
@@ -114,9 +116,9 @@ class WeatherService extends ChangeNotifier {
   Future<void> start() async {
     if (_tick != null) return;
     await _load();
-    _gap = const Duration(seconds: 25);
+    _gap = const Duration(seconds: 10);
     _last = DateTime.now();
-    _tick = Timer.periodic(const Duration(seconds: 20), (_) => _check());
+    _tick = Timer.periodic(const Duration(seconds: 3), (_) => _check());
   }
 
   Future<void> _load() async {

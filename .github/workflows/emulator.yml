@@ -1,0 +1,81 @@
+name: Emulator run
+# Runs the real release APK on a real Android runtime (x86_64 emulator) and
+# records what it does: screen recording, screenshots and logcat.
+on:
+  workflow_dispatch:
+    inputs:
+      taps:
+        description: 'Semicolon separated adb input commands, e.g. "input tap 180 700;input swipe 180 600 180 200 300"'
+        required: false
+        default: ''
+      record_seconds:
+        description: 'Screen recording length in seconds (max 170)'
+        required: false
+        default: '150'
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Build release APK for x86_64
+        working-directory: short-drama-mobile
+        env:
+          HD_ABIS: x86_64
+        run: |
+          flutter pub get
+          flutter build apk --release --target-platform android-x64 --dart-define=API_BASE_URL=
+          ls -la build/app/outputs/flutter-apk/
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on emulator, record screen and log
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            adb logcat -c || true
+            adb install -r short-drama-mobile/build/app/outputs/flutter-apk/app-release.apk
+            adb shell am start -n com.shortdrama.watch/.MainActivity
+            sleep 5
+            adb shell screenrecord --time-limit ${{ github.event.inputs.record_seconds }} --bit-rate 4000000 /sdcard/rec.mp4 &
+            sleep 8
+            adb exec-out screencap -p > shot_01_launch.png
+            adb shell uiautomator dump /sdcard/ui.xml || true
+            adb pull /sdcard/ui.xml ui_01.xml || true
+            IFS=';' read -ra CMDS <<< "${{ github.event.inputs.taps }}"
+            i=2
+            for c in "${CMDS[@]}"; do
+              if [ -z "$c" ]; then continue; fi
+              echo "STEP $i: $c"
+              adb shell $c
+              sleep 3
+              adb exec-out screencap -p > "shot_$(printf %02d $i)_step.png"
+              adb shell uiautomator dump /sdcard/ui.xml || true
+              adb pull /sdcard/ui.xml "ui_$(printf %02d $i).xml" || true
+              i=$((i+1))
+            done
+            sleep 4
+            adb shell pkill -INT screenrecord || true
+            sleep 4
+            adb pull /sdcard/rec.mp4 rec.mp4 || true
+            adb logcat -d > logcat.txt || true
+            ls -la
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emulator-run
+          path: |
+            rec.mp4
+            logcat.txt
+            shot_*.png
+            ui_*.xml

@@ -36,7 +36,10 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled true
-        ndk { abiFilters "arm64-v8a" }  // Redmi 10C (Snapdragon 680) is arm64
+        // Default is the Redmi 10C (Snapdragon 680, arm64). HD_ABIS lets the
+        // emulator workflow build the same release APK for x86_64 so the real
+        // app can be run and recorded on a real Android runtime.
+        ndk { abiFilters(*((System.getenv("HD_ABIS") ?: "arm64-v8a").split(","))) }
     }
 
     signingConfigs {
