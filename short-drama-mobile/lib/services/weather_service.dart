@@ -114,9 +114,40 @@ class WeatherService extends ChangeNotifier {
   int _seq = 0;
   bool _loaded = false;
 
+  /// QA only: `--dart-define=QA_WEATHER=storm` (or rain/clouds/snow/petals/
+  /// sparks) pins one weather event for the whole session so the emulator can
+  /// capture the overlay and the companion's reaction on demand. Never set in
+  /// a shipping build.
+  static const String _qaKind = String.fromEnvironment('QA_WEATHER');
+
+  static WxKind? get qaForced {
+    switch (_qaKind) {
+      case 'rain':
+        return WxKind.rain;
+      case 'storm':
+        return WxKind.storm;
+      case 'clouds':
+        return WxKind.clouds;
+      case 'snow':
+        return WxKind.snow;
+      case 'petals':
+        return WxKind.petals;
+      case 'sparks':
+        return WxKind.sparks;
+    }
+    return null;
+  }
+
   Future<void> start() async {
     if (_tick != null) return;
     await _load();
+    final forced = qaForced;
+    if (forced != null) {
+      current = WeatherEvent(forced, const Duration(hours: 6), ++_seq);
+      notifyListeners();
+      _tick = Timer.periodic(const Duration(seconds: 3), (_) {});
+      return;
+    }
     _gap = const Duration(seconds: 10);
     _last = DateTime.now();
     _tick = Timer.periodic(const Duration(seconds: 3), (_) => _check());
