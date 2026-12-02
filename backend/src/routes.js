@@ -240,7 +240,7 @@ function seriesJson(s) {
     language: s.language || 'en', dubLanguages: J(s.dubLanguages), isVipOnly: !!s.isVipOnly, isExclusive: !!s.isExclusive, isNew: !!s.isNew, isHot: !!s.isHot,
     isCompleted: !!s.isCompleted, isDubbed: !!s.isDubbed, viewCount: s.viewCount, likeCount: s.likeCount, ratingAvg: s.ratingAvg, ratingCount: s.ratingCount,
     rankScore: s.rankScore, isFeatured: !!s.isFeatured, sortOrder: s.sortOrder, tags: J(s.tags),
-    titleAr: s.titleAr || null, titleEn: s.titleEn || null, synopsisAr: s.synopsisAr || null, synopsisEn: s.synopsisEn || null };
+    titleAr: s.titleAr || null, titleEn: s.titleEn || null, titleZh: s.titleZh || null, synopsisAr: s.synopsisAr || null, synopsisEn: s.synopsisEn || null, synopsisZh: s.synopsisZh || null };
 }
 
 // ---- App 1.1 dashboard settings (hero_json) ----
@@ -990,22 +990,53 @@ async function handle(req, res, url, body) {
     // (affinity-ranked, completed excluded; guests get trending fallback).
     return ok(res, { series: forYouSeries(user, limit).map(seriesJson) });
   if (req.method === 'GET' && p === '/search') {
-    const term = '%' + (q.get('q') || '') + '%';
-    // SIM-C Bug 3: cheap field ranking — title matches first, then tag
-    // matches, then synopsis-only matches. Array.sort is stable, so the
-    // existing (insertion) order is preserved within each group.
-    const rawQ = String(q.get('q') || '');
+    // Chinese-first search: titles and synopses in zh are matched like any other
+    // language, and the caller can pick a sort. Sort options and the suggestion
+    // list are dashboard settings (hero.search), with the defaults below.
+    const rawQ = String(q.get('q') || '').trim();
+    const term = '%' + rawQ + '%';
     const needle = rawQ.toLowerCase();
-    const matched = all('SELECT * FROM series WHERE title LIKE ? OR titleAr LIKE ? OR titleEn LIKE ? OR synopsis LIKE ? OR synopsisAr LIKE ? OR tags LIKE ?', term, term, term, term, term, term);
+    const matched = all('SELECT * FROM series WHERE title LIKE ? OR titleAr LIKE ? OR titleEn LIKE ? OR titleZh LIKE ? OR synopsis LIKE ? OR synopsisAr LIKE ? OR synopsisZh LIKE ? OR tags LIKE ?', term, term, term, term, term, term, term, term);
     const rankOf = (s) => {
-      if (needle && [s.title, s.titleAr, s.titleEn].some((x) => (x || '').toLowerCase().includes(needle))) return 0;
+      if (needle && [s.title, s.titleAr, s.titleEn, s.titleZh].some((x) => (x || '').toLowerCase().includes(needle))) return 0;
       let tags = [];
       try { tags = JSON.parse(s.tags || '[]'); } catch { tags = []; }
       if (needle && ((Array.isArray(tags) && tags.some((t) => String(t).toLowerCase().includes(needle))) || (s.tags || '').toLowerCase().includes(needle))) return 1;
       return 2;
     };
-    const ranked = matched.sort((a, b) => rankOf(a) - rankOf(b)).slice(0, limit);
-    return ok(res, { series: ranked.map(seriesJson) });
+    const hs = heroCfg().search || {};
+    const ALL_SORTS = ['relevance', 'newest', 'rating', 'views'];
+    const enabledRaw = Array.isArray(hs.enabledSorts)
+      ? hs.enabledSorts
+      : (typeof hs.enabledSorts === 'string' ? hs.enabledSorts.split(',') : []);
+    const enabled = enabledRaw.map((x) => String(x).trim()).filter((x) => ALL_SORTS.includes(x));
+    const sorts = enabled.length ? enabled : ALL_SORTS;
+    let sort = String(q.get('sort') || hs.defaultSort || 'relevance');
+    if (!ALL_SORTS.includes(sort) || !sorts.includes(sort)) sort = 'relevance';
+    const num = (v) => (typeof v === 'number' && isFinite(v) ? v : 0);
+    const ranked = matched.slice().sort((a, b) => {
+      if (sort === 'newest') return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      if (sort === 'rating') return (num(b.ratingAvg) - num(a.ratingAvg)) || (num(b.ratingCount) - num(a.ratingCount));
+      if (sort === 'views') return num(b.viewCount) - num(a.viewCount);
+      return rankOf(a) - rankOf(b);
+    });
+    // Suggestions: the titles that actually matched, prefix hits first. Capped
+    // by hero.search.maxSuggestions (default 6); switched off with
+    // hero.search.suggestionsEnabled = false.
+    let suggestions = [];
+    if (hs.suggestionsEnabled !== false && rawQ) {
+      const capRaw = Number.isInteger(hs.maxSuggestions) ? hs.maxSuggestions : 6;
+      const cap = Math.min(Math.max(capRaw, 0), 20);
+      const seen = new Set();
+      for (const s of ranked) {
+        if (suggestions.length >= cap) break;
+        const label = [s.titleZh, s.title, s.titleEn].find((t) => t && String(t).toLowerCase().includes(needle));
+        if (!label || seen.has(label)) continue;
+        seen.add(label);
+        suggestions.push(label);
+      }
+    }
+    return ok(res, { series: ranked.slice(0, limit).map(seriesJson), sort, sorts, suggestions });
   }
   if (req.method === 'GET' && p === '/home') {
     // Honor the app's ?locale= when sections exist for it; fall back to 'en'.

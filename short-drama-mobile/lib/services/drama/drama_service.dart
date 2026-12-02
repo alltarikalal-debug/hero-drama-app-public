@@ -14,6 +14,7 @@ import '../../models/drama/notification_model.dart';
 import '../../models/drama/reward_models.dart';
 import '../../models/drama/season_model.dart';
 import '../../models/drama/series_model.dart';
+import '../../models/drama/search_page.dart';
 import '../../models/drama/watch_history_model.dart';
 
 /// Bundle returned for the series detail screen.
@@ -347,17 +348,26 @@ class DramaService {
     }
   }
 
-  Future<List<SeriesModel>> searchSeries(String query, {int limit = 40}) async {
+  /// One search response: the ranked series, the suggestion labels for the
+  /// query box, and the sort the server actually applied (it falls back to
+  /// relevance when a sort is not enabled in the dashboard).
+  Future<SearchPage> searchSeries(String query,
+      {int limit = 40, String sort = 'relevance'}) async {
     final q = query.trim();
-    if (q.isEmpty) return [];
+    if (q.isEmpty) return const SearchPage(series: [], suggestions: []);
     try {
       final data = await _api.get(
         '/search',
-        query: {'q': q, 'limit': limit},
+        query: {'q': q, 'limit': limit, 'sort': sort},
       );
-      return _parseSeriesList(data['series']);
+      final sug = data['suggestions'];
+      return SearchPage(
+        series: _parseSeriesList(data['series']),
+        suggestions: sug is List ? sug.map((e) => '$e').toList() : const [],
+        sort: '${data['sort'] ?? sort}',
+      );
     } catch (_) {
-      return [];
+      rethrow;
     }
   }
 

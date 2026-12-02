@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
+import '../../core/hero_config.dart';
 import '../../widgets/network_state_view.dart';
 import '../../providers/drama/drama_providers.dart';
 import 'drama_navigation.dart';
@@ -65,6 +66,51 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       if (all.isEmpty || !mounted) return;
       DramaNav.openSeries(context, all[Random().nextInt(all.length)]);
     } catch (_) {}
+  }
+
+  Widget _sortChips(Color textColor) {
+    final sorts = HeroConfig.searchSorts;
+    if (sorts.length < 2) return const SizedBox.shrink();
+    final current = ref.watch(searchSortProvider);
+    return SizedBox(
+      height: 4.2.h,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(horizontal: 4.w),
+        itemCount: sorts.length,
+        separatorBuilder: (_, __) => SizedBox(width: 2.w),
+        itemBuilder: (_, i) {
+          final key = sorts[i];
+          return ChoiceChip(
+            key: Key('search_sort_$key'),
+            label: Text(HeroConfig.searchSortLabel(key)),
+            selected: current == key,
+            onSelected: (_) =>
+                ref.read(searchSortProvider.notifier).state = key,
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _suggestions(List<String> suggestions, Color textColor) {
+    if (suggestions.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.fromLTRB(4.w, 0.4.h, 4.w, 0.6.h),
+      child: Wrap(
+        spacing: 2.w,
+        runSpacing: 0.6.h,
+        children: [
+          for (final s in suggestions)
+            ActionChip(
+              key: Key('search_suggestion_$s'),
+              avatar: const Icon(Icons.search_rounded, size: 16),
+              label: Text(s),
+              onPressed: () => _use(s),
+            ),
+        ],
+      ),
+    );
   }
 
   void _onChanged(String value) {
@@ -179,38 +225,54 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           ),
                       ],
                     )
-                  : resultsAsync.when(
-                      loading: () => const Center(child: GlyphLoader()),
-                      error: (e, __) => NetworkStateView(
-                        error: e,
-                        compact: true,
-                        onRetry: () =>
-                            ref.invalidate(searchResultsProvider),
-                      ),
-                      data: (results) {
-                        if (results.isEmpty) {
-                          return Center(
-                            child: Text('No results for "$query"',
-                                style: TextStyle(
-                                    color: textColor.withValues(alpha: 0.6))),
-                          );
-                        }
-                        return SingleChildScrollView(
-                          padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 4.h),
-                          child: Wrap(
-                            spacing: 2.w,
-                            runSpacing: 2.h,
-                            children: [
-                              for (final s in results)
-                                SeriesPosterCard(
-                                  series: s,
-                                  width: 28.5.w,
-                                  onTap: () => DramaNav.openSeries(context, s),
-                                ),
-                            ],
+                  : Column(
+                      children: [
+                        if (HeroConfig.searchSuggestionsEnabled)
+                          _suggestions(
+                            resultsAsync.value?.suggestions ?? const [],
+                            textColor,
                           ),
-                        );
-                      },
+                        _sortChips(textColor),
+                        Expanded(
+                          child: resultsAsync.when(
+                            loading: () => const Center(child: GlyphLoader()),
+                            error: (e, __) => NetworkStateView(
+                              error: e,
+                              compact: true,
+                              onRetry: () =>
+                                  ref.invalidate(searchResultsProvider),
+                            ),
+                            data: (page) {
+                              final results = page.series;
+                              if (results.isEmpty) {
+                                return Center(
+                                  child: Text('No results for "$query"',
+                                      style: TextStyle(
+                                          color: textColor.withValues(
+                                              alpha: 0.6))),
+                                );
+                              }
+                              return SingleChildScrollView(
+                                padding:
+                                    EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 4.h),
+                                child: Wrap(
+                                  spacing: 2.w,
+                                  runSpacing: 2.h,
+                                  children: [
+                                    for (final s in results)
+                                      SeriesPosterCard(
+                                        series: s,
+                                        width: 28.5.w,
+                                        onTap: () =>
+                                            DramaNav.openSeries(context, s),
+                                      ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
                     ),
             ),
           ],

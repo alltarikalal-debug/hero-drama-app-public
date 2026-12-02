@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/hero_config.dart';
+import '../../models/drama/search_page.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../models/drama/content_type.dart';
@@ -98,9 +101,17 @@ final coinBalanceProvider = FutureProvider<int>((ref) {
 
 final searchQueryProvider = StateProvider<String>((ref) => '');
 
-final searchResultsProvider = FutureProvider<List<SeriesModel>>((ref) {
+/// Sort picked on the search screen; the server falls back to relevance when
+/// the dashboard has that sort switched off.
+final searchSortProvider = StateProvider<String>((ref) {
+  final def = HeroConfig.searchDefaultSort;
+  return def;
+});
+
+final searchResultsProvider = FutureProvider<SearchPage>((ref) {
   final query = ref.watch(searchQueryProvider);
-  return _service.searchSeries(query);
+  final sort = ref.watch(searchSortProvider);
+  return _service.searchSeries(query, sort: sort);
 });
 
 // ---------------------------------------------------------------------------

@@ -156,6 +156,8 @@ CREATE TABLE IF NOT EXISTS caption_jobs(
 // Migrations for DBs created before these columns existed.
 try { db.exec('ALTER TABLE reward_tasks ADD COLUMN active INTEGER DEFAULT 1'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE series ADD COLUMN titleAr TEXT'); } catch { /* already present */ }
+try { db.exec('ALTER TABLE series ADD COLUMN titleZh TEXT'); } catch { /* already present */ }
+try { db.exec('ALTER TABLE series ADD COLUMN synopsisZh TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE series ADD COLUMN titleEn TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE series ADD COLUMN synopsisAr TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE series ADD COLUMN synopsisEn TEXT'); } catch { /* already present */ }

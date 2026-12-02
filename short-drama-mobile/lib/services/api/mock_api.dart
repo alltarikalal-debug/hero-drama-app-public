@@ -1111,17 +1111,48 @@ class MockApi {
       case '/discover':
         return ok({'series': _take(_series, limit)});
       case '/search':
-        final q = '${query['q'] ?? ''}'.toLowerCase();
+        // Offline mirror of the server's /search: same matching (including
+        // Chinese titles), same sort keys, same suggestion list, so the app
+        // behaves identically with and without a connection.
+        final q = '${query['q'] ?? ''}'.toLowerCase().trim();
+        final matched = _series
+            .where((s) =>
+                '${s['title']}'.toLowerCase().contains(q) ||
+                '${s['titleAr'] ?? ''}'.toLowerCase().contains(q) ||
+                '${s['titleEn'] ?? ''}'.toLowerCase().contains(q) ||
+                '${s['titleZh'] ?? ''}'.toLowerCase().contains(q) ||
+                '${s['genreName'] ?? ''}'.toLowerCase().contains(q) ||
+                '${s['synopsis']}'.toLowerCase().contains(q))
+            .toList();
+        final sorts = HeroConfig.searchSorts;
+        var sort = '${query['sort'] ?? HeroConfig.searchDefaultSort}';
+        if (!sorts.contains(sort)) sort = 'relevance';
+        num n(dynamic v) => v is num ? v : 0;
+        if (sort == 'newest') {
+          matched.sort((a, b) => '${b['createdAt'] ?? ''}'
+              .compareTo('${a['createdAt'] ?? ''}'));
+        } else if (sort == 'rating') {
+          matched.sort((a, b) => n(b['ratingAvg']).compareTo(n(a['ratingAvg'])));
+        } else if (sort == 'views') {
+          matched.sort((a, b) => n(b['viewCount']).compareTo(n(a['viewCount'])));
+        }
+        final suggestions = <String>[];
+        if (HeroConfig.searchSuggestionsEnabled && q.isNotEmpty) {
+          for (final s in matched) {
+            if (suggestions.length >= HeroConfig.searchMaxSuggestions) break;
+            final label = [s['titleZh'], s['title'], s['titleEn']]
+                .map((e) => '${e ?? ''}')
+                .firstWhere((t) => t.toLowerCase().contains(q),
+                    orElse: () => '');
+            if (label.isEmpty || suggestions.contains(label)) continue;
+            suggestions.add(label);
+          }
+        }
         return ok({
-          'series': _filtered(
-              _series.where((s) =>
-                  '${s['title']}'.toLowerCase().contains(q) ||
-                  '${s['titleAr'] ?? ''}'.toLowerCase().contains(q) ||
-                  '${s['titleEn'] ?? ''}'.toLowerCase().contains(q) ||
-                  '${s['genreName'] ?? ''}'.toLowerCase().contains(q) ||
-                  '${s['synopsis']}'.toLowerCase().contains(q)),
-              query,
-              limit)
+          'series': _filtered(matched, query, limit),
+          'sort': sort,
+          'sorts': sorts,
+          'suggestions': suggestions,
         });
     }
     if (p.startsWith('/series/')) {

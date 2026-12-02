@@ -24,6 +24,31 @@ void main() {
     expect(HeroConfig.snakeDailyCapCoins, 50);
   });
 
+  test('search: sorts, suggestions and Chinese defaults', () {
+    expect(HeroConfig.searchSorts, ['relevance', 'newest', 'rating', 'views']);
+    expect(HeroConfig.searchDefaultSort, 'relevance');
+    expect(HeroConfig.searchSuggestionsEnabled, isTrue);
+    expect(HeroConfig.searchMaxSuggestions, 6);
+
+    HeroConfig.apply({
+      'search': {
+        'defaultSort': 'rating',
+        'enabledSorts': 'relevance, rating',
+        'suggestionsEnabled': false,
+        'maxSuggestions': 3,
+      },
+    });
+    expect(HeroConfig.searchSorts, ['relevance', 'rating']);
+    expect(HeroConfig.searchDefaultSort, 'rating');
+    expect(HeroConfig.searchSuggestionsEnabled, isFalse);
+    expect(HeroConfig.searchMaxSuggestions, 3);
+
+    HeroConfig.apply({
+      'search': {'defaultSort': 'views', 'enabledSorts': ['relevance']}
+    });
+    expect(HeroConfig.searchDefaultSort, 'relevance');
+  });
+
   test('paywall: no invented urgency or stats by default', () {
     expect(HeroConfig.paywallOfferEndsAt, isNull);
     expect(HeroConfig.paywallOfferRemaining, isNull);

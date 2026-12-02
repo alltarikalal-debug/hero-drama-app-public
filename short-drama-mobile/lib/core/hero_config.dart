@@ -51,6 +51,35 @@ class HeroConfig {
   /// says so honestly instead of pretending to sign in.
   static String loginKey(String p) => _str(_sec('login'), '${p}AppId', '');
 
+  // ---- Search (dashboard: Hero settings > search) ----
+  static const List<String> allSearchSorts = ['relevance', 'newest', 'rating', 'views'];
+  /// Sort buttons the search screen shows, in order. Default: all four.
+  static List<String> get searchSorts {
+    final v = _sec('search')['enabledSorts'];
+    final raw = v is List ? v.map((e) => '$e') : '${v ?? ''}'.split(',');
+    final list = raw
+        .map((e) => e.trim().toLowerCase())
+        .where(allSearchSorts.contains)
+        .toList();
+    return list.isEmpty ? List<String>.from(allSearchSorts) : list;
+  }
+  /// Sort used when the viewer opens search. Falls back to relevance.
+  static String get searchDefaultSort {
+    final v = _str(_sec('search'), 'defaultSort', 'relevance');
+    return allSearchSorts.contains(v) && searchSorts.contains(v) ? v : 'relevance';
+  }
+  static bool get searchSuggestionsEnabled =>
+      _bool(_sec('search'), 'suggestionsEnabled', true);
+  static int get searchMaxSuggestions =>
+      _int(_sec('search'), 'maxSuggestions', 6, min: 0, max: 20);
+  /// Label for a sort key, shown on the chips.
+  static String searchSortLabel(String key) => switch (key) {
+        'newest' => 'Newest',
+        'rating' => 'Top rated',
+        'views' => 'Most watched',
+        _ => 'Best match',
+      };
+
   // ---- Network states (dashboard: Hero settings > network) ----
   /// Shown instead of an empty screen when the phone has no connection.
   static String get networkOfflineTitle =>

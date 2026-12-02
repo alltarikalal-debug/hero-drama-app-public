@@ -1116,6 +1116,11 @@ const HERO_SCHEMA = [
     ['ads.fromEpisode','First episode that can show an interstitial','int',3],
     ['ads.placement','Interstitial placement: mid (random moment) or break (end of episode)','text','mid'],
     ['ads.rewardedCoins','Coins per rewarded ad (overrides Economy tab)','int',20],['ads.rewardedDailyAds','Rewarded ads per day (overrides Economy tab)','int',5],['ads.interstitialUnit','AdMob interstitial unit id','text',''],['ads.rewardedUnit','AdMob rewarded unit id','text','']]],
+  ['Search (Chinese titles, sorting, suggestions)', [
+    ['search.defaultSort','Default sort: relevance | newest | rating | views','text','relevance'],
+    ['search.enabledSorts','Sort buttons shown in the app (comma separated)','text','relevance, newest, rating, views'],
+    ['search.suggestionsEnabled','Show suggestion chips while typing','bool',true],
+    ['search.maxSuggestions','Maximum suggestions','int',6]]],
   ['Network states (what the viewer reads when a request fails)', [
     ['network.offlineTitle','No connection: title','text','No internet connection'],
     ['network.offlineBody','No connection: message','text','Check your connection, then tap Retry. Your coins and progress are safe.'],
