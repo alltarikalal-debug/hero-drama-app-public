@@ -1,5 +1,6 @@
 import '../../widgets/glyph_loader.dart';
 import 'package:flutter/material.dart';
+import '../../core/hero_config.dart';
 import '../arena/arena_screen.dart';
 import '../../services/home_prefs.dart';
 import '../../services/interest_prefs.dart';
@@ -802,7 +803,9 @@ class _ArenaEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
       valueListenable: HomePrefs.instance.showArena,
-      builder: (context, on, _) => !on
+      // Two switches, one meaning: the viewer's own preference and the
+      // dashboard's `arena.enabled`. Either one off removes the entry.
+      builder: (context, on, _) => !on || !HeroConfig.arenaEnabled
           ? const SizedBox.shrink()
           : Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),

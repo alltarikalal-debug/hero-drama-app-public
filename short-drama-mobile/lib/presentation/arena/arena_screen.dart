@@ -47,6 +47,32 @@ class _ArenaScreenState extends State<ArenaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // One read point for the whole feature: `arena.enabled` (dashboard, default
+    // on). Off means no Arena screen at all, whatever route brought the viewer
+    // here.
+    if (!HeroConfig.arenaEnabled) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Text('擂台暂未开放',
+                    style:
+                        TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                const Text('The arena is not open right now.',
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                TextButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    child: const Text('返回 / Back')),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
     final pad = logoSafePadding(context);
     return Scaffold(
       backgroundColor: _paper,
