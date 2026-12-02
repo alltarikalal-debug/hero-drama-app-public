@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/hero_config.dart';
 import '../services/audio_service.dart';
 import '../services/character_service.dart';
 import 'character_companion.dart';
@@ -22,7 +23,8 @@ class WorldPicker extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final cur = svc.current;
-    final classic = svc.choice == CharacterService.classicId;
+    final classic = svc.isClassic;
+    final classicTop = HeroConfig.classicOnTop;
     return Column(
       children: [
         SizedBox(
@@ -57,6 +59,15 @@ class WorldPicker extends StatelessWidget {
         const SizedBox(height: 12),
         // Six equal cards in a 3 x 2 grid: five worlds and Classic. Always
         // fully visible, one tap to choose.
+        if (classicTop) ...[
+          // Classic is the primary choice: one large card on its own, above
+          // the character worlds (dashboard: hero.worlds.classicOnTop).
+          _classicCard(svc, classic, true),
+          const SizedBox(height: 14),
+          Text('Or pick a companion world',
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 12, letterSpacing: 0.4)),
+          const SizedBox(height: 8),
+        ],
         LayoutBuilder(builder: (context, box) {
           const gap = 8.0;
           final w = ((box.maxWidth - gap * 2) / 3).floorToDouble();
@@ -88,26 +99,61 @@ class WorldPicker extends StatelessWidget {
                             cacheWidth: 120),
                       )),
                 ),
-              SizedBox(
-                width: w,
-                child: _card(
-                    key: const ValueKey('world-card-classic'),
-                    glowId: 'classic',
-                    selected: classic,
-                    color: const Color(0xFFB0B7C3),
-                    label: 'Classic',
-                    sub: 'Just watch',
-                    onTap: () {
-                      AudioService.instance?.sfx('tap');
-                      svc.choose(CharacterService.classicId);
-                    },
-                    child: const Icon(Icons.movie_filter_rounded,
-                        color: Colors.white, size: 28)),
-              ),
+              if (!classicTop) SizedBox(width: w, child: _classicCard(svc, classic, false)),
             ],
           );
         }),
       ],
+    );
+  }
+
+  Widget _classicCard(CharacterService svc, bool selected, bool big) {
+    const color = Color(0xFFB0B7C3);
+    void tap() {
+      AudioService.instance?.sfx('tap');
+      svc.choose(CharacterService.classicId);
+    }
+    if (!big) {
+      return _card(
+          key: const ValueKey('world-card-classic'),
+          glowId: 'classic',
+          selected: selected,
+          color: color,
+          label: 'Classic',
+          sub: 'Just watch',
+          onTap: tap,
+          child: const Icon(Icons.movie_filter_rounded, color: Colors.white, size: 28));
+    }
+    return GestureDetector(
+      key: const ValueKey('world-card-classic'),
+      onTap: tap,
+      child: GlowBorder(
+        glow: WorldGlow.of('classic'),
+        strong: selected,
+        phase: 0.3,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            color: color.withValues(alpha: selected ? 0.42 : 0.2),
+            border: Border.all(color: selected ? Colors.white : color.withValues(alpha: 0.6), width: selected ? 2.4 : 1.2),
+          ),
+          child: Row(children: [
+            const Icon(Icons.movie_filter_rounded, color: Colors.white, size: 40),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                const Text('Classic 经典', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text('The pure watching experience. Just watch.', style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12)),
+              ]),
+            ),
+            if (selected) const Icon(Icons.check_circle_rounded, color: Colors.white, size: 24),
+          ]),
+        ),
+      ),
     );
   }
 

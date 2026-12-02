@@ -125,6 +125,10 @@ class HeroConfig {
   static int snakeCoinsFor(int score, {int? pointsPerCoin}) =>
       score ~/ (pointsPerCoin ?? snakePointsPerCoin);
 
+  // ---- World picker ----
+  /// Classic shown as one large card above the character worlds (default true).
+  static bool get classicOnTop => _bool(_sec('worlds'), 'classicOnTop', true);
+
   // ---- Share ----
   static String get shareBase => _str(_sec('share'), 'baseUrl', 'https://www.herodramaapp.com');
   static String get shareText => _str(_sec('share'), 'text', 'Watch this on HERO Drama');

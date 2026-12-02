@@ -25,7 +25,7 @@ void main() {
     }
     expect(CharacterService.all.length, 5);
     expect(find.byKey(const ValueKey('world-card-classic')), findsOneWidget);
-    expect(find.text('Classic'), findsOneWidget);
+    expect(find.text('Classic 经典'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('world-card-classic')));
     await t.pump();
     expect(svc.isClassic, isTrue);
