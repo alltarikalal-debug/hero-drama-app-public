@@ -237,8 +237,27 @@ function seriesJson(s) {
     rankScore: s.rankScore, isFeatured: !!s.isFeatured, sortOrder: s.sortOrder, tags: J(s.tags),
     titleAr: s.titleAr || null, titleEn: s.titleEn || null, synopsisAr: s.synopsisAr || null, synopsisEn: s.synopsisEn || null };
 }
+
+// ---- App 1.1 dashboard settings (hero_json) ----
+const heroCfg = () => { try { const o = JSON.parse(settings.getSetting('hero_json') || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+const HERO_LADDER = [{ upToPct: 33, price: 30 }, { upToPct: 66, price: 45 }, { upToPct: 90, price: 60 }, { upToPct: 100, price: 45 }];
+const heroFree = () => { const n = (heroCfg().unlock || {}).freeEpisodes; return Number.isInteger(n) && n >= 0 ? n : settings.getSetting('free_episodes_count'); };
+const heroSequential = () => (heroCfg().unlock || {}).sequential !== false;
+// Price of an episode: its own explicit price wins; else the position ladder (hero.unlock.ladder).
+function epPrice(e, total) {
+  if (e.coinCost != null && e.coinCost > 0) return e.coinCost;
+  if ((e.episodeNumber || 0) <= heroFree()) return 0;
+  let ladder = (heroCfg().unlock || {}).ladder;
+  if (!Array.isArray(ladder) || !ladder.length) ladder = HERO_LADDER;
+  ladder = ladder.filter((s) => s && Number.isFinite(s.upToPct) && Number.isFinite(s.price)).sort((a, b) => a.upToPct - b.upToPct);
+  if (!ladder.length) return sUnlockCost();
+  const pct = ((e.episodeNumber || 1) * 100) / Math.max(1, total || 1);
+  for (const st of ladder) if (pct <= st.upToPct) return st.price;
+  return ladder[ladder.length - 1].price;
+}
+const seriesTotal = (seriesId) => { const r = get('SELECT totalEpisodes FROM series WHERE id=?', seriesId); return r ? r.totalEpisodes : 0; };
 // First N episodes of every series are free (dashboard: free_episodes_count); isFree still wins per episode.
-const isFreeEp = (e) => !!e.isFree || (e.episodeNumber || 0) <= settings.getSetting('free_episodes_count');
+const isFreeEp = (e) => !!e.isFree || (e.episodeNumber || 0) <= heroFree();
 function episodeJson(e, user, seriesRow) {
   // isUnlocked must mirror the playback gate EXACTLY: an episode the server
   // would refuse to play (403) must never serialize as unlocked — the client
@@ -257,7 +276,7 @@ function episodeJson(e, user, seriesRow) {
     else unlocked = isFreeEp(e) || !!(user && get('SELECT 1 x FROM episode_unlocks WHERE userId=? AND episodeId=?', user.id, e.id));
   }
   return { id: e.id, seriesId: e.seriesId, seasonId: e.seasonId, seasonNumber: e.seasonNumber, episodeNumber: e.episodeNumber, title: e.title,
-    description: e.description, thumbnailUrl: absUrl(e.thumbnailUrl), durationSeconds: e.durationSeconds, isFree: isFreeEp(e), coinCost: e.coinCost,
+    description: e.description, thumbnailUrl: absUrl(e.thumbnailUrl), durationSeconds: e.durationSeconds, isFree: isFreeEp(e), coinCost: isFreeEp(e) ? 0 : epPrice(e, seriesRow && seriesRow.totalEpisodes !== undefined ? seriesRow.totalEpisodes : seriesTotal(e.seriesId)),
     isVipOnly: !!e.isVipOnly, isUnlocked: !!unlocked, publishedAt: e.publishedAt, viewCount: e.viewCount, sortOrder: e.sortOrder };
 }
 function grantCoins(userId, amount, type, refId) {
@@ -520,6 +539,7 @@ async function handle(req, res, url, body) {
       visual: { defaultThemePreset: S.default_theme_preset, confettiEnabled: !!S.confetti_enabled, hapticsEnabled: !!S.haptics_enabled, accentColorOverride: S.accent_color_override },
       experience: { weatherEnabled: !!S.exp_weather_enabled, danmakuEnabled: !!S.exp_danmaku_enabled, dailyHubEnabled: !!S.exp_daily_hub_enabled, danmakuGapSeconds: Math.max(4, S.exp_danmaku_gap_seconds || 9), peakHour: Math.min(23, Math.max(0, S.exp_peak_hour || 0)), featuredSeriesId: Math.max(0, S.exp_featured_series_id || 0), watcherSeconds: String(S.exp_watcher_seconds || '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0).slice(0, 10) },
       economy: { episodeUnlockCoinCost: S.episode_unlock_coin_cost, wheelFreeSpinsPerDay: S.wheel_free_spins_per_day },
+      hero: heroCfg(),
     });
   }
   // ---------- REVENUECAT WEBHOOK (Round 4; server-to-server, no user auth) ----------
@@ -1124,7 +1144,13 @@ async function handle(req, res, url, body) {
     // requires VIP regardless of coin unlocks (mirrors the playback gate).
     // An episode's own price wins ONLY when explicitly set (> 0); coinCost=0
     // in the DB means "unset" and falls back to the global setting.
-    const cost = (e.coinCost != null && e.coinCost > 0) ? e.coinCost : sUnlockCost();
+    const cost = epPrice(e, seriesTotal(e.seriesId)) || sUnlockCost();
+    // Strict sequential unlocking (hero.unlock.sequential, default on): episode n needs n-1 unlocked first.
+    if (heroSequential() && !isPro(user) && (e.episodeNumber || 1) - 1 > heroFree()) {
+      const prev = get('SELECT id FROM episodes WHERE seriesId=? AND episodeNumber=?', e.seriesId, e.episodeNumber - 1);
+      if (prev && !get('SELECT 1 x FROM episode_unlocks WHERE userId=? AND episodeId=?', user.id, prev.id))
+        return err(res, 409, 'PREVIOUS_LOCKED', `Unlock episode ${e.episodeNumber - 1} first`);
+    }
     if (user.coinBalance < cost) return err(res, 402, 'INSUFFICIENT_COINS', `Need ${cost} coins, balance is ${user.coinBalance}`);
     const balance = tx(() => {
       const b = grantCoins(user.id, -cost, 'episode_unlock', e.id);
@@ -1132,6 +1158,26 @@ async function handle(req, res, url, body) {
       return b;
     });
     return ok(res, { success: true, coins: cost, balance });
+  }
+  // ---------- SNAKE (app 1.1): score -> coins through the real balance + ledger, daily cap from settings ----------
+  const snakeCfg = () => { const c = heroCfg().snake || {}; const i = (v, d, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : d); return { enabled: c.enabled !== false, ppc: i(c.pointsPerCoin, 15, 1, 100000), cap: i(c.dailyCapCoins, 120, 0, 100000), resetHour: i(c.resetHour, 0, 0, 23) }; };
+  const snakeDayStartIso = (resetHour) => { const t = new Date(Date.now() - resetHour * 3600e3); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) + resetHour * 3600e3).toISOString(); };
+  const snakeEarned = (uid, cfg) => { const r = get("SELECT COALESCE(SUM(amount),0) s FROM coin_transactions WHERE userId=? AND type='snake' AND createdAt>=?", uid, snakeDayStartIso(cfg.resetHour)); return r ? r.s : 0; };
+  if (req.method === 'GET' && p === '/games/snake/status') {
+    const c = snakeCfg();
+    return ok(res, { earnedToday: snakeEarned(user.id, c), dailyCap: c.cap, pointsPerCoin: c.ppc, enabled: c.enabled });
+  }
+  if (req.method === 'POST' && p === '/games/snake/score') {
+    const c = snakeCfg();
+    if (!c.enabled) return ok(res, { success: false, coins: 0, message: 'The game is switched off.' });
+    const score = Math.max(0, Math.min(1000000, parseInt(body && body.score, 10) || 0));
+    const ms = Math.max(0, Math.min(86400000, parseInt(body && body.durationMs, 10) || 0));
+    const valid = score <= Math.floor(ms / 1000 * 2.5) + 10; // a lantern is 5 points and takes time to reach
+    const earned = snakeEarned(user.id, c);
+    const grant = valid ? Math.min(Math.floor(score / c.ppc), Math.max(0, c.cap - earned)) : 0;
+    let balance = user.coinBalance;
+    if (grant > 0) balance = tx(() => grantCoins(user.id, grant, 'snake', null));
+    return ok(res, { success: valid, coins: grant, balance, pointsPerCoin: c.ppc, dailyCap: c.cap, earnedToday: earned + grant, capped: earned + grant >= c.cap, ...(valid ? {} : { message: 'Score rejected as implausible.' }) });
   }
   // ---------- COMMENTS + RATINGS ----------
   if (req.method === 'GET' && (m = /^\/series\/([^/]+)\/comments$/.exec(p))) {

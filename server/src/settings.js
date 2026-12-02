@@ -101,6 +101,10 @@ const DEFAULTS = {
   mt_provider: 'demo', // demo|deepl|google
   // Legal pages editor: JSON object {values:{company,address,supportEmail,dmcaEmail,jurisdiction,effectiveDate}, pages:{slug:{en,zh}}}
   legal_json: '{}',
+  // New-app (1.1) settings block: social links, login providers, price ladder, ad policy,
+  // subscription split, snake economy, share, push types. JSON object edited in the dashboard
+  // tab "Hero settings"; delivered to the app as GET /config -> hero.
+  hero_json: '{}',
   exp_weather_enabled: true, exp_danmaku_enabled: true, exp_daily_hub_enabled: true,
   exp_danmaku_gap_seconds: 9, // seconds between flying comments (min 4)
   exp_watcher_seconds: '', // comma list of seconds (e.g. '20,60'); the character reacts at the next pause or end panel
@@ -173,6 +177,12 @@ function updateSettings(patch) {
     } else if (k === 'exp_watcher_seconds') {
       if (typeof v !== 'string' || !/^(\d{1,4}(,\d{1,4}){0,9})?$/.test(v.replace(/\s/g, ''))) return { error: 'exp_watcher_seconds must be comma separated seconds (max 10)' };
       clean[k] = v.replace(/\s/g, '');
+    } else if (k === 'hero_json') {
+      let o; try { o = typeof v === 'string' ? JSON.parse(v) : v; } catch { return { error: 'hero_json must be valid JSON' }; }
+      if (!o || typeof o !== 'object' || Array.isArray(o)) return { error: 'hero_json must be a JSON object' };
+      const str = JSON.stringify(o);
+      if (str.length > 20000) return { error: 'hero_json is too large (max 20 KB)' };
+      clean[k] = str;
     } else if (k === 'legal_json') {
       let o; try { o = typeof v === 'string' ? JSON.parse(v) : v; } catch { return { error: 'legal_json must be valid JSON' }; }
       if (!o || typeof o !== 'object' || Array.isArray(o)) return { error: 'legal_json must be a JSON object' };

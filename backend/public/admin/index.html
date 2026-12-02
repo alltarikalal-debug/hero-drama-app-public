@@ -181,6 +181,7 @@ main h2{font-size:0;margin:0;height:0;overflow:hidden}
       <button data-section="imageads">Image Ads</button>
       <button data-section="notifications">Notifications</button>
       <button data-section="legal">Legal &amp; Store</button>
+      <button data-section="hero">Hero settings</button>
       <button data-section="settings">App Settings</button>
       <button data-section="engagement">Engagement Lab</button>
       <button data-section="flags">Feature Flags</button>
@@ -391,6 +392,15 @@ main h2{font-size:0;margin:0;height:0;overflow:hidden}
     </section>
 
     <!-- LEGAL & STORE -->
+    <section id="sec-hero" class="hidden">
+      <h2>Hero settings (app 1.1)</h2>
+      <div class="card" style="max-width:860px">
+        <p class="small">Everything the app reads from the server for the new features. Empty fields keep the app's documented default. Saved values reach the app on its next launch.</p>
+        <div id="hero_form"></div>
+        <div class="row" style="margin-top:10px"><button class="btn" type="button" id="hero_save">Save Hero settings</button><span id="hero_msg" class="small"></span></div>
+      </div>
+    </section>
+
     <section id="sec-legal" class="hidden">
       <h2>Legal &amp; Store pages</h2>
       <div class="card" style="max-width:820px">
@@ -788,8 +798,8 @@ $('loginForm').addEventListener('submit', async (e) => {
 $('logoutBtn').addEventListener('click', () => { showLogin(''); $('tokenInput').value = ''; });
 
 /* navigation */
-const loaders = { overview: loadStats, genres: loadGenres, series: loadSeriesSection, episodes: loadEpisodesSection, home: loadHome, analytics: loadAnalytics, sponsors: loadSponsors, users: loadUsers, rewards: loadRewards, notifications: loadNotifications, settings: loadAppSettings, legal: loadLegal, imageads: loadImageAds, engagement: loadEngagement, flags: loadFlags, visual: loadVisual, captions: loadCaptionsSection, transactions: loadTransactions };
-const SECTIONS = ['overview','genres','series','episodes','home','analytics','sponsors','users','rewards','notifications','imageads','legal','settings','engagement','flags','visual','captions','transactions'];
+const loaders = { overview: loadStats, genres: loadGenres, series: loadSeriesSection, episodes: loadEpisodesSection, home: loadHome, analytics: loadAnalytics, sponsors: loadSponsors, users: loadUsers, rewards: loadRewards, notifications: loadNotifications, settings: loadAppSettings, legal: loadLegal, hero: loadHero, imageads: loadImageAds, engagement: loadEngagement, flags: loadFlags, visual: loadVisual, captions: loadCaptionsSection, transactions: loadTransactions };
+const SECTIONS = ['overview','genres','series','episodes','home','analytics','sponsors','users','rewards','notifications','imageads','legal','hero','settings','engagement','flags','visual','captions','transactions'];
 function loadSection(name) {
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.section === name));
   SECTIONS.forEach((s) => $('sec-' + s).classList.toggle('hidden', s !== name));
@@ -1083,6 +1093,56 @@ $('lg_save').addEventListener('click', async () => {
   const values = { company: $('lg_company').value.trim(), address: $('lg_address').value.trim(), supportEmail: $('lg_email').value.trim(), dmcaEmail: $('lg_dmca').value.trim(), jurisdiction: $('lg_law').value.trim(), effectiveDate: $('lg_date').value.trim() };
   try { await patch('/settings', { legal_json: JSON.stringify({ values, pages: _lg.pages || {} }) }); $('lg_msg').textContent = '✓ Saved. The app picks it up on next launch.'; $('lg_msg').style.color = 'var(--ok)'; toast('Legal settings saved'); }
   catch (err) { $('lg_msg').textContent = 'Failed: ' + err.message; $('lg_msg').style.color = 'var(--danger)'; }
+});
+
+/* ---------- Hero settings (hero_json) ---------- */
+const HERO_SCHEMA = [
+  ['Social links', [['social.facebook','Facebook page URL','text','https://www.facebook.com/profile.php?id=1340333599167943'],['social.instagram','Instagram URL','text','https://www.instagram.com/heroapp2026/']]],
+  ['Login providers (public app ids; secrets stay in server env)', [
+    ['login.wechatEnabled','WeChat enabled','bool',true],['login.wechatAppId','WeChat app id','text',''],
+    ['login.qqEnabled','QQ enabled','bool',true],['login.qqAppId','QQ app id','text',''],
+    ['login.weiboEnabled','Weibo enabled','bool',true],['login.weiboAppId','Weibo app key','text',''],
+    ['login.douyinEnabled','Douyin enabled','bool',true],['login.douyinAppId','Douyin client key','text',''],
+    ['login.googleEnabled','Google enabled','bool',true]]],
+  ['Episode unlocking', [
+    ['unlock.freeEpisodes','Free episodes per series','int',3],
+    ['unlock.sequential','Strict sequential unlock (episode n needs n-1)','bool',true],
+    ['unlock.ladder','Price ladder: "upToPct:price" pairs, e.g. 33:30, 66:45, 90:60, 100:45','ladder','33:30, 66:45, 90:60, 100:45']]],
+  ['Ads', [
+    ['ads.fromEpisode','First episode that can show an interstitial','int',3],
+    ['ads.placement','Interstitial placement: mid (random moment) or break (end of episode)','text','mid'],
+    ['ads.rewardedCoins','Coins per rewarded ad','int',20],['ads.rewardedDailyCoins','Rewarded-ad coins per day cap','int',200]]],
+  ['Subscription (free = coins + ads; paid = ...)', [
+    ['subscription.noAds','VIP: no ads','bool',true],['subscription.unlockAll','VIP: every episode unlocked','bool',true],
+    ['subscription.hdQuality','VIP: higher quality','bool',true],['subscription.bonusCoinsMultiplier','VIP: bonus coins','bool',true]]],
+  ['Snake game', [
+    ['snake.enabled','Game enabled','bool',true],['snake.pointsPerCoin','Points per coin','int',15],
+    ['snake.dailyCapCoins','Daily cap (coins)','int',120],['snake.resetHour','Daily reset hour (0-23)','int',0]]],
+  ['Share', [['share.baseUrl','Share link base URL','text','https://www.herodramaapp.com'],['share.text','Share message','text','Watch this on HERO Drama']]],
+  ['Push notification types', [['push.newEpisode','New episode in a followed series','bool',true],['push.streakReminder','Streak reminder','bool',true],['push.coinsReady','Coins ready','bool',true]]],
+];
+function heroGet(o, path) { return path.split('.').reduce((a, k) => (a && a[k] !== undefined ? a[k] : undefined), o); }
+function heroSet(o, path, v) { const ks = path.split('.'); let a = o; ks.slice(0, -1).forEach((k) => { a[k] = a[k] || {}; a = a[k]; }); a[ks[ks.length - 1]] = v; }
+async function loadHero() {
+  const st = (await get('/settings')).settings; let o = {}; try { o = JSON.parse(st.hero_json || '{}'); } catch (e) { o = {}; }
+  $('hero_form').innerHTML = HERO_SCHEMA.map(([title, fields]) => '<h3>' + title + '</h3><div style="display:grid;gap:10px;grid-template-columns:1fr 1fr">' + fields.map(([path, label, type, dflt]) => {
+    let v = heroGet(o, path); if (type === 'ladder' && Array.isArray(v)) v = v.map((x) => x.upToPct + ':' + x.price).join(', ');
+    const id = 'hero__' + path.replace(/\./g, '__');
+    if (type === 'bool') return '<div><label>' + label + '</label><select id="' + id + '" data-type="bool"><option value="">default (' + (dflt ? 'on' : 'off') + ')</option><option value="1"' + (v === true ? ' selected' : '') + '>on</option><option value="0"' + (v === false ? ' selected' : '') + '>off</option></select></div>';
+    return '<div' + (type === 'ladder' || path.indexOf('.facebook') > 0 || path.indexOf('.instagram') > 0 ? ' style="grid-column:1/3"' : '') + '><label>' + label + '</label><input id="' + id + '" data-type="' + type + '" placeholder="' + String(dflt) + '" value="' + (v === undefined ? '' : String(v).replace(/"/g, '&quot;')) + '"></div>';
+  }).join('') + '</div>').join('');
+}
+$('hero_save').addEventListener('click', async () => {
+  const o = {};
+  HERO_SCHEMA.forEach(([t, fields]) => fields.forEach(([path, , type]) => {
+    const el = $('hero__' + path.replace(/\./g, '__')); const raw = el.value.trim(); if (raw === '') return;
+    if (type === 'bool') heroSet(o, path, raw === '1');
+    else if (type === 'int') heroSet(o, path, parseInt(raw, 10));
+    else if (type === 'ladder') heroSet(o, path, raw.split(',').map((x) => x.trim().split(':').map(Number)).filter((a) => a.length === 2 && a.every(Number.isFinite)).map((a) => ({ upToPct: a[0], price: a[1] })));
+    else heroSet(o, path, raw);
+  }));
+  try { await patch('/settings', { hero_json: JSON.stringify(o) }); $('hero_msg').textContent = '✓ Saved. The app picks it up on next launch.'; $('hero_msg').style.color = 'var(--ok)'; toast('Hero settings saved'); }
+  catch (err) { $('hero_msg').textContent = 'Failed: ' + err.message; $('hero_msg').style.color = 'var(--danger)'; }
 });
 
 /* ---------- Sponsors & Promos ---------- */
@@ -1479,6 +1539,7 @@ if (token()) { get('/stats').then(() => { showApp(); loadSection('overview'); })
     rewards: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1.1-1.7 2.5-1.7s2.5.7 2.5 1.7-1.1 1.5-2.5 1.8-2.5.8-2.5 1.8 1.1 1.7 2.5 1.7 2.5-.7 2.5-1.7"/>',
     analytics: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     imageads: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/>',
+    hero: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
     legal: '<path d="M12 3v18M5 7h14M5 7l-2 6a3 3 0 0 0 6 0zM19 7l-2 6a3 3 0 0 0 6 0z"/>',
     sponsors: '<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
     notifications: '<path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
