@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
           flutter build apk --release --analyze-size --target-platform android-arm64 || true
           find . -name "*-size.json" -o -name "*size*.json" | head
-          cp build/app/outputs/flutter-apk/*size*.json /tmp/ 2>/dev/null || true
+          cp "$HOME/.flutter-devtools/"*size*.json /tmp/ 2>/dev/null || true
           ls -l /tmp/*.json || true
 
       - name: bundletool splits and totals
@@ -74,7 +74,8 @@ jobs:
           curl -sSL -o /tmp/bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
           java -jar /tmp/bundletool.jar build-apks --bundle=/tmp/app-release.aab --output=/tmp/app.apks --mode=default --overwrite
           echo "== per-split sizes =="
-          java -jar /tmp/bundletool.jar extract-apks --apks=/tmp/app.apks --output-dir=/tmp/apksplit --overwrite 2>/dev/null || true
+          mkdir -p /tmp/apksplit
+          unzip -o -q /tmp/app.apks -d /tmp/apksplit || true
           find /tmp/apksplit -type f -name "*.apk" -printf '%s %f\n' | sort -k2
           echo "== bundletool totals =="
           java -jar /tmp/bundletool.jar get-size total --apks=/tmp/app.apks --dimensions=ABI,SCREEN_DENSITY
