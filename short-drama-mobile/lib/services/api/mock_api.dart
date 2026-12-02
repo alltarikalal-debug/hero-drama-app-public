@@ -964,9 +964,11 @@ class MockApi {
                   'skipSeconds': AppKnobs.imageAdSkipSeconds,
                   'placement': 'home',
                   'everyN': 1,
-                  // QA walkthrough builds show each ad once so the tour is not
-                  // blocked; shipping keeps the dashboard demo cap.
-                  'maxPerDay': const bool.fromEnvironment('QA_CAPTURE') ? 1 : AppKnobs.imageAdHomeMaxPerDay,
+                  // QA walkthrough builds show no browsing ad at all: a
+                  // clickable overlay fights the automation, and a mis-aimed
+                  // tap leaves the app through the ad's link. The ad gets its
+                  // own dedicated QA run. Shipping keeps the dashboard cap.
+                  'maxPerDay': const bool.fromEnvironment('QA_CAPTURE') ? 0 : AppKnobs.imageAdHomeMaxPerDay,
                   // QA walkthrough builds only (--dart-define=QA_CAPTURE=true)
                   // park the repeat so every tab can be toured.
                   'repeatSeconds': const bool.fromEnvironment('QA_CAPTURE') ? 3600 : AppKnobs.imageAdRepeatSeconds,

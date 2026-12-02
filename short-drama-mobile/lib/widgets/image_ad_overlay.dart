@@ -114,7 +114,13 @@ class _ImageAdOverlayState extends State<ImageAdOverlay> {
               Positioned.fill(
                 child: GestureDetector(
                   key: const Key('image_ad_body'),
-                  onTap: _open,
+                  onTapUp: (d) {
+                    // The close target owns a 56dp square in the top-right
+                    // corner; a tap there must never open the ad's link.
+                    final close = Rect.fromLTWH(w - 56, 0, 56, 56);
+                    if (close.contains(d.localPosition)) return;
+                    _open();
+                  },
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(18),
                     child: CustomImageWidget(imageUrl: widget.ad.imageUrl, width: w, height: h),
@@ -122,17 +128,27 @@ class _ImageAdOverlayState extends State<ImageAdOverlay> {
                 ),
               ),
               Positioned(
-                top: 8,
-                right: 8,
+                top: 4,
+                right: 4,
                 child: canClose
-                    ? IconButton.filled(
-                        key: const Key('image_ad_close'),
-                        style: IconButton.styleFrom(backgroundColor: Colors.black54),
-                        onPressed: () => widget.onClosed != null
-                            ? widget.onClosed!()
-                            : Navigator.of(context).pop(),
-                        icon: const Icon(Icons.close_rounded, color: Colors.white),
-                        tooltip: 'Close',
+                    // 52dp touch target, above the body in the Stack, so a
+                    // thumb that lands near the X closes the ad instead of
+                    // opening its link and leaving the app.
+                    ? SizedBox(
+                        width: 52,
+                        height: 52,
+                        child: IconButton.filled(
+                          key: const Key('image_ad_close'),
+                          style: IconButton.styleFrom(
+                              backgroundColor: Colors.black54,
+                              minimumSize: const Size(52, 52)),
+                          onPressed: () => widget.onClosed != null
+                              ? widget.onClosed!()
+                              : Navigator.of(context).pop(),
+                          icon: const Icon(Icons.close_rounded,
+                              color: Colors.white, size: 26),
+                          tooltip: 'Close',
+                        ),
                       )
                     : Container(
                         key: const Key('image_ad_countdown'),

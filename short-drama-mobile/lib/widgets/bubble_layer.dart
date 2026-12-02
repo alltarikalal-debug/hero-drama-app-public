@@ -140,26 +140,47 @@ class _BubbleLayerState extends State<BubbleLayer>
   }
 
   /// Starts a bubble if allowed. Returns whether one started.
+  /// Every spawn attempt logs one line, so a QA run can answer "why is there
+  /// no bubble" from the log instead of from pixels.
+  void _logSpawn(String reason) {
+    debugPrint('BUBBLE_SPAWN $reason active=${_bubbles.length}');
+  }
+
   Future<bool> spawn({bool force = false}) async {
     final w = WeatherService.instance;
-    if (w.blocked || w.calm || !mounted) return false;
+    if (w.blocked || w.calm || !mounted) {
+      _logSpawn(w.calm ? 'skip_calm' : (w.blocked ? 'skip_blocked' : 'skip_unmounted'));
+      return false;
+    }
     if (!_onBrowsingRoute()) {
       _clearBubbles();
+      _logSpawn('skip_route');
       return false;
     }
     if (_bubbles.length >= AppKnobs.bubbleMaxAtOnce) {
+      _logSpawn('skip_max_at_once');
       return false;
     }
     final pct = widget.spawnPercent ?? AppKnobs.bubbleSpawnPercent;
-    if (!force && _rand.nextInt(100) >= pct) return false;
+    if (!force && _rand.nextInt(100) >= pct) {
+      _logSpawn('skip_roll_$pct');
+      return false;
+    }
     final cat = await _catalogue();
-    if (cat.isEmpty || !mounted || w.blocked) return false;
+    if (cat.isEmpty || !mounted || w.blocked) {
+      _logSpawn(cat.isEmpty ? 'skip_no_catalogue' : 'skip_after_await');
+      return false;
+    }
     // Re-check after the await: two rolls can overlap while the catalogue loads.
     if (_bubbles.length >= AppKnobs.bubbleMaxAtOnce) {
+      _logSpawn('skip_max_at_once_after_await');
       return false;
     }
     final lane = _freeLane(MediaQuery.of(context).size);
-    if (lane == null) return false;
+    if (lane == null) {
+      _logSpawn('skip_no_free_lane');
+      return false;
+    }
     final s = cat[_rand.nextInt(cat.length)];
     final b = _B(s, lane, this, AppKnobs.bubbleRiseSeconds * 1000);
     b.c.addStatusListener((st) {
@@ -171,6 +192,7 @@ class _BubbleLayerState extends State<BubbleLayer>
         if (mounted && _bubbles.contains(b) && !b.popped) _remove(b);
       });
     });
+    _logSpawn('ok lane=${lane.toStringAsFixed(3)}');
     setState(() => _bubbles.add(b));
     b.c.forward(from: 0);
     return true;
