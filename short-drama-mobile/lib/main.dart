@@ -110,7 +110,7 @@ class MyApp extends StatelessWidget {
         builder: (context, themeProvider, localeProvider, characters, child) {
           return MaterialApp(
             navigatorKey: appNavigatorKey,
-            navigatorObservers: [WeatherNavObserver()],
+            navigatorObservers: [WeatherNavObserver(), routeTracker],
             title: 'HERO DRAMA',
             theme: AppTheme.lightTheme.copyWith(pageTransitionsTheme: kInkPageTransitions),
             darkTheme: AppTheme.darkTheme.copyWith(pageTransitionsTheme: kInkPageTransitions),

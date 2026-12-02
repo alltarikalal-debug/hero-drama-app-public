@@ -27,27 +27,22 @@ class WorldPicker extends StatelessWidget {
     final classicTop = HeroConfig.classicOnTop;
     return Column(
       children: [
-        SizedBox(
-          height: 190,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 350),
-            child: cur == null
-                ? Center(
-                    key: const ValueKey('none'),
-                    child: Text(
-                      classic ? 'Classic mode' : 'Choose your world',
-                      style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.8),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600)),
-                  )
-                : AnimatedCharacter(
-                    key: ValueKey(cur.id),
-                    character: cur,
-                    pose: 'greeting',
-                    height: 190),
+        // The greeting preview only exists when a companion is chosen. In
+        // Classic it used to hold a 190px empty block with a stray
+        // "Classic mode" label, which pushed the Classic card down and left a
+        // big hole on small screens.
+        if (cur != null)
+          SizedBox(
+            height: 190,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 350),
+              child: AnimatedCharacter(
+                  key: ValueKey(cur.id),
+                  character: cur,
+                  pose: 'greeting',
+                  height: 190),
+            ),
           ),
-        ),
         if (cur != null) ...[
           Text(cur.name,
               style: const TextStyle(

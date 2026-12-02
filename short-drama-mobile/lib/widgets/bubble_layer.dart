@@ -104,10 +104,35 @@ class _BubbleLayerState extends State<BubbleLayer>
     return _cat;
   }
 
+  /// Routes where the floating reward bubbles belong: the browsing tabs.
+  /// Everywhere else (onboarding, login, companion choice, player, paywall,
+  /// legal pages) a 72px poster circle landing on top of a card covered text
+  /// and looked like a stray avatar.
+  static const browsingRoutes = <String>{'/', '/home', '/main-tabs'};
+
+  bool _onBrowsingRoute() {
+    final route = currentRouteName;
+    if (route == null) return true; // unknown yet: behave as before
+    return browsingRoutes.contains(route);
+  }
+
+  /// Drops any bubble still rising when the viewer leaves a browsing screen.
+  void _clearBubbles() {
+    if (_bubbles.isEmpty) return;
+    for (final b in List<_B>.from(_bubbles)) {
+      b.c.dispose();
+    }
+    if (mounted) setState(() => _bubbles.clear());
+  }
+
   /// Starts a bubble if allowed. Returns whether one started.
   Future<bool> spawn({bool force = false}) async {
     final w = WeatherService.instance;
     if (w.blocked || w.calm || !mounted) return false;
+    if (!_onBrowsingRoute()) {
+      _clearBubbles();
+      return false;
+    }
     if (_bubbles.length >= AppKnobs.bubbleMaxAtOnce) {
       return false;
     }
