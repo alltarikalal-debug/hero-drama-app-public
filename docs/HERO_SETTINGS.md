@@ -29,3 +29,7 @@ Legal page company details are in **Legal & Store** (defaults are the Guangzhou 
 
 ## Character videos
 Drop `assets/characters/<id>/<pose>.mp4` (or .webm/.mov) next to the images. The app plays it looped and muted; without a video it uses the PNG as before. Video does not carry transparency on the phone player, so it plays on its own background.
+
+## Offline mode and queue
+One switch: an empty `API_BASE_URL` means offline mode (everything answered on the device from `assets/mock` and `lib/services/api/mock_api.dart`). With a server set, any request that cannot reach it is answered the same way. Game scores, shares and watch progress done while unreachable are also queued (`lib/services/api/offline_queue.dart`, kept on the device, max 200) and sent again in order when the server next answers. Coin spending, unlocks, purchases and sign-in are never queued.
+Arena standings go through `GET /arena/standing`; the server does not have this route yet, so the offline layer answers it (60 seeded players, server response shape). The Arena plan itself is not implemented.

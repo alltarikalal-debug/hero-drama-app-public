@@ -1,6 +1,8 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import '../api/api_client.dart';
+
 
 import '../character_service.dart';
 import '../level_service.dart';
@@ -86,7 +88,7 @@ class LocalArenaRepository implements ArenaRepository {
     return (cc != null && cc.length == 2) ? cc.toUpperCase() : 'EG';
   }
 
-  List<ArenaPlayer> _seed() {
+  static List<ArenaPlayer> _seed() {
     final r = Random(42);
     final chars = CharacterService.all;
     return [
@@ -116,6 +118,11 @@ class LocalArenaRepository implements ArenaRepository {
       weeklyPoints: lv?.watching ?? 0,
       isMe: true,
     );
+    return rank(tab, charId, me);
+  }
+
+  /// Pure ranking over the seeded players plus [me] (also used by the offline API).
+  static ArenaStanding rank(ArenaTab tab, String? charId, ArenaPlayer me) {
     var all = [..._seed(), me];
     if (tab == ArenaTab.character) {
       all = all.where((p) => p.charId == charId).toList();
@@ -125,5 +132,64 @@ class LocalArenaRepository implements ArenaRepository {
         tab == ArenaTab.weekly ? p.weeklyPoints : p.level * 1000 + p.bond;
     all.sort((a, b) => score(b).compareTo(score(a)));
     return ArenaStanding(all, me, all.indexOf(me) + 1, all.length);
+  }
+}
+
+extension ArenaPlayerJson on ArenaPlayer {
+  /// Server response shape for one leaderboard row.
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'charId': charId,
+        'level': level,
+        'bond': bond,
+        'country': country,
+        'weeklyPoints': weeklyPoints,
+        'isMe': isMe,
+      };
+
+  static ArenaPlayer fromJson(Map<String, dynamic> j) => ArenaPlayer(
+        id: '${j['id']}',
+        name: '${j['name'] ?? 'Player'}',
+        charId: j['charId'] as String?,
+        level: (j['level'] as num?)?.toInt() ?? 1,
+        bond: (j['bond'] as num?)?.toInt() ?? 0,
+        country: '${j['country'] ?? 'EG'}',
+        weeklyPoints: (j['weeklyPoints'] as num?)?.toInt() ?? 0,
+        isMe: j['isMe'] == true,
+      );
+}
+
+/// The Arena data source the screen uses. All network goes through
+/// [ApiClient]: GET /arena/standing?tab=&charId=. With no server address (or
+/// no such route on the server) the offline layer answers with the same shape
+/// from [LocalArenaRepository]'s seeded players, so the screen never changes.
+/// The `me*` query values only feed that offline layer; a real server knows
+/// the player from the auth token.
+class ApiArenaRepository implements ArenaRepository {
+  ApiArenaRepository({this.levels, this.characterId, this.myCountry});
+  final LevelService? levels;
+  final String? characterId;
+  final String? myCountry;
+
+  @override
+  Future<ArenaStanding> standing(ArenaTab tab, {String? charId}) async {
+    final lv = levels == null ? null : await levels!.current();
+    try {
+      final d = await ApiClient.instance.get('/arena/standing', query: {
+        'tab': tab.name,
+        if (charId != null) 'charId': charId,
+        'meChar': characterId ?? '',
+        'meLevel': lv?.level ?? 1,
+        'meWatching': lv?.watching ?? 0,
+        if (myCountry != null) 'meCountry': myCountry,
+      });
+      final top = [for (final r in (d['top'] as List? ?? const [])) ArenaPlayerJson.fromJson(Map<String, dynamic>.from(r as Map))];
+      final me = ArenaPlayerJson.fromJson(Map<String, dynamic>.from(d['me'] as Map));
+      return ArenaStanding(top, me, (d['myRank'] as num?)?.toInt() ?? 1, (d['total'] as num?)?.toInt() ?? top.length);
+    } catch (_) {
+      // Last resort so the screen is never empty or red.
+      return LocalArenaRepository(levels: levels, characterId: characterId, myCountry: myCountry).standing(tab, charId: charId);
+    }
   }
 }

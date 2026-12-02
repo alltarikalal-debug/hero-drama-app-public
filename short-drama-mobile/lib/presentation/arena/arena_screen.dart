@@ -37,7 +37,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
       cid = context.read<CharacterService>().current?.id;
     } catch (_) {}
     _repo = widget.repository ??
-        LocalArenaRepository(levels: LevelService(), characterId: cid);
+        ApiArenaRepository(levels: LevelService(), characterId: cid);
     _f ??= _repo!.standing(_tab, charId: _char);
   }
 

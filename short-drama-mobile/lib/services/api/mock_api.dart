@@ -1,5 +1,7 @@
 import 'package:drama_now/core/hero_config.dart';
 import 'dart:async';
+import 'offline_queue.dart';
+import '../arena/arena_repository.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 import '../checkin_streak.dart';
@@ -918,6 +920,23 @@ class MockApi {
     }
     final limit = int.tryParse('${query['limit'] ?? ''}') ?? 40;
     switch (p) {
+      case '/arena/standing':
+        {
+          // Isolated local data layer, server response shape.
+          final tab = ArenaTab.values.firstWhere((t) => t.name == '${query['tab']}', orElse: () => ArenaTab.weekly);
+          final lvl = int.tryParse('${query['meLevel'] ?? 1}') ?? 1;
+          final w = int.tryParse('${query['meWatching'] ?? 0}') ?? 0;
+          final me = ArenaPlayer(
+            id: 'me', name: 'You', charId: ('${query['meChar'] ?? ''}').isEmpty ? null : '${query['meChar']}',
+            level: lvl, bond: w % 101, country: '${query['meCountry'] ?? 'EG'}', weeklyPoints: w, isMe: true);
+          final st = LocalArenaRepository.rank(tab, '${query['charId'] ?? ''}'.isEmpty ? null : '${query['charId']}', me);
+          return ok({
+            'top': [for (final p in st.top) p.toJson()],
+            'me': st.me.toJson(),
+            'myRank': st.myRank,
+            'total': st.total,
+          });
+        }
       case '/games/snake/status':
       case '/games/match3/status':
         _rollSnakeDay();
@@ -1239,6 +1258,10 @@ class FallbackAdapter implements HttpClientAdapter {
     }
     try {
       final res = await _real.fetch(options, requestStream, cancelFuture);
+      if (looksLikeApi(res.statusCode, res.headers) && options.extra['replay'] != true) {
+        // The server is reachable: send anything that was queued while offline.
+        unawaited(OfflineQueue.instance.length().then((n) => n > 0 ? OfflineQueue.instance.flush() : 0));
+      }
       // A host that is not our API (static site, parked server, sleeping
       // free tier) answers 404/405/5xx or non-JSON. Serve the offline data
       // instead of a red error. Real API errors (JSON with data/error) pass.
@@ -1262,6 +1285,13 @@ class FallbackAdapter implements HttpClientAdapter {
           t == DioExceptionType.connectionTimeout ||
           t == DioExceptionType.receiveTimeout ||
           t == DioExceptionType.sendTimeout) {
+        if (options.extra['replay'] == true) rethrow; // queue replay: stay queued
+        final path = options.path.startsWith('http')
+            ? Uri.parse(options.path).path.replaceFirst('/api/v1', '')
+            : options.path;
+        if (OfflineQueue.replayable(options.method, path)) {
+          unawaited(OfflineQueue.instance.add(options.method, path, options.data));
+        }
         return _mock(options)!;
       }
       rethrow;
