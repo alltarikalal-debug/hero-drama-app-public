@@ -69,17 +69,6 @@ jobs:
           else
             echo "Firebase token verification: OFF (dev mode, any token is accepted). Add repository variable FIREBASE_PROJECT_ID to turn it on."
           fi
-          {
-            echo "### Admin token"
-            echo ""
-            echo "Use it in the admin dashboard and as the \`x-admin-token\` header for the import endpoint."
-            echo ""
-            echo '```'
-            echo "$ADMIN_TOKEN"
-            echo '```'
-            echo ""
-            echo "Visible to anyone with access to this repository's Actions runs. Changing the Cloudflare token changes this value."
-          } >> "$GITHUB_STEP_SUMMARY"
           echo "ADMIN_TOKEN=$ADMIN_TOKEN" >> "$GITHUB_ENV"
 
       - name: Deploy Worker
@@ -127,9 +116,4 @@ jobs:
             echo "- Health: \`${{ steps.deploy.outputs.url }}/health\`"
             echo "- Job result: ${{ job.status }}"
             echo ""
-            echo "### Admin token"
-            echo ""
-            echo '```'
-            echo "${ADMIN_TOKEN:-<not set>}"
-            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
