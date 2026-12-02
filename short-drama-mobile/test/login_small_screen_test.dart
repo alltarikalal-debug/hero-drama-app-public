@@ -67,7 +67,6 @@ void main() {
     // Every provider is one short scroll below, and nothing overflows.
     for (final key in const [
       'auth_google_button',
-      'auth_apple_button',
       'auth_guest_button',
     ]) {
       await tester.scrollUntilVisible(find.byKey(Key(key)), 200,

@@ -20,7 +20,8 @@ class HeroConfig {
     return v is Map ? Map<String, dynamic>.from(v) : const {};
   }
 
-  static int _int(Map<String, dynamic> s, String k, int d, {int min = 0, int max = 1000000000}) {
+  static int _int(Map<String, dynamic> s, String k, int d,
+      {int min = 0, int max = 1000000000}) {
     final v = s[k];
     final n = v is num ? v.toInt() : int.tryParse('${v ?? ''}');
     return (n ?? d).clamp(min, max);
@@ -31,7 +32,8 @@ class HeroConfig {
   /// (`Number.isInteger(v) && v >= lo && v <= hi ? v : d`), so the app and the
   /// server must not disagree: a dashboard typo has to land on the default,
   /// not on a different number in each place.
-  static int _intOr(Map<String, dynamic> s, String k, int d, {int min = 0, int max = 1000000000}) {
+  static int _intOr(Map<String, dynamic> s, String k, int d,
+      {int min = 0, int max = 1000000000}) {
     final v = s[k];
     final n = v is num ? v.toInt() : int.tryParse('${v ?? ''}');
     if (n == null) return d;
@@ -51,20 +53,53 @@ class HeroConfig {
   // ---- Social (default: the owner's pages) ----
   static const String defaultFacebook =
       'https://www.facebook.com/profile.php?id=1340333599167943';
-  static const String defaultInstagram = 'https://www.instagram.com/heroapp2026/';
-  static String get facebookUrl => _str(_sec('social'), 'facebook', defaultFacebook);
-  static String get instagramUrl => _str(_sec('social'), 'instagram', defaultInstagram);
+  static const String defaultInstagram =
+      'https://www.instagram.com/heroapp2026/';
+  static String get facebookUrl =>
+      _str(_sec('social'), 'facebook', defaultFacebook);
+  static String get instagramUrl =>
+      _str(_sec('social'), 'instagram', defaultInstagram);
   static const String instagramHandle = '@heroapp2026';
 
   // ---- Login providers (dashboard: enable/disable; keys live on the server) ----
-  static const providers = ['wechat', 'qq', 'weibo', 'douyin', 'google'];
-  static bool loginEnabled(String p) => _bool(_sec('login'), '${p}Enabled', true);
+  // First release ships guest, email and Google. Apple and the Chinese
+  // providers stay in the code and in the dashboard, switched off until the
+  // owner can enable them; a provider that is off is not drawn at all.
+  static const Map<String, bool> loginDefaults = {
+    'guest': true,
+    'email': true,
+    'google': true,
+    'apple': false,
+    'wechat': false,
+    'qq': false,
+    'weibo': false,
+    'douyin': false,
+  };
+  static const providers = [
+    'guest',
+    'email',
+    'google',
+    'apple',
+    'wechat',
+    'qq',
+    'weibo',
+    'douyin',
+  ];
+  static bool loginEnabled(String p) =>
+      _bool(_sec('login'), '${p}Enabled', loginDefaults[p] ?? false);
+
   /// Public app id/client key for [p]. Empty = not configured, the button then
   /// says so honestly instead of pretending to sign in.
   static String loginKey(String p) => _str(_sec('login'), '${p}AppId', '');
 
   // ---- Search (dashboard: Hero settings > search) ----
-  static const List<String> allSearchSorts = ['relevance', 'newest', 'rating', 'views'];
+  static const List<String> allSearchSorts = [
+    'relevance',
+    'newest',
+    'rating',
+    'views'
+  ];
+
   /// Sort buttons the search screen shows, in order. Default: all four.
   static List<String> get searchSorts {
     final v = _sec('search')['enabledSorts'];
@@ -75,15 +110,20 @@ class HeroConfig {
         .toList();
     return list.isEmpty ? List<String>.from(allSearchSorts) : list;
   }
+
   /// Sort used when the viewer opens search. Falls back to relevance.
   static String get searchDefaultSort {
     final v = _str(_sec('search'), 'defaultSort', 'relevance');
-    return allSearchSorts.contains(v) && searchSorts.contains(v) ? v : 'relevance';
+    return allSearchSorts.contains(v) && searchSorts.contains(v)
+        ? v
+        : 'relevance';
   }
+
   static bool get searchSuggestionsEnabled =>
       _bool(_sec('search'), 'suggestionsEnabled', true);
   static int get searchMaxSuggestions =>
       _int(_sec('search'), 'maxSuggestions', 6, min: 0, max: 20);
+
   /// Label for a sort key, shown on the chips.
   static String searchSortLabel(String key) => switch (key) {
         'newest' => 'Newest',
@@ -98,11 +138,13 @@ class HeroConfig {
       _str(_sec('network'), 'offlineTitle', 'No internet connection');
   static String get networkOfflineBody => _str(_sec('network'), 'offlineBody',
       'Check your connection, then tap Retry. Your coins and progress are safe.');
+
   /// Shown when a request keeps timing out (slow mobile data, weak Wi-Fi).
   static String get networkSlowTitle =>
       _str(_sec('network'), 'slowTitle', 'Slow connection');
   static String get networkSlowBody => _str(_sec('network'), 'slowBody',
       'This is taking too long. Try again where the signal is better.');
+
   /// Shown when the server itself answered with an error.
   static String get networkServerTitle =>
       _str(_sec('network'), 'serverTitle', 'We could not load this');
@@ -154,7 +196,10 @@ class HeroConfig {
       final out = <Map<String, int>>[];
       for (final e in v) {
         if (e is Map && e['upToPct'] is num && e['price'] is num) {
-          out.add({'upToPct': (e['upToPct'] as num).toInt(), 'price': (e['price'] as num).toInt()});
+          out.add({
+            'upToPct': (e['upToPct'] as num).toInt(),
+            'price': (e['price'] as num).toInt()
+          });
         }
       }
       if (out.isNotEmpty) {
@@ -165,11 +210,13 @@ class HeroConfig {
     return defaultLadder;
   }
 
-  static int get freeEpisodes => _int(_sec('unlock'), 'freeEpisodes', 3, max: 1000);
+  static int get freeEpisodes =>
+      _int(_sec('unlock'), 'freeEpisodes', 3, max: 1000);
   static bool get sequentialUnlock => _bool(_sec('unlock'), 'sequential', true);
 
   /// Price in coins of episode [n] of [total]. 0 for free episodes.
-  static int episodePrice(int n, int total, {List<Map<String, int>>? ladderOverride, int? free}) {
+  static int episodePrice(int n, int total,
+      {List<Map<String, int>>? ladderOverride, int? free}) {
     if (n <= (free ?? freeEpisodes)) return 0;
     final steps = ladderOverride ?? ladder;
     final t = math.max(1, total);
@@ -182,42 +229,58 @@ class HeroConfig {
 
   // ---- Ads ----
   /// First episode that may show an interstitial (default 3).
-  static int get adsFromEpisode => _int(_sec('ads'), 'fromEpisode', 3, min: 1, max: 1000);
+  static int get adsFromEpisode =>
+      _int(_sec('ads'), 'fromEpisode', 3, min: 1, max: 1000);
+
   /// 'mid' (default) = once at a random moment inside the
   /// episode; 'break' = at the end of the episode. At most one per episode.
   static String get adPlacement => _str(_sec('ads'), 'placement', 'mid');
+
   /// AdMob units from the dashboard (`hero.ads.interstitialUnit` /
   /// `rewardedUnit`, Android). Empty = fall back to the server app config,
   /// then to Google's public TEST units. The AdMob *app id* lives in the
   /// Android manifest (`admob_app_id` string) and must be set at build time.
-  static String get interstitialUnit => _str(_sec('ads'), 'interstitialUnit', '');
+  static String get interstitialUnit =>
+      _str(_sec('ads'), 'interstitialUnit', '');
   static String get rewardedUnit => _str(_sec('ads'), 'rewardedUnit', '');
-  static int get rewardedCoins => _int(_sec('ads'), 'rewardedCoins', 20, max: 1000);
+  static int get rewardedCoins =>
+      _int(_sec('ads'), 'rewardedCoins', 20, max: 1000);
+
   /// Rewarded ads per day. One source: the server applies hero.ads.* first, then its older Economy settings.
-  static int get rewardedDailyAds => _int(_sec('ads'), 'rewardedDailyAds', 5, max: 1000);
+  static int get rewardedDailyAds =>
+      _int(_sec('ads'), 'rewardedDailyAds', 5, max: 1000);
 
   // ---- Subscription split ----
   static bool get subNoAds => _bool(_sec('subscription'), 'noAds', true);
-  static bool get subUnlockAll => _bool(_sec('subscription'), 'unlockAll', true);
-  static bool get subHdQuality => _bool(_sec('subscription'), 'hdQuality', true);
-  static bool get subBonusCoins => _bool(_sec('subscription'), 'bonusCoinsMultiplier', true);
+  static bool get subUnlockAll =>
+      _bool(_sec('subscription'), 'unlockAll', true);
+  static bool get subHdQuality =>
+      _bool(_sec('subscription'), 'hdQuality', true);
+  static bool get subBonusCoins =>
+      _bool(_sec('subscription'), 'bonusCoinsMultiplier', true);
 
   // ---- Games economy (Snake, Match-3, and Arena when it awards) ----
   // One shared pot: one points-per-coin rate and one daily cap, both set from
   // the dashboard (`hero.snake.pointsPerCoin` / `hero.snake.dailyCapCoins`).
   // The section keeps its historical name so existing saved config keeps
   // working; `game*` below is the name new code should use.
-  static int get snakePointsPerCoin => _intOr(_sec('snake'), 'pointsPerCoin', 15, min: 1, max: 100000);
-  static int get snakeDailyCapCoins => _intOr(_sec('snake'), 'dailyCapCoins', 120, min: 0, max: 100000);
+  static int get snakePointsPerCoin =>
+      _intOr(_sec('snake'), 'pointsPerCoin', 15, min: 1, max: 100000);
+  static int get snakeDailyCapCoins =>
+      _intOr(_sec('snake'), 'dailyCapCoins', 120, min: 0, max: 100000);
+
   /// Hour (0-23, device-local) at which the daily games cap resets.
-  static int get snakeResetHour => _intOr(_sec('snake'), 'resetHour', 0, max: 23);
+  static int get snakeResetHour =>
+      _intOr(_sec('snake'), 'resetHour', 0, max: 23);
   static bool get snakeEnabled => _bool(_sec('snake'), 'enabled', true);
 
   /// Points needed for one coin. Default 15, dashboard-controlled.
   static int get gamePointsPerCoin => snakePointsPerCoin;
+
   /// Coins a player can earn from games (Snake, Match-3, Arena) per day.
   /// Default 120, dashboard-controlled, shared by every game.
   static int get gameDailyCapCoins => snakeDailyCapCoins;
+
   /// Local hour at which the shared daily cap resets. Default 0.
   static int get gameResetHour => snakeResetHour;
 
@@ -234,8 +297,10 @@ class HeroConfig {
   static bool get classicOnTop => _bool(_sec('worlds'), 'classicOnTop', true);
 
   // ---- Share ----
-  static String get shareBase => _str(_sec('share'), 'baseUrl', 'https://www.herodramaapp.com');
-  static String get shareText => _str(_sec('share'), 'text', 'Watch this on HERO Drama');
+  static String get shareBase =>
+      _str(_sec('share'), 'baseUrl', 'https://www.herodramaapp.com');
+  static String get shareText =>
+      _str(_sec('share'), 'text', 'Watch this on HERO Drama');
 
   // ---- Notifications (types switchable from the dashboard) ----
   /// OneSignal app id from the dashboard (`hero.push.appId`); used when the app config and remote config have none.

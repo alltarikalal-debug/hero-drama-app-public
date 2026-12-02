@@ -62,7 +62,7 @@ Widget _harness(FakeAuthActions fake) {
 }
 
 void main() {
-  testWidgets('(a) login renders all four entry methods + footer legal links',
+  testWidgets('(a) login renders the shipped entry methods + footer legal links',
       (tester) async {
     await tester.pumpWidget(_harness(FakeAuthActions()));
     await tester.pump();
@@ -73,7 +73,7 @@ void main() {
     expect(find.text('Sign In'), findsOneWidget);
     // Social + guest entry
     expect(find.text('Continue with Google'), findsOneWidget);
-    expect(find.text('Continue with Apple'), findsOneWidget);
+    expect(find.text('Continue with Apple'), findsNothing);
     expect(find.text('Continue as Guest'), findsOneWidget);
     expect(
       find.textContaining('Guest progress is saved on this device'),

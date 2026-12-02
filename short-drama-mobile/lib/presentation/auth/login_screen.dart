@@ -283,6 +283,18 @@ class _LoginScreenState extends State<LoginScreen> {
     CnProvider.douyin,
   };
 
+  /// Providers that are switched on in the dashboard, in display order.
+  List<CnProvider> get _cnProviders =>
+      CnProvider.values.where((p) => HeroConfig.loginEnabled(p.name)).toList();
+
+  /// True when at least one social option (Chinese provider, Google, Apple) is
+  /// switched on, so the "or" divider only appears when it has something under
+  /// it.
+  bool get _hasSocialOptions =>
+      _cnProviders.isNotEmpty ||
+      HeroConfig.loginEnabled('google') ||
+      HeroConfig.loginEnabled('apple');
+
   Widget _cnRow() {
     final zh = Localizations.localeOf(context).languageCode == 'zh';
     const namesZh = {
@@ -297,14 +309,16 @@ class _LoginScreenState extends State<LoginScreen> {
       CnProvider.weibo: 'Weibo',
       CnProvider.douyin: 'Douyin',
     };
-    final items = CnProvider.values.where((p) => HeroConfig.loginEnabled(p.name)).toList();
+    final items = _cnProviders;
+    if (items.isEmpty) return const SizedBox.shrink();
     return Row(
       key: const Key('auth_cn_row'),
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
         for (final p in items)
           Opacity(
-            opacity: CnAuthService.instance.unavailableReason(p) == null ? 1 : 0.55,
+            opacity:
+                CnAuthService.instance.unavailableReason(p) == null ? 1 : 0.55,
             child: InkWell(
               key: Key('auth_${p.name}_button'),
               borderRadius: BorderRadius.circular(16),
@@ -526,185 +540,196 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 16),
               ],
-              if (_isRegister) ...[
+              if (HeroConfig.loginEnabled('email')) ...[
+                if (_isRegister) ...[
+                  TextField(
+                    key: const Key('auth_name_field'),
+                    controller: _nameController,
+                    enabled: !_busy,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Name',
+                      hintText: 'Your name',
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 TextField(
-                  key: const Key('auth_name_field'),
-                  controller: _nameController,
+                  key: const Key('auth_email_field'),
+                  controller: _emailController,
                   enabled: !_busy,
+                  keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
-                    labelText: 'Name',
-                    hintText: 'Your name',
+                    labelText: 'Email',
+                    hintText: 'you@example.com',
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: 16),
-              ],
-              TextField(
-                key: const Key('auth_email_field'),
-                controller: _emailController,
-                enabled: !_busy,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  hintText: 'you@example.com',
-                ),
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                key: const Key('auth_password_field'),
-                controller: _passwordController,
-                enabled: !_busy,
-                obscureText: _obscurePassword,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) {
-                  if (!_busy && (!_isRegister || _registerReady)) {
-                    _submitEmail();
-                  }
-                },
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_off
-                          : Icons.visibility,
-                    ),
-                    onPressed: () => setState(
-                      () => _obscurePassword = !_obscurePassword,
+                TextField(
+                  key: const Key('auth_password_field'),
+                  controller: _passwordController,
+                  enabled: !_busy,
+                  obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) {
+                    if (!_busy && (!_isRegister || _registerReady)) {
+                      _submitEmail();
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                      ),
+                      onPressed: () => setState(
+                        () => _obscurePassword = !_obscurePassword,
+                      ),
                     ),
                   ),
+                  onChanged: (_) => setState(() {}),
                 ),
-                onChanged: (_) => setState(() {}),
-              ),
-              if (!_isRegister)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: _busy ? null : _forgotPassword,
-                    child: const Text('Forgot password?'),
-                  ),
-                ),
-              if (_isRegister) ...[
-                const SizedBox(height: 8),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Checkbox(
-                      key: const Key('auth_terms_checkbox'),
-                      value: _termsAccepted,
-                      onChanged: _busy
-                          ? null
-                          : (v) => setState(() => _termsAccepted = v ?? false),
+                if (!_isRegister)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _busy ? null : _forgotPassword,
+                      child: const Text('Forgot password?'),
                     ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: RichText(
-                          text: TextSpan(
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppTheme.textSecondary,
+                  ),
+                if (_isRegister) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Checkbox(
+                        key: const Key('auth_terms_checkbox'),
+                        value: _termsAccepted,
+                        onChanged: _busy
+                            ? null
+                            : (v) =>
+                                setState(() => _termsAccepted = v ?? false),
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: RichText(
+                            text: TextSpan(
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: AppTheme.textSecondary,
+                              ),
+                              children: [
+                                const TextSpan(text: 'I agree to the '),
+                                TextSpan(
+                                  text: 'Terms of Service',
+                                  style: TextStyle(
+                                    color: AppTheme.primary,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                  recognizer: _termsRecognizer,
+                                ),
+                                const TextSpan(text: ' and '),
+                                TextSpan(
+                                  text: 'Privacy Policy',
+                                  style: TextStyle(
+                                    color: AppTheme.primary,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                  recognizer: _privacyRecognizer,
+                                ),
+                                const TextSpan(
+                                  text: ' and confirm I am 13 or older.',
+                                ),
+                              ],
                             ),
-                            children: [
-                              const TextSpan(text: 'I agree to the '),
-                              TextSpan(
-                                text: 'Terms of Service',
-                                style: TextStyle(
-                                  color: AppTheme.primary,
-                                  decoration: TextDecoration.underline,
-                                ),
-                                recognizer: _termsRecognizer,
-                              ),
-                              const TextSpan(text: ' and '),
-                              TextSpan(
-                                text: 'Privacy Policy',
-                                style: TextStyle(
-                                  color: AppTheme.primary,
-                                  decoration: TextDecoration.underline,
-                                ),
-                                recognizer: _privacyRecognizer,
-                              ),
-                              const TextSpan(
-                                text: ' and confirm I am 13 or older.',
-                              ),
-                            ],
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  key: Key(
+                    _isRegister
+                        ? 'auth_register_button'
+                        : 'auth_sign_in_button',
+                  ),
+                  onPressed: _busy || (_isRegister && !_registerReady)
+                      ? null
+                      : _submitEmail,
+                  child: _busy
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(_isRegister ? 'Register' : 'Sign In'),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => _switchMode(
+                            _isRegister ? _AuthMode.signIn : _AuthMode.register,
+                          ),
+                  child: Text(
+                    _isRegister
+                        ? 'Already have an account? Sign in'
+                        : "Don't have an account? Create one",
+                  ),
                 ),
               ],
-              const SizedBox(height: 16),
-              ElevatedButton(
-                key: Key(
-                  _isRegister ? 'auth_register_button' : 'auth_sign_in_button',
-                ),
-                onPressed: _busy || (_isRegister && !_registerReady)
-                    ? null
-                    : _submitEmail,
-                child: _busy
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(_isRegister ? 'Register' : 'Sign In'),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => _switchMode(
-                          _isRegister ? _AuthMode.signIn : _AuthMode.register,
+              if (_hasSocialOptions) ...[
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    const Expanded(child: Divider()),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        'or',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppTheme.textSecondary,
                         ),
-                child: Text(
-                  _isRegister
-                      ? 'Already have an account? Sign in'
-                      : "Don't have an account? Create one",
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  const Expanded(child: Divider()),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(
-                      'or',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppTheme.textSecondary,
                       ),
                     ),
-                  ),
-                  const Expanded(child: Divider()),
-                ],
-              ),
-              const SizedBox(height: 16),
-              _cnRow(),
-              const SizedBox(height: 16),
-              if (HeroConfig.loginEnabled('google')) ...[
-                _googleButton(),
-                const SizedBox(height: 12),
-              ],
-              _appleButton(),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                key: const Key('auth_guest_button'),
-                onPressed: _busy ? null : () => _social(_actions.signInGuest),
-                child: const Text('Continue as Guest'),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Guest progress is saved on this device — link an account '
-                'later to keep it.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppTheme.textSecondary,
+                    const Expanded(child: Divider()),
+                  ],
                 ),
-              ),
+                const SizedBox(height: 16),
+                if (_cnProviders.isNotEmpty) _cnRow(),
+                if (_cnProviders.isNotEmpty) const SizedBox(height: 16),
+                if (HeroConfig.loginEnabled('google')) ...[
+                  _googleButton(),
+                  const SizedBox(height: 12),
+                ],
+                if (HeroConfig.loginEnabled('apple')) ...[
+                  _appleButton(),
+                  const SizedBox(height: 12),
+                ],
+              ],
+              if (HeroConfig.loginEnabled('guest')) ...[
+                OutlinedButton(
+                  key: const Key('auth_guest_button'),
+                  onPressed: _busy ? null : () => _social(_actions.signInGuest),
+                  child: const Text('Continue as Guest'),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Guest progress is saved on this device — link an account '
+                  'later to keep it.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+              ],
               const SizedBox(height: 32),
               // Narrow screens: two legal buttons in a plain Row overflowed
               // (they need ~530px at the default button padding), so they wrap.

@@ -1102,12 +1102,20 @@ $('lg_save').addEventListener('click', async () => {
 /* ---------- Hero settings (hero_json) ---------- */
 const HERO_SCHEMA = [
   ['Social links', [['social.facebook','Facebook page URL','text','https://www.facebook.com/profile.php?id=1340333599167943'],['social.instagram','Instagram URL','text','https://www.instagram.com/heroapp2026/']]],
-  ['Login providers (public app ids; secrets stay in server env)', [
-    ['login.wechatEnabled','WeChat enabled','bool',true],['login.wechatAppId','WeChat app id','text',''],
-    ['login.qqEnabled','QQ enabled','bool',true],['login.qqAppId','QQ app id','text',''],
-    ['login.weiboEnabled','Weibo enabled','bool',true],['login.weiboAppId','Weibo app key','text',''],
-    ['login.douyinEnabled','Douyin enabled','bool',true],['login.douyinAppId','Douyin client key','text',''],
-    ['login.googleEnabled','Google enabled','bool',true]]],
+  ['Sign-in options (what the login screen shows)', [
+    ['login.guestEnabled','Continue as Guest','bool',true],
+    ['login.emailEnabled','Email and password','bool',true],
+    ['login.googleEnabled','Google','bool',true],
+    ['login.appleEnabled','Apple (needs an Apple Services ID)','bool',false],
+    ['login.wechatEnabled','WeChat (needs an app id)','bool',false],
+    ['login.qqEnabled','QQ (needs an app id)','bool',false],
+    ['login.weiboEnabled','Weibo (needs an app key)','bool',false],
+    ['login.douyinEnabled','Douyin (needs a client key)','bool',false]]],
+  ['Login provider keys (public app ids; secrets stay in server env)', [
+    ['login.wechatAppId','WeChat app id','text',''],
+    ['login.qqAppId','QQ app id','text',''],
+    ['login.weiboAppId','Weibo app key','text',''],
+    ['login.douyinAppId','Douyin client key','text','']]],
   ['Episode unlocking', [
     ['unlock.freeEpisodes','Free episodes per series','int',3],
     ['unlock.sequential','Strict sequential unlock (episode n needs n-1)','bool',true],
