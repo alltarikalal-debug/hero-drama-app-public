@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../core/hero_config.dart';
 import '../../../l10n/app_localizations.dart';
 import '../paywall_router.dart';
 import '../widgets/animated_paywall_collage.dart';
@@ -30,7 +31,8 @@ class _Paywall4ScaffoldState extends State<Paywall4Scaffold> {
   final _busy = ValueNotifier(false);
   late final PaywallPurchaseHandler _handler;
   Timer? _countdownTimer;
-  Duration _countdown = const Duration(hours: 10, minutes: 3, seconds: 34);
+  /// Time left on the owner's real offer deadline; null = no countdown shown.
+  Duration? _countdown;
 
   @override
   void initState() {
@@ -42,10 +44,19 @@ class _Paywall4ScaffoldState extends State<Paywall4Scaffold> {
       onPurchaseCompleted: widget.args.onPurchaseCompleted,
       onProUnlocked: widget.args.onProUnlocked,
     );
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || _countdown.inSeconds <= 0) return;
-      setState(() => _countdown -= const Duration(seconds: 1));
-    });
+    _countdown = HeroConfig.paywallOfferRemaining;
+    if (_countdown != null) {
+      _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        final left = _countdown;
+        if (left == null || left.inSeconds <= 1) {
+          _countdownTimer?.cancel();
+          setState(() => _countdown = null);
+          return;
+        }
+        setState(() => _countdown = left - const Duration(seconds: 1));
+      });
+    }
   }
 
   @override
@@ -64,9 +75,11 @@ class _Paywall4ScaffoldState extends State<Paywall4Scaffold> {
   }
 
   String _countdownLabel() {
-    final h = _countdown.inHours;
-    final m = _countdown.inMinutes.remainder(60);
-    final s = _countdown.inSeconds.remainder(60);
+    final left = _countdown;
+    if (left == null) return '';
+    final h = left.inHours;
+    final m = left.inMinutes.remainder(60);
+    final s = left.inSeconds.remainder(60);
     return '${h}H ${m}M ${s}S';
   }
 
@@ -142,7 +155,7 @@ class _Paywall4ScaffoldState extends State<Paywall4Scaffold> {
           strikethrough: _strikethroughPrice(pkg),
           totalLine: pkg.storeProduct.priceString,
           footerLabel: l10n.paywallPlanYearly,
-          showCountdown: true,
+          showCountdown: _countdown != null,
           highlightBadge: true,
         ),
       );
@@ -196,6 +209,9 @@ class _Paywall4ScaffoldState extends State<Paywall4Scaffold> {
 
     return PopScope(
       canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleClose();
+      },
       child: Scaffold(
         backgroundColor: PaywallVariantPalette.p4Shell,
         body: Stack(

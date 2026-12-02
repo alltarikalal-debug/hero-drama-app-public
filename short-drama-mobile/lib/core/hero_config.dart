@@ -51,6 +51,29 @@ class HeroConfig {
   /// says so honestly instead of pretending to sign in.
   static String loginKey(String p) => _str(_sec('login'), '${p}AppId', '');
 
+  // ---- Paywall honesty (dashboard: Hero settings > paywall) ----
+  /// Real end of a running promotion (ISO-8601, e.g. 2026-12-05T23:59:00Z).
+  /// Empty or already past = the paywall shows no countdown at all: urgency is
+  /// only ever shown when the owner actually set a deadline.
+  static DateTime? get paywallOfferEndsAt {
+    final raw = _str(_sec('paywall'), 'offerEndsAt', '');
+    if (raw.isEmpty) return null;
+    return DateTime.tryParse(raw);
+  }
+
+  /// Time left on [paywallOfferEndsAt], or null when there is none left.
+  static Duration? get paywallOfferRemaining {
+    final ends = paywallOfferEndsAt;
+    if (ends == null) return null;
+    final left = ends.difference(DateTime.now());
+    return left.inSeconds <= 0 ? null : left;
+  }
+
+  /// Optional social-proof line. Empty by default: no statistic is printed on
+  /// the paywall until the owner supplies a real one in the dashboard.
+  static String get paywallSocialProof =>
+      _str(_sec('paywall'), 'socialProof', '');
+
   // ---- Episode price ladder + unlocking ----
   /// Ladder steps: episode position as % of the series -> price. Default is
   /// 30 early, 45 mid, 60 at the peak, back to 45 for the finale.

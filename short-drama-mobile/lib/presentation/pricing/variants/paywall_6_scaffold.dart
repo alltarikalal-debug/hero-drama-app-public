@@ -116,6 +116,9 @@ class _Paywall6ScaffoldState extends State<Paywall6Scaffold>
 
     return PopScope(
       canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleClose();
+      },
       child: Scaffold(
         backgroundColor: PaywallVariantPalette.p6Shell,
         body: Stack(

@@ -24,6 +24,31 @@ void main() {
     expect(HeroConfig.snakeDailyCapCoins, 50);
   });
 
+  test('paywall: no invented urgency or stats by default', () {
+    expect(HeroConfig.paywallOfferEndsAt, isNull);
+    expect(HeroConfig.paywallOfferRemaining, isNull);
+    expect(HeroConfig.paywallSocialProof, isEmpty);
+  });
+
+  test('paywall: countdown only while a real deadline is in the future', () {
+    final soon = DateTime.now().toUtc().add(const Duration(hours: 2));
+    HeroConfig.apply({
+      'paywall': {'offerEndsAt': soon.toIso8601String(), 'socialProof': 'Join 1,200 readers'},
+    });
+    final left = HeroConfig.paywallOfferRemaining;
+    expect(left, isNotNull);
+    expect(left!.inMinutes, closeTo(120, 2));
+    expect(HeroConfig.paywallSocialProof, 'Join 1,200 readers');
+
+    final past = DateTime.now().toUtc().subtract(const Duration(minutes: 1));
+    HeroConfig.apply({'paywall': {'offerEndsAt': past.toIso8601String()}});
+    expect(HeroConfig.paywallOfferEndsAt, isNotNull);
+    expect(HeroConfig.paywallOfferRemaining, isNull);
+
+    HeroConfig.apply({'paywall': {'offerEndsAt': 'not a date'}});
+    expect(HeroConfig.paywallOfferRemaining, isNull);
+  });
+
   test('economy target: an hour of snake unlocks at most 3 episodes', () {
     // 40 rounds of 90 s, ~40 points each: 2 coins per round, capped at 120/day.
     final coins = (40 * HeroConfig.snakeCoinsFor(40)).clamp(0, HeroConfig.snakeDailyCapCoins);

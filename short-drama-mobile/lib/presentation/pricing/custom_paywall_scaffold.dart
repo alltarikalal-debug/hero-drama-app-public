@@ -9,6 +9,7 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../core/hero_config.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/legal_url_launcher.dart';
 import '../../services/marketing/marketing_funnel_events.dart';
@@ -497,6 +498,9 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
           if (!hasAnyPackage) {
             return PopScope(
               canPop: false,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop) _handleClose();
+              },
               child: Scaffold(
                 backgroundColor: AppTheme.paywallShell,
                 body: SafeArea(
@@ -530,6 +534,9 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
 
           return PopScope(
             canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) _handleClose();
+            },
             child: Scaffold(
               backgroundColor: AppTheme.paywallShell,
               body: Stack(
@@ -634,8 +641,10 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
                                 ),
                                 SizedBox(height: 2.5.h),
                                 if (_packages.annual != null) ...[
-                                  _socialProofBadge(l10n),
-                                  SizedBox(height: 0.6.h),
+                                  if (HeroConfig.paywallSocialProof.isNotEmpty) ...[
+                                    _socialProofBadge(l10n),
+                                    SizedBox(height: 0.6.h),
+                                  ],
                                   _planCard(
                                     l10n: l10n,
                                     title: l10n.paywallPlanYearly,
@@ -883,7 +892,7 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
                     _animatedSocialProofAvatars(),
                     SizedBox(width: 2.w),
                     Text(
-                      l10n.paywallSocialProof,
+                      HeroConfig.paywallSocialProof,
                       style: GoogleFonts.inter(
                         fontSize: 8.sp,
                         fontWeight: FontWeight.w700,

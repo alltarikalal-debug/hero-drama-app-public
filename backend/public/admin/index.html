@@ -1116,6 +1116,9 @@ const HERO_SCHEMA = [
     ['ads.fromEpisode','First episode that can show an interstitial','int',3],
     ['ads.placement','Interstitial placement: mid (random moment) or break (end of episode)','text','mid'],
     ['ads.rewardedCoins','Coins per rewarded ad (overrides Economy tab)','int',20],['ads.rewardedDailyAds','Rewarded ads per day (overrides Economy tab)','int',5],['ads.interstitialUnit','AdMob interstitial unit id','text',''],['ads.rewardedUnit','AdMob rewarded unit id','text','']]],
+  ['Paywall honesty (nothing is shown unless you set it here)', [
+    ['paywall.offerEndsAt','Real offer end, ISO-8601 (e.g. 2026-12-05T23:59:00Z). Empty = no countdown at all','text',''],
+    ['paywall.socialProof','Social proof line on the paywall. Empty = hidden (never a made-up stat)','text','']]],
   ['Subscription (free = coins + ads; paid = ...)', [
     ['subscription.noAds','VIP: no ads','bool',true],['subscription.unlockAll','VIP: every episode unlocked','bool',true],
     ['subscription.hdQuality','VIP: higher quality','bool',true],['subscription.bonusCoinsMultiplier','VIP: bonus coins','bool',true]]],

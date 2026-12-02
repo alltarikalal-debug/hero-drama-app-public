@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../core/hero_config.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../services/paywall_frequency.dart';
 import '../paywall_router.dart';
@@ -31,7 +32,8 @@ class _Paywall5ScaffoldState extends State<Paywall5Scaffold> {
   Timer? _closeTimer;
   Timer? _countdownTimer;
   bool _closeVisible = false;
-  Duration _countdown = const Duration(minutes: 9, seconds: 57);
+  /// Time left on the owner's real offer deadline; null = no countdown shown.
+  Duration? _countdown;
 
   @override
   void initState() {
@@ -58,10 +60,19 @@ class _Paywall5ScaffoldState extends State<Paywall5Scaffold> {
         }
       });
     }
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || _countdown.inSeconds <= 0) return;
-      setState(() => _countdown -= const Duration(seconds: 1));
-    });
+    _countdown = HeroConfig.paywallOfferRemaining;
+    if (_countdown != null) {
+      _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        final left = _countdown;
+        if (left == null || left.inSeconds <= 1) {
+          _countdownTimer?.cancel();
+          setState(() => _countdown = null);
+          return;
+        }
+        setState(() => _countdown = left - const Duration(seconds: 1));
+      });
+    }
   }
 
   @override
@@ -81,8 +92,10 @@ class _Paywall5ScaffoldState extends State<Paywall5Scaffold> {
   }
 
   String _countdownText() {
-    final m = _countdown.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final s = _countdown.inSeconds.remainder(60).toString().padLeft(2, '0');
+    final left = _countdown;
+    if (left == null) return '';
+    final m = left.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = left.inSeconds.remainder(60).toString().padLeft(2, '0');
     return '$m:$s';
   }
 
@@ -106,6 +119,9 @@ class _Paywall5ScaffoldState extends State<Paywall5Scaffold> {
 
     return PopScope(
       canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleClose();
+      },
       child: Scaffold(
         backgroundColor: PaywallVariantPalette.p5Shell,
         body: Stack(
@@ -164,15 +180,16 @@ class _Paywall5ScaffoldState extends State<Paywall5Scaffold> {
                               color: Colors.white60,
                             ),
                           ),
-                          Text(
-                            _countdownText(),
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
-                              fontSize: 20.sp,
-                              fontWeight: FontWeight.w800,
-                              color: PaywallVariantPalette.p5Accent,
+                          if (_countdown != null)
+                            Text(
+                              _countdownText(),
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.inter(
+                                fontSize: 20.sp,
+                                fontWeight: FontWeight.w800,
+                                color: PaywallVariantPalette.p5Accent,
+                              ),
                             ),
-                          ),
                           SizedBox(height: 1.6.h),
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: 5.w),
