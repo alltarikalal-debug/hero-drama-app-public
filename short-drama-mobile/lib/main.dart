@@ -162,6 +162,21 @@ class MyApp extends StatelessWidget {
             routes: AppRoutes.routes,
             initialRoute:
                 _qaStartRoute.isEmpty ? AppRoutes.initial : _qaStartRoute,
+            // Flutter builds the default stack for a non-'/' initialRoute as
+            // ['/', '/login'], so the splash screen would still mount first and
+            // push the world picker over the screen we asked for. For QA runs
+            // the stack is exactly the one route.
+            onGenerateInitialRoutes: _qaStartRoute.isEmpty
+                ? null
+                : (initial) {
+                    final builder = AppRoutes.routes[_qaStartRoute];
+                    return [
+                      MaterialPageRoute(
+                        settings: RouteSettings(name: _qaStartRoute),
+                        builder: builder ?? AppRoutes.routes[AppRoutes.splash]!,
+                      ),
+                    ];
+                  },
           );
         },
       );
