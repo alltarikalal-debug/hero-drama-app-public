@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/hero/share_service.dart';
 import '../../widgets/character_companion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
@@ -23,7 +24,6 @@ import 'widgets/episode_tiles.dart';
 import 'widgets/series_badge.dart';
 import 'widgets/series_feedback.dart';
 import 'widgets/series_poster_card.dart';
-import '../../widgets/share_card.dart';
 import 'widgets/poster_marks.dart';
 import 'widgets/promo_banner.dart';
 import 'widgets/sponsor_strip.dart';
@@ -480,10 +480,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
     ];
     try {
       if (mounted) {
-        await showShareCardDialog(context,
-            title: s.title,
-            line: s.tagline ?? 'HERO DRAMA · Microdrama',
-            poster: s.posterUrl);
+        await HeroShare.showSheet(context, title: s.title, seriesId: s.id.toString());
         return;
       }
       await SharePlus.instance.share(ShareParams(text: parts.join('\n')));

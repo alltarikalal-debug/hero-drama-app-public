@@ -61,6 +61,19 @@
                     android:host="login-callback" />
             </intent-filter>
 
+            <!-- Share links: app scheme and https web links open the series -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.shortdrama.watch" android:host="series" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.herodramaapp.com" android:pathPrefix="/series" />
+            </intent-filter>
         </activity>
         <meta-data
                 android:name="com.google.android.gms.ads.APPLICATION_ID"

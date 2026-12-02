@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:app_links/app_links.dart';
+import 'services/hero/share_service.dart';
 import 'package:drama_now/widgets/music_mute_button.dart';
 import 'package:drama_now/widgets/weather_layer.dart';
 import 'package:drama_now/widgets/ink_transition.dart';
@@ -79,6 +81,19 @@ void main() {
       ),
     ),
   );
+  _listenForShareLinks();
+}
+
+/// Opens the series for share links (https .../series/<id> or the app scheme).
+/// Safe to fail: a bad/unknown link is ignored.
+void _listenForShareLinks() {
+  try {
+    final links = AppLinks();
+    links.getInitialLink().then((u) {
+      if (u != null) HeroShareLinks.handle(u);
+    }).catchError((_) {});
+    links.uriLinkStream.listen((u) => HeroShareLinks.handle(u), onError: (_) {});
+  } catch (_) {}
 }
 
 class MyApp extends StatelessWidget {

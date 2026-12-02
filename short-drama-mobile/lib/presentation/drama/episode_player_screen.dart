@@ -1,4 +1,5 @@
 import '../../core/hero_config.dart';
+import '../../services/hero/share_service.dart';
 import '../../services/hero/hero_events.dart';
 import '../../core/zt.dart';
 import '../../core/qa_autopilot.dart';
@@ -16,7 +17,6 @@ import '../../widgets/character_peek.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../services/night_mode_service.dart';
 import '../../services/cinema_mode_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -2741,16 +2741,12 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
 
   Future<void> _shareEpisode() async {
     final ep = _current;
-    final label = widget.series.totalSeasons > 1
-        ? 'S${ep.seasonNumber} · Episode ${ep.episodeNumber}'
-        : 'Episode ${ep.episodeNumber}';
-    final pos = _controller?.value.position ?? Duration.zero;
-    final stamp = _cfg.feature('share_moment') ? ' at ${_fmt(pos)}' : '';
     unawaited(DramaService.instance.shareSeries(widget.series.id));
     try {
-      await SharePlus.instance.share(ShareParams(
-        text: 'Watch "${widget.series.title}" ($label)$stamp on HERO DRAMA',
-      ));
+      await HeroShare.showSheet(context,
+          title: widget.series.title,
+          seriesId: widget.series.id.toString(),
+          episode: ep.episodeNumber);
     } catch (_) {
       if (mounted) showTopToastError(context, 'Could not open share');
     }
