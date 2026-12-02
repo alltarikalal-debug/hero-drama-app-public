@@ -514,6 +514,10 @@ class _Reactor extends StatelessWidget {
                     scale: scale,
                     child: SizedBox(
                       key: const ValueKey('weather-reactor'),
+                      // Explicit width: every child of the Stack below is
+                      // Positioned, so the Stack has no intrinsic width and
+                      // would otherwise collapse to zero and paint a sliver.
+                      width: 110,
                       height: 150,
                       child: Stack(clipBehavior: Clip.none, children: [
                         Positioned.fill(
