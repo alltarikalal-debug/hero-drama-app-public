@@ -1987,7 +1987,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       color: Colors.black.withValues(alpha: 0.7),
       alignment: Alignment.center,
       padding: EdgeInsets.symmetric(horizontal: 8.w),
-      child: Column(
+      child: SingleChildScrollView(child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(vip ? Icons.workspace_premium_rounded : Icons.lock_rounded,
@@ -2031,10 +2031,66 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
               ],
             ),
           ),
-          SizedBox(height: 2.h),
+          SizedBox(height: 1.5.h),
+          _vipPerksCard(),
+          SizedBox(height: 1.h),
           TextButton(
             onPressed: _onBackIntent,
             child: const Text('Back', style: TextStyle(color: Colors.white70)),
+          ),
+        ],
+      )),
+    );
+  }
+
+  /// Free (coins + ads) vs VIP split, driven by the dashboard
+  /// (`hero.subscription.*`). Shown with the unlock price so the choice is
+  /// visible before any coins are spent.
+  Widget _vipPerksCard() {
+    final perks = <String>[
+      if (HeroConfig.subUnlockAll) 'Every episode unlocked',
+      if (HeroConfig.subNoAds) 'No ads',
+      if (HeroConfig.subHdQuality) 'Higher video quality',
+      if (HeroConfig.subBonusCoins) 'Bonus coins',
+    ];
+    if (perks.isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFFFC107).withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.workspace_premium_rounded,
+                color: Color(0xFFFFC107), size: 18),
+            const SizedBox(width: 6),
+            Text('VIP', style: TextStyle(color: const Color(0xFFFFC107), fontWeight: FontWeight.w800, fontSize: 11.sp)),
+            const SizedBox(width: 8),
+            Text('Free: coins + ads', style: TextStyle(color: Colors.white54, fontSize: 9.sp)),
+          ]),
+          for (final p in perks)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.check_rounded, color: Color(0xFF66BB6A), size: 14),
+                const SizedBox(width: 6),
+                Text(p, style: TextStyle(color: Colors.white, fontSize: 10.sp)),
+              ]),
+            ),
+          TextButton(
+            onPressed: () async {
+              final nowVip = await DramaEntitlementService.instance
+                  .presentPaywall(context, trigger: 'unlock_overlay');
+              if (nowVip && mounted) {
+                _invalidateSeriesCaches();
+                _load();
+              }
+            },
+            child: const Text('See VIP', style: TextStyle(color: Color(0xFFFFC107))),
           ),
         ],
       ),

@@ -61,6 +61,27 @@ class EpisodeGridTile extends StatelessWidget {
                 ),
               ),
             ),
+            if (locked && !episode.isVipOnly && episode.coinCost > 0)
+              Positioned(
+                bottom: 2,
+                left: 0,
+                right: 0,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.monetization_on_rounded,
+                        size: 10, color: Color(0xFFFFC107)),
+                    const SizedBox(width: 2),
+                    Text('${episode.coinCost}',
+                        style: TextStyle(
+                            color: (selected || hasPic)
+                                ? Colors.white
+                                : textColor.withValues(alpha: 0.85),
+                            fontSize: 8.sp,
+                            fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
             if (locked)
               Positioned(
                 top: 1.w,
@@ -140,7 +161,9 @@ class EpisodeListTile extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        episode.durationLabel,
+        locked && !episode.isVipOnly && episode.coinCost > 0
+            ? '${episode.durationLabel} · ${episode.coinCost} coins to unlock'
+            : episode.durationLabel,
         style: TextStyle(
           color: textColor.withValues(alpha: 0.5),
           fontSize: 9.sp,
