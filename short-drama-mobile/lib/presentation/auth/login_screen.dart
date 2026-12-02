@@ -336,6 +336,11 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Small phones (the 320x640 class): the world picker is a preference, not
+    // a step in signing in, so on a short screen it moves below the form.
+    // Above it, the email/password fields and every provider button sat off
+    // the first screen and the screen read as a dead end.
+    final compact = MediaQuery.sizeOf(context).height < 720;
     return Scaffold(
       backgroundColor: AppTheme.backgroundDark,
       body: SafeArea(
@@ -344,23 +349,23 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 24),
+              SizedBox(height: compact ? 12 : 24),
               Center(
                 child: Image.asset(
                   'assets/images/hero_logo.png',
-                  width: 88,
-                  height: 88,
+                  width: compact ? 72 : 88,
+                  height: compact ? 72 : 88,
                   fit: BoxFit.contain,
                   // Missing asset (e.g. widget tests) must not break
                   // the screen.
                   errorBuilder: (context, error, stackTrace) => Icon(
                     Icons.play_circle_fill,
-                    size: 88,
+                    size: compact ? 72 : 88,
                     color: AppTheme.primary,
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: compact ? 10 : 16),
               Text(
                 'HERO DRAMA',
                 textAlign: TextAlign.center,
@@ -379,8 +384,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              const WorldPicker(),
-              const SizedBox(height: 20),
+              if (!compact) ...[
+                const WorldPicker(),
+                const SizedBox(height: 20),
+              ],
               if (_error != null) ...[
                 Container(
                   key: const Key('auth_error_banner'),
@@ -589,10 +596,18 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 32),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              // Narrow screens: two legal buttons in a plain Row overflowed
+              // (they need ~530px at the default button padding), so they wrap.
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 36),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     onPressed: () =>
                         Navigator.pushNamed(context, '/legal/privacy'),
                     child: const Text('Privacy Policy'),
@@ -602,12 +617,22 @@ class _LoginScreenState extends State<LoginScreen> {
                     style: TextStyle(color: AppTheme.textSecondary),
                   ),
                   TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 36),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     onPressed: () =>
                         Navigator.pushNamed(context, '/legal/terms'),
                     child: const Text('Terms of Service'),
                   ),
                 ],
               ),
+              if (compact) ...[
+                const SizedBox(height: 24),
+                const WorldPicker(),
+                const SizedBox(height: 8),
+              ],
             ],
           ),
         ),

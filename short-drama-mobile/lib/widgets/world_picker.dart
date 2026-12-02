@@ -25,6 +25,10 @@ class WorldPicker extends StatelessWidget {
     final cur = svc.current;
     final classic = svc.isClassic;
     final classicTop = HeroConfig.classicOnTop;
+    // Short screens (320x640 class): the same choices, laid out to cost about
+    // half the height, so the sign-in form under it stays reachable without a
+    // long scroll.
+    final compact = MediaQuery.sizeOf(context).height < 720;
     return Column(
       children: [
         // The greeting preview only exists when a companion is chosen. In
@@ -33,14 +37,14 @@ class WorldPicker extends StatelessWidget {
         // big hole on small screens.
         if (cur != null)
           SizedBox(
-            height: 190,
+            height: compact ? 120 : 190,
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 350),
               child: AnimatedCharacter(
                   key: ValueKey(cur.id),
                   character: cur,
                   pose: 'greeting',
-                  height: 190),
+                  height: compact ? 120 : 190),
             ),
           ),
         if (cur != null) ...[
@@ -57,12 +61,49 @@ class WorldPicker extends StatelessWidget {
         if (classicTop) ...[
           // Classic is the primary choice: one large card on its own, above
           // the character worlds (dashboard: hero.worlds.classicOnTop).
-          _classicCard(svc, classic, true),
+          _classicCard(svc, classic, true, compact: compact),
           const SizedBox(height: 14),
           Text('Or pick a companion world',
               style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 12, letterSpacing: 0.4)),
           const SizedBox(height: 8),
         ],
+        if (compact)
+          SizedBox(
+            height: 92,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.zero,
+              itemCount: CharacterService.all.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, i) {
+                final c = CharacterService.all[i];
+                return SizedBox(
+                  width: 74,
+                  child: _card(
+                      key: ValueKey('world-card-${c.id}'),
+                      glowId: c.id,
+                      selected: svc.choice == c.id,
+                      color: c.accent,
+                      label: c.name.split(' ').first,
+                      sub: c.tagline,
+                      showSub: false,
+                      onTap: () {
+                        AudioService.instance?.sfx('equip');
+                        svc.choose(c.id);
+                      },
+                      child: ClipOval(
+                        child: Image.asset(c.asset('greeting'),
+                            fit: BoxFit.cover,
+                            alignment: const Alignment(0, -0.85),
+                            width: 46,
+                            height: 46,
+                            cacheWidth: 120),
+                      )),
+                );
+              },
+            ),
+          )
+        else
         LayoutBuilder(builder: (context, box) {
           const gap = 8.0;
           final w = ((box.maxWidth - gap * 2) / 3).floorToDouble();
@@ -102,7 +143,8 @@ class WorldPicker extends StatelessWidget {
     );
   }
 
-  Widget _classicCard(CharacterService svc, bool selected, bool big) {
+  Widget _classicCard(CharacterService svc, bool selected, bool big,
+      {bool compact = false}) {
     const color = Color(0xFFB0B7C3);
     void tap() {
       AudioService.instance?.sfx('tap');
@@ -129,20 +171,23 @@ class WorldPicker extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+          padding: EdgeInsets.symmetric(vertical: compact ? 10 : 16, horizontal: 16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             color: color.withValues(alpha: selected ? 0.42 : 0.2),
             border: Border.all(color: selected ? Colors.white : color.withValues(alpha: 0.6), width: selected ? 2.4 : 1.2),
           ),
           child: Row(children: [
-            const Icon(Icons.movie_filter_rounded, color: Colors.white, size: 40),
+            Icon(Icons.movie_filter_rounded, color: Colors.white, size: compact ? 30 : 40),
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                const Text('Classic 经典', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                Text('Classic 经典', style: TextStyle(color: Colors.white, fontSize: compact ? 16 : 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
-                Text('The pure watching experience. Just watch.', style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12)),
+                Text(compact ? 'Just watch.' : 'The pure watching experience. Just watch.',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12)),
               ]),
             ),
             if (selected) const Icon(Icons.check_circle_rounded, color: Colors.white, size: 24),
@@ -158,6 +203,7 @@ class WorldPicker extends StatelessWidget {
     required Color color,
     required String label,
     required String sub,
+    bool showSub = true,
     required VoidCallback onTap,
     required Widget child,
     required String glowId,
@@ -191,7 +237,8 @@ class WorldPicker extends StatelessWidget {
                   color: Colors.white,
                   fontSize: 12,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
-          Text(sub,
+          if (showSub)
+            Text(sub,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
