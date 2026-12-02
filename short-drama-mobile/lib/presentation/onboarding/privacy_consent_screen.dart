@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+import '../../theme/typography.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -127,7 +129,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                             Expanded(
                               child: Text(
                                 'Customize your experience',
-                                style: GoogleFonts.playfairDisplay(
+                                style: AppType.display(
                                   fontSize: 28,
                                   fontWeight: FontWeight.w700,
                                   color: Colors.white,

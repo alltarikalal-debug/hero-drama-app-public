@@ -1,6 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+import '../../theme/typography.dart';
 import 'package:sizer/sizer.dart';
 import 'dart:math' as math;
 
@@ -113,7 +115,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
                         // Headline
                         Text(
                           'Take your photos to\nnew heights',
-                          style: GoogleFonts.playfairDisplay(
+                          style: AppType.display(
                             fontSize: 32,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF1A1A1A),

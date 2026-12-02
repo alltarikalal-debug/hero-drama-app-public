@@ -10,6 +10,7 @@ import 'package:video_player/video_player.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_export.dart';
+import '../../theme/typography.dart';
 import '../../bootstrap.dart';
 import '../../services/marketing/marketing_analytics_service.dart';
 import '../../services/marketing/marketing_event_names.dart'
@@ -534,9 +535,12 @@ class _SplashScreenState extends State<SplashScreen>
                 opacity: _logoFadeAnimation,
                 child: Text(
                   AppLocalizations.of(context)!.appTitle,
-                  style: AppTheme.darkTheme.textTheme.headlineMedium?.copyWith(
-                    color: AppTheme.textPrimary,
+                  // The wordmark is Cinzel (see AppType): the one place the
+                  // brand face is used on a splash.
+                  style: AppType.display(
+                    fontSize: 28,
                     fontWeight: FontWeight.w700,
+                    color: AppTheme.textPrimary,
                     letterSpacing: 1.2,
                   ),
                 ),

@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../theme/typography.dart';
 import '../../../l10n/app_localizations.dart';
 import '../shared/onboarding_common_widgets.dart';
 import '../shared/onboarding_flow_controller.dart';
@@ -178,7 +179,7 @@ class _Onboarding1ScaffoldState extends State<Onboarding1Scaffold> {
             SizedBox(height: 0.8.h),
             Text(
               AppLocalizations.of(context)?.appTitle ?? 'HERO DRAMA',
-              style: GoogleFonts.inter(
+              style: AppType.display(
                 fontSize: 24.sp,
                 fontWeight: FontWeight.w700,
                 color: AppTheme.textPrimary,

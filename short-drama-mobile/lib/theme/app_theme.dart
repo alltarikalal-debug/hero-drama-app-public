@@ -2,6 +2,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'typography.dart';
+
 /// All theme colors, presets, and ThemeData for the app.
 /// Change [kColorPreset] (1–7) to switch the active palette. Hot restart required.
 class AppTheme {
@@ -381,6 +383,8 @@ class AppTheme {
 
       // Typography system using Inter font family
       textTheme: _buildTextTheme(),
+      fontFamily: AppType.bodyFamily,
+      fontFamilyFallback: AppType.fallback,
 
       // Input decoration for forms and search
       inputDecorationTheme: InputDecorationTheme(
@@ -811,6 +815,8 @@ class AppTheme {
 
       // Typography
       textTheme: _buildTextTheme(isLight: true),
+      fontFamily: AppType.bodyFamily,
+      fontFamilyFallback: AppType.fallback,
 
       // Input decoration
       inputDecorationTheme: InputDecorationTheme(
@@ -923,21 +929,21 @@ class AppTheme {
 
     return TextTheme(
       // Display styles for large headings
-      displayLarge: GoogleFonts.inter(
+      displayLarge: AppType.display(
         fontSize: 57,
         fontWeight: FontWeight.w400,
         color: textColor,
         letterSpacing: -0.25,
         height: 1.12,
       ),
-      displayMedium: GoogleFonts.inter(
+      displayMedium: AppType.display(
         fontSize: 45,
         fontWeight: FontWeight.w400,
         color: textColor,
         letterSpacing: 0,
         height: 1.16,
       ),
-      displaySmall: GoogleFonts.inter(
+      displaySmall: AppType.display(
         fontSize: 36,
         fontWeight: FontWeight.w400,
         color: textColor,
@@ -946,9 +952,9 @@ class AppTheme {
       ),
 
       // Headline styles for section headers
-      headlineLarge: GoogleFonts.inter(
+      headlineLarge: AppType.display(
         fontSize: 32,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         color: textColor,
         letterSpacing: 0,
         height: 1.25,

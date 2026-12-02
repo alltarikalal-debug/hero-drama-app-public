@@ -93,6 +93,24 @@ flutter:
         - asset: assets/fonts/NotoNaskhArabic-Regular.ttf
         - asset: assets/fonts/NotoNaskhArabic-Bold.ttf
           weight: 700
+    # Brand face: the HERO DRAMA wordmark and large headings only (OFL).
+    # Declared here as well as read by google_fonts from assets/fonts so the
+    # family is available even to code that sets fontFamily directly.
+    - family: Cinzel
+      fonts:
+        - asset: assets/fonts/Cinzel-Regular.ttf
+        - asset: assets/fonts/Cinzel-Bold.ttf
+          weight: 700
+    # Everything else: buttons, labels, episode meta, body, numbers, dates (OFL).
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
   uses-material-design: true # CRITICAL: Required for Material icon font - DO NOT REMOVE
   generate: true # Enable code generation for l10n
   assets:

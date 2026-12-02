@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+import '../../../theme/typography.dart';
 import 'package:intl/intl.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:sizer/sizer.dart';
@@ -294,7 +296,7 @@ class _Paywall4ScaffoldState extends State<Paywall4Scaffold> {
                         SizedBox(height: 1.2.h),
                         Text(
                           '${l10n.paywallUnlockLine1} ${l10n.paywallUnlockLine2}',
-                          style: GoogleFonts.playfairDisplay(
+                          style: AppType.display(
                             fontSize: 22.sp,
                             fontWeight: FontWeight.w700,
                             color: PaywallVariantPalette.p4Accent,
