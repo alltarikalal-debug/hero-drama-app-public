@@ -1,3 +1,4 @@
+import '../../core/hero_config.dart';
 import '../../core/zt.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/character_peek.dart';
@@ -7,6 +8,7 @@ import '../../services/arena/arena_repository.dart';
 import '../../services/character_service.dart';
 import '../../services/level_service.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
+import 'arena_lobby_screen.dart';
 import 'arena_social_screen.dart';
 
 const _ink = Color(0xFF2B2118);
@@ -94,6 +96,28 @@ class _ArenaScreenState extends State<ArenaScreen> {
                             style: TextStyle(color: Colors.white, fontSize: 11)),
                       ),
                     ]),
+                  ),
+                  if (HeroConfig.arenaEnabled)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(pad + 8, 10, pad + 8, 2),
+                    child: SizedBox(
+                      height: 42,
+                      width: double.infinity,
+                      child: FilledButton(
+                        key: const ValueKey('arena-enter-lobby'),
+                        onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                                builder: (_) => const ArenaLobbyScreen())),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _ink,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(11)),
+                        ),
+                        child: Text(zt(zt('进入擂台', 'Enter the arena'), 'Enter the arena'),
+                            style: const TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
                   ),
                   _tabs(pad),
                   if (_tab == ArenaTab.character) _charChips(pad),
