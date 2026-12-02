@@ -522,44 +522,6 @@ class MockApi {
     return _take(out, n);
   }
 
-  /// Named collections built only from catalogue fields, so nothing on screen
-  /// is invented. Each rail is (id, title, subtitle, series).
-  List<(String, String, String, List<Map<String, dynamic>>)> _curatedRails() {
-    int views(Map<String, dynamic> s) => (s['viewCount'] as num?)?.toInt() ?? 0;
-    int eps(Map<String, dynamic> s) => (s['totalEpisodes'] as num?)?.toInt() ?? 0;
-    List<Map<String, dynamic>> pick(bool Function(Map<String, dynamic>) test,
-        {int n = 20, bool shortestFirst = false}) {
-      final rows = _series.where(test).toList();
-      rows.sort(shortestFirst
-          ? (a, b) => eps(a).compareTo(eps(b))
-          : (a, b) => views(b).compareTo(views(a)));
-      return _take(rows, n);
-    }
-
-    final rails = <(String, String, String, List<Map<String, dynamic>>)>[];
-    void add(String id, String title, String subtitle,
-        List<Map<String, dynamic>> rows) {
-      if (rows.isNotEmpty) rails.add((id, title, subtitle, rows));
-    }
-
-    add(
-        'rail-trial',
-        '试看试播集 / Trial set',
-        'Bundled local episodes, plays offline',
-        pick((s) => s['trialSet'] == true));
-    add('rail-top10', 'Top 10 most watched', 'What everyone is on right now',
-        pick((s) => true, n: 10));
-    add('rail-one-night', 'Finishes in one night', '40 episodes or fewer',
-        pick((s) => eps(s) > 0 && eps(s) <= 40, shortestFirst: true));
-    add('rail-romance', 'Romance', 'The biggest shelf in the library',
-        pick((s) => '${s['genreName']}' == 'Romance'));
-    add('rail-family', 'Kids & family', 'Family-safe drama',
-        pick((s) => '${s['genreName']}' == 'Kids / Family'));
-    add('rail-epic', 'Epic runs', '150 episodes or more',
-        pick((s) => eps(s) >= 150));
-    return rails;
-  }
-
   /// Live day-streak for the header chip, so a check-in updates it at once.
   static final ValueNotifier<int?> streakFeed = ValueNotifier<int?>(null);
 
@@ -1126,15 +1088,6 @@ class MockApi {
                   for (final id in (s['ids'] as List)) _byId[id as String]
                 ]
               },
-            // Curated rails, computed from catalogue fields (no invented data).
-            for (final rail in _curatedRails())
-              {
-                'id': rail.$1,
-                'title': rail.$2,
-                'subtitle': rail.$3,
-                'sectionType': 'series_carousel',
-                'series': rail.$4,
-              }
           ]
         });
       case '/for-you':

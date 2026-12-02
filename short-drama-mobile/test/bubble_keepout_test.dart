@@ -30,7 +30,10 @@ void main() {
     expect(s + BubbleLayer.kEdgeMargin * 2, lessThan(320));
   });
 
-  testWidgets('no bubble spawns when every lane is a keep-out zone',
+  // Owner-visible rule (2026-12-03): with no bubble on screen the feature must
+  // be able to fire. A screen where every lane is covered yields the least
+  // covered lane instead of refusing forever; the spawn log says ok_yielded.
+  testWidgets('a fully covered screen yields a lane instead of never firing',
       (t) async {
     final key = GlobalKey<State<BubbleLayer>>();
     await t.pumpWidget(MaterialApp(
@@ -45,8 +48,8 @@ void main() {
     await t.pump();
     final started = await (key.currentState as dynamic).spawn(force: true);
     await t.pump();
-    expect(started, false, reason: 'a covered screen gets no bubble');
-    expect(find.byKey(const ValueKey('bubble-s1')), findsNothing);
+    expect(started, true, reason: 'a covered screen still gets its bubble');
+    expect(find.byKey(const ValueKey('bubble-s1')), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
 

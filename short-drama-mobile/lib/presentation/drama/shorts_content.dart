@@ -98,7 +98,16 @@ class _ShortsContentState extends ConsumerState<ShortsContent> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Nothing to watch yet'),
+            const Text(
+              '试看模式：短片流暂未加载',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Trial mode: the short feed is not loaded. This build carries the '
+              'trial set only - four series, ten local episodes.',
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 12),
             OutlinedButton(onPressed: _loadFirst, child: const Text('Retry')),
           ],

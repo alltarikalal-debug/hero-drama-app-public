@@ -192,7 +192,10 @@ class _BubbleLayerState extends State<BubbleLayer>
         if (mounted && _bubbles.contains(b) && !b.popped) _remove(b);
       });
     });
-    _logSpawn('ok lane=${lane.toStringAsFixed(3)}');
+    _logSpawn(_yieldedLane
+        ? 'ok_yielded lane=${lane.toStringAsFixed(3)}'
+        : 'ok lane=${lane.toStringAsFixed(3)}');
+    _yieldedLane = false;
     setState(() => _bubbles.add(b));
     b.c.forward(from: 0);
     return true;
@@ -232,15 +235,47 @@ class _BubbleLayerState extends State<BubbleLayer>
     final s = BubbleLayer.sizeFor(screen);
     final span = screen.width - s - BubbleLayer.kEdgeMargin * 2;
     if (span <= 0) return null;
+    Rect corridorFor(double cand) {
+      final x = BubbleLayer.kEdgeMargin + cand * span;
+      return Rect.fromLTRB(
+          x - BubbleLayer.kSway, 0, x + s + BubbleLayer.kSway, screen.height);
+    }
+
     for (var i = 0; i < 24; i++) {
       final cand = _rand.nextDouble();
-      final x = BubbleLayer.kEdgeMargin + cand * span;
-      final corridor =
-          Rect.fromLTRB(x - BubbleLayer.kSway, 0, x + s + BubbleLayer.kSway, screen.height);
-      if (!BubbleKeepOut.hits(corridor)) return cand;
+      if (!BubbleKeepOut.hits(corridorFor(cand))) return cand;
     }
-    return null;
+    // A random sweep can miss a narrow gap, so walk the band deterministically
+    // before giving up on the screen.
+    for (var i = 0; i <= 48; i++) {
+      final cand = i / 48;
+      if (!BubbleKeepOut.hits(corridorFor(cand))) return cand;
+    }
+    // Nothing is clear: some zone spans the full width (a wide banner, a
+    // shelf's text row, a weather overlay). Refusing forever means the feature
+    // never fires at all, which is worse than a bubble grazing one control, so
+    // take the lane that covers the least. Logged as yielded so QA can see it.
+    var best = 0.5;
+    var bestArea = double.infinity;
+    for (var i = 0; i <= 48; i++) {
+      final cand = i / 48;
+      var area = 0.0;
+      for (final z in BubbleKeepOut.zones) {
+        final overlap = corridorFor(cand).intersect(z.inflate(8));
+        if (!overlap.isEmpty) area += overlap.width * overlap.height;
+      }
+      if (area < bestArea) {
+        bestArea = area;
+        best = cand;
+      }
+    }
+    _yieldedLane = true;
+    return best;
   }
+
+  /// Set when [_freeLane] had to take the least-covered lane because every
+  /// lane was blocked. The next spawn log reports it.
+  bool _yieldedLane = false;
 
   Future<void> _pop(_B b) async {
     if (b.popped) return;
