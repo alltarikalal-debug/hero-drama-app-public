@@ -13,6 +13,7 @@ Offline mode serves the same shape from `assets/mock/config.json`.
 | unlock | ladder | 33:30, 66:45, 90:60, 100:45 (up to % of series : coins) |
 | ads | fromEpisode, placement (mid / break), interstitialUnit, rewardedUnit, rewardedCoins, rewardedDailyAds (these two override the older Economy-tab values) | 3, mid, test units, 20, 5 |
 | subscription | noAds, unlockAll, hdQuality, bonusCoinsMultiplier | all true |
+| network | offlineTitle, offlineBody, slowTitle, slowBody, serverTitle, serverBody, retryLabel, slowSeconds | "No internet connection" / "Slow connection" / "We could not load this" with matching sentences, Retry, 8 |
 | paywall | offerEndsAt (ISO-8601 real deadline), socialProof (shown text) | both empty: no countdown and no social-proof badge on the paywall |
 | snake | enabled, pointsPerCoin, dailyCapCoins, resetHour | true, 15, 120, 0 (shared by Snake and Match-3) |
 | share | baseUrl, text | https://www.herodramaapp.com |

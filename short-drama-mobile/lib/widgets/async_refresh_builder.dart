@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/app_export.dart';
+import 'network_state_view.dart';
 
 /// Builds async Riverpod content with pull-to-refresh that keeps previous data
 /// visible while reloading (no full-screen spinner flash).
@@ -36,22 +37,9 @@ class AsyncRefreshBuilder<T> extends StatelessWidget {
           Center(child: const GlyphLoader()),
       error: (e, st) =>
           error?.call(e, st) ??
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Something went wrong',
-                      textAlign: TextAlign.center),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: onRetry ?? () => onRefresh(),
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
-            ),
+          NetworkStateView(
+            error: e,
+            onRetry: onRetry ?? () => onRefresh(),
           ),
       data: (data) {
         final content = builder(context, data);

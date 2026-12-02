@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
+import '../../widgets/network_state_view.dart';
 import '../../providers/drama/drama_providers.dart';
 import 'drama_navigation.dart';
 import 'widgets/series_poster_card.dart';
@@ -180,8 +181,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     )
                   : resultsAsync.when(
                       loading: () => const Center(child: GlyphLoader()),
-                      error: (_, __) =>
-                          const Center(child: Text('Search failed')),
+                      error: (e, __) => NetworkStateView(
+                        error: e,
+                        compact: true,
+                        onRetry: () =>
+                            ref.invalidate(searchResultsProvider),
+                      ),
                       data: (results) {
                         if (results.isEmpty) {
                           return Center(

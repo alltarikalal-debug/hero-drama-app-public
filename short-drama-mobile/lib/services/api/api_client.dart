@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
@@ -302,6 +303,36 @@ class ApiClient {
     }
   }
 
+  /// Transport-level tag for a failed request, so the UI can tell "no
+  /// connection" from "slow" from "the server broke" instead of showing a blank
+  /// screen. Server-sent error envelopes keep their own code.
+  static String _transportCode(DioException e) {
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+        return 'TIMEOUT';
+      case DioExceptionType.connectionError:
+        return 'OFFLINE';
+      case DioExceptionType.badResponse:
+        final st = e.response?.statusCode ?? 0;
+        return st >= 500 ? 'SERVER' : 'HTTP_ERROR';
+      case DioExceptionType.badCertificate:
+        return 'OFFLINE';
+      case DioExceptionType.cancel:
+        return 'HTTP_ERROR';
+      case DioExceptionType.unknown:
+        final inner = e.error;
+        if (inner is SocketException || inner is HandshakeException) {
+          return 'OFFLINE';
+        }
+        if (inner is TimeoutException) return 'TIMEOUT';
+        return 'HTTP_ERROR';
+      default:
+        return 'HTTP_ERROR';
+    }
+  }
+
   ApiException _fromDio(DioException e) {
     final data = e.response?.data;
     final ApiException out;
@@ -314,7 +345,7 @@ class ApiClient {
       );
     } else {
       out = ApiException(
-        'HTTP_ERROR',
+        _transportCode(e),
         e.message ?? 'Request failed',
         statusCode: e.response?.statusCode,
       );

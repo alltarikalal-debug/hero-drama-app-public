@@ -51,6 +51,29 @@ class HeroConfig {
   /// says so honestly instead of pretending to sign in.
   static String loginKey(String p) => _str(_sec('login'), '${p}AppId', '');
 
+  // ---- Network states (dashboard: Hero settings > network) ----
+  /// Shown instead of an empty screen when the phone has no connection.
+  static String get networkOfflineTitle =>
+      _str(_sec('network'), 'offlineTitle', 'No internet connection');
+  static String get networkOfflineBody => _str(_sec('network'), 'offlineBody',
+      'Check your connection, then tap Retry. Your coins and progress are safe.');
+  /// Shown when a request keeps timing out (slow mobile data, weak Wi-Fi).
+  static String get networkSlowTitle =>
+      _str(_sec('network'), 'slowTitle', 'Slow connection');
+  static String get networkSlowBody => _str(_sec('network'), 'slowBody',
+      'This is taking too long. Try again where the signal is better.');
+  /// Shown when the server itself answered with an error.
+  static String get networkServerTitle =>
+      _str(_sec('network'), 'serverTitle', 'We could not load this');
+  static String get networkServerBody => _str(_sec('network'), 'serverBody',
+      'Something went wrong on our side. Try again in a moment.');
+  static String get networkRetryLabel =>
+      _str(_sec('network'), 'retryLabel', 'Retry');
+
+  /// A request still running after this many seconds is reported as slow.
+  static int get networkSlowSeconds =>
+      _int(_sec('network'), 'slowSeconds', 8, min: 3, max: 120);
+
   // ---- Paywall honesty (dashboard: Hero settings > paywall) ----
   /// Real end of a running promotion (ISO-8601, e.g. 2026-12-05T23:59:00Z).
   /// Empty or already past = the paywall shows no countdown at all: urgency is

@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
+import '../../widgets/network_state_view.dart';
 import '../../models/drama/content_type.dart';
 import '../../models/drama/home_section_model.dart';
 import '../../models/drama/series_model.dart';
@@ -648,7 +649,12 @@ class _GenreResults extends ConsumerWidget {
         padding: EdgeInsets.all(8.w),
         child: const Center(child: GlyphLoader()),
       ),
-      error: (_, __) => const SizedBox.shrink(),
+      error: (e, __) => NetworkStateView(
+        error: e,
+        compact: true,
+        onRetry: () =>
+            ref.invalidate(categorySeriesSortedProvider),
+      ),
       data: (items) => items.isEmpty
           ? Padding(
               padding: EdgeInsets.all(8.w),
@@ -1108,7 +1114,13 @@ class _PickedForYouState extends ConsumerState<_PickedForYou> {
     final async = ref.watch(categorySeriesProvider(_genres.first));
     return async.when(
       loading: () => const SizedBox.shrink(),
-      error: (_, __) => const SizedBox.shrink(),
+      // A failed load must say so. An empty box here looked like "the app has
+      // nothing for you" when the real cause was no connection.
+      error: (e, __) => NetworkStateView(
+        error: e,
+        compact: true,
+        onRetry: () => ref.invalidate(categorySeriesProvider(_genres.first)),
+      ),
       data: (items) {
         if (items.isEmpty) return const SizedBox.shrink();
         final shown = items.take(12).toList();
