@@ -86,6 +86,13 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.4 # For generating app launcher icons
 
 flutter:
+  fonts:
+    # Bundled so Arabic captions never fall back to the system font (OFL license).
+    - family: NotoNaskhArabic
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic-Regular.ttf
+        - asset: assets/fonts/NotoNaskhArabic-Bold.ttf
+          weight: 700
   uses-material-design: true # CRITICAL: Required for Material icon font - DO NOT REMOVE
   generate: true # Enable code generation for l10n
   assets:

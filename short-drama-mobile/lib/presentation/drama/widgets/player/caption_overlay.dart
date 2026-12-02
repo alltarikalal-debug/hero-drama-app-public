@@ -75,7 +75,12 @@ String? activeCaptionText(List<CaptionCue> cues, Duration position) {
   return null;
 }
 
-/// Bottom overlay pill rendering the active caption cue.
+/// True when [text] contains Arabic-script letters (Arabic, Persian, Urdu).
+bool isArabicScript(String text) => RegExp(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]').hasMatch(text);
+
+/// Bottom overlay pill rendering the active caption cue. Arabic cues are set
+/// explicitly right-to-left in the bundled Noto Naskh Arabic font, and long
+/// cues wrap inside the pill instead of clipping.
 class CaptionOverlay extends StatelessWidget {
   const CaptionOverlay({
     super.key,
@@ -88,6 +93,7 @@ class CaptionOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final rtl = isArabicScript(text);
     return IgnorePointer(
       child: Align(
         alignment: Alignment.bottomCenter,
@@ -101,12 +107,16 @@ class CaptionOverlay extends StatelessWidget {
             ),
             child: Text(
               text,
+              textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
               textAlign: TextAlign.center,
+              softWrap: true,
               style: TextStyle(
                 color: Colors.white,
                 fontSize: fontSize,
-                height: 1.3,
+                height: rtl ? 1.6 : 1.3,
                 fontWeight: FontWeight.w600,
+                fontFamily: rtl ? 'NotoNaskhArabic' : null,
+                fontFamilyFallback: const ['NotoNaskhArabic'],
               ),
             ),
           ),
