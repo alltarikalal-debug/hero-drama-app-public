@@ -120,6 +120,7 @@ flutter:
     - assets/images/onboarding/
     - assets/images/paywall/
     - assets/images/paywall/avatar/
+    - assets/images/brand/
     - assets/avatars/
     - assets/mock/
     - assets/sponsors/

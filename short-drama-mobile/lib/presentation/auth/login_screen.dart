@@ -268,24 +268,34 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  /// Official provider marks, bundled with the app (no network fetch).
+  /// Sources and usage terms: docs/brand-assets.md.
+  static const Map<CnProvider, String> _cnLogos = {
+    CnProvider.wechat: 'assets/images/brand/brand_wechat.png',
+    CnProvider.qq: 'assets/images/brand/brand_qq.png',
+    CnProvider.weibo: 'assets/images/brand/brand_weibo.png',
+    CnProvider.douyin: 'assets/images/brand/brand_douyin.png',
+  };
+
+  /// Marks that already carry their own brand-coloured tile.
+  static const Set<CnProvider> _cnTileFilled = {
+    CnProvider.wechat,
+    CnProvider.douyin,
+  };
+
   Widget _cnRow() {
-    const colors = {
-      CnProvider.wechat: Color(0xFF07C160),
-      CnProvider.qq: Color(0xFF12B7F5),
-      CnProvider.weibo: Color(0xFFE6162D),
-      CnProvider.douyin: Color(0xFF111111),
-    };
-    const icons = {
-      CnProvider.wechat: Icons.chat_bubble_rounded,
-      CnProvider.qq: Icons.pets_rounded,
-      CnProvider.weibo: Icons.public_rounded,
-      CnProvider.douyin: Icons.music_note_rounded,
-    };
-    const short = {
+    final zh = Localizations.localeOf(context).languageCode == 'zh';
+    const namesZh = {
       CnProvider.wechat: '微信',
       CnProvider.qq: 'QQ',
       CnProvider.weibo: '微博',
       CnProvider.douyin: '抖音',
+    };
+    const namesEn = {
+      CnProvider.wechat: 'WeChat',
+      CnProvider.qq: 'QQ',
+      CnProvider.weibo: 'Weibo',
+      CnProvider.douyin: 'Douyin',
     };
     final items = CnProvider.values.where((p) => HeroConfig.loginEnabled(p.name)).toList();
     return Row(
@@ -297,16 +307,124 @@ class _LoginScreenState extends State<LoginScreen> {
             opacity: CnAuthService.instance.unavailableReason(p) == null ? 1 : 0.55,
             child: InkWell(
               key: Key('auth_${p.name}_button'),
-              borderRadius: BorderRadius.circular(30),
+              borderRadius: BorderRadius.circular(16),
               onTap: _busy ? null : () => _cnSignIn(p),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                CircleAvatar(radius: 26, backgroundColor: colors[p], child: Icon(icons[p], color: Colors.white, size: 26)),
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: _cnTileFilled.contains(p)
+                        ? null
+                        : Border.all(color: const Color(0xFFE3E5E8)),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: EdgeInsets.all(_cnTileFilled.contains(p) ? 0 : 8),
+                    child: Image.asset(
+                      _cnLogos[p]!,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.medium,
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 6),
-                Text(short[p]!, style: const TextStyle(fontSize: 12)),
+                Text(zh ? namesZh[p]! : namesEn[p]!,
+                    style: const TextStyle(fontSize: 12)),
               ]),
             ),
           ),
       ],
+    );
+  }
+
+  /// "Continue with Google" button built to Google's Sign in with Google
+  /// branding guidelines: white surface, #DADCE0 border, 4dp radius, the
+  /// full-colour G mark at 18dp and Roboto-medium #3C4043 label.
+  Widget _googleButton() {
+    return SizedBox(
+      height: 48,
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(4),
+        child: InkWell(
+          key: const Key('auth_google_button'),
+          borderRadius: BorderRadius.circular(4),
+          onTap: _busy ? null : () => _social(_actions.signInGoogle),
+          child: Ink(
+            decoration: BoxDecoration(
+              border: Border.all(color: const Color(0xFFDADCE0)),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Image.asset(
+                  'assets/images/brand/brand_google_g.png',
+                  width: 18,
+                  height: 18,
+                ),
+                const SizedBox(width: 12),
+                const Flexible(
+                  child: Text(
+                    'Continue with Google',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF3C4043),
+                      letterSpacing: 0.25,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "Continue with Apple" button per Apple's Sign in with Apple guidelines:
+  /// black surface, white Apple mark, white label.
+  Widget _appleButton() {
+    return SizedBox(
+      height: 48,
+      child: Material(
+        color: Colors.black,
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          key: const Key('auth_apple_button'),
+          borderRadius: BorderRadius.circular(8),
+          onTap: _busy ? null : () => _social(_actions.signInApple),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Image.asset(
+                'assets/images/brand/brand_apple_white.png',
+                width: 18,
+                height: 18,
+              ),
+              const SizedBox(width: 10),
+              const Flexible(
+                child: Text(
+                  'Continue with Apple',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -568,18 +686,10 @@ class _LoginScreenState extends State<LoginScreen> {
               _cnRow(),
               const SizedBox(height: 16),
               if (HeroConfig.loginEnabled('google')) ...[
-                OutlinedButton(
-                  key: const Key('auth_google_button'),
-                  onPressed: _busy ? null : () => _social(_actions.signInGoogle),
-                  child: const Text('Continue with Google'),
-                ),
+                _googleButton(),
                 const SizedBox(height: 12),
               ],
-              OutlinedButton(
-                key: const Key('auth_apple_button'),
-                onPressed: _busy ? null : () => _social(_actions.signInApple),
-                child: const Text('Continue with Apple'),
-              ),
+              _appleButton(),
               const SizedBox(height: 12),
               OutlinedButton(
                 key: const Key('auth_guest_button'),
