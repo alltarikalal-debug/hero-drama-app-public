@@ -309,5 +309,7 @@
   "addCoverUploadImage": "Upload logo",
   "addCoverSave": "Save preset",
   "addCoverTermsLink": "Terms of Use",
-  "addYourOwnVoice": "Add your\nown preset"
+  "addYourOwnVoice": "Add your\nown preset",
+  "subtitleOnlySaved": "{languageName} 已保存为字幕和配音语言。界面仍为英文。",
+  "languageSheetHint": "应用界面仅提供英文和中文。其他语言将保存为字幕和配音语言。"
 }

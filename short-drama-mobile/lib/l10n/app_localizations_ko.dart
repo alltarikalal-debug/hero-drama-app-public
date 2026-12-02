@@ -1233,4 +1233,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get maybeLater => 'Maybe Later';
+
+  @override
+  String subtitleOnlySaved(String languageName) {
+    return '$languageName saved for subtitles and dubbing. The app stays in English.';
+  }
+
+  @override
+  String get languageSheetHint =>
+      'The app text is in English and 中文. Other languages are saved for subtitles and dubbing.';
 }

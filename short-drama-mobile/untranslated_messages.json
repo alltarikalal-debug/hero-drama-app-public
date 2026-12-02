@@ -46,7 +46,9 @@
     "optionalUpdateTitle",
     "optionalUpdateMessage",
     "updateNow",
-    "maybeLater"
+    "maybeLater",
+    "subtitleOnlySaved",
+    "languageSheetHint"
   ],
 
   "es": [
@@ -96,7 +98,9 @@
     "optionalUpdateTitle",
     "optionalUpdateMessage",
     "updateNow",
-    "maybeLater"
+    "maybeLater",
+    "subtitleOnlySaved",
+    "languageSheetHint"
   ],
 
   "fr": [
@@ -146,7 +150,9 @@
     "optionalUpdateTitle",
     "optionalUpdateMessage",
     "updateNow",
-    "maybeLater"
+    "maybeLater",
+    "subtitleOnlySaved",
+    "languageSheetHint"
   ],
 
   "it": [
@@ -196,7 +202,9 @@
     "optionalUpdateTitle",
     "optionalUpdateMessage",
     "updateNow",
-    "maybeLater"
+    "maybeLater",
+    "subtitleOnlySaved",
+    "languageSheetHint"
   ],
 
   "ja": [
@@ -246,7 +254,9 @@
     "optionalUpdateTitle",
     "optionalUpdateMessage",
     "updateNow",
-    "maybeLater"
+    "maybeLater",
+    "subtitleOnlySaved",
+    "languageSheetHint"
   ],
 
   "ko": [
@@ -296,7 +306,9 @@
     "optionalUpdateTitle",
     "optionalUpdateMessage",
     "updateNow",
-    "maybeLater"
+    "maybeLater",
+    "subtitleOnlySaved",
+    "languageSheetHint"
   ],
 
   "pt": [
@@ -346,7 +358,9 @@
     "optionalUpdateTitle",
     "optionalUpdateMessage",
     "updateNow",
-    "maybeLater"
+    "maybeLater",
+    "subtitleOnlySaved",
+    "languageSheetHint"
   ],
 
   "ru": [
@@ -396,7 +410,9 @@
     "optionalUpdateTitle",
     "optionalUpdateMessage",
     "updateNow",
-    "maybeLater"
+    "maybeLater",
+    "subtitleOnlySaved",
+    "languageSheetHint"
   ],
 
   "tr": [
@@ -446,7 +462,9 @@
     "optionalUpdateTitle",
     "optionalUpdateMessage",
     "updateNow",
-    "maybeLater"
+    "maybeLater",
+    "subtitleOnlySaved",
+    "languageSheetHint"
   ],
 
   "zh": [

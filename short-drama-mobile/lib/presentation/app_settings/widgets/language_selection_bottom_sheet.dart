@@ -79,7 +79,20 @@ class LanguageSelectionBottomSheet extends StatelessWidget {
                     color: primaryText,
                   ),
                 ),
-                SizedBox(height: 2.h),
+                SizedBox(height: 0.8.h),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 1.w),
+                  child: Text(
+                    l10n.languageSheetHint,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      height: 1.35,
+                      color: secondaryText,
+                    ),
+                  ),
+                ),
+                SizedBox(height: 1.6.h),
                 Flexible(
                   child: ListView.separated(
                     shrinkWrap: true,
@@ -94,9 +107,10 @@ class LanguageSelectionBottomSheet extends StatelessWidget {
 
                       return Consumer<LocaleProvider>(
                         builder: (context, localeProvider, _) {
+                          // Tick the language the user picked, not the
+                          // interface locale it maps to.
                           final isSelected =
-                              localeProvider.locale?.languageCode ==
-                                  languageCode;
+                              localeProvider.preferredLanguage == languageCode;
 
                           return Material(
                             color: Colors.transparent,
@@ -193,9 +207,14 @@ class LanguageSelectionBottomSheet extends StatelessWidget {
         if (!context.mounted) return;
         final updatedL10n = AppLocalizations.of(context);
         if (updatedL10n != null) {
+          // Picking a language the interface is not translated into keeps the
+          // text in English; say so instead of claiming the app changed.
+          final message = LanguageService.isSubtitleOnly(languageCode)
+              ? updatedL10n.subtitleOnlySaved(languageName)
+              : updatedL10n.languageChanged(languageName);
           showTopToastInfo(
             context,
-            updatedL10n.languageChanged(languageName),
+            message,
             duration: const Duration(seconds: 2),
           );
         }

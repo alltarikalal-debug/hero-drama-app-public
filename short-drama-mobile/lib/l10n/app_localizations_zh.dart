@@ -1231,4 +1231,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get maybeLater => 'Maybe Later';
+
+  @override
+  String subtitleOnlySaved(String languageName) {
+    return '$languageName 已保存为字幕和配音语言。界面仍为英文。';
+  }
+
+  @override
+  String get languageSheetHint => '应用界面仅提供英文和中文。其他语言将保存为字幕和配音语言。';
 }

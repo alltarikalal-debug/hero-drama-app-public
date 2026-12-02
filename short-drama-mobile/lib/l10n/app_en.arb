@@ -1303,5 +1303,18 @@
   "maybeLater": "Maybe Later",
   "@maybeLater": {
     "description": "Dismiss optional update dialog"
+  },
+  "subtitleOnlySaved": "{languageName} saved for subtitles and dubbing. The app stays in English.",
+  "@subtitleOnlySaved": {
+    "description": "Shown when the picked language is not an interface language",
+    "placeholders": {
+      "languageName": {
+        "type": "String"
+      }
+    }
+  },
+  "languageSheetHint": "The app text is in English and 中文. Other languages are saved for subtitles and dubbing.",
+  "@languageSheetHint": {
+    "description": "Hint under the language picker title"
   }
 }

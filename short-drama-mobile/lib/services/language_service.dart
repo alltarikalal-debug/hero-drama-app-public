@@ -10,22 +10,72 @@ class LanguageService {
   LanguageService._internal();
 
   static const String _languageKey = 'app_language';
+  static const String _subtitleKey = 'preferred_subtitle_language';
   static const String _defaultLanguage = 'en';
 
   /// Interface languages. The app UI is Chinese or English only: Chinese for
   /// the zh locale, English for every other device language, Arabic included.
   /// Arabic is still a subtitle and dub language inside the player; it is not
   /// an interface language.
+  /// The language picker lists the seven main languages, the way any app
+  /// does. Only Chinese and English translate the interface itself: picking
+  /// any other language keeps the interface in English (the documented
+  /// fallback) and is remembered as the preferred subtitle/dub language.
+  /// Add a language here and it shows up in the picker; add it to
+  /// [interfaceLanguages] as well only when the interface is really
+  /// translated into it.
   static const Map<String, String> supportedLanguages = {
     'en': 'English',
     'zh': '中文',
+    'es': 'Español',
+    'ar': 'العربية',
+    'fr': 'Français',
+    'hi': 'हिन्दी',
+    'pt': 'Português',
   };
 
-  /// Flag emoji for each interface language.
+  /// Languages that actually translate the interface text.
+  static const Set<String> interfaceLanguages = {'en', 'zh'};
+
+  /// Interface language for a picked language: Chinese for zh, English for
+  /// everything else.
+  static String interfaceLanguageFor(String code) => code == 'zh' ? 'zh' : 'en';
+
+  /// True when the picked language is a subtitle/dub preference only.
+  static bool isSubtitleOnly(String code) => !interfaceLanguages.contains(code);
+
+  /// Flag emoji for each language.
   static const Map<String, String> languageFlags = {
     'en': '🇺🇸',
     'zh': '🇨🇳',
+    'es': '🇪🇸',
+    'ar': '🇸🇦',
+    'fr': '🇫🇷',
+    'hi': '🇮🇳',
+    'pt': '🇧🇷',
   };
+
+  /// Preferred subtitle/dub language: whatever the user picked, Chinese and
+  /// English included. Falls back to English.
+  Future<String> getPreferredSubtitleLanguage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_subtitleKey);
+      if (saved != null && supportedLanguages.containsKey(saved)) return saved;
+      return _defaultLanguage;
+    } catch (_) {
+      return _defaultLanguage;
+    }
+  }
+
+  /// Remember the picked language as the subtitle/dub preference.
+  Future<void> setPreferredSubtitleLanguage(String code) async {
+    if (!supportedLanguages.containsKey(code)) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_subtitleKey, code);
+    } catch (_) {/* preference only */}
+  }
 
   /// Get flag emoji for a language code.
   String getLanguageFlag(String languageCode) {

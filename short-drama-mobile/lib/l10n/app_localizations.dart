@@ -2257,6 +2257,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Maybe Later'**
   String get maybeLater;
+
+  /// Shown when the picked language is not an interface language
+  ///
+  /// In en, this message translates to:
+  /// **'{languageName} saved for subtitles and dubbing. The app stays in English.'**
+  String subtitleOnlySaved(String languageName);
+
+  /// Hint under the language picker title
+  ///
+  /// In en, this message translates to:
+  /// **'The app text is in English and 中文. Other languages are saved for subtitles and dubbing.'**
+  String get languageSheetHint;
 }
 
 class _AppLocalizationsDelegate

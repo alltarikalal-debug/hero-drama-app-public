@@ -9,6 +9,12 @@ class LocaleProvider extends ChangeNotifier {
   static const String _localeKey = 'app_locale';
   Locale? _locale;
 
+  /// The language the user picked. It can be any of the languages the picker
+  /// offers; only Chinese changes the interface, everything else falls back to
+  /// English text and is kept as the subtitle/dub preference.
+  String _preferredLanguage = 'en';
+  String get preferredLanguage => _preferredLanguage;
+
   LocaleProvider() {
     _loadLocale();
   }
@@ -32,7 +38,8 @@ class LocaleProvider extends ChangeNotifier {
       // falls through to the device check and then to English.
       if (savedLocaleCode != null &&
           LanguageService.supportedLanguages.containsKey(savedLocaleCode)) {
-        _locale = Locale(savedLocaleCode);
+        _preferredLanguage = savedLocaleCode;
+        _locale = Locale(LanguageService.interfaceLanguageFor(savedLocaleCode));
         notifyListeners();
         return;
       }
@@ -43,7 +50,8 @@ class LocaleProvider extends ChangeNotifier {
 
       // Check if device language is supported
       if (LanguageService.supportedLanguages.containsKey(languageCode)) {
-        _locale = Locale(languageCode);
+        _preferredLanguage = languageCode;
+        _locale = Locale(LanguageService.interfaceLanguageFor(languageCode));
         notifyListeners();
         return;
       }
@@ -65,15 +73,19 @@ class LocaleProvider extends ChangeNotifier {
         throw Exception('Unsupported locale: $languageCode');
       }
 
-      _locale = Locale(languageCode);
+      _preferredLanguage = languageCode;
+      _locale = Locale(LanguageService.interfaceLanguageFor(languageCode));
       notifyListeners();
 
-      // Save to preferences
+      // Save the picked language and the interface locale it maps to.
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_localeKey, languageCode);
 
-      // Also update LanguageService for consistency
+      // Also update LanguageService for consistency, and remember the pick as
+      // the subtitle/dub preference (Chinese and English included).
       await LanguageService.instance.setLanguage(languageCode);
+      await LanguageService.instance
+          .setPreferredSubtitleLanguage(languageCode);
 
       debugPrint('✅ Locale set to: $languageCode');
     } catch (e) {
