@@ -136,6 +136,20 @@ class AuthService {
     return _offlineGuestSession();
   }
 
+  /// Completes a session from the server's OAuth ticket exchange
+  /// (POST /auth/oauth/exchange), same payload shape as /auth/firebase.
+  Future<bool> completeOAuthSession(Map<String, dynamic> data) async {
+    final tokens = data['tokens'] as Map<String, dynamic>;
+    final profileJson = data['user'] as Map<String, dynamic>;
+    await TokenStore.instance.save(
+      accessToken: tokens['accessToken'] as String,
+      refreshToken: tokens['refreshToken'] as String,
+      webUserId: profileJson['id'] as String,
+    );
+    _webProfile = UserModel.fromApi(profileJson, firebaseUid: 'oauth');
+    return true;
+  }
+
   /// Offline library mode (no server address): start a local guest session
   /// served by the bundled data when Firebase sign-in is unavailable.
   Future<bool> _offlineGuestSession() async {

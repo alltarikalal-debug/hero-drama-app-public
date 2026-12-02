@@ -2,7 +2,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/app_export.dart';
+import '../../core/hero_config.dart';
 import '../../services/auth/auth_service.dart';
+import '../../services/hero/cn_auth_service.dart';
 import '../../widgets/world_picker.dart';
 
 /// Plain-language auth failure surfaced to the login UI.
@@ -247,6 +249,64 @@ class _LoginScreenState extends State<LoginScreen> {
       onError: (e) {
         if (mounted) setState(() => _error = _messageFor(e));
       },
+    );
+  }
+
+  Future<void> _cnSignIn(CnProvider p) async {
+    await _runGuarded(
+      () async {
+        final r = await CnAuthService.instance.signIn(p);
+        if (r.ok) {
+          _goHome();
+        } else if (mounted) {
+          setState(() => _error = r.message);
+        }
+      },
+      onError: (e) {
+        if (mounted) setState(() => _error = _messageFor(e));
+      },
+    );
+  }
+
+  Widget _cnRow() {
+    const colors = {
+      CnProvider.wechat: Color(0xFF07C160),
+      CnProvider.qq: Color(0xFF12B7F5),
+      CnProvider.weibo: Color(0xFFE6162D),
+      CnProvider.douyin: Color(0xFF111111),
+    };
+    const icons = {
+      CnProvider.wechat: Icons.chat_bubble_rounded,
+      CnProvider.qq: Icons.pets_rounded,
+      CnProvider.weibo: Icons.public_rounded,
+      CnProvider.douyin: Icons.music_note_rounded,
+    };
+    const short = {
+      CnProvider.wechat: '微信',
+      CnProvider.qq: 'QQ',
+      CnProvider.weibo: '微博',
+      CnProvider.douyin: '抖音',
+    };
+    final items = CnProvider.values.where((p) => HeroConfig.loginEnabled(p.name)).toList();
+    return Row(
+      key: const Key('auth_cn_row'),
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        for (final p in items)
+          Opacity(
+            opacity: CnAuthService.instance.unavailableReason(p) == null ? 1 : 0.55,
+            child: InkWell(
+              key: Key('auth_${p.name}_button'),
+              borderRadius: BorderRadius.circular(30),
+              onTap: _busy ? null : () => _cnSignIn(p),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                CircleAvatar(radius: 26, backgroundColor: colors[p], child: Icon(icons[p], color: Colors.white, size: 26)),
+                const SizedBox(height: 6),
+                Text(short[p]!, style: const TextStyle(fontSize: 12)),
+              ]),
+            ),
+          ),
+      ],
     );
   }
 
@@ -498,12 +558,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
               const SizedBox(height: 16),
-              OutlinedButton(
-                key: const Key('auth_google_button'),
-                onPressed: _busy ? null : () => _social(_actions.signInGoogle),
-                child: const Text('Continue with Google'),
-              ),
-              const SizedBox(height: 12),
+              _cnRow(),
+              const SizedBox(height: 16),
+              if (HeroConfig.loginEnabled('google')) ...[
+                OutlinedButton(
+                  key: const Key('auth_google_button'),
+                  onPressed: _busy ? null : () => _social(_actions.signInGoogle),
+                  child: const Text('Continue with Google'),
+                ),
+                const SizedBox(height: 12),
+              ],
               OutlinedButton(
                 key: const Key('auth_apple_button'),
                 onPressed: _busy ? null : () => _social(_actions.signInApple),

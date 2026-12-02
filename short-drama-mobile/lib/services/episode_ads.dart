@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import '../core/hero_config.dart';
 import 'app_config_service.dart';
 
 /// One sudden interstitial between episodes (YouTube style), one ad at a
@@ -82,11 +83,21 @@ class EpisodeAds {
     required int durationSec,
     required VoidCallback pause,
     required VoidCallback resume,
+    int episodeNumber = 99,
+    bool isVip = false,
   }) async {
     if (durationSec <= 0 || _doneEpisodes.contains(episodeId)) return;
+    // Policy (dashboard: Hero settings > Ads): VIP never sees ads, and the
+    // first ad of a series comes at episode ads.fromEpisode (default 3).
+    if (isVip && HeroConfig.subNoAds) return;
+    if (episodeNumber < HeroConfig.adsFromEpisode) return;
     if (_armedEpisode != episodeId) {
       _armedEpisode = episodeId;
-      _triggerAtSec = pickTriggerSecond(durationSec, math.Random());
+      // 'mid' (default, owner's choice): one random moment inside the episode.
+      // 'break': the natural break at the very end of the episode.
+      _triggerAtSec = HeroConfig.adPlacement == 'break'
+          ? math.max(1, durationSec - 2)
+          : pickTriggerSecond(durationSec, math.Random());
     }
     if (positionSec < _triggerAtSec) return;
     if (_showing || !AppConfigService.instance.interstitialEnabled) return;

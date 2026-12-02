@@ -1,3 +1,4 @@
+import 'package:drama_now/core/hero_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:drama_now/core/app_knobs.dart';
@@ -130,14 +131,25 @@ void main() {
         ['episodes'] as List;
     expect(eps[0]['isUnlocked'], true);
     expect(eps[0]['coinCost'], 0);
+    final ep4 = eps[3] as Map;
     final ep5 = eps[4] as Map;
     expect(ep5['isUnlocked'], false);
-    expect(ep5['coinCost'], 20);
+    expect(ep5['coinCost'], greaterThan(0));
+    expect(ep5['coinCost'], HeroConfig.episodePrice(5, eps.length));
+
+    // strict order: episode 5 cannot be bought before episode 4, even with coins
+    final blocked = post('/episodes/${ep5['id']}/unlock');
+    expect(blocked['success'], false);
+    expect(blocked['code'], 'PREVIOUS_LOCKED');
+    expect(blocked['needEpisode'], 4);
+    final b4 = bal();
+    expect(post('/episodes/${ep4['id']}/unlock')['success'], true);
+    expect(bal(), b4 - (ep4['coinCost'] as int));
 
     final balBeforeUnlock = bal();
     final u = post('/episodes/${ep5['id']}/unlock');
     expect(u['success'], true);
-    expect(bal(), balBeforeUnlock - 20);
+    expect(bal(), balBeforeUnlock - (ep5['coinCost'] as int));
     final eps2 = m.respond('GET', '/series/$sid/episodes', {})!['data']
         ['episodes'] as List;
     expect((eps2[4] as Map)['isUnlocked'], true);
@@ -149,14 +161,20 @@ void main() {
 
     // 11. insufficient coins is a real, typed refusal with no debit
     var guard = 0;
-    while (bal() >= 20 && guard < 60) {
+    while (bal() >= 60 && guard < 60) {
       final n = 6 + guard;
       post('/episodes/$sid-ep$n/unlock');
       guard++;
     }
-    expect(bal(), lessThan(20));
+    // drain to below the next price, then try the next episode in order
+    var next = 6 + guard;
+    while (bal() >= HeroConfig.episodePrice(next, eps.length) && guard < 80) {
+      post('/episodes/$sid-ep$next/unlock');
+      guard++;
+      next = 6 + guard;
+    }
     final broke = bal();
-    final denied = post('/episodes/$sid-ep99/unlock');
+    final denied = post('/episodes/$sid-ep$next/unlock');
     expect(denied['success'], false);
     expect(denied['code'], 'INSUFFICIENT_COINS');
     expect(bal(), broke);

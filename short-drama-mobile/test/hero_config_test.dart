@@ -1,0 +1,51 @@
+import 'package:drama_now/core/hero_config.dart';
+import 'package:drama_now/presentation/snake/snake_engine.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  setUp(() => HeroConfig.apply(null));
+
+  test('price ladder: free, then 30 early, 45 mid, 60 peak, 45 finale', () {
+    expect(HeroConfig.episodePrice(3, 60), 0);
+    expect(HeroConfig.episodePrice(4, 60), 30);
+    expect(HeroConfig.episodePrice(30, 60), 45);
+    expect(HeroConfig.episodePrice(50, 60), 60);
+    expect(HeroConfig.episodePrice(60, 60), 45);
+  });
+
+  test('server settings override the defaults, bad values fall back', () {
+    HeroConfig.apply({
+      'unlock': {'freeEpisodes': 5, 'ladder': [{'upToPct': 100, 'price': 10}]},
+      'snake': {'pointsPerCoin': 'x', 'dailyCapCoins': 50},
+    });
+    expect(HeroConfig.episodePrice(6, 20), 10);
+    expect(HeroConfig.episodePrice(5, 20), 0);
+    expect(HeroConfig.snakePointsPerCoin, 15);
+    expect(HeroConfig.snakeDailyCapCoins, 50);
+  });
+
+  test('economy target: an hour of snake unlocks at most 3 episodes', () {
+    // 40 rounds of 90 s, ~40 points each: 2 coins per round, capped at 120/day.
+    final coins = (40 * HeroConfig.snakeCoinsFor(40)).clamp(0, HeroConfig.snakeDailyCapCoins);
+    expect(coins ~/ 30, lessThanOrEqualTo(3));
+  });
+
+  test('snake engine: walls kill, lantern grows and scores 5', () {
+    final e = SnakeEngine(cols: 9, rows: 9, seed: 1);
+    final len = e.body.length;
+    e.food = SnakeCell(e.body.first.x + 1, e.body.first.y);
+    expect(e.step(), true);
+    expect(e.score, SnakeEngine.kFoodPoints);
+    expect(e.body.length, len + 1);
+    var guard = 0;
+    while (e.step() && guard++ < 50) {}
+    expect(e.alive, false);
+  });
+
+  test('snake engine: cannot reverse into itself', () {
+    final e = SnakeEngine(cols: 9, rows: 9, seed: 2);
+    e.turn(SnakeDir.left);
+    expect(e.step(), true);
+    expect(e.dir, SnakeDir.right);
+  });
+}

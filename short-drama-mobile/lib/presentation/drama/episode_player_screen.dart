@@ -822,6 +822,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         episodeId: _current.id,
         positionSec: pos,
         durationSec: dur,
+        episodeNumber: _current.episodeNumber,
+        isVip: _isVip,
         pause: () => _controller?.pause(),
         resume: () {
           if (mounted) _controller?.play();

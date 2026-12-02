@@ -96,9 +96,9 @@ class HeroConfig {
   // ---- Ads ----
   /// First episode that may show an interstitial (default 3).
   static int get adsFromEpisode => _int(_sec('ads'), 'fromEpisode', 3, min: 1, max: 1000);
-  /// 'break' = at the natural break at the end of the episode, 'mid' = once at
-  /// a random moment inside the episode. Always at most one per episode.
-  static String get adPlacement => _str(_sec('ads'), 'placement', 'break');
+  /// 'mid' (default, per the latest instruction relayed by the owner's assistant) = once at a random moment inside the
+  /// episode; 'break' = at the end of the episode. At most one per episode.
+  static String get adPlacement => _str(_sec('ads'), 'placement', 'mid');
   static int get rewardedCoins => _int(_sec('ads'), 'rewardedCoins', 20, max: 1000);
   static int get rewardedDailyCap => _int(_sec('ads'), 'rewardedDailyCoins', 200, max: 100000);
 
