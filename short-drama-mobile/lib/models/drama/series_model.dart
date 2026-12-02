@@ -58,6 +58,10 @@ class SeriesModel {
   final int ratingCount;
   final int rankScore;
   final bool isFeatured;
+
+  /// Trial set: a short run of real, locally bundled episodes rather than a
+  /// synthetic catalogue entry. Marked plainly wherever the series appears.
+  final bool trialSet;
   final int sortOrder;
   final List<String> tags;
 
@@ -92,6 +96,7 @@ class SeriesModel {
     this.ratingCount = 0,
     this.rankScore = 0,
     this.isFeatured = false,
+    this.trialSet = false,
     this.sortOrder = 0,
     this.tags = const [],
   });
@@ -170,6 +175,7 @@ class SeriesModel {
       ratingCount: (json['ratingCount'] as num?)?.toInt() ?? 0,
       rankScore: (json['rankScore'] as int?) ?? 0,
       isFeatured: (json['isFeatured'] as bool?) ?? false,
+      trialSet: json['trialSet'] == true,
       sortOrder: (json['sortOrder'] as int?) ?? 0,
       tags: tags,
     );

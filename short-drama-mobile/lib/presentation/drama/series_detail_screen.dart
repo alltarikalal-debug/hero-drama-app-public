@@ -319,6 +319,18 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+              if (s.trialSet) ...[
+                SizedBox(height: 0.8.h),
+                Text(
+                  '试看 · 本地试播集 / Trial set: ${s.totalEpisodes} bundled '
+                  'episode${s.totalEpisodes == 1 ? '' : 's'}, plays offline',
+                  style: TextStyle(
+                    color: const Color(0xFFC4B5FD),
+                    fontSize: 9.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
               SizedBox(height: 1.5.h),
               _playButton(s, episodes, resumeEp, resumeId),
             ],
@@ -816,6 +828,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
 
   List<SeriesBadgeKind> _allBadges(SeriesModel s) {
     final list = <SeriesBadgeKind>[];
+    if (s.trialSet) list.add(SeriesBadgeKind.trial);
     if (s.isVipOnly) list.add(SeriesBadgeKind.vip);
     if (s.isExclusive) list.add(SeriesBadgeKind.exclusive);
     if (s.isHot) list.add(SeriesBadgeKind.hot);

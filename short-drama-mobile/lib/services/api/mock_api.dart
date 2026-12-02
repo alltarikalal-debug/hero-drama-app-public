@@ -23,6 +23,25 @@ import 'package:drama_now/core/app_knobs.dart';
 /// `api_base_url` is set and reachable; otherwise it is answered from here.
 const String kSampleVideoUrl = 'asset:assets/mock/sample.mp4';
 
+/// The ten bundled trial episodes: the only entries that play real video, from
+/// local assets with no network call. Everything else keeps the sample clip.
+/// Keyed by the episode id the mock catalogue mints (`<seriesId>-ep<n>`).
+const Map<String, String> kTrialEpisodeAssets = {
+  'trial-meiren-qingcheng-ep1': 'asset:assets/episodes/meiren-qingcheng_ep01.mp4',
+  'trial-meiren-qingcheng-ep2': 'asset:assets/episodes/meiren-qingcheng_ep02.mp4',
+  'trial-xiaofubao-fujia-ep1': 'asset:assets/episodes/xiaofubao-fujia_ep01.mp4',
+  'trial-xiaofubao-fujia-ep2': 'asset:assets/episodes/xiaofubao-fujia_ep02.mp4',
+  'trial-wolf-king-twins-ep1': 'asset:assets/episodes/wolf-king-twins_ep01.mp4',
+  'trial-wolf-king-twins-ep2': 'asset:assets/episodes/wolf-king-twins_ep02.mp4',
+  'trial-death-bird-ep1': 'asset:assets/episodes/death-bird_ep01.mp4',
+  'trial-cthulhu-abyss-ep1': 'asset:assets/episodes/cthulhu-abyss_ep01.mp4',
+  'trial-war-god-ep1': 'asset:assets/episodes/war-god_ep01.mp4',
+  'trial-war-god-ep2': 'asset:assets/episodes/war-god_ep02.mp4',
+};
+
+/// The local file for an episode id, or null when it has no bundled video.
+String? localEpisodeAsset(String episodeId) => kTrialEpisodeAssets[episodeId];
+
 class MockApi {
   MockApi._();
   static final MockApi instance = MockApi._();
@@ -346,7 +365,9 @@ class MockApi {
       'seasonNumber': 1,
       'episodeNumber': n,
       'title': 'Episode $n',
-      'description': 'Demo video until the real episode file is uploaded.',
+      'description': localEpisodeAsset(id) != null
+          ? 'Trial episode: bundled local file, plays offline.'
+          : 'Demo video until the real episode file is uploaded.',
       'thumbnailUrl': null,
       'durationSeconds': 50,
       'isFree': free,
@@ -519,6 +540,11 @@ class MockApi {
       if (rows.isNotEmpty) rails.add((id, title, subtitle, rows));
     }
 
+    add(
+        'rail-trial',
+        '试看试播集 / Trial set',
+        'Bundled local episodes, plays offline',
+        pick((s) => s['trialSet'] == true));
     add('rail-top10', 'Top 10 most watched', 'What everyone is on right now',
         pick((s) => true, n: 10));
     add('rail-one-night', 'Finishes in one night', '40 episodes or fewer',
@@ -1181,10 +1207,13 @@ class MockApi {
       if (parts[3] == 'my-rating') return ok({'myRating': _ratings[id] ?? 0});
     }
     if (p.startsWith('/episodes/') && p.endsWith('/playback')) {
+      final epId = p.substring('/episodes/'.length,
+          p.length - '/playback'.length);
+      final local = localEpisodeAsset(epId) ?? kSampleVideoUrl;
       return ok({
-        'videoUrl': kSampleVideoUrl,
+        'videoUrl': local,
         'qualities': [
-          {'label': '720p', 'url': kSampleVideoUrl}
+          {'label': '720p', 'url': local}
         ],
         'captionLanguages': ['ar', 'en'],
         // Demo blur segments (dashboard: Episodes > Blur segments).

@@ -4,7 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../models/drama/series_model.dart';
 
-enum SeriesBadgeKind { newRelease, hot, vip, exclusive, dubbed }
+enum SeriesBadgeKind { trial, newRelease, hot, vip, exclusive, dubbed }
 
 /// Small corner badge (NEW / HOT / VIP / EXCLUSIVE / DUBBED).
 class SeriesBadge extends StatelessWidget {
@@ -48,6 +48,12 @@ class SeriesBadge extends StatelessWidget {
 
   static (String, List<Color>, Color) _style(SeriesBadgeKind kind) {
     switch (kind) {
+      case SeriesBadgeKind.trial:
+        return (
+          'TRIAL',
+          const [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+          Colors.white
+        );
       case SeriesBadgeKind.newRelease:
         return (
           'NEW',
@@ -84,6 +90,7 @@ class SeriesBadge extends StatelessWidget {
 
 /// Picks the single most important badge for a series (VIP > HOT > NEW > …).
 SeriesBadgeKind? primaryBadgeFor(SeriesModel s) {
+  if (s.trialSet) return SeriesBadgeKind.trial;
   if (s.isVipOnly) return SeriesBadgeKind.vip;
   if (s.isHot) return SeriesBadgeKind.hot;
   if (s.isNew) return SeriesBadgeKind.newRelease;
