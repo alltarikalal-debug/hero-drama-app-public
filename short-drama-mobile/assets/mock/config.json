@@ -1,1 +1,149 @@
-{"maintenanceMode": false, "premiumPlaybackMode": "premium_content", "maintenanceMessage": null, "paywallDailyCap": true, "features": {"swipe_next_episode": true, "double_tap_seek": true, "long_press_2x": true, "edge_brightness_volume": true, "speed_menu": true, "quality_selector": true, "auto_next": true, "binge_mode": true, "pip": true, "scrub_chapters": true, "skip_intro": true, "lock_controls": true, "sleep_timer": true, "share_moment": true, "captions": true, "wheel": true, "chests": true, "missions": true, "referrals": true, "watch_time": true, "ads": true, "paywall_daily_cap": true, "shorts": true}, "player": {"skipIntroWindowSeconds": 90, "skipIntroToSeconds": 75, "autoNextCountdownSeconds": 5}, "visual": {"defaultThemePreset": 6, "confettiEnabled": true, "hapticsEnabled": true, "accentColorOverride": ""}, "economy": {"episodeUnlockCoinCost": 30, "wheelFreeSpinsPerDay": 3}, "hero": {"social": {"facebook": "https://www.facebook.com/profile.php?id=1340333599167943", "instagram": "https://www.instagram.com/heroapp2026/"}, "login": {"wechatEnabled": true, "qqEnabled": true, "weiboEnabled": true, "douyinEnabled": true, "googleEnabled": true, "wechatAppId": "", "qqAppId": "", "weiboAppId": "", "douyinAppId": "", "googleAppId": ""}, "unlock": {"freeEpisodes": 3, "sequential": true, "ladder": [{"upToPct": 33, "price": 30}, {"upToPct": 66, "price": 45}, {"upToPct": 90, "price": 60}, {"upToPct": 100, "price": 45}]}, "ads": {"fromEpisode": 3, "placement": "mid", "rewardedCoins": 20, "rewardedDailyAds": 5}, "subscription": {"noAds": true, "unlockAll": true, "hdQuality": true, "bonusCoinsMultiplier": true}, "snake": {"enabled": true, "pointsPerCoin": 15, "dailyCapCoins": 120, "resetHour": 0}, "share": {"baseUrl": "https://www.herodramaapp.com", "text": "Watch this on HERO Drama"}, "push": {"newEpisode": true, "streakReminder": true, "coinsReady": true}}}
+{
+  "maintenanceMode": false,
+  "premiumPlaybackMode": "premium_content",
+  "maintenanceMessage": null,
+  "paywallDailyCap": true,
+  "features": {
+    "swipe_next_episode": true,
+    "double_tap_seek": true,
+    "long_press_2x": true,
+    "edge_brightness_volume": true,
+    "speed_menu": true,
+    "quality_selector": true,
+    "auto_next": true,
+    "binge_mode": true,
+    "pip": true,
+    "scrub_chapters": true,
+    "skip_intro": true,
+    "lock_controls": true,
+    "sleep_timer": true,
+    "share_moment": true,
+    "captions": true,
+    "wheel": true,
+    "chests": true,
+    "missions": true,
+    "referrals": true,
+    "watch_time": true,
+    "ads": true,
+    "paywall_daily_cap": true,
+    "shorts": true
+  },
+  "player": {
+    "skipIntroWindowSeconds": 90,
+    "skipIntroToSeconds": 75,
+    "autoNextCountdownSeconds": 5
+  },
+  "visual": {
+    "defaultThemePreset": 6,
+    "confettiEnabled": true,
+    "hapticsEnabled": true,
+    "accentColorOverride": ""
+  },
+  "economy": {
+    "episodeUnlockCoinCost": 30,
+    "wheelFreeSpinsPerDay": 3
+  },
+  "hero": {
+    "social": {
+      "facebook": "https://www.facebook.com/profile.php?id=1340333599167943",
+      "instagram": "https://www.instagram.com/heroapp2026/"
+    },
+    "login": {
+      "wechatEnabled": true,
+      "qqEnabled": true,
+      "weiboEnabled": true,
+      "douyinEnabled": true,
+      "googleEnabled": true,
+      "wechatAppId": "",
+      "qqAppId": "",
+      "weiboAppId": "",
+      "douyinAppId": "",
+      "googleAppId": ""
+    },
+    "unlock": {
+      "freeEpisodes": 3,
+      "sequential": true,
+      "ladder": [
+        {
+          "upToPct": 33,
+          "price": 30
+        },
+        {
+          "upToPct": 66,
+          "price": 45
+        },
+        {
+          "upToPct": 90,
+          "price": 60
+        },
+        {
+          "upToPct": 100,
+          "price": 45
+        }
+      ]
+    },
+    "ads": {
+      "fromEpisode": 3,
+      "placement": "mid",
+      "rewardedCoins": 20,
+      "rewardedDailyAds": 5
+    },
+    "subscription": {
+      "noAds": true,
+      "unlockAll": true,
+      "hdQuality": true,
+      "bonusCoinsMultiplier": true
+    },
+    "snake": {
+      "enabled": true,
+      "pointsPerCoin": 15,
+      "dailyCapCoins": 120,
+      "resetHour": 0
+    },
+    "share": {
+      "baseUrl": "https://www.herodramaapp.com",
+      "text": "Watch this on HERO Drama"
+    },
+    "push": {
+      "newEpisode": true,
+      "streakReminder": true,
+      "coinsReady": true
+    },
+    "arena": {
+      "enabled": true,
+      "roundsPerDay": 3,
+      "roundMinutes": 30,
+      "powerCeiling": 205,
+      "pointsPerWatchMinute": 1,
+      "pointsPerEpisode": 10,
+      "pointsPerStreakDay": 5,
+      "peakHourStart": 19,
+      "peakHourEnd": 22,
+      "peakMultiplier": 2,
+      "modes": {
+        "challenge": true,
+        "ladder": true,
+        "groups": true
+      },
+      "schoolStandings": "ranks",
+      "seasonWeeks": 4,
+      "resetWeekday": 1,
+      "groupsMax": 1,
+      "groupGoalEpisodes": 500,
+      "demoPlayers": 60,
+      "tasteQuiz": true,
+      "emotes": [
+        "加油",
+        "好看",
+        "佩服"
+      ],
+      "fighters": {
+        "thunder": "惊雷",
+        "viper": "竹影",
+        "frost": "寒霜",
+        "blaze": "烈焰",
+        "luna": "月华"
+      }
+    }
+  }
+}

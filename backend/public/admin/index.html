@@ -1152,6 +1152,34 @@ const HERO_SCHEMA = [
   ['World picker', [['worlds.classicOnTop','Classic shown alone above the worlds','bool',true]]],
   ['Share', [['share.baseUrl','Share link base URL','text','https://www.herodramaapp.com'],['share.text','Share message','text','Watch this on HERO Drama']]],
   ['Push notification types', [['push.newEpisode','New episode in a followed series','bool',true],['push.streakReminder','Streak reminder','bool',true],['push.coinsReady','Coins ready','bool',true]]],
+  ['Arena (九州擂台) — switch and rules', [
+    ['arena.enabled','Arena on (off removes its Discover row and screens)','bool',true],
+    ['arena.roundsPerDay','Challenge rounds per player per day','int',3],
+    ['arena.roundMinutes','Minutes a round stays open','int',30],
+    ['arena.powerCeiling','Daily power ceiling per player','int',205],
+    ['arena.pointsPerWatchMinute','Power per watch minute','int',1],
+    ['arena.pointsPerEpisode','Power per finished episode','int',10],
+    ['arena.pointsPerStreakDay','Power per streak day','int',5],
+    ['arena.peakHourStart','Peak window start hour (0-23)','int',19],
+    ['arena.peakHourEnd','Peak window end hour (0-24, equal = off)','int',22],
+    ['arena.peakMultiplier','Power multiplier inside the peak window','int',2]]],
+  ['Arena — modes and seasons', [
+    ['arena.modes.challenge','Challenge rounds (擂台赛)','bool',true],
+    ['arena.modes.ladder','Season ladder (天梯)','bool',true],
+    ['arena.modes.groups','Watch groups (茶馆)','bool',true],
+    ['arena.schoolStandings','School standings: ranks or lobby','text','ranks'],
+    ['arena.seasonWeeks','Weeks per season','int',4],
+    ['arena.resetWeekday','Reset weekday (1 = Monday)','int',1],
+    ['arena.groupsMax','Group memberships per player','int',1],
+    ['arena.groupGoalEpisodes','Weekly group goal in episodes','int',500],
+    ['arena.demoPlayers','Seeded demo players','int',60],
+    ['arena.tasteQuiz','Taste quiz on first Arena run','bool',true]]],
+  ['Arena — names (empty falls back to the built-in name)', [
+    ['arena.fighters.thunder','Thunder (惊雷)','text','惊雷'],
+    ['arena.fighters.viper','Viper (竹影)','text','竹影'],
+    ['arena.fighters.frost','Frost (寒霜)','text','寒霜'],
+    ['arena.fighters.blaze','Blaze (烈焰)','text','烈焰'],
+    ['arena.fighters.luna','Luna (月华)','text','月华']]],
 ];
 function heroGet(o, path) { return path.split('.').reduce((a, k) => (a && a[k] !== undefined ? a[k] : undefined), o); }
 function heroSet(o, path, v) { const ks = path.split('.'); let a = o; ks.slice(0, -1).forEach((k) => { a[k] = a[k] || {}; a = a[k]; }); a[ks[ks.length - 1]] = v; }

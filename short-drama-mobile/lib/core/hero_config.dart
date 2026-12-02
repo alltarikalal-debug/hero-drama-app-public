@@ -361,6 +361,148 @@ class HeroConfig {
     return v is Map ? _bool(Map<String, dynamic>.from(v), moment, true) : true;
   }
 
+  // ---- Arena (九州擂台) ----
+  // Every value below has a documented default and falls back to it when the
+  // dashboard is down, the key is missing, or the value is out of range. The
+  // Arena is additive: `arena.enabled` false removes its entry point and its
+  // screens from the app without a rebuild.
+  //
+  // Coins: the Arena does not have its own pot. It pays through the shared
+  // games pot (gamePointsPerCoin / gameDailyCapCoins above), so no Arena key
+  // here can raise a player's daily earnings past the one cap.
+  static Map<String, dynamic> get _arena => _sec('arena');
+
+  /// Whole feature switch. Default on. Off = no Arena row on Discover and
+  /// every Arena route falls back to Discover.
+  static bool get arenaEnabled => _bool(_arena, 'enabled', true);
+
+  /// v1 opponents are seeded snapshots only: no live player is involved and
+  /// nothing in the UI may imply live player-versus-player. This is a constant
+  /// on purpose, not a dashboard key, so no config value can switch on live
+  /// PvP before the backend that would serve it exists.
+  static const String arenaOpponents = 'seeded';
+
+  /// Challenge rounds a player gets per day. Default 3, dashboard-tunable.
+  static int get arenaRoundsPerDay =>
+      _intOr(_arena, 'roundsPerDay', 3, min: 0, max: 50);
+
+  /// Minutes a round stays open once started. Default 30.
+  static int get arenaRoundMinutes =>
+      _intOr(_arena, 'roundMinutes', 30, min: 5, max: 1440);
+
+  /// Daily power ceiling per player. Default 205, dashboard-tunable.
+  static int get arenaPowerCeiling =>
+      _intOr(_arena, 'powerCeiling', 205, min: 0, max: 100000);
+
+  /// Points a watch minute is worth. Default 1 point per minute.
+  static int get arenaPointsPerWatchMinute =>
+      _intOr(_arena, 'pointsPerWatchMinute', 1, min: 0, max: 1000);
+
+  /// Points a finished episode is worth. Default 10.
+  static int get arenaPointsPerEpisode =>
+      _intOr(_arena, 'pointsPerEpisode', 10, min: 0, max: 10000);
+
+  /// Points a streak day is worth. Default 5.
+  static int get arenaPointsPerStreakDay =>
+      _intOr(_arena, 'pointsPerStreakDay', 5, min: 0, max: 10000);
+
+  /// Start hour (device-local) of the x2 power window. Default 19.
+  static int get arenaPeakHourStart =>
+      _intOr(_arena, 'peakHourStart', 19, max: 23);
+
+  /// End hour of the x2 power window. Default 22. Equal start and end means
+  /// no peak window at all, which is the safe reading of a dashboard mistake.
+  static int get arenaPeakHourEnd => _intOr(_arena, 'peakHourEnd', 22, max: 24);
+
+  /// Multiplier inside the peak window. Default 2.
+  static int get arenaPeakMultiplier =>
+      _intOr(_arena, 'peakMultiplier', 2, min: 1, max: 10);
+
+  /// The three modes, each switchable on its own. All default on.
+  static Map<String, dynamic> get _arenaModes {
+    final v = _arena['modes'];
+    return v is Map ? Map<String, dynamic>.from(v) : const {};
+  }
+
+  static bool get arenaChallengeEnabled => _bool(_arenaModes, 'challenge', true);
+  static bool get arenaLadderEnabled => _bool(_arenaModes, 'ladder', true);
+  static bool get arenaGroupsEnabled => _bool(_arenaModes, 'groups', true);
+
+  /// Where the school standings live: 'ranks' (default, the Ranks character
+  /// tab) or 'lobby' (a strip on the lobby).
+  static String get arenaSchoolStandings {
+    final v = _str(_arena, 'schoolStandings', 'ranks').toLowerCase();
+    return v == 'lobby' ? 'lobby' : 'ranks';
+  }
+
+  /// Length of a season in weeks. Default 4.
+  static int get arenaSeasonWeeks =>
+      _intOr(_arena, 'seasonWeeks', 4, min: 1, max: 52);
+
+  /// Weekday the season and the weekly board reset, 1 = Monday. Default 1.
+  static int get arenaResetWeekday =>
+      _intOr(_arena, 'resetWeekday', 1, min: 1, max: 7);
+
+  /// Group memberships one player may have. Default 1 for v1.
+  static int get arenaGroupsMax =>
+      _intOr(_arena, 'groupsMax', 1, min: 0, max: 10);
+
+  /// Weekly group goal in episodes. Default 500.
+  static int get arenaGroupGoalEpisodes =>
+      _intOr(_arena, 'groupGoalEpisodes', 500, min: 1, max: 100000);
+
+  /// Seeded demo players used offline and for the snapshot opponents.
+  /// Default 60, the number the GDD's demo data set was sized at.
+  static int get arenaDemoPlayers =>
+      _intOr(_arena, 'demoPlayers', 60, min: 1, max: 500);
+
+  /// The taste quiz on Arena first run. Default on.
+  static bool get arenaTasteQuiz => _bool(_arena, 'tasteQuiz', true);
+
+  /// The emote strip. One phrase set shared with the player's preset danmaku.
+  static const List<String> defaultArenaEmotes = ['加油', '好看', '佩服'];
+  static List<String> get arenaEmotes {
+    final v = _arena['emotes'];
+    if (v is! List) return defaultArenaEmotes;
+    final out = v
+        .map((e) => '$e'.trim())
+        .where((e) => e.isNotEmpty)
+        .take(6)
+        .toList(growable: false);
+    return out.isEmpty ? defaultArenaEmotes : out;
+  }
+
+  /// Fighter display names by pack slug. The dashboard can rename any of them;
+  /// an empty or missing name falls back to the built-in one, never to the
+  /// slug, so a player card is never blank.
+  static const Map<String, String> defaultArenaFighterNames = {
+    'thunder': '惊雷',
+    'viper': '竹影',
+    'frost': '寒霜',
+    'blaze': '烈焰',
+    'luna': '月华',
+  };
+
+  static Map<String, dynamic> get _arenaFighters {
+    final v = _arena['fighters'];
+    return v is Map ? Map<String, dynamic>.from(v) : const {};
+  }
+
+  static String arenaFighterName(String slug) {
+    final dflt = defaultArenaFighterNames[slug] ?? slug;
+    return _str(_arenaFighters, slug, dflt);
+  }
+
+  /// Full fighter name map for the five pack characters, dashboard overrides
+  /// applied on top of the defaults.
+  static Map<String, String> get arenaFighterNames {
+    final out = Map<String, String>.from(defaultArenaFighterNames);
+    for (final k in defaultArenaFighterNames.keys) {
+      out[k] = arenaFighterName(k);
+    }
+    return out;
+  }
+
   static String get pushAppId => _str(_sec('push'), 'appId', '');
   static bool get pushNewEpisode => _bool(_sec('push'), 'newEpisode', true);
   static bool get pushStreak => _bool(_sec('push'), 'streakReminder', true);
