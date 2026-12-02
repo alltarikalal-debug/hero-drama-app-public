@@ -2,7 +2,18 @@ import '../core/hero_config.dart';
 
 /// Moments a pack character can be shown in. One clip exists per moment for
 /// each character, so the caller names the moment and gets the right art.
-enum PackMoment { idle, greeting, guide, talk, celebrate, sad }
+enum PackMoment {
+  idle,
+  greeting,
+  guide,
+  talk,
+  celebrate,
+  sad,
+  angry,
+  joyful,
+  surprised,
+  sleepy,
+}
 
 /// One of the five animated companions Muse drew for the app. Every clip is a
 /// 240x360 animated WebP with alpha, looped, 12-14 real frames at 24 fps.
@@ -41,6 +52,14 @@ class PackCharacter {
         return 'celebrate';
       case PackMoment.sad:
         return 'sad';
+      case PackMoment.angry:
+        return 'angry';
+      case PackMoment.joyful:
+        return 'joyful';
+      case PackMoment.surprised:
+        return 'surprised';
+      case PackMoment.sleepy:
+        return 'sleepy';
     }
   }
 }
@@ -116,6 +135,47 @@ class PackCharacters {
   /// layout, so nothing shifts.
   static bool momentEnabled(PackMoment moment) =>
       enabled && HeroConfig.packMomentEnabled(moment.name);
+
+  /// The app's older pose names mapped onto pack moments, so every screen that
+  /// already asks for a pose gets the matching clip instead of a new API.
+  static PackMoment momentForPose(String pose) {
+    switch (pose) {
+      case 'greeting':
+      case 'greeting_blink':
+        return PackMoment.greeting;
+      case 'celebrate':
+      case 'celebrate_blink':
+      case 'nextepisode':
+        return PackMoment.celebrate;
+      case 'crying':
+        return PackMoment.sad;
+      case 'angry':
+        return PackMoment.angry;
+      case 'joyful':
+      case 'touched':
+        return PackMoment.joyful;
+      case 'surprised':
+        return PackMoment.surprised;
+      case 'sleepy':
+        return PackMoment.sleepy;
+      case 'present':
+        return PackMoment.guide;
+      case 'chest':
+        return PackMoment.talk;
+      case 'watching':
+      case 'watching_blink':
+      case 'watching_talk':
+      case 'greeting_talk':
+      default:
+        return PackMoment.idle;
+    }
+  }
+
+  /// Clip for a legacy pose name, or null when the pack is switched off.
+  static String? clipForPose(String pose, {String? characterId}) {
+    if (!enabled) return null;
+    return byId(characterId ?? activeId).clip(momentForPose(pose));
+  }
 
   /// Every asset the pack can draw. Used by the tests and by the precache step
   /// so a missing file is caught before it shows up as a blank space.

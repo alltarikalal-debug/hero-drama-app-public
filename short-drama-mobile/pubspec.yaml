@@ -126,6 +126,7 @@ flutter:
     - assets/characters/pack/luna/
     - assets/characters/pack/thunder/
     - assets/characters/pack/viper/
+    - assets/weather/pack/
     - assets/avatars/
     - assets/mock/
     - assets/sponsors/

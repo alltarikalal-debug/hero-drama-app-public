@@ -11,6 +11,7 @@ import '../services/character_service.dart';
 import '../services/weather_service.dart';
 import 'character_companion.dart';
 import 'weather_overlay.dart';
+import 'pack_weather_layer.dart';
 
 /// App-wide weather layer. Draws the effect and lets the companion react:
 /// umbrella in rain, startle at thunder, look up at clouds, catch snow,
@@ -98,25 +99,35 @@ class _WeatherLayerState extends State<WeatherLayer>
             final env = math.min(1.0, math.min(t / 0.12, (1 - t) / 0.2))
                 .clamp(0.0, 1.0);
             return Stack(children: [
-              Positioned.fill(
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    key: ValueKey('weather-${e.kind.name}'),
-                    painter: overlayHandles(e.kind)
-                        ? WeatherOverlayPainter(
-                            kind: e.kind,
-                            secs: t * e.duration.inMilliseconds / 1000.0,
-                            env: env,
-                            seed: e.id,
-                            tint: weatherTintFor(_w.worldId()),
-                            quality: _quality)
-                        : WeatherPainter(e.kind, t, env, e.id),
+              // Muse's painted loops when the dashboard says so; the drawn
+              // painter stays as the fallback and as `weather.art = drawn`.
+              if (PackWeather.enabled)
+                Positioned.fill(
+                  child: RepaintBoundary(
+                    child: PackWeatherOverlay(kind: e.kind, env: env),
+                  ),
+                )
+              else ...[
+                Positioned.fill(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      key: ValueKey('weather-${e.kind.name}'),
+                      painter: overlayHandles(e.kind)
+                          ? WeatherOverlayPainter(
+                              kind: e.kind,
+                              secs: t * e.duration.inMilliseconds / 1000.0,
+                              env: env,
+                              seed: e.id,
+                              tint: weatherTintFor(_w.worldId()),
+                              quality: _quality)
+                          : WeatherPainter(e.kind, t, env, e.id),
+                    ),
                   ),
                 ),
-              ),
-              Positioned.fill(
-                child: SpriteDrift(kind: e.kind, t: t, env: env, seed: e.id),
-              ),
+                Positioned.fill(
+                  child: SpriteDrift(kind: e.kind, t: t, env: env, seed: e.id),
+                ),
+              ],
               if (ch != null)
                 _Reactor(kind: e.kind, t: t, env: env, ch: ch, salt: e.id),
             ]);

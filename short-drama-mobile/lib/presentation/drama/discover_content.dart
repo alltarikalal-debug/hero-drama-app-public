@@ -5,6 +5,8 @@ import '../../services/home_prefs.dart';
 import '../../services/interest_prefs.dart';
 import '../../services/audio_service.dart';
 import '../../widgets/character_companion.dart';
+import '../../widgets/pack_character.dart';
+import '../../services/pack_characters.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:sizer/sizer.dart';
@@ -380,8 +382,22 @@ class _PagedSeriesListState extends State<_PagedSeriesList> {
   Widget build(BuildContext context) {
     if (_items.isEmpty) {
       return Center(
-        child:
-            !_firstLoadDone ? const GlyphLoader() : const Text('Nothing here yet'),
+        child: !_firstLoadDone
+            ? const GlyphLoader()
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // An empty shelf is a moment, not a blank: the companion
+                  // takes it badly, which reads better than a bare label.
+                  if (PackCharacters.momentEnabled(PackMoment.sad))
+                    const PackCharacterView(
+                      moment: PackMoment.sad,
+                      height: 150,
+                    ),
+                  const SizedBox(height: 8),
+                  const Text('Nothing here yet'),
+                ],
+              ),
       );
     }
     if (widget.ranking) {

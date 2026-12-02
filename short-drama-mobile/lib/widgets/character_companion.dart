@@ -15,6 +15,8 @@ import '../services/home_prefs.dart';
 import '../services/audio_service.dart';
 import '../services/level_service.dart';
 import '../services/time_of_day_scene.dart';
+import '../services/pack_characters.dart';
+import 'pack_character.dart';
 
 final Map<String, Future<ui.Image>> _imgCache = {};
 
@@ -719,11 +721,21 @@ class CharacterBanner extends StatelessWidget {
                       opacity: v.clamp(0.0, 1.0),
                       child: Transform.translate(offset: Offset((1 - v) * 60, 0), child: child),
                     ),
-                    child: _GreetingCharacter(
-                        character: ch,
-                        pose: pose,
-                        assetOverride: svc.poseAsset(ch, pose),
-                        height: height * 1.3),
+                    // Muse's animated pack character when it is switched on;
+                    // the drawn cast stays for every other case.
+                    child: PackCharacters.enabled
+                        ? Padding(
+                            padding: const EdgeInsets.only(right: 6, bottom: 4),
+                            child: PackCharacterView(
+                              moment: PackCharacters.momentForPose(pose),
+                              height: height * 1.15,
+                            ),
+                          )
+                        : _GreetingCharacter(
+                            character: ch,
+                            pose: pose,
+                            assetOverride: svc.poseAsset(ch, pose),
+                            height: height * 1.3),
                   ),
                 ),
               ),

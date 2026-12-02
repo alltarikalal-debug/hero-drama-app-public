@@ -7,6 +7,8 @@ import '../services/audio_service.dart';
 import '../services/character_service.dart';
 import '../presentation/character/character_choice_screen.dart';
 import 'character_companion.dart';
+import '../services/pack_characters.dart';
+import 'pack_character.dart';
 
 /// The companion walks in from the edge with a spring, says one short line,
 /// then walks out again. Never shown over a playing video, and nothing in
@@ -96,12 +98,19 @@ class _CharacterPeekState extends State<CharacterPeek>
             children: [
               GestureDetector(
                 onTap: () => _c.reverse(),
-                child: AnimatedCharacter(
-                    character: ch,
-                    pose: widget.pose,
-                    height: widget.height,
-                    particles: false,
-                    talking: true),
+                // Muse's animated character when the pack is on; the drawn
+                // companion otherwise.
+                child: PackCharacters.enabled
+                    ? PackCharacterView(
+                        moment: PackCharacters.momentForPose(widget.pose),
+                        height: widget.height,
+                      )
+                    : AnimatedCharacter(
+                        character: ch,
+                        pose: widget.pose,
+                        height: widget.height,
+                        particles: false,
+                        talking: true),
               ),
               Flexible(
                 child: Container(

@@ -304,6 +304,14 @@ class HeroConfig {
 
   // ---- Notifications (types switchable from the dashboard) ----
   /// OneSignal app id from the dashboard (`hero.push.appId`); used when the app config and remote config have none.
+  // ---- Weather art ----
+  // weather.art  'pack' = Muse's bundled loops (default), 'drawn' = the code
+  // painter the app shipped before. Anything else falls back to 'pack'.
+  static String get weatherArt {
+    final v = _str(_sec('weather'), 'art', 'pack').toLowerCase();
+    return v == 'drawn' ? 'drawn' : 'pack';
+  }
+
   // ---- Companion pack (the five animated characters) ----
   // characters.pack.enabled      false hides every pack character (default on)
   // characters.pack.character    which character is shown (default thunder)
