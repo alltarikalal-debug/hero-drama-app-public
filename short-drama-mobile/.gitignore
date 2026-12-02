@@ -90,3 +90,11 @@ ios/Flutter/Signing.xcconfig
 android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
 ios/GoogleService-Info.plist
+
+# Android upload key — NEVER commit. A keystore in the repo is a keystore that
+# has to be thrown away. Local builds read android/key.properties (ignored);
+# CI builds get the keystore from GitHub secrets (see docs/store/signing.md).
+android/key.properties
+android/app/*.jks
+android/app/*.keystore
+!android/key.properties.example
