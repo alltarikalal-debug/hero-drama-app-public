@@ -42,12 +42,15 @@ class _MusicMuteButtonState extends State<MusicMuteButton>
         } else if (!_pulse.isAnimating) {
           _pulse.repeat();
         }
-        // Placement zone: top bar, left of the coin chip. It used to float
-        // bottom-right and sat on top of Claim buttons, the sponsor bar's X and
-        // the picker CTA. The top row is free on every tab (logo at the far
-        // left, coin / PRO / bell / settings at the right).
+        // Placement zone: the header row, in the gap right of the logo block.
+        // It used to float bottom-right and sat on top of Claim buttons, the
+        // sponsor bar's X and the picker CTA; moved to the top row, it then sat
+        // on the coin chip at left 44 (owner report, 22:42). 96 clears the logo
+        // plus the coin chip on the screens that put the chip next to the logo,
+        // and lands in the free middle gap on the screens that push the chip to
+        // the right.
         return Positioned(
-          left: 44,
+          left: 96,
           top: MediaQuery.of(context).padding.top + 4,
           child: Stack(
               alignment: Alignment.center,
