@@ -28,6 +28,10 @@ on:
         description: 'QA only: series the autopilot opens in the player'
         required: false
         default: ''
+      companion:
+        description: 'QA only: companion id to pre-select (huoling, jinlei, ...), skips the chooser'
+        required: false
+        default: ''
       start_route:
         description: 'QA only: named route to open at launch, e.g. /login (empty = normal splash entry)'
         required: false
@@ -51,7 +55,7 @@ jobs:
           HD_ABIS: x86_64
         run: |
           flutter pub get
-          flutter build apk --release --target-platform android-x64 --dart-define=API_BASE_URL=${{ github.event.inputs.api_url }} --dart-define=QA_CAPTURE=true --dart-define=QA_AUTOPILOT=${{ github.event.inputs.autopilot }} --dart-define=QA_SERIES_ID=${{ github.event.inputs.series_id }} --dart-define=QA_START_ROUTE=${{ github.event.inputs.start_route }}
+          flutter build apk --release --target-platform android-x64 --dart-define=API_BASE_URL=${{ github.event.inputs.api_url }} --dart-define=QA_CAPTURE=true --dart-define=QA_AUTOPILOT=${{ github.event.inputs.autopilot }} --dart-define=QA_SERIES_ID=${{ github.event.inputs.series_id }} --dart-define=QA_START_ROUTE=${{ github.event.inputs.start_route }} --dart-define=QA_COMPANION=${{ github.event.inputs.companion }}
           ls -la build/app/outputs/flutter-apk/
       - uses: actions/upload-artifact@v4
         with:

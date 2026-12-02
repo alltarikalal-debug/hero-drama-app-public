@@ -172,10 +172,16 @@ class CharacterService extends ChangeNotifier {
     return null;
   }
 
+  static const String _qaCompanion = String.fromEnvironment('QA_COMPANION');
+
   Future<void> _load() async {
     try {
       final p = await SharedPreferences.getInstance();
       _choice = p.getString(_key);
+      // QA builds only: pre-pick a companion so the emulator skips the chooser.
+      if (const bool.fromEnvironment('QA_CAPTURE') && _qaCompanion.isNotEmpty) {
+        _choice = _qaCompanion;
+      }
       for (final c in all) {
         final o = p.getString('character_outfit_${c.id}');
         if (o != null && o.isNotEmpty) _outfit[c.id] = o;

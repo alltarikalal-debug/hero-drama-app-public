@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../presentation/app_settings/app_settings.dart';
 import '../presentation/auth/login_screen.dart';
+import '../presentation/qa/qa_placements.dart';
 import '../presentation/legal/legal_screens.dart';
 import '../presentation/legal/legal_extra.dart';
 import '../presentation/maintenance/maintenance_screen.dart';
@@ -27,7 +28,11 @@ class AppRoutes {
   static const String watchParty = '/watch-party';
   static const String scrapbook = '/scrapbook';
 
+  /// QA only, opened by QA_START_ROUTE; nothing in the app navigates here.
+  static const String qaPlacements = '/qa-placements';
+
   static Map<String, WidgetBuilder> routes = {
+    qaPlacements: (context) => const QaPlacements(),
     initial: (context) => const SplashScreen(),
     splash: (context) => const SplashScreen(),
     home: (context) => const MainTabs(),
