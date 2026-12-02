@@ -45,13 +45,17 @@ void main() {
     expect(svc.current?.id, 'huoling');
   });
 
-  testWidgets('classic card is reachable, previews and enters', (t) async {
+  testWidgets('classic is one large card above the worlds, not a page in the carousel', (t) async {
     final log = <String>[];
     await _app(t, log);
+    expect(find.byKey(const Key('choice_classic_top')), findsOneWidget);
+    final pv = t.getRect(find.byType(PageView));
+    final top = t.getRect(find.byKey(const Key('choice_classic_top')));
+    expect(top.bottom, lessThanOrEqualTo(pv.top));
+    expect(t.widget<PageView>(find.byType(PageView)).childrenDelegate is SliverChildBuilderDelegate, true);
     await t.drag(find.byType(PageView), const Offset(-4000, 0));
     await t.pump(const Duration(milliseconds: 600));
-    await t.pump(const Duration(milliseconds: 1000));
-    expect(find.byKey(const ValueKey('world-mini-classic')), findsOneWidget);
+    expect(find.byKey(const ValueKey('world-mini-classic')), findsNothing);
     await t.pump(const Duration(seconds: 3));
   });
 }

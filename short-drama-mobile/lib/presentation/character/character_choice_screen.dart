@@ -1,4 +1,5 @@
 import '../../core/zt.dart';
+import '../../core/hero_config.dart';
 import 'dart:math' as math;
 import '../../widgets/hero_logo_safe_zone.dart';
 import 'dart:async';
@@ -99,7 +100,8 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
   @override
   Widget build(BuildContext context) {
     final chars = CharacterService.all;
-    final isClassicPage = _index >= chars.length;
+    final classicTop = HeroConfig.classicOnTop;
+    final isClassicPage = !classicTop && _index >= chars.length;
     final ch = chars[isClassicPage ? 0 : _index];
     final accent = isClassicPage ? const Color(0xFF8E1B1B) : ch.accent;
     final entering = _entering;
@@ -147,10 +149,11 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                   child: Text(zt('不确定？做个5题小测试', 'Not sure? Take the 5-question quiz'),
                       style: TextStyle(color: Color(0xFFE8C65A))),
                 ),
+                if (classicTop) _classicBanner(),
                 Expanded(
                   child: PageView.builder(
                     controller: _page,
-                    itemCount: chars.length + 1,
+                    itemCount: chars.length + (classicTop ? 0 : 1),
                     onPageChanged: (i) {
                       setState(() => _index = i);
                       _armDwell(i);
@@ -445,7 +448,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                   ),
                 ),
                 const SizedBox(height: 8),
-                TextButton(
+                if (!classicTop) TextButton(
                   onPressed: () => _pick(CharacterService.classicId),
                   child: Text(zt('经典模式（无伙伴）', 'Classic mode (no companion)'),
                       style: TextStyle(
@@ -467,6 +470,45 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
               onDone: _entered,
             ),
           ),
+      ]),
+    );
+  }
+
+  /// Classic, the main choice: one large card on its own above the companions.
+  Widget _classicBanner() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        GestureDetector(
+          key: const Key('choice_classic_top'),
+          onTap: () => _pick(CharacterService.classicId),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              color: Colors.black.withValues(alpha: 0.5),
+              border: Border.all(color: const Color(0xFFE8C65A), width: 2),
+            ),
+            child: Row(children: [
+              const Icon(Icons.movie_filter_rounded, color: Color(0xFFE8C65A), size: 40),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(zt('经典模式', 'Classic'),
+                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Text(zt('纯粹追剧，保留全部功能', 'Just watch. Every feature stays.'),
+                      style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+                ]),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 28),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(zt('或选择一位伙伴（可选）', 'Or choose a companion (optional)'),
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12.5)),
       ]),
     );
   }
