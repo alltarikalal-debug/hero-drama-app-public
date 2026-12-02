@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/hero_config.dart';
 import '../widgets/weather_overlay.dart';
 import 'audio_service.dart';
 
@@ -169,8 +170,24 @@ class WeatherService extends ChangeNotifier {
     )) {
       return;
     }
+    final forced = _forcedKind();
+    if (forced != null) {
+      trigger(forced);
+      return;
+    }
     final kinds = byWorld[worldId()] ?? byWorld['classic']!;
     trigger(kinds[_rand.nextInt(kinds.length)]);
+  }
+
+  /// Dashboard `weather.force` names one kind to fire next (screenshots,
+  /// QA). Empty or unknown means the normal random pick for the world.
+  WxKind? _forcedKind() {
+    final name = HeroConfig.weatherForce;
+    if (name.isEmpty) return null;
+    for (final k in WxKind.values) {
+      if (k.name == name) return k;
+    }
+    return null;
   }
 
   /// Starts an event now (also used by the Preview buttons). Respects the

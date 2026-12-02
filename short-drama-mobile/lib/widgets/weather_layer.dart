@@ -11,6 +11,7 @@ import '../services/character_service.dart';
 import '../services/weather_service.dart';
 import 'character_companion.dart';
 import 'weather_overlay.dart';
+import 'pack_clouds.dart';
 import 'pack_weather_layer.dart';
 
 /// App-wide weather layer. Draws the effect and lets the companion react:
@@ -39,6 +40,10 @@ class _WeatherLayerState extends State<WeatherLayer>
   /// Set when a bundled pack loop cannot be decoded, so this screen goes back
   /// to the drawn weather for the rest of its life.
   bool _packFailed = false;
+
+  /// Set when the owner's cloud loop cannot be decoded; the drawn clouds come
+  /// back for the rest of this screen's life.
+  bool _cloudFailed = false;
 
   void _timings(List<FrameTiming> ts) {
     if (_w.current == null || _quality < 1.0) return;
@@ -107,6 +112,9 @@ class _WeatherLayerState extends State<WeatherLayer>
               // lightning is Muse's art (owner approved storm_lightning only),
               // and it layers on top of the drawn storm when the dashboard
               // switch weather.art = pack is on.
+              if (!(e.kind == WxKind.clouds &&
+                  PackClouds.enabled &&
+                  !_cloudFailed))
               Positioned.fill(
                 child: RepaintBoundary(
                   child: CustomPaint(
@@ -123,9 +131,24 @@ class _WeatherLayerState extends State<WeatherLayer>
                   ),
                 ),
               ),
+              if (!(e.kind == WxKind.clouds && PackClouds.enabled))
               Positioned.fill(
                 child: SpriteDrift(kind: e.kind, t: t, env: env, seed: e.id),
               ),
+              if (e.kind == WxKind.clouds &&
+                  PackClouds.enabled &&
+                  !_cloudFailed)
+                Positioned.fill(
+                  child: RepaintBoundary(
+                    child: PackCloudDrift(
+                      env: env,
+                      seed: e.id,
+                      onFailed: () {
+                        if (mounted) setState(() => _cloudFailed = true);
+                      },
+                    ),
+                  ),
+                ),
               if (PackWeather.enabled &&
                   !_packFailed &&
                   PackWeather.assetFor(e.kind) != null)

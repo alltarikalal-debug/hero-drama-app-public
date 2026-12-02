@@ -313,6 +313,27 @@ class HeroConfig {
     return v == 'drawn' ? 'drawn' : 'pack';
   }
 
+  static Map<String, dynamic> get _cloudsSec {
+    final v = _sec('weather')['clouds'];
+    return v is Map ? Map<String, dynamic>.from(v) : const {};
+  }
+
+  // weather.clouds.art  'pack' = the owner's drifting cloud (default),
+  // 'drawn' = the code-painted clouds. Anything else falls back to 'pack'.
+  static String get cloudArt {
+    final v = _str(_cloudsSec, 'art', 'pack').toLowerCase();
+    return v == 'drawn' ? 'drawn' : 'pack';
+  }
+
+  // weather.clouds.count  how many clouds drift at once (default 3, 1-4).
+  // Out of range falls back to 3, the same way the economy settings do.
+  static int get cloudCount => _intOr(_cloudsSec, 'count', 3, min: 1, max: 4);
+
+  // weather.force  a kind name (rain, storm, clouds, snow, petals, sparks) to
+  // force the next event, for testing and screenshots. Empty = random by world.
+  static String get weatherForce =>
+      _str(_sec('weather'), 'force', '').toLowerCase();
+
   // ---- Companion pack (the five animated characters) ----
   // characters.pack.enabled      false hides every pack character (default on)
   // characters.pack.character    which character is shown (default thunder)
