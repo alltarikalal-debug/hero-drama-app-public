@@ -36,6 +36,29 @@ class _PackCharacterViewState extends State<PackCharacterView> {
   bool _animating = false;
   bool _ready = false;
 
+  /// Where the view is in its fallback chain: the moment's clip, then the
+  /// greeting clip, then the still portrait. A missing clip file must never
+  /// leave a hole on screen - only thunder_greeting is accepted so far, so the
+  /// other moments have to degrade instead of vanishing.
+  int _fallback = 0;
+  late final List<String> _chain = _buildChain();
+
+  List<String> _buildChain() {
+    final character = PackCharacters.enabled
+        ? PackCharacters.byId(widget.characterId ?? PackCharacters.activeId)
+        : null;
+    if (character == null) return const [];
+    return character.fallbackChain(widget.moment);
+  }
+
+  void _advanceFallback() {
+    if (!mounted || _fallback >= _chain.length - 1) return;
+    setState(() {
+      _fallback++;
+      _ready = false;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -63,7 +86,8 @@ class _PackCharacterViewState extends State<PackCharacterView> {
     precacheImage(AssetImage(clip), context).then((_) {
       if (mounted) setState(() => _ready = true);
     }).catchError((Object _) {
-      if (mounted) setState(() => _ready = true);
+      // Missing art falls back rather than leaving the slot empty.
+      if (mounted) _advanceFallback();
     });
   }
 
@@ -82,7 +106,9 @@ class _PackCharacterViewState extends State<PackCharacterView> {
         PackCharacters.byId(widget.characterId ?? PackCharacters.activeId);
     // A second view while another clip is playing draws the still instead of
     // a second animation: same character, no extra decoder.
-    final asset = _animating ? clip : character.portrait;
+    final asset = _fallback > 0
+        ? _chain[_fallback]
+        : (_animating ? clip : character.portrait);
     final height = widget.height;
     // The clips are 240x360, so the box keeps that ratio and the character is
     // never stretched or cropped by whatever space the screen gives it.
@@ -97,7 +123,10 @@ class _PackCharacterViewState extends State<PackCharacterView> {
       gaplessPlayback: true,
       filterQuality: FilterQuality.low,
       excludeFromSemantics: true,
-      errorBuilder: (_, __, ___) => SizedBox(height: height, width: width),
+      errorBuilder: (_, __, ___) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _advanceFallback());
+        return SizedBox(height: height, width: width);
+      },
     );
 
     return Semantics(

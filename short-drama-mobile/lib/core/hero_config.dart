@@ -356,6 +356,13 @@ class HeroConfig {
 
   static String get packCharacter => _str(_pack, 'character', 'thunder');
 
+  // companions.bust   false hides the bust portraits (default on). They are
+  // stills, so they degrade to the pack portrait rather than to nothing.
+  static bool get bustEnabled {
+    final v = _sec('companions')['bust'];
+    return v is bool ? v : true;
+  }
+
   static bool packMomentEnabled(String moment) {
     final v = _pack['moments'];
     return v is Map ? _bool(Map<String, dynamic>.from(v), moment, true) : true;

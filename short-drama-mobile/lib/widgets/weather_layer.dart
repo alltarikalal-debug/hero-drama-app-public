@@ -108,6 +108,10 @@ class _WeatherLayerState extends State<WeatherLayer>
             final t = _c.value;
             final env = math.min(1.0, math.min(t / 0.12, (1 - t) / 0.2))
                 .clamp(0.0, 1.0);
+            final packLightning = e.kind == WxKind.storm &&
+                PackWeather.enabled &&
+                !_packFailed &&
+                PackWeather.assetFor(e.kind) != null;
             return Stack(children: [
               // The drawn painter is the weather; it always runs. Only the
               // lightning is Muse's art (owner approved storm_lightning only),
@@ -127,7 +131,14 @@ class _WeatherLayerState extends State<WeatherLayer>
                             env: env,
                             seed: e.id,
                             tint: weatherTintFor(_w.worldId()),
-                            quality: _quality)
+                            quality: _quality,
+                            // Muse's lightning loop is the light version with
+                            // the grey stripped out. While it is on screen the
+                            // drawn storm paints no wash and no bolt, so the
+                            // grey cannot come back and only one lightning
+                            // shows.
+                            wash: !packLightning,
+                            drawnBolt: !packLightning)
                         : WeatherPainter(e.kind, t, env, e.id),
                   ),
                 ),

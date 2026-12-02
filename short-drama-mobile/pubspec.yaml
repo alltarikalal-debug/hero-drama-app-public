@@ -115,6 +115,7 @@ flutter:
   generate: true # Enable code generation for l10n
   assets:
     - assets/
+    - assets/characters/bust/
     - assets/episodes/
     - assets/fonts/
     - assets/images/

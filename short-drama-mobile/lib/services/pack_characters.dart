@@ -38,6 +38,12 @@ class PackCharacter {
   /// Static 240px portrait, for lists and small avatars.
   String get portrait => 'assets/characters/pack/$id/portrait.webp';
 
+  /// What to try, in order, for [moment]: the moment's own clip, then the
+  /// greeting clip, then the still portrait. Only thunder_greeting is accepted
+  /// so far, so a missing clip has to degrade instead of leaving a hole.
+  List<String> fallbackChain(PackMoment moment) =>
+      <String>[clip(moment), clip(PackMoment.greeting), portrait];
+
   static String _fileName(PackMoment m) {
     switch (m) {
       case PackMoment.idle:

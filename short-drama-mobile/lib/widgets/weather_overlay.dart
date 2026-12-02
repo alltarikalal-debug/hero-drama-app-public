@@ -40,6 +40,8 @@ class WeatherOverlayPainter extends CustomPainter {
     required this.seed,
     this.tint = const Color(0xFFE4EAF5),
     this.quality = 1.0,
+    this.wash = true,
+    this.drawnBolt = true,
   });
 
   final WxKind kind;
@@ -54,6 +56,15 @@ class WeatherOverlayPainter extends CustomPainter {
 
   /// 1.0 normal, lower on slow devices: scales rain lines and cloud count.
   final double quality;
+
+  /// The darkening gradient over the whole screen. Off while Muse's lightning
+  /// loop is on screen: the approved asset is the light version with the grey
+  /// already stripped, and a wash behind it would put the grey back.
+  final bool wash;
+
+  /// The drawn bolt. Off while Muse's lightning loop is on screen, so only one
+  /// lightning is ever painted.
+  final bool drawnBolt;
 
   static final Paint _puff = Paint();
 
@@ -299,9 +310,10 @@ class WeatherOverlayPainter extends CustomPainter {
 
     final storm = kind == WxKind.storm;
     final rain = kind == WxKind.rain || storm;
-    final (flash, bx, n) = storm ? lightning(size) : (0.0, 0.0, 0);
+    final (flash, bx, n) =
+        storm && drawnBolt ? lightning(size) : (0.0, 0.0, 0);
     // Dim only a little: the screen underneath must stay readable.
-    if (rain) {
+    if (rain && wash) {
       canvas.drawRect(
           Offset.zero & size,
           Paint()
@@ -359,7 +371,7 @@ class WeatherOverlayPainter extends CustomPainter {
             ).createShader(Offset.zero & size));
       _bolt(canvas, size, bx, flash, n);
     }
-    if (rain) {
+    if (rain && wash) {
       canvas.drawRect(
           Offset.zero & size,
           Paint()
