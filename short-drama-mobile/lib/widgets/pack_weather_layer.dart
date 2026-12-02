@@ -55,10 +55,15 @@ class PackWeatherOverlay extends StatefulWidget {
     super.key,
     required this.kind,
     required this.env,
+    this.onFailed,
   });
 
   final WxKind kind;
   final double env;
+
+  /// Called once if the bundled loop cannot be decoded, so the caller can put
+  /// the drawn weather back instead of leaving an empty layer.
+  final VoidCallback? onFailed;
 
   @override
   State<PackWeatherOverlay> createState() => _PackWeatherOverlayState();
@@ -68,6 +73,14 @@ class _PackWeatherOverlayState extends State<PackWeatherOverlay> {
   bool _failed = false;
   bool _warmed = false;
 
+  void _reportFailure() {
+    if (_failed) return;
+    _failed = true;
+    final cb = widget.onFailed;
+    if (cb == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => cb());
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -75,7 +88,7 @@ class _PackWeatherOverlayState extends State<PackWeatherOverlay> {
     if (asset == null || _warmed) return;
     _warmed = true;
     precacheImage(AssetImage(asset), context).catchError((Object _) {
-      if (mounted) setState(() => _failed = true);
+      if (mounted) setState(_reportFailure);
     });
   }
 
@@ -92,7 +105,10 @@ class _PackWeatherOverlayState extends State<PackWeatherOverlay> {
         filterQuality: FilterQuality.low,
         gaplessPlayback: true,
         excludeFromSemantics: true,
-        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+        errorBuilder: (_, __, ___) {
+          _reportFailure();
+          return const SizedBox.shrink();
+        },
       ),
     );
   }

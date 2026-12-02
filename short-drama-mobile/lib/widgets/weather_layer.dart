@@ -36,6 +36,10 @@ class _WeatherLayerState extends State<WeatherLayer>
   double _quality = 1.0;
   int _slow = 0, _seen = 0;
 
+  /// Set when a bundled pack loop cannot be decoded, so this screen goes back
+  /// to the drawn weather for the rest of its life.
+  bool _packFailed = false;
+
   void _timings(List<FrameTiming> ts) {
     if (_w.current == null || _quality < 1.0) return;
     for (final t in ts) {
@@ -101,10 +105,16 @@ class _WeatherLayerState extends State<WeatherLayer>
             return Stack(children: [
               // Muse's painted loops when the dashboard says so; the drawn
               // painter stays as the fallback and as `weather.art = drawn`.
-              if (PackWeather.enabled)
+              if (PackWeather.enabled && !_packFailed)
                 Positioned.fill(
                   child: RepaintBoundary(
-                    child: PackWeatherOverlay(kind: e.kind, env: env),
+                    child: PackWeatherOverlay(
+                      kind: e.kind,
+                      env: env,
+                      onFailed: () {
+                        if (mounted) setState(() => _packFailed = true);
+                      },
+                    ),
                   ),
                 )
               else ...[
