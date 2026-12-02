@@ -37,22 +37,23 @@ class SnakeRepository {
   SnakeRepository._();
   static final SnakeRepository instance = SnakeRepository._();
 
-  static const _kBest = 'snake_best';
+  /// Both games share this repository: same endpoint shape, same daily cap.
+  String _kBest(String game) => '${game}_best';
 
-  Future<int> best() async => (await SharedPreferences.getInstance()).getInt(_kBest) ?? 0;
+  Future<int> best([String game = 'snake']) async => (await SharedPreferences.getInstance()).getInt(_kBest(game)) ?? 0;
 
-  Future<void> _saveBest(int score) async {
+  Future<void> _saveBest(String game, int score) async {
     final p = await SharedPreferences.getInstance();
-    if (score > (p.getInt(_kBest) ?? 0)) await p.setInt(_kBest, score);
+    if (score > (p.getInt(_kBest(game)) ?? 0)) await p.setInt(_kBest(game), score);
   }
 
-  Future<SnakeReward> submit(int score, int durationMs) async {
-    await _saveBest(score);
+  Future<SnakeReward> submit(int score, int durationMs, {String game = 'snake'}) async {
+    await _saveBest(game, score);
     final ppc = HeroConfig.snakePointsPerCoin;
     final cap = HeroConfig.snakeDailyCapCoins;
     try {
       final d = await ApiClient.instance
-          .post('/games/snake/score', data: {'score': score, 'durationMs': durationMs});
+          .post('/games/$game/score', data: {'score': score, 'durationMs': durationMs});
       int i(String k, int dflt) => (d[k] as num?)?.toInt() ?? dflt;
       return SnakeReward(
         credited: d['success'] != false,
@@ -78,9 +79,9 @@ class SnakeRepository {
   }
 
   /// Coins earned today and the cap, for the pre-game strip. Null if unreachable.
-  Future<({int earnedToday, int dailyCap, int pointsPerCoin})?> status() async {
+  Future<({int earnedToday, int dailyCap, int pointsPerCoin})?> status({String game = 'snake'}) async {
     try {
-      final d = await ApiClient.instance.get('/games/snake/status');
+      final d = await ApiClient.instance.get('/games/$game/status');
       return (
         earnedToday: (d['earnedToday'] as num?)?.toInt() ?? 0,
         dailyCap: (d['dailyCap'] as num?)?.toInt() ?? HeroConfig.snakeDailyCapCoins,

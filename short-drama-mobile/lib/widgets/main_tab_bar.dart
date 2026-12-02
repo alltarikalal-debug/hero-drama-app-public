@@ -33,7 +33,7 @@ class MainTabBar extends StatelessWidget {
 
     return Consumer<LocaleProvider>(
       builder: (context, _, __) {
-        final labels = ['Discover', 'Shorts', 'Rewards', 'My List', 'Profile', 'Snake'];
+        final labels = ['Discover', 'Shorts', 'Rewards', 'My List', 'Profile', 'Games'];
 
         final barColor =
             isDark ? const Color(0xFF000000) : AppTheme.surfaceLight;

@@ -842,20 +842,21 @@ class MockApi {
         return ok({'success': true});
       }
       // --- Snake: score -> coins through the real balance + ledger -------
-      if (p == '/games/snake/score') {
+      if (p == '/games/snake/score' || p == '/games/match3/score') {
+        final game = p == '/games/match3/score' ? 'match3' : 'snake';
         _rollSnakeDay();
         final score = ((data['score'] as num?)?.toInt() ?? 0).clamp(0, 1000000);
         final ms = ((data['durationMs'] as num?)?.toInt() ?? 0).clamp(0, 86400000);
         final ppc = HeroConfig.snakePointsPerCoin;
         final cap = HeroConfig.snakeDailyCapCoins;
         // Plausibility: a lantern is 5 points and takes time to reach.
-        final maxScore = (ms / 1000 * 2.5).floor() + 10;
+        final maxScore = game == 'match3' ? (ms / 1000 * 10).floor() + 60 : (ms / 1000 * 2.5).floor() + 10;
         final valid = score <= maxScore;
         final raw = valid ? score ~/ ppc : 0;
         final grant = valid ? math.min(raw, math.max(0, cap - _snakeToday)) : 0;
         if (grant > 0) {
           _snakeToday += grant;
-          _credit(grant, 'snake');
+          _credit(grant, game);
           _save();
         }
         return ok({
@@ -918,6 +919,7 @@ class MockApi {
     final limit = int.tryParse('${query['limit'] ?? ''}') ?? 40;
     switch (p) {
       case '/games/snake/status':
+      case '/games/match3/status':
         _rollSnakeDay();
         return ok({
           'earnedToday': _snakeToday,

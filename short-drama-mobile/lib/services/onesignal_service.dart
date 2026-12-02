@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:drama_now/services/firebase/remote_config_service.dart';
+import '../core/hero_config.dart';
 import 'app_config_service.dart';
 import 'notification_deep_link.dart';
 
@@ -29,6 +30,7 @@ class OneSignalService {
     try {
       var appId = RemoteConfigService.instance.oneSignalAppId;
       if (appId.isEmpty) appId = AppConfigService.instance.oneSignalAppId;
+      if (appId.isEmpty) appId = HeroConfig.pushAppId;
       if (appId.isEmpty || appId == 'YOUR_ONESIGNAL_APP_ID_HERE') {
         debugPrint('⚠️ OneSignal: App ID not configured — skipping init');
         return;
@@ -59,6 +61,16 @@ class OneSignalService {
       _optedIn = prefs.getBool(_kNotificationsEnabled) ?? true;
       _sdkActive = true;
       await _applySubscriptionPreference();
+      // Tags let the OneSignal dashboard target the three HERO push types
+      // (new_episode, streak_reminder, coins_ready). Sending is done from the
+      // OneSignal dashboard/API; the app only opts the device in per type.
+      try {
+        OneSignal.User.addTags({
+          'push_new_episode': HeroConfig.pushNewEpisode ? '1' : '0',
+          'push_streak': HeroConfig.pushStreak ? '1' : '0',
+          'push_coins_ready': HeroConfig.pushCoinsReady ? '1' : '0',
+        });
+      } catch (_) {}
 
       debugPrint('✅ OneSignal initialized');
     } catch (e, stack) {

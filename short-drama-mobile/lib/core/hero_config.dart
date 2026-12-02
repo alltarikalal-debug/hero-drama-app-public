@@ -130,6 +130,8 @@ class HeroConfig {
   static String get shareText => _str(_sec('share'), 'text', 'Watch this on HERO Drama');
 
   // ---- Notifications (types switchable from the dashboard) ----
+  /// OneSignal app id from the dashboard (`hero.push.appId`); used when the app config and remote config have none.
+  static String get pushAppId => _str(_sec('push'), 'appId', '');
   static bool get pushNewEpisode => _bool(_sec('push'), 'newEpisode', true);
   static bool get pushStreak => _bool(_sec('push'), 'streakReminder', true);
   static bool get pushCoinsReady => _bool(_sec('push'), 'coinsReady', true);

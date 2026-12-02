@@ -1147,21 +1147,22 @@ async function handle(req, res, url, body) {
   // ---------- SNAKE (app 1.1): score -> coins through the real balance + ledger, daily cap from settings ----------
   const snakeCfg = () => { const c = heroCfg().snake || {}; const i = (v, d, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : d); return { enabled: c.enabled !== false, ppc: i(c.pointsPerCoin, 15, 1, 100000), cap: i(c.dailyCapCoins, 120, 0, 100000), resetHour: i(c.resetHour, 0, 0, 23) }; };
   const snakeDayStartIso = (resetHour) => { const t = new Date(Date.now() - resetHour * 3600e3); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) + resetHour * 3600e3).toISOString(); };
-  const snakeEarned = (uid, cfg) => { const r = get("SELECT COALESCE(SUM(amount),0) s FROM coin_transactions WHERE userId=? AND type='snake' AND createdAt>=?", uid, snakeDayStartIso(cfg.resetHour)); return r ? r.s : 0; };
-  if (req.method === 'GET' && p === '/games/snake/status') {
+  const snakeEarned = (uid, cfg) => { const r = get("SELECT COALESCE(SUM(amount),0) s FROM coin_transactions WHERE userId=? AND type IN ('snake','match3') AND createdAt>=?", uid, snakeDayStartIso(cfg.resetHour)); return r ? r.s : 0; };
+  if (req.method === 'GET' && (p === '/games/snake/status' || p === '/games/match3/status')) {
     const c = snakeCfg();
     return ok(res, { earnedToday: snakeEarned(user.id, c), dailyCap: c.cap, pointsPerCoin: c.ppc, enabled: c.enabled });
   }
-  if (req.method === 'POST' && p === '/games/snake/score') {
+  if (req.method === 'POST' && (p === '/games/snake/score' || p === '/games/match3/score')) {
+    const game = p === '/games/match3/score' ? 'match3' : 'snake';
     const c = snakeCfg();
     if (!c.enabled) return ok(res, { success: false, coins: 0, message: 'The game is switched off.' });
     const score = Math.max(0, Math.min(1000000, parseInt(body && body.score, 10) || 0));
     const ms = Math.max(0, Math.min(86400000, parseInt(body && body.durationMs, 10) || 0));
-    const valid = score <= Math.floor(ms / 1000 * 2.5) + 10; // a lantern is 5 points and takes time to reach
+    const valid = game === 'match3' ? score <= Math.floor(ms / 1000 * 10) + 60 : score <= Math.floor(ms / 1000 * 2.5) + 10; // snake: a lantern is 5 points and takes time to reach
     const earned = snakeEarned(user.id, c);
     const grant = valid ? Math.min(Math.floor(score / c.ppc), Math.max(0, c.cap - earned)) : 0;
     let balance = user.coinBalance;
-    if (grant > 0) balance = tx(() => grantCoins(user.id, grant, 'snake', null));
+    if (grant > 0) balance = tx(() => grantCoins(user.id, grant, game, null));
     return ok(res, { success: valid, coins: grant, balance, pointsPerCoin: c.ppc, dailyCap: c.cap, earnedToday: earned + grant, capped: earned + grant >= c.cap, ...(valid ? {} : { message: 'Score rejected as implausible.' }) });
   }
   // ---------- COMMENTS + RATINGS ----------

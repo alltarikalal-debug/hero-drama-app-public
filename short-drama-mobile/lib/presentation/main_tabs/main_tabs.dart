@@ -27,7 +27,7 @@ import '../drama/shorts_content.dart';
 import '../drama/rewards_content.dart';
 import '../drama/my_list_content.dart';
 import '../drama/profile_content.dart';
-import '../snake/snake_screen.dart';
+import '../games/games_hub.dart';
 import '../drama/drama_navigation.dart';
 import '../../services/weather_service.dart';
 
@@ -65,7 +65,7 @@ class _MainTabsState extends State<MainTabs>
     'Rewards',
     'My List',
     'Profile',
-    'Snake',
+    'Games',
   ];
 
   /// Progress (0..1) of the most recent in-progress Continue Watching
@@ -95,7 +95,7 @@ class _MainTabsState extends State<MainTabs>
           onGoToRewards: () => _onTabTapped(2),
           onGoToMyList: () => _onTabTapped(3),
         ),
-        SnakeScreen(
+        GamesHub(
           isTabActive: _currentIndex == 5,
           onClose: () => _onTabTapped(0),
         ),
