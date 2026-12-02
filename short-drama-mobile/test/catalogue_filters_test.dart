@@ -10,28 +10,24 @@ void main() {
     final m = MockApi.instance;
     await m.ensureLoaded();
 
-    // Genre filter + most watched.
-    final rom = m.respond('GET', '/series',
-        {'genre': 'Romance', 'sort': 'views', 'limit': 20})!['data']['series']
+    // Genre filter: the trial set's own genres, nothing invented.
+    final were = m.respond('GET', '/series',
+        {'genre': 'Werewolf', 'sort': 'views', 'limit': 20})!['data']['series']
         as List;
-    expect(rom, isNotEmpty);
-    expect(rom.every((s) => s['genreName'] == 'Romance'), true);
-    for (var i = 1; i < rom.length; i++) {
-      expect((rom[i - 1]['viewCount'] as num) >= (rom[i]['viewCount'] as num),
-          true);
-    }
+    expect(were, isNotEmpty);
+    expect(were.every((s) => s['genreName'] == 'Werewolf'), true);
 
     // Country filter (the catalogue stores it as `language`).
     final en = m.respond('GET', '/series', {'country': 'en', 'limit': 3})!['data']
         ['series'] as List;
-    expect(en.length, 3);
+    expect(en, isNotEmpty);
     expect(en.every((s) => s['language'] == 'en'), true);
 
-    // Year filter.
+    // No release years exist in the trial set, so the filter returns nothing
+    // instead of inventing a year.
     final y = m.respond('GET', '/series', {'year': '2025', 'limit': 5})!['data']
         ['series'] as List;
-    expect(y, isNotEmpty);
-    expect(y.every((s) => '${s['releaseYear']}' == '2025'), true);
+    expect(y, isEmpty);
 
     // Sort by episode count ascending.
     final eps = m.respond('GET', '/series',
@@ -47,23 +43,27 @@ void main() {
     expect(none, isEmpty);
   });
 
-  test('curated rails come from catalogue fields and are never empty', () async {
+  test('home shelves carry only real catalogue entries and are never empty',
+      () async {
     SharedPreferences.setMockInitialValues({});
     final m = MockApi.instance;
     await m.ensureLoaded();
+    final catalogue = (m.respond('GET', '/series', {'limit': 1000})!['data']
+            ['series'] as List)
+        .map((s) => (s as Map)['id'])
+        .toSet();
     final sections = m.respond('GET', '/home', {})!['data']['sections'] as List;
-    final rails = sections.where((s) => '${s['id']}'.startsWith('rail-')).toList();
-    expect(rails.length, greaterThanOrEqualTo(4));
-    for (final r in rails) {
-      final series = r['series'] as List;
-      expect(series, isNotEmpty, reason: '${r['id']} must not be an empty rail');
-      expect('${r['title']}'.trim(), isNotEmpty);
+    // No invented shelves: the rails that ranked things that do not exist went
+    // with the synthetic catalogue.
+    expect(sections.where((s) => '${s['id']}'.startsWith('rail-')), isEmpty);
+    for (final sec in sections) {
+      final series = (sec as Map)['series'] as List;
+      if ('${sec['sectionType']}' == 'genre_grid') continue;
+      expect(series, isNotEmpty, reason: '${sec['id']} must not be empty');
+      for (final x in series) {
+        expect(x, isNotNull, reason: '${sec['id']} references a missing id');
+        expect(catalogue.contains((x as Map)['id']), true);
+      }
     }
-    final oneNight = rails.firstWhere((r) => r['id'] == 'rail-one-night');
-    expect((oneNight['series'] as List).every((s) => (s['totalEpisodes'] as num) <= 40),
-        true);
-    final epic = rails.firstWhere((r) => r['id'] == 'rail-epic');
-    expect((epic['series'] as List).every((s) => (s['totalEpisodes'] as num) >= 150),
-        true);
   });
 }

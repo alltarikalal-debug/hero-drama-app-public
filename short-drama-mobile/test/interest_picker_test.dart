@@ -31,9 +31,15 @@ void main() {
     final m = MockApi.instance;
     await m.ensureLoaded();
     final f = m.respond('GET', '/catalogue/facets', {})!['data'];
-    expect((f['countries'] as List), isNotEmpty);
-    expect((f['years'] as List), isNotEmpty);
-    expect((f['genres'] as List), isNotEmpty);
+    final names =
+        (f['genres'] as List).map((g) => '${g['name']}').toSet();
+    expect(names, {'Werewolf', 'Revenge', 'Kids / Family', 'Suspense'});
+    // The trial set carries no release year and no country, so those facets are
+    // empty rather than filled with invented values.
+    expect(f['years'] as List, isEmpty);
+    // The only language the trial set carries is English, so that is the whole
+    // country facet - nothing invented beyond it.
+    expect(f['countries'] as List, ['en']);
   });
 
   testWidgets('interest picker is skippable and marks itself done', (t) async {

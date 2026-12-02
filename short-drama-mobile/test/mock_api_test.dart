@@ -5,39 +5,41 @@ import 'package:drama_now/models/drama/series_model.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('offline library serves 1000 series, home, detail, playback', () async {
+  test('offline library serves the trial set, home, detail, playback',
+      () async {
     SharedPreferences.setMockInitialValues({});
     final m = MockApi.instance;
     await m.ensureLoaded();
     final home = m.respond('GET', '/home', {})!['data']['sections'] as List;
-    expect(home.length, greaterThanOrEqualTo(8)); // 8 base shelves + curated rails
+    expect(home.length, 4); // the shelves the trial can actually fill
     final all =
         home.firstWhere((s) => s['slug'] == 'all-dramas')['series'] as List;
-    expect(all.length, 1000);
+    expect(all.length, 4);
     expect(
         SeriesModel.fromJson(Map<String, dynamic>.from(all.first as Map))
             .title
             .isNotEmpty,
         true);
-    final d = m.respond('GET', '/series/series-lib-5', {})!['data'];
-    expect(d['series']['id'], 'series-lib-5');
-    final eps = m.respond('GET', '/series/series-lib-5/episodes', {})!['data']
-        ['episodes'] as List;
+    final d = m.respond('GET', '/series/trial-wolf-king-twins', {})!['data'];
+    expect(d['series']['id'], 'trial-wolf-king-twins');
+    final eps = m.respond('GET', '/series/trial-wolf-king-twins/episodes',
+        {})!['data']['episodes'] as List;
     expect(eps.length, greaterThan(1));
-    final pb =
-        m.respond('GET', '/episodes/series-lib-5-ep1/playback', {})!['data'];
-    expect(pb['videoUrl'], kSampleVideoUrl);
+    final pb = m.respond(
+        'GET', '/episodes/trial-wolf-king-twins-ep1/playback', {})!['data'];
+    expect(pb['videoUrl'], 'asset:assets/episodes/wolf-king-twins_ep01.mp4');
     expect(
-        m.respond('GET', '/episodes/series-lib-5-ep1/playback', {})!['data']
-            ['captionLanguages'],
+        m.respond('GET', '/episodes/trial-wolf-king-twins-ep1/playback', {})!
+            ['data']['captionLanguages'],
         ['ar', 'en']);
-    m.respond('POST', '/series/series-lib-5/favorite', {}, {'add': true});
+    m.respond('POST', '/series/trial-wolf-king-twins/favorite', {},
+        {'add': true});
     expect(
         (m.respond('GET', '/me/library/my-list', {})!['data']['series'] as List)
             .length,
         1);
     m.respond('POST', '/me/watch-history', {}, {
-      'seriesId': 'series-lib-5',
+      'seriesId': 'trial-wolf-king-twins',
       'episodeNumber': 2,
       'positionSeconds': 10
     });
@@ -46,12 +48,15 @@ void main() {
                 as List)
             .length,
         1);
-    m.respond('POST', '/series/series-lib-5/comments', {}, {'body': 'hi'});
+    m.respond(
+        'POST', '/series/trial-wolf-king-twins/comments', {}, {'body': 'hi'});
     expect(
-        (m.respond('GET', '/series/series-lib-5/comments', {})!['data']['items']
-                as List)
+        (m.respond('GET', '/series/trial-wolf-king-twins/comments', {})!['data']
+                ['items'] as List)
             .length,
         1);
+    // An id the catalogue does not hold is a miss, not an invented entry.
+    expect(m.respond('GET', '/series/series-lib-5', {}), isNull);
     expect(m.vttFor('ar'), startsWith('WEBVTT'));
     expect(
         m.respond('POST', '/auth/firebase', {})!['data']['tokens']
@@ -59,7 +64,12 @@ void main() {
         isNotEmpty);
     expect(m.respond('GET', '/auth/me', {})!['data']['user'], isNotNull);
     expect(
-        (m.respond('GET', '/search', {'q': '岁岁'})!['data']['series'] as List)
+        (m.respond('GET', '/search', {'q': 'Wolf'})!['data']['series'] as List)
+            .isNotEmpty,
+        true);
+    // The Chinese title is searchable too.
+    expect(
+        (m.respond('GET', '/search', {'q': '福宝'})!['data']['series'] as List)
             .isNotEmpty,
         true);
   });

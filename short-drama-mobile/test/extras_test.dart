@@ -58,8 +58,7 @@ void main() {
     expect(watchTimeAchievements(2000).where((a) => a.$3).length, 4);
   });
 
-  test('genre filter + because-you-watched data come from the library',
-      () async {
+  test('genre filter and watch history come from the catalogue', () async {
     SharedPreferences.setMockInitialValues({});
     final m = MockApi.instance;
     await m.ensureLoaded();
@@ -70,33 +69,43 @@ void main() {
     final list = m.respond('GET', '/genres/$gid/series', {'limit': 60})!['data']
         ['series'] as List;
     expect(list, isNotEmpty);
+    expect(list.every((x) => (x as Map)['genreId'] == gid), true);
     final first = list.first as Map;
     m.respond('POST', '/me/watch-history', {},
         {'seriesId': first['id'], 'episodeNumber': 1, 'positionSeconds': 5});
     final hist = m.respond('GET', '/me/library/continue', {})!['data']
         ['history'] as List;
-    final gid2 = (hist.first['series'] ?? hist.first['Series'])['genreId'];
-    expect(gid2, gid);
-    expect(list.where((x) => x['id'] != first['id']), isNotEmpty);
+    expect((hist.first['series'] ?? hist.first['Series'])['id'], first['id']);
+    // The trial set has one series per genre, so "because you watched" has
+    // nothing else to show. It must say so by staying empty, not by inventing
+    // a shelf.
+    final sameGenre = list.where((x) => (x as Map)['id'] != first['id']);
+    expect(sameGenre, isEmpty);
   });
+
 }
 
 void _episodesTests() {
-  test('every episode of a 200-episode series is listed and playable',
+  test('every episode of a trial series is listed and plays its own file',
       () async {
     SharedPreferences.setMockInitialValues({});
     final m = MockApi.instance;
     await m.ensureLoaded();
     final raw =
         m.respond('GET', '/series', {'limit': 1000})!['data']['series'] as List;
-    final big =
-        raw.cast<Map>().firstWhere((s) => (s['totalEpisodes'] as num) > 150);
+    expect(raw.length, 4);
+    final big = raw.cast<Map>().reduce((a, b) =>
+        (a['totalEpisodes'] as num) >= (b['totalEpisodes'] as num) ? a : b);
     final eps = m.respond('GET', '/series/${big['id']}/episodes', {})!['data']
         ['episodes'] as List;
     expect(eps.length, big['totalEpisodes']);
-    expect(
-        m.respond('GET', '/episodes/${big['id']}-ep${eps.length}/playback',
-            {})!['data']['videoUrl'],
-        kSampleVideoUrl);
+    expect(eps.length, greaterThan(1));
+    for (final e in eps) {
+      final url = m.respond(
+              'GET', '/episodes/${(e as Map)['id']}/playback', {})!['data']
+          ['videoUrl'] as String;
+      expect(url, startsWith('asset:assets/episodes/'));
+      expect(url, isNot(kSampleVideoUrl));
+    }
   });
 }
