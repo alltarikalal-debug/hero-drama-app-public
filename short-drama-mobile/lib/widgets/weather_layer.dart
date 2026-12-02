@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 
+import '../core/hero_config.dart';
 import '../services/app_config_service.dart';
 import '../services/character_lines.dart';
 import '../services/character_service.dart';
@@ -148,6 +149,11 @@ class _WeatherLayerState extends State<WeatherLayer>
                       },
                     ),
                   ),
+                ),
+              if (HeroConfig.fogEnabled &&
+                  (e.kind == WxKind.clouds || e.kind == WxKind.rain))
+                Positioned.fill(
+                  child: RepaintBoundary(child: PackFog(env: env)),
                 ),
               if (PackWeather.enabled &&
                   !_packFailed &&

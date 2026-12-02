@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../presentation/app_settings/app_settings.dart';
 import '../presentation/auth/login_screen.dart';
 import '../presentation/qa/qa_placements.dart';
+import '../presentation/qa/qa_weather.dart';
 import '../presentation/legal/legal_screens.dart';
 import '../presentation/legal/legal_extra.dart';
 import '../presentation/maintenance/maintenance_screen.dart';
@@ -30,9 +31,11 @@ class AppRoutes {
 
   /// QA only, opened by QA_START_ROUTE; nothing in the app navigates here.
   static const String qaPlacements = '/qa-placements';
+  static const String qaWeather = '/qa-weather';
 
   static Map<String, WidgetBuilder> routes = {
     qaPlacements: (context) => const QaPlacements(),
+    qaWeather: (context) => const QaWeather(),
     initial: (context) => const SplashScreen(),
     splash: (context) => const SplashScreen(),
     home: (context) => const MainTabs(),

@@ -320,9 +320,18 @@ class HeroConfig {
 
   // weather.clouds.art  'pack' = the owner's drifting cloud (default),
   // 'drawn' = the code-painted clouds. Anything else falls back to 'pack'.
+  // 'muse' = Muse's four cloud variants (opt-in, owner's cloud stays default).
   static String get cloudArt {
     final v = _str(_cloudsSec, 'art', 'pack').toLowerCase();
-    return v == 'drawn' ? 'drawn' : 'pack';
+    if (v == 'drawn') return 'drawn';
+    if (v == 'muse') return 'muse';
+    return 'pack';
+  }
+
+  // weather.fog.enabled  Muse's fog layer under the clouds (default off).
+  static bool get fogEnabled {
+    final v = _sec('weather')['fog'];
+    return v is Map && _bool(Map<String, dynamic>.from(v), 'enabled', false);
   }
 
   // weather.clouds.count  how many clouds drift at once (default 3, 1-4).

@@ -16,7 +16,24 @@ class PackClouds {
   static const String asset = 'assets/weather/pack/clouds_drift.webp';
 
   /// Dashboard: `weather.clouds.art` = `pack` (default) or `drawn`.
-  static bool get enabled => HeroConfig.cloudArt == 'pack';
+  static bool get enabled => HeroConfig.cloudArt != 'drawn';
+
+  /// Muse's variants (weather.clouds.art = muse): asset, native width, height.
+  static bool get muse => HeroConfig.cloudArt == 'muse';
+  static const List<List<Object>> museVariants = [
+    ['assets/weather/pack/muse/cloud_large_light.webp', 256, 164],
+    ['assets/weather/pack/muse/cloud_medium_light.webp', 208, 136],
+    ['assets/weather/pack/muse/cloud_small_light.webp', 168, 112],
+    ['assets/weather/pack/muse/cloud_medium_dark.webp', 208, 136],
+  ];
+  static const String fogAsset = 'assets/weather/pack/muse/fog_dense.webp';
+  static const List<String> museAssets = [
+    'assets/weather/pack/muse/cloud_large_light.webp',
+    'assets/weather/pack/muse/cloud_medium_light.webp',
+    'assets/weather/pack/muse/cloud_small_light.webp',
+    'assets/weather/pack/muse/cloud_medium_dark.webp',
+    'assets/weather/pack/muse/fog_dense.webp',
+  ];
 
   /// How many clouds drift at once. Three reads as weather without cost; the
   /// dashboard can lower it to 1 or 2 on a weak device.
@@ -63,6 +80,11 @@ class _PackCloudDriftState extends State<PackCloudDrift>
     super.didChangeDependencies();
     if (_warmed) return;
     _warmed = true;
+    if (PackClouds.muse) {
+      for (final a in PackClouds.museAssets) {
+        precacheImage(AssetImage(a), context).catchError((Object _) {});
+      }
+    }
     precacheImage(const AssetImage(PackClouds.asset), context)
         .catchError((Object _) {
       if (!mounted) return;
@@ -97,8 +119,9 @@ class _PackCloudDriftState extends State<PackCloudDrift>
               final children = <Widget>[];
               for (var i = 0; i < count; i++) {
                 final s = _slots[i];
-                final cw = 139 * s[0];
-                final ch = 69 * s[0];
+                final v = PackClouds.muse ? PackClouds.museVariants[i] : null;
+                final cw = (v != null ? (v[1] as int) * 0.8 : 139.0) * s[0];
+                final ch = (v != null ? (v[2] as int) * 0.8 : 69.0) * s[0];
                 final span = w + cw;
                 final travelled = (s[3] * span + s[2] * t) % span;
                 children.add(Positioned(
@@ -107,7 +130,7 @@ class _PackCloudDriftState extends State<PackCloudDrift>
                   width: cw,
                   height: ch,
                   child: Image.asset(
-                    PackClouds.asset,
+                    v != null ? v[0] as String : PackClouds.asset,
                     fit: BoxFit.fill,
                     filterQuality: FilterQuality.low,
                     gaplessPlayback: true,
@@ -118,6 +141,60 @@ class _PackCloudDriftState extends State<PackCloudDrift>
               }
               return Stack(children: children);
             },
+          ),
+        ),
+      );
+    });
+  }
+}
+
+/// Muse's fog: one wide haze strip along the lower third, drifting slowly.
+/// Off unless the dashboard sets `weather.fog.enabled = true`.
+class PackFog extends StatefulWidget {
+  const PackFog({super.key, required this.env});
+  final double env;
+
+  @override
+  State<PackFog> createState() => _PackFogState();
+}
+
+class _PackFogState extends State<PackFog> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(seconds: 40))
+        ..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth * 1.4;
+      final h = w * 96 / 264;
+      return IgnorePointer(
+        child: Opacity(
+          opacity: (widget.env * 0.9).clamp(0.0, 1.0),
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) => Stack(children: [
+              Positioned(
+                left: -(w - box.maxWidth) * _c.value,
+                top: box.maxHeight * 0.62,
+                width: w,
+                height: h,
+                child: Image.asset(
+                  PackClouds.fogAsset,
+                  fit: BoxFit.fill,
+                  filterQuality: FilterQuality.low,
+                  gaplessPlayback: true,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
+            ]),
           ),
         ),
       );
