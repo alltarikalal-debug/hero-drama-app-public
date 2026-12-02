@@ -322,7 +322,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Padding(
-                    padding: EdgeInsets.all(_cnTileFilled.contains(p) ? 0 : 8),
+                    padding: EdgeInsets.all(_cnTileFilled.contains(p) ? 0 : 5),
                     child: Image.asset(
                       _cnLogos[p]!,
                       fit: BoxFit.contain,
