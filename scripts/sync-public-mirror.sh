@@ -30,6 +30,7 @@ git archive "$SRC_REF" | tar -x -C "$WORK"
 # Everything removed here must stay out of the public mirror. Add to this list,
 # never around it.
 EXCLUDE=(
+  "scripts/sync-public-mirror.sh"                    # holds the scan patterns, not for CI
   "agent-workspace"                                  # Muse's workspace, not needed for CI
   "backend/data/app.db"                              # local SQLite data
   "backend/data/app.db-wal"
