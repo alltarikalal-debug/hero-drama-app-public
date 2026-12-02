@@ -1,3 +1,4 @@
+import '../core/hero_config.dart';
 import '../presentation/legal/legal_config.dart';
 import 'package:drama_now/services/api/api_client.dart';
 
@@ -70,6 +71,7 @@ class AppConfigService {
       if (brand is Map) _brand = Map<String, dynamic>.from(brand);
       final promo = data['promo'];
       if (promo is Map) _promo = Map<String, dynamic>.from(promo);
+      HeroConfig.apply(data['hero']);
       final economy = data['economy'];
       if (economy is Map) _economy = Map<String, dynamic>.from(economy);
       _loaded = true;

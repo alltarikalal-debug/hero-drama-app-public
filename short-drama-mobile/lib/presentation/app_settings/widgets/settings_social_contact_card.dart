@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/hero_config.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../widgets/top_toast.dart';
 import 'settings_menu_card.dart';
@@ -23,12 +24,14 @@ class SettingsSocialContactCard extends StatelessWidget {
   final Color textColor;
   final Color secondaryTextColor;
 
-  static const _links = <_SocialBrand, String>{
-    _SocialBrand.instagram: '',
-    _SocialBrand.facebook: '',
-    _SocialBrand.x: '',
-    _SocialBrand.tiktok: '',
-  };
+  // Owner's own pages (dashboard "Hero settings" can override). X and TikTok
+  // stay empty until the owner has accounts there, so they are not shown.
+  static Map<_SocialBrand, String> get _links => <_SocialBrand, String>{
+        _SocialBrand.instagram: HeroConfig.instagramUrl,
+        _SocialBrand.facebook: HeroConfig.facebookUrl,
+        _SocialBrand.x: '',
+        _SocialBrand.tiktok: '',
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +67,7 @@ class SettingsSocialContactCard extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: _SocialBrand.values
+                .where((b) => _links[b]!.isNotEmpty)
                 .map(
                   (brand) => _SocialCircleButton(
                     brand: brand,

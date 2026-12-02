@@ -182,6 +182,10 @@ class _LegalDocumentScreenState extends State<_LegalDocumentScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (widget.slug == 'privacy') ...[
+                CompanyDetailsCard(zh: showZh),
+                const SizedBox(height: 16),
+              ],
               SelectableText(LegalConfig.fill(showZh ? zhText : en), style: bodyStyle),
             ],
           ),
@@ -308,6 +312,58 @@ class LicensesScreen extends StatelessWidget {
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Company details + official seal shown at the top of the Privacy Policy,
+/// in English or Simplified Chinese.
+class CompanyDetailsCard extends StatelessWidget {
+  const CompanyDetailsCard({super.key, required this.zh});
+  final bool zh;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final label = (theme.textTheme.labelMedium ?? const TextStyle())
+        .copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final value = (theme.textTheme.bodyMedium ?? const TextStyle())
+        .copyWith(height: 1.45, fontWeight: FontWeight.w600);
+    Widget row(String l, String v) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Text(l, style: label), const SizedBox(height: 2), SelectableText(v, style: value)],
+          ),
+        );
+    return Container(
+      key: const Key('legal_company_card'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(zh ? '公司信息' : 'Company information',
+              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 12),
+          Center(
+            child: Image.asset('assets/images/company_seal.webp',
+                width: 200, semanticLabel: zh ? '公司公章' : 'Company seal'),
+          ),
+          const SizedBox(height: 12),
+          row(zh ? '公司名称' : 'Company',
+              zh ? LegalConfig.companyZh : '${LegalConfig.companyEn}\n${LegalConfig.companyZh}'),
+          row(zh ? '地址' : 'Address',
+              zh ? LegalConfig.addressZh : '${LegalConfig.addressEn}\n${LegalConfig.addressZh}'),
+          row(zh ? '电话' : 'Phone', LegalConfig.phone),
+          row(zh ? '国家' : 'Country', zh ? LegalConfig.countryZh : LegalConfig.countryEn),
         ],
       ),
     );

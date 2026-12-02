@@ -1,3 +1,4 @@
+import 'package:drama_now/core/hero_config.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -101,6 +102,17 @@ class MockApi {
       'balanceAfter': _balance,
       'createdAt': clock().toUtc().toIso8601String(),
     });
+  }
+
+  String? _snakeDay;
+  int _snakeToday = 0;
+
+  /// Snake's own daily counter; resets at HeroConfig.snakeResetHour (local).
+  void _rollSnakeDay() {
+    final today = dayKey(clock().subtract(Duration(hours: HeroConfig.snakeResetHour)));
+    if (_snakeDay == today) return;
+    _snakeDay = today;
+    _snakeToday = 0;
   }
 
   /// Day-scoped counters reset at local midnight.
@@ -218,6 +230,8 @@ class MockApi {
       _watchSecondsToday = (m['watchSecondsToday'] as num?)?.toInt() ?? 0;
       _watchClaimedToday = (m['watchClaimedToday'] as num?)?.toInt() ?? 0;
       _referred = m['referred'] == true;
+      _snakeDay = m['snakeDay'] as String?;
+      _snakeToday = (m['snakeToday'] as num?)?.toInt() ?? 0;
     } catch (_) {}
   }
 
@@ -255,6 +269,8 @@ class MockApi {
             'watchSecondsToday': _watchSecondsToday,
             'watchClaimedToday': _watchClaimedToday,
             'referred': _referred,
+            'snakeDay': _snakeDay,
+            'snakeToday': _snakeToday,
           }));
     } catch (_) {}
   }
@@ -318,7 +334,9 @@ class MockApi {
 
   Map<String, dynamic> _episode(String seriesId, [int n = 1]) {
     final id = '$seriesId-ep$n';
-    final free = n <= kFreeEpisodes;
+    final free = n <= HeroConfig.freeEpisodes;
+    final total = ((_byId[seriesId]?['totalEpisodes'] as num?)?.toInt() ?? 1).clamp(1, 1000);
+    final price = HeroConfig.episodePrice(n, total);
     return {
       'id': id,
       'seriesId': seriesId,
@@ -330,7 +348,7 @@ class MockApi {
       'thumbnailUrl': null,
       'durationSeconds': 50,
       'isFree': free,
-      'coinCost': free ? 0 : kEpisodeCoinCost,
+      'coinCost': free ? 0 : price,
       'isVipOnly': false,
       'isUnlocked': free || _unlocked.contains(id),
       'publishedAt': '2026-11-29T00:00:00.000Z',
@@ -823,6 +841,34 @@ class MockApi {
         _save();
         return ok({'success': true});
       }
+      // --- Snake: score -> coins through the real balance + ledger -------
+      if (p == '/games/snake/score') {
+        _rollSnakeDay();
+        final score = ((data['score'] as num?)?.toInt() ?? 0).clamp(0, 1000000);
+        final ms = ((data['durationMs'] as num?)?.toInt() ?? 0).clamp(0, 86400000);
+        final ppc = HeroConfig.snakePointsPerCoin;
+        final cap = HeroConfig.snakeDailyCapCoins;
+        // Plausibility: a lantern is 5 points and takes time to reach.
+        final maxScore = (ms / 1000 * 2.5).floor() + 10;
+        final valid = score <= maxScore;
+        final raw = valid ? score ~/ ppc : 0;
+        final grant = valid ? math.min(raw, math.max(0, cap - _snakeToday)) : 0;
+        if (grant > 0) {
+          _snakeToday += grant;
+          _credit(grant, 'snake');
+          _save();
+        }
+        return ok({
+          'success': valid,
+          'coins': grant,
+          'balance': _balance,
+          'pointsPerCoin': ppc,
+          'dailyCap': cap,
+          'earnedToday': _snakeToday,
+          'capped': _snakeToday >= cap,
+          if (!valid) 'message': 'Score rejected as implausible.',
+        });
+      }
       // --- coin economy: spend ------------------------------------------
       final unlockM = RegExp(r'^/episodes/([^/]+)/unlock$').firstMatch(p);
       if (unlockM != null) {
@@ -830,24 +876,39 @@ class MockApi {
         final m = RegExp(r'^(.*)-ep(\d+)$').firstMatch(epId);
         if (m == null) return ok({'success': false, 'code': 'NOT_FOUND'});
         final n = int.tryParse(m.group(2)!) ?? 1;
-        if (n <= kFreeEpisodes || _unlocked.contains(epId)) {
+        final sid = m.group(1)!;
+        final total = ((_byId[sid]?['totalEpisodes'] as num?)?.toInt() ?? 1).clamp(1, 1000);
+        final cost = HeroConfig.episodePrice(n, total);
+        if (n <= HeroConfig.freeEpisodes || _unlocked.contains(epId)) {
           return ok({'success': true, 'alreadyUnlocked': true, 'balance': _balance});
         }
-        if (_balance < kEpisodeCoinCost) {
+        // Strict sequential unlocking: episode n needs episode n-1 first,
+        // even with enough coins (setting unlock.sequential).
+        if (HeroConfig.sequentialUnlock && n - 1 > HeroConfig.freeEpisodes && !_unlocked.contains('$sid-ep${n - 1}')) {
+          return ok({
+            'success': false,
+            'code': 'PREVIOUS_LOCKED',
+            'message': 'Unlock episode ${n - 1} first.',
+            'needEpisode': n - 1,
+            'balance': _balance,
+            'cost': cost
+          });
+        }
+        if (_balance < cost) {
           return ok({
             'success': false,
             'code': 'INSUFFICIENT_COINS',
-            'message': 'Need $kEpisodeCoinCost coins, balance is $_balance',
+            'message': 'Need $cost coins, balance is $_balance',
             'balance': _balance,
-            'cost': kEpisodeCoinCost
+            'cost': cost
           });
         }
-        _debit(kEpisodeCoinCost, 'episode_unlock');
+        _debit(cost, 'episode_unlock');
         _unlocked.add(epId);
         _save();
         return ok({
           'success': true,
-          'coins': kEpisodeCoinCost,
+          'coins': cost,
           'balance': _balance,
           'isUnlocked': true
         });
@@ -856,6 +917,13 @@ class MockApi {
     }
     final limit = int.tryParse('${query['limit'] ?? ''}') ?? 40;
     switch (p) {
+      case '/games/snake/status':
+        _rollSnakeDay();
+        return ok({
+          'earnedToday': _snakeToday,
+          'dailyCap': HeroConfig.snakeDailyCapCoins,
+          'pointsPerCoin': HeroConfig.snakePointsPerCoin,
+        });
       case '/config':
         return ok(_raw['config']);
       case '/image-ads':

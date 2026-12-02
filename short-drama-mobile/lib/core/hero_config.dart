@@ -1,0 +1,130 @@
+import 'dart:math' as math;
+
+/// Dashboard-tunable settings added in build 1.1.0. They arrive inside
+/// `GET /config` under the key `hero` (server setting `hero_json`, edited in
+/// the admin dashboard, tab "Hero settings"). Every value has a documented
+/// default here, used when the API is down or a key is missing, so nothing
+/// breaks offline. The offline mock serves the same `hero` block from
+/// assets/mock/config.json, so offline and remote look identical to the app.
+class HeroConfig {
+  HeroConfig._();
+
+  static Map<String, dynamic> _m = const {};
+
+  static void apply(Object? hero) {
+    _m = hero is Map ? Map<String, dynamic>.from(hero) : const {};
+  }
+
+  static Map<String, dynamic> _sec(String k) {
+    final v = _m[k];
+    return v is Map ? Map<String, dynamic>.from(v) : const {};
+  }
+
+  static int _int(Map<String, dynamic> s, String k, int d, {int min = 0, int max = 1000000000}) {
+    final v = s[k];
+    final n = v is num ? v.toInt() : int.tryParse('${v ?? ''}');
+    return (n ?? d).clamp(min, max);
+  }
+
+  static bool _bool(Map<String, dynamic> s, String k, bool d) {
+    final v = s[k];
+    return v is bool ? v : d;
+  }
+
+  static String _str(Map<String, dynamic> s, String k, String d) {
+    final v = '${s[k] ?? ''}'.trim();
+    return v.isEmpty ? d : v;
+  }
+
+  // ---- Social (default: the owner's pages) ----
+  static const String defaultFacebook =
+      'https://www.facebook.com/profile.php?id=1340333599167943';
+  static const String defaultInstagram = 'https://www.instagram.com/heroapp2026/';
+  static String get facebookUrl => _str(_sec('social'), 'facebook', defaultFacebook);
+  static String get instagramUrl => _str(_sec('social'), 'instagram', defaultInstagram);
+  static const String instagramHandle = '@heroapp2026';
+
+  // ---- Login providers (dashboard: enable/disable; keys live on the server) ----
+  static const providers = ['wechat', 'qq', 'weibo', 'douyin', 'google'];
+  static bool loginEnabled(String p) => _bool(_sec('login'), '${p}Enabled', true);
+  /// Public app id/client key for [p]. Empty = not configured, the button then
+  /// says so honestly instead of pretending to sign in.
+  static String loginKey(String p) => _str(_sec('login'), '${p}AppId', '');
+
+  // ---- Episode price ladder + unlocking ----
+  /// Ladder steps: episode position as % of the series -> price. Default is
+  /// 30 early, 45 mid, 60 at the peak, back to 45 for the finale.
+  static const List<Map<String, int>> defaultLadder = [
+    {'upToPct': 33, 'price': 30},
+    {'upToPct': 66, 'price': 45},
+    {'upToPct': 90, 'price': 60},
+    {'upToPct': 100, 'price': 45},
+  ];
+
+  static List<Map<String, int>> get ladder {
+    final v = _sec('unlock')['ladder'];
+    if (v is List && v.isNotEmpty) {
+      final out = <Map<String, int>>[];
+      for (final e in v) {
+        if (e is Map && e['upToPct'] is num && e['price'] is num) {
+          out.add({'upToPct': (e['upToPct'] as num).toInt(), 'price': (e['price'] as num).toInt()});
+        }
+      }
+      if (out.isNotEmpty) {
+        out.sort((a, b) => a['upToPct']!.compareTo(b['upToPct']!));
+        return out;
+      }
+    }
+    return defaultLadder;
+  }
+
+  static int get freeEpisodes => _int(_sec('unlock'), 'freeEpisodes', 3, max: 1000);
+  static bool get sequentialUnlock => _bool(_sec('unlock'), 'sequential', true);
+
+  /// Price in coins of episode [n] of [total]. 0 for free episodes.
+  static int episodePrice(int n, int total, {List<Map<String, int>>? ladderOverride, int? free}) {
+    if (n <= (free ?? freeEpisodes)) return 0;
+    final steps = ladderOverride ?? ladder;
+    final t = math.max(1, total);
+    final pct = (n * 100 / t);
+    for (final s in steps) {
+      if (pct <= s['upToPct']!) return s['price']!;
+    }
+    return steps.last['price']!;
+  }
+
+  // ---- Ads ----
+  /// First episode that may show an interstitial (default 3).
+  static int get adsFromEpisode => _int(_sec('ads'), 'fromEpisode', 3, min: 1, max: 1000);
+  /// 'break' = at the natural break at the end of the episode, 'mid' = once at
+  /// a random moment inside the episode. Always at most one per episode.
+  static String get adPlacement => _str(_sec('ads'), 'placement', 'break');
+  static int get rewardedCoins => _int(_sec('ads'), 'rewardedCoins', 20, max: 1000);
+  static int get rewardedDailyCap => _int(_sec('ads'), 'rewardedDailyCoins', 200, max: 100000);
+
+  // ---- Subscription split ----
+  static bool get subNoAds => _bool(_sec('subscription'), 'noAds', true);
+  static bool get subUnlockAll => _bool(_sec('subscription'), 'unlockAll', true);
+  static bool get subHdQuality => _bool(_sec('subscription'), 'hdQuality', true);
+  static bool get subBonusCoins => _bool(_sec('subscription'), 'bonusCoinsMultiplier', true);
+
+  // ---- Snake ----
+  static int get snakePointsPerCoin => _int(_sec('snake'), 'pointsPerCoin', 15, min: 1, max: 100000);
+  static int get snakeDailyCapCoins => _int(_sec('snake'), 'dailyCapCoins', 120, max: 100000);
+  /// Hour (0-23, device-local) at which the daily snake cap resets.
+  static int get snakeResetHour => _int(_sec('snake'), 'resetHour', 0, max: 23);
+  static bool get snakeEnabled => _bool(_sec('snake'), 'enabled', true);
+
+  /// Coins for a round of [score] points (pure; shared by UI, mock and tests).
+  static int snakeCoinsFor(int score, {int? pointsPerCoin}) =>
+      score ~/ (pointsPerCoin ?? snakePointsPerCoin);
+
+  // ---- Share ----
+  static String get shareBase => _str(_sec('share'), 'baseUrl', 'https://www.herodramaapp.com');
+  static String get shareText => _str(_sec('share'), 'text', 'Watch this on HERO Drama');
+
+  // ---- Notifications (types switchable from the dashboard) ----
+  static bool get pushNewEpisode => _bool(_sec('push'), 'newEpisode', true);
+  static bool get pushStreak => _bool(_sec('push'), 'streakReminder', true);
+  static bool get pushCoinsReady => _bool(_sec('push'), 'coinsReady', true);
+}

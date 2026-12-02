@@ -8,8 +8,19 @@ class LegalConfig {
   static const String websiteUrl = 'https://www.herodramaapp.com';
 
   // Placeholders the owner must fill (see docs/legal-placeholders.md).
-  static String company = '[COMPANY NAME]';
-  static String address = '[POSTAL ADDRESS]';
+  // Company details supplied by the owner (Dec 2, 2026). The dashboard legal
+  // editor can still override them (GET /legal values).
+  static const String companyZh = '广州大白小黑影视传媒有限公司';
+  static const String companyEn = 'Guangzhou Dabai Xiaohei Film & Television Media Co., Ltd.';
+  static const String addressZh = '广东省广州市天河区珠江新城星汇国际中心A座1208室';
+  static const String addressEn =
+      'Room 1208, Tower A, Xinghui International Center, Zhujiang New Town, Tianhe District, Guangzhou, Guangdong, China';
+  static const String phoneDefault = '+86 131 2345 6789';
+  static const String countryEn = 'China';
+  static const String countryZh = '中国';
+  static String phone = phoneDefault;
+  static String company = '$companyEn ($companyZh)';
+  static String address = '$addressEn ($addressZh)';
   static String supportEmail = '[SUPPORT EMAIL]';
   static String dmcaEmail = '[COPYRIGHT / DMCA EMAIL]';
   static String jurisdiction = '[GOVERNING LAW / JURISDICTION]';
@@ -21,8 +32,8 @@ class LegalConfig {
   static const String termsWebUrl = '$websiteUrl/terms';
   static const String deleteWebUrl = '$websiteUrl/delete-account';
 
-  static const String _phCompany = '[COMPANY NAME]';
-  static const String _phAddress = '[POSTAL ADDRESS]';
+  static final String _phCompany = '$companyEn ($companyZh)';
+  static final String _phAddress = '$addressEn ($addressZh)';
   static const String _phEmail = '[SUPPORT EMAIL]';
   static const String _phDmca = '[COPYRIGHT / DMCA EMAIL]';
   static const String _phLaw = '[GOVERNING LAW / JURISDICTION]';
@@ -41,6 +52,7 @@ class LegalConfig {
     }
     company = pick('company', _phCompany);
     address = pick('address', _phAddress);
+    phone = pick('phone', phoneDefault);
     supportEmail = pick('supportEmail', _phEmail);
     dmcaEmail = pick('dmcaEmail', _phDmca);
     jurisdiction = pick('jurisdiction', _phLaw);

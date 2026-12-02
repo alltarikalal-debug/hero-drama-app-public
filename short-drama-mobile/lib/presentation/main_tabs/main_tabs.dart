@@ -27,6 +27,7 @@ import '../drama/shorts_content.dart';
 import '../drama/rewards_content.dart';
 import '../drama/my_list_content.dart';
 import '../drama/profile_content.dart';
+import '../snake/snake_screen.dart';
 import '../drama/drama_navigation.dart';
 import '../../services/weather_service.dart';
 
@@ -55,6 +56,7 @@ class _MainTabsState extends State<MainTabs>
     CharacterLines.of('tab2', salt: 0),
     CharacterLines.of('tab3', salt: 0),
     CharacterLines.of('tab4', salt: 0),
+    '',
   ];
 
   static const _tabTitles = [
@@ -63,6 +65,7 @@ class _MainTabsState extends State<MainTabs>
     'Rewards',
     'My List',
     'Profile',
+    'Snake',
   ];
 
   /// Progress (0..1) of the most recent in-progress Continue Watching
@@ -91,6 +94,10 @@ class _MainTabsState extends State<MainTabs>
         ProfileContent(
           onGoToRewards: () => _onTabTapped(2),
           onGoToMyList: () => _onTabTapped(3),
+        ),
+        SnakeScreen(
+          isTabActive: _currentIndex == 5,
+          onClose: () => _onTabTapped(0),
         ),
       ];
 
@@ -284,6 +291,7 @@ class _MainTabsState extends State<MainTabs>
         body: Stack(children: [
          Column(
           children: [
+            if (_currentIndex != 5)
             _CollapsingHeader(
               controller: _headerController,
               title: _tabTitles[_currentIndex],
@@ -307,7 +315,7 @@ class _MainTabsState extends State<MainTabs>
          ),
          // The companion walks in on each tab (not over Shorts video) and
          // walks out again. Nothing in Classic.
-         if (_currentIndex != 1)
+         if (_currentIndex != 1 && _currentIndex != 5)
            Positioned(
              left: 0,
              bottom: 64,

@@ -6,6 +6,7 @@ enum MainTabBarIconKind {
   rewards,
   myList,
   profile,
+  snake,
 }
 
 class MainTabBarIcon extends StatelessWidget {
@@ -38,6 +39,8 @@ class MainTabBarIcon extends StatelessWidget {
             : Icons.bookmark_border_rounded;
       case MainTabBarIconKind.profile:
         return isSelected ? Icons.person_rounded : Icons.person_outline_rounded;
+      case MainTabBarIconKind.snake:
+        return isSelected ? Icons.videogame_asset_rounded : Icons.videogame_asset_outlined;
     }
   }
 

@@ -1,3 +1,4 @@
+import '../../core/hero_config.dart';
 import '../../core/zt.dart';
 import '../../core/qa_autopilot.dart';
 import '../../services/engagement.dart';
@@ -1246,6 +1247,12 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         }
         return;
       }
+      // Strict sequential unlocking: the previous episode must be unlocked
+      // first, even when the balance would cover this one.
+      if (HeroConfig.sequentialUnlock && !_isVip && _index > 0 && _episodes[_index - 1].isLocked) {
+        if (mounted) _showUnlockPreviousFirst(_episodes[_index - 1]);
+        return;
+      }
       // Coin unlock
       final res = await DramaService.instance.unlockEpisode(_current.id);
       if (res['success'] == true) {
@@ -1260,6 +1267,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         _episodes[_index] = fresh ?? _current.copyWith(isUnlocked: true);
         _invalidateSeriesCaches();
         _load();
+      } else if (res['code'] == 'PREVIOUS_LOCKED') {
+        if (mounted && _index > 0) _showUnlockPreviousFirst(_episodes[_index - 1]);
       } else if (res['code'] == 'INSUFFICIENT_COINS') {
         // Was a dead-end toast before: now a dialog with the exact
         // shortfall and an "Earn coins" action into the Rewards tab.
@@ -1272,6 +1281,34 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     } finally {
       _unlocking = false;
     }
+  }
+
+  /// Sequential rule dialog: says plainly why, and jumps to the earlier episode.
+  void _showUnlockPreviousFirst(EpisodeModel prev) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.backgroundDark,
+        title: const Text('Unlock in order', style: TextStyle(color: Colors.white)),
+        content: Text(
+          'Episode ${_current.episodeNumber} opens after episode ${prev.episodeNumber}. '
+          'Unlock episode ${prev.episodeNumber} first (${prev.coinCost} coins). '
+          'VIP unlocks everything at once.',
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Later')),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              setState(() => _index = _index - 1);
+              _load();
+            },
+            child: Text('Go to episode ${prev.episodeNumber}'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Insufficient-coins dialog: how many coins the user is short (computed

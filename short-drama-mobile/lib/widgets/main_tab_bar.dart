@@ -24,6 +24,7 @@ class MainTabBar extends StatelessWidget {
     MainTabBarIconKind.rewards,
     MainTabBarIconKind.myList,
     MainTabBarIconKind.profile,
+    MainTabBarIconKind.snake,
   ];
 
   @override
@@ -32,7 +33,7 @@ class MainTabBar extends StatelessWidget {
 
     return Consumer<LocaleProvider>(
       builder: (context, _, __) {
-        const labels = ['Discover', 'Shorts', 'Rewards', 'My List', 'Profile'];
+        final labels = ['Discover', 'Shorts', 'Rewards', 'My List', 'Profile', 'Snake'];
 
         final barColor =
             isDark ? const Color(0xFF000000) : AppTheme.surfaceLight;
