@@ -90,6 +90,9 @@ class CnAuthService {
       final uri = await got.future.timeout(const Duration(minutes: 5));
       await sub.cancel();
       final ticket = uri.queryParameters['ticket'];
+      if (uri.queryParameters['error'] == 'not_configured') {
+        return CnAuthResult.fail('${label(p)} sign-in is not set up on the server yet.');
+      }
       if (ticket == null || ticket.isEmpty) {
         return CnAuthResult.fail('${label(p)} sign-in was cancelled or refused.');
       }

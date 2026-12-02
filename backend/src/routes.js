@@ -637,6 +637,66 @@ async function handle(req, res, url, body) {
     if (!valid) return err(res, 403, 'INVALID_SIGNATURE', 'Playback token is invalid or expired');
     return ok(res, { valid: true, episodeId, userId, exp });
   }
+  // ---------- CN OAUTH (WeChat / QQ / Weibo / Douyin) ----------
+  // Wired, NOT verified against the real providers. Needs, per provider, env
+  // OAUTH_<WECHAT|QQ|WEIBO|DOUYIN>_SECRET (and the public app id from the dashboard
+  // Hero settings login.<provider>AppId or env OAUTH_<P>_APP_ID). Without them the
+  // callback redirects to the app with error=not_configured (no fake success).
+  let om; if (req.method === 'GET' && (om = /^\/auth\/oauth\/(wechat|qq|weibo|douyin)\/callback$/.exec(p))) {
+    const prov = om[1]; const PU = prov.toUpperCase();
+    const appBack = (qs) => { res.writeHead(302, { Location: 'com.shortdrama.watch://login-callback?provider=' + prov + '&' + qs }); return res.end(); };
+    const appId = process.env['OAUTH_' + PU + '_APP_ID'] || ((heroCfg().login || {})[prov + 'AppId']) || '';
+    const secret = process.env['OAUTH_' + PU + '_SECRET'] || '';
+    const code = q.get('code');
+    if (!appId || !secret) return appBack('error=not_configured');
+    if (!code) return appBack('error=cancelled');
+    const base = process.env.PUBLIC_API_BASE || ((req.headers['x-forwarded-proto'] || 'https') + '://' + req.headers.host);
+    const redirectUri = base.replace(/\/+$/, '') + '/api/v1/auth/oauth/' + prov + '/callback';
+    const J = async (u, init) => { const r = await fetch(u, init); const t = await r.text(); try { return JSON.parse(t); } catch { return Object.fromEntries(new URLSearchParams(t)); } };
+    let openid = null, name = null, image = null;
+    try {
+      if (prov === 'wechat') {
+        const t = await J('https://api.weixin.qq.com/sns/oauth2/access_token?' + new URLSearchParams({ appid: appId, secret, code, grant_type: 'authorization_code' }));
+        openid = t.unionid || t.openid;
+        if (t.access_token && t.openid) { const u = await J('https://api.weixin.qq.com/sns/userinfo?' + new URLSearchParams({ access_token: t.access_token, openid: t.openid })); name = u.nickname; image = u.headimgurl; }
+      } else if (prov === 'qq') {
+        const t = await J('https://graph.qq.com/oauth2.0/token?' + new URLSearchParams({ grant_type: 'authorization_code', client_id: appId, client_secret: secret, code, redirect_uri: redirectUri, fmt: 'json' }));
+        if (t.access_token) {
+          const me = await J('https://graph.qq.com/oauth2.0/me?' + new URLSearchParams({ access_token: t.access_token, fmt: 'json' }));
+          openid = me.openid;
+          if (openid) { const u = await J('https://graph.qq.com/user/get_user_info?' + new URLSearchParams({ access_token: t.access_token, oauth_consumer_key: appId, openid })); name = u.nickname; image = u.figureurl_qq_1; }
+        }
+      } else if (prov === 'weibo') {
+        const t = await J('https://api.weibo.com/oauth2/access_token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: appId, client_secret: secret, grant_type: 'authorization_code', code, redirect_uri: redirectUri }) });
+        openid = t.uid;
+        if (t.access_token && t.uid) { const u = await J('https://api.weibo.com/2/users/show.json?' + new URLSearchParams({ access_token: t.access_token, uid: t.uid })); name = u.screen_name; image = u.avatar_large; }
+      } else {
+        const t = await J('https://open.douyin.com/oauth/access_token/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_key: appId, client_secret: secret, code, grant_type: 'authorization_code' }) });
+        openid = t.data && t.data.open_id;
+      }
+    } catch (e) { console.error('[oauth] exchange failed', prov, e && e.message); return appBack('error=exchange_failed'); }
+    if (!openid) return appBack('error=exchange_failed');
+    global.__oauthTickets = global.__oauthTickets || new Map();
+    const ticket = auth.uid();
+    global.__oauthTickets.set(ticket, { prov, openid: String(openid), name: name || null, image: image || null, exp: Date.now() + 120000 });
+    return appBack('ticket=' + ticket);
+  }
+  if (req.method === 'POST' && p === '/auth/oauth/exchange') {
+    const tk = global.__oauthTickets && global.__oauthTickets.get(body && body.ticket);
+    if (!tk || tk.exp < Date.now() || tk.prov !== body.provider) return err(res, 401, 'INVALID_TICKET', 'Sign-in ticket is invalid or expired');
+    global.__oauthTickets.delete(body.ticket);
+    const fuid = 'oauth:' + tk.prov + ':' + tk.openid;
+    let user = get('SELECT * FROM users WHERE firebaseUid=?', fuid);
+    if (!user) {
+      const id = auth.uid(); const t = now();
+      run('INSERT INTO users(id,firebaseUid,email,name,image,deviceId,isGuest,coinBalance,createdAt,updatedAt,linkedAt,referralCode,xp) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        id, fuid, null, tk.name, tk.image, body.deviceId || null, 0, 0, t, t, t, referralCodeFor(id), 0);
+      grantCoins(id, sWelcome(), 'welcome_bonus', null);
+      user = get('SELECT * FROM users WHERE id=?', id);
+    }
+    touchDevice(req, user); user = get('SELECT * FROM users WHERE id=?', user.id);
+    return ok(res, { tokens: auth.issueTokens(user.id), user: userJson(user) });
+  }
   // ---------- AUTH ----------
   if (req.method === 'POST' && p === '/auth/firebase') {
     // Mode gate (auth.firebaseAuthMode): real RS256 verification when
