@@ -1,0 +1,31 @@
+# HERO 1.1 settings and keys
+
+All of these live in one server setting, `hero_json`, edited in the admin dashboard under **Hero settings**.
+The app reads it from `GET /config` (`hero` block) and uses the defaults below when the API is down or a value is missing.
+Offline mode serves the same shape from `assets/mock/config.json`.
+
+| Group | Key | Default |
+|---|---|---|
+| social | facebook, instagram | Tarik's Facebook page, instagram.com/heroapp2026 |
+| login | wechat/qq/weibo/douyin/google `Enabled`, `<p>AppId` | all enabled, ids empty |
+| unlock | freeEpisodes | 3 |
+| unlock | sequential | true (episode n needs n-1) |
+| unlock | ladder | 33:30, 66:45, 90:60, 100:45 (up to % of series : coins) |
+| ads | fromEpisode, placement (mid / break), interstitialUnit, rewardedUnit, rewardedCoins, rewardedDailyCoins | 3, mid, test units, 20, 200 |
+| subscription | noAds, unlockAll, hdQuality, bonusCoinsMultiplier | all true |
+| snake | enabled, pointsPerCoin, dailyCapCoins, resetHour | true, 15, 120, 0 (shared by Snake and Match-3) |
+| share | baseUrl, text | https://www.herodramaapp.com |
+| push | appId, newEpisode, streakReminder, coinsReady | empty, true, true, true |
+| worlds | classicOnTop | true |
+
+Legal page company details are in **Legal & Store** (defaults are the Guangzhou company details).
+
+## Keys still needed from the owner
+- WeChat, QQ, Weibo, Douyin: app id (dashboard) and secret (server env `OAUTH_<WECHAT|QQ|WEIBO|DOUYIN>_SECRET`, optional `OAUTH_<P>_APP_ID`, optional `PUBLIC_API_BASE`). Redirect URI to register: `<API>/api/v1/auth/oauth/<provider>/callback`. Written to spec, not tested against the real providers.
+- Google sign-in / Firebase: SHA-1 of the signing key in the Firebase console, `google-services.json`.
+- AdMob: app id (`android/app/src/main/res/values/strings.xml`, `admob_app_id`), interstitial unit and rewarded unit (dashboard).
+- OneSignal: app id (dashboard `push.appId` or app config) and the FCM key in the OneSignal dashboard. Pushes are sent from OneSignal; devices are tagged `push_new_episode`, `push_streak`, `push_coins_ready`.
+- Firebase Analytics / Crashlytics: `google-services.json`. Events: episode_start, episode_complete, unlock_attempt, unlock_success, ad_shown, ad_completed, subscription_screen_seen, purchase.
+
+## Character videos
+Drop `assets/characters/<id>/<pose>.mp4` (or .webm/.mov) next to the images. The app plays it looped and muted; without a video it uses the PNG as before. Video does not carry transparency on the phone player, so it plays on its own background.

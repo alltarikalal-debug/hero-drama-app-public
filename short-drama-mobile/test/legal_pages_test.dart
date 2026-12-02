@@ -16,7 +16,8 @@ void main() {
     expect(all.contains('WWW.'), isFalse);
     expect(all.contains('www.herodramaapp.com'), isTrue);
     expect(all.contains('[SUPPORT EMAIL]'), isTrue);
-    expect(all.contains('[COMPANY NAME]'), isTrue);
+    expect(all.contains('[COMPANY NAME]'), isFalse, reason: 'real company details are the default');
+    expect(all.contains('Guangzhou Dabai Xiaohei'), isTrue);
     expect(all.contains('{'), isFalse, reason: 'unfilled token');
     expect(all.contains('[Your Jurisdiction]'), isFalse);
   });
@@ -28,7 +29,7 @@ void main() {
     expect(t.contains('a@b.co'), isTrue);
     expect(t.contains('[SUPPORT EMAIL]'), isFalse);
     LegalConfig.applyRemote(null);
-    expect(LegalConfig.company, '[COMPANY NAME]');
+    expect(LegalConfig.company.contains('Guangzhou Dabai Xiaohei'), isTrue);
   });
 
   testWidgets('every legal page renders, with EN/中文 toggle and override', (t) async {
