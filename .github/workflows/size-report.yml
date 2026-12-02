@@ -34,16 +34,16 @@ jobs:
         env: { HD_ABIS: 'arm64-v8a,armeabi-v7a,x86_64' }
         run: |
           set -euo pipefail
-          flutter build apk --release
+          flutter build apk --release --target-platform android-arm,android-arm64,android-x64
           cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk-universal.apk
           stat -c '%s %n' /tmp/apk-universal.apk
 
       - name: Split APKs per ABI
         working-directory: short-drama-mobile
-        env: { HD_ABIS: 'arm64-v8a,armeabi-v7a,x86_64' }
+        env: { HD_ABIS: 'arm64-v8a,armeabi-v7a,x86_64', HD_SPLIT: '1' }
         run: |
           set -euo pipefail
-          flutter build apk --release --split-per-abi
+          flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64,android-x64
           ls -l build/app/outputs/flutter-apk/*.apk
           mkdir -p /tmp/splits && cp build/app/outputs/flutter-apk/*.apk /tmp/splits/ || true
           ls -l /tmp/splits
@@ -53,7 +53,7 @@ jobs:
         env: { HD_ABIS: 'arm64-v8a,armeabi-v7a,x86_64' }
         run: |
           set -euo pipefail
-          flutter build appbundle --release
+          flutter build appbundle --release --target-platform android-arm,android-arm64,android-x64
           ls -l build/app/outputs/bundle/release/
           cp build/app/outputs/bundle/release/app-release.aab /tmp/app-release.aab
           stat -c '%s %n' /tmp/app-release.aab
