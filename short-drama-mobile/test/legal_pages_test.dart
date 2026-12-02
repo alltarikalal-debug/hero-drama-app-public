@@ -6,6 +6,7 @@ import 'package:drama_now/presentation/legal/legal_screens.dart';
 import 'package:drama_now/presentation/legal/legal_texts.dart';
 
 void main() {
+  legalOverrideTests();
   test('no old email, website is lowercase www.herodramaapp.com', () {
     LegalConfig.applyRemote(null);
     final all = [
@@ -55,5 +56,19 @@ void main() {
     expect(find.text('Age rating & content'), findsOneWidget);
     LegalConfig.applyRemote(null);
     await t.pump(const Duration(seconds: 3));
+  });
+}
+
+void legalOverrideTests() {
+  test('dashboard phone, country, domain and seal url override the defaults', () {
+    LegalConfig.applyRemote({'values': {'phone': '+86 1', 'country': 'PRC', 'domain': 'https://Example.com/', 'sealUrl': 'https://x.test/s.png'}, 'pages': {}});
+    expect(LegalConfig.phone, '+86 1');
+    expect(LegalConfig.countryOverride, 'PRC');
+    expect(LegalConfig.siteHost, 'example.com');
+    expect(LegalConfig.fill('{WEBSITE_URL}'), 'https://example.com');
+    expect(LegalConfig.sealUrl, 'https://x.test/s.png');
+    LegalConfig.applyRemote(null);
+    expect(LegalConfig.siteHost, 'www.herodramaapp.com');
+    expect(LegalConfig.sealUrl, '');
   });
 }

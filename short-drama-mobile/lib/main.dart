@@ -25,6 +25,12 @@ import 'package:drama_now/services/audio_service.dart';
 import 'core/zt.dart';
 import 'l10n/app_localizations.dart';
 
+/// QA-only entry point override (`--dart-define=QA_START_ROUTE=/login`): opens
+/// the app straight on one named route so the emulator harness can screenshot
+/// that screen. Empty in every shipping build, where the splash screen stays
+/// the entry point.
+const String _qaStartRoute = String.fromEnvironment('QA_START_ROUTE');
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -154,7 +160,8 @@ class MyApp extends StatelessWidget {
             // 🚨 END CRITICAL SECTION
             debugShowCheckedModeBanner: false,
             routes: AppRoutes.routes,
-            initialRoute: AppRoutes.initial,
+            initialRoute:
+                _qaStartRoute.isEmpty ? AppRoutes.initial : _qaStartRoute,
           );
         },
       );

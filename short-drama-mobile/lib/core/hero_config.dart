@@ -106,7 +106,8 @@ class HeroConfig {
   static String get interstitialUnit => _str(_sec('ads'), 'interstitialUnit', '');
   static String get rewardedUnit => _str(_sec('ads'), 'rewardedUnit', '');
   static int get rewardedCoins => _int(_sec('ads'), 'rewardedCoins', 20, max: 1000);
-  static int get rewardedDailyCap => _int(_sec('ads'), 'rewardedDailyCoins', 200, max: 100000);
+  /// Rewarded ads per day. One source: the server applies hero.ads.* first, then its older Economy settings.
+  static int get rewardedDailyAds => _int(_sec('ads'), 'rewardedDailyAds', 5, max: 1000);
 
   // ---- Subscription split ----
   static bool get subNoAds => _bool(_sec('subscription'), 'noAds', true);

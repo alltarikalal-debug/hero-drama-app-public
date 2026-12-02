@@ -11,7 +11,7 @@ Offline mode serves the same shape from `assets/mock/config.json`.
 | unlock | freeEpisodes | 3 |
 | unlock | sequential | true (episode n needs n-1) |
 | unlock | ladder | 33:30, 66:45, 90:60, 100:45 (up to % of series : coins) |
-| ads | fromEpisode, placement (mid / break), interstitialUnit, rewardedUnit, rewardedCoins, rewardedDailyCoins | 3, mid, test units, 20, 200 |
+| ads | fromEpisode, placement (mid / break), interstitialUnit, rewardedUnit, rewardedCoins, rewardedDailyAds (these two override the older Economy-tab values) | 3, mid, test units, 20, 5 |
 | subscription | noAds, unlockAll, hdQuality, bonusCoinsMultiplier | all true |
 | snake | enabled, pointsPerCoin, dailyCapCoins, resetHour | true, 15, 120, 0 (shared by Snake and Match-3) |
 | share | baseUrl, text | https://www.herodramaapp.com |

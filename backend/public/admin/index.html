@@ -409,6 +409,10 @@ main h2{font-size:0;margin:0;height:0;overflow:hidden}
           <div><label>Company / operator name</label><input id="lg_company" placeholder="[COMPANY NAME]"></div>
           <div><label>Effective date</label><input id="lg_date" placeholder="[EFFECTIVE DATE]"></div>
           <div style="grid-column:1/3"><label>Postal address</label><input id="lg_address" placeholder="[POSTAL ADDRESS]"></div>
+          <div><label>Phone</label><input id="lg_phone" placeholder="+86 131 2345 6789"></div>
+          <div><label>Country</label><input id="lg_country" placeholder="China"></div>
+          <div><label>Website domain</label><input id="lg_domain" placeholder="www.herodramaapp.com"></div>
+          <div><label>Seal image URL (https)</label><input id="lg_seal" placeholder="empty = bundled seal"></div>
           <div><label>Support email</label><input id="lg_email" placeholder="[SUPPORT EMAIL]"></div>
           <div><label>Copyright / DMCA email</label><input id="lg_dmca" placeholder="[COPYRIGHT / DMCA EMAIL]"></div>
           <div style="grid-column:1/3"><label>Governing law / jurisdiction</label><input id="lg_law" placeholder="[GOVERNING LAW / JURISDICTION]"></div>
@@ -1083,14 +1087,14 @@ function lgKeepPage() { const k = $('lg_page').dataset.cur; if (!k) return; _lg.
 async function loadLegal() {
   const st = (await get('/settings')).settings; let o = {}; try { o = JSON.parse(st.legal_json || '{}'); } catch (e) { o = {}; }
   _lg = { values: o.values || {}, pages: o.pages || {} }; const v = _lg.values;
-  $('lg_company').value = v.company || ''; $('lg_address').value = v.address || ''; $('lg_email').value = v.supportEmail || ''; $('lg_dmca').value = v.dmcaEmail || ''; $('lg_law').value = v.jurisdiction || ''; $('lg_date').value = v.effectiveDate || '';
+  $('lg_company').value = v.company || ''; $('lg_address').value = v.address || ''; $('lg_email').value = v.supportEmail || ''; $('lg_dmca').value = v.dmcaEmail || ''; $('lg_law').value = v.jurisdiction || ''; $('lg_phone').value = v.phone || ''; $('lg_country').value = v.country || ''; $('lg_domain').value = v.domain || ''; $('lg_seal').value = v.sealUrl || ''; $('lg_date').value = v.effectiveDate || '';
   $('lg_page').dataset.cur = $('lg_page').value; lgShowPage();
 }
 $('lg_page').addEventListener('focus', () => { $('lg_page').dataset.cur = $('lg_page').value; });
 $('lg_page').addEventListener('change', () => { const next = $('lg_page').value; $('lg_page').value = $('lg_page').dataset.cur || next; lgKeepPage(); $('lg_page').value = next; $('lg_page').dataset.cur = next; lgShowPage(); });
 $('lg_save').addEventListener('click', async () => {
   lgKeepPage();
-  const values = { company: $('lg_company').value.trim(), address: $('lg_address').value.trim(), supportEmail: $('lg_email').value.trim(), dmcaEmail: $('lg_dmca').value.trim(), jurisdiction: $('lg_law').value.trim(), effectiveDate: $('lg_date').value.trim() };
+  const values = { company: $('lg_company').value.trim(), address: $('lg_address').value.trim(), supportEmail: $('lg_email').value.trim(), dmcaEmail: $('lg_dmca').value.trim(), jurisdiction: $('lg_law').value.trim(), phone: $('lg_phone').value.trim(), country: $('lg_country').value.trim(), domain: $('lg_domain').value.trim(), sealUrl: $('lg_seal').value.trim(), effectiveDate: $('lg_date').value.trim() };
   try { await patch('/settings', { legal_json: JSON.stringify({ values, pages: _lg.pages || {} }) }); $('lg_msg').textContent = '✓ Saved. The app picks it up on next launch.'; $('lg_msg').style.color = 'var(--ok)'; toast('Legal settings saved'); }
   catch (err) { $('lg_msg').textContent = 'Failed: ' + err.message; $('lg_msg').style.color = 'var(--danger)'; }
 });
@@ -1111,7 +1115,7 @@ const HERO_SCHEMA = [
   ['Ads', [
     ['ads.fromEpisode','First episode that can show an interstitial','int',3],
     ['ads.placement','Interstitial placement: mid (random moment) or break (end of episode)','text','mid'],
-    ['ads.rewardedCoins','Coins per rewarded ad','int',20],['ads.rewardedDailyCoins','Rewarded-ad coins per day cap','int',200]]],
+    ['ads.rewardedCoins','Coins per rewarded ad (overrides Economy tab)','int',20],['ads.rewardedDailyAds','Rewarded ads per day (overrides Economy tab)','int',5],['ads.interstitialUnit','AdMob interstitial unit id','text',''],['ads.rewardedUnit','AdMob rewarded unit id','text','']]],
   ['Subscription (free = coins + ads; paid = ...)', [
     ['subscription.noAds','VIP: no ads','bool',true],['subscription.unlockAll','VIP: every episode unlocked','bool',true],
     ['subscription.hdQuality','VIP: higher quality','bool',true],['subscription.bonusCoinsMultiplier','VIP: bonus coins','bool',true]]],

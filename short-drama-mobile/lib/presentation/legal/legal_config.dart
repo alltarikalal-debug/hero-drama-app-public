@@ -19,6 +19,13 @@ class LegalConfig {
   static const String countryEn = 'China';
   static const String countryZh = '中国';
   static String phone = phoneDefault;
+  /// Dashboard overrides (Legal & Store). Empty = use the bundled defaults.
+  static String companyOverride = '';
+  static String addressOverride = '';
+  static String countryOverride = '';
+  static String sealUrl = '';
+  static String siteHost = website;
+  static String siteUrl = websiteUrl;
   static String company = '$companyEn ($companyZh)';
   static String address = '$addressEn ($addressZh)';
   static String supportEmail = '[SUPPORT EMAIL]';
@@ -53,6 +60,14 @@ class LegalConfig {
     company = pick('company', _phCompany);
     address = pick('address', _phAddress);
     phone = pick('phone', phoneDefault);
+    companyOverride = pick('company', '');
+    addressOverride = pick('address', '');
+    countryOverride = pick('country', '');
+    final su = pick('sealUrl', '');
+    sealUrl = (su.startsWith('https://') || su.startsWith('http://')) ? su : '';
+    final dom = pick('domain', '').replaceFirst(RegExp(r'^https?://'), '').replaceAll(RegExp(r'/+$'), '').toLowerCase();
+    siteHost = dom.isEmpty ? website : dom;
+    siteUrl = dom.isEmpty ? websiteUrl : 'https://$dom';
     supportEmail = pick('supportEmail', _phEmail);
     dmcaEmail = pick('dmcaEmail', _phDmca);
     jurisdiction = pick('jurisdiction', _phLaw);
@@ -76,8 +91,8 @@ class LegalConfig {
       .replaceAll('support@herodrama.app', supportEmail)
       .replaceAll(' (placeholder — replace with your monitored support address before publication)', '')
       .replaceAll(' (placeholder — replace before publication)', '')
-      .replaceAll('{WEBSITE}', website)
-      .replaceAll('{WEBSITE_URL}', websiteUrl)
+      .replaceAll('{WEBSITE}', siteHost)
+      .replaceAll('{WEBSITE_URL}', siteUrl)
       .replaceAll('{COMPANY}', company)
       .replaceAll('{ADDRESS}', address)
       .replaceAll('{EMAIL}', supportEmail)

@@ -11,8 +11,10 @@ const captions = require('./captions');
 // these helpers read live on every call so PATCH /admin/settings applies instantly.
 const sWelcome = () => settings.getSetting('welcome_coin_bonus');
 const sUnlockCost = () => settings.getSetting('episode_unlock_coin_cost');
-const sAdCap = () => settings.getSetting('ad_daily_cap');
-const sAdAmount = () => settings.getSetting('ad_reward_amount');
+// Rewarded-ad rules: hero_json ads.rewardedDailyAds / ads.rewardedCoins win when set; the older Economy settings are the fallback.
+const heroAd = (k) => { try { const v = (JSON.parse(settings.getSetting('hero_json') || '{}').ads || {})[k]; return Number.isInteger(v) && v >= 0 ? v : null; } catch { return null; } };
+const sAdCap = () => { const h = heroAd('rewardedDailyAds'); return h !== null ? h : settings.getSetting('ad_daily_cap'); };
+const sAdAmount = () => { const h = heroAd('rewardedCoins'); return h !== null ? h : settings.getSetting('ad_reward_amount'); };
 const sCheckin = () => settings.getSetting('checkin_amounts');
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || 'dev-admin-token-change-me';
 const now = () => new Date().toISOString();

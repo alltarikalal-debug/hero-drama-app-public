@@ -354,16 +354,21 @@ class CompanyDetailsCard extends StatelessWidget {
               style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
           Center(
-            child: Image.asset('assets/images/company_seal.webp',
-                width: 200, semanticLabel: zh ? '公司公章' : 'Company seal'),
+            child: LegalConfig.sealUrl.isNotEmpty
+                ? Image.network(LegalConfig.sealUrl,
+                    width: 200,
+                    semanticLabel: zh ? '公司公章' : 'Company seal',
+                    errorBuilder: (_, __, ___) => Image.asset('assets/images/company_seal.webp', width: 200))
+                : Image.asset('assets/images/company_seal.webp',
+                    width: 200, semanticLabel: zh ? '公司公章' : 'Company seal'),
           ),
           const SizedBox(height: 12),
           row(zh ? '公司名称' : 'Company',
-              zh ? LegalConfig.companyZh : '${LegalConfig.companyEn}\n${LegalConfig.companyZh}'),
+              LegalConfig.companyOverride.isNotEmpty ? LegalConfig.companyOverride : (zh ? LegalConfig.companyZh : '${LegalConfig.companyEn}\n${LegalConfig.companyZh}')),
           row(zh ? '地址' : 'Address',
-              zh ? LegalConfig.addressZh : '${LegalConfig.addressEn}\n${LegalConfig.addressZh}'),
+              LegalConfig.addressOverride.isNotEmpty ? LegalConfig.addressOverride : (zh ? LegalConfig.addressZh : '${LegalConfig.addressEn}\n${LegalConfig.addressZh}')),
           row(zh ? '电话' : 'Phone', LegalConfig.phone),
-          row(zh ? '国家' : 'Country', zh ? LegalConfig.countryZh : LegalConfig.countryEn),
+          row(zh ? '国家' : 'Country', LegalConfig.countryOverride.isNotEmpty ? LegalConfig.countryOverride : (zh ? LegalConfig.countryZh : LegalConfig.countryEn)),
         ],
       ),
     );
