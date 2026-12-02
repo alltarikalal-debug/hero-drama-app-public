@@ -728,7 +728,9 @@ class CharacterBanner extends StatelessWidget {
                             padding: const EdgeInsets.only(right: 6, bottom: 4),
                             child: PackCharacterView(
                               moment: PackCharacters.momentForPose(pose),
-                              height: height * 1.15,
+                              // Fits inside the card: the clips now share one
+                              // canvas and feet line, so no head poking out.
+                              height: height * 1.0,
                             ),
                           )
                         : _GreetingCharacter(

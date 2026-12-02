@@ -125,7 +125,11 @@ class PackCharacters {
 
   /// `characters.pack.character`, default `thunder`. An unknown id falls back
   /// to the default instead of leaving a blank space on screen.
-  static String get activeId => HeroConfig.packCharacter;
+  /// QA ONLY: the /qa-placements gallery sets this to show each character.
+  /// Always null in the shipping app.
+  static String? qaOverride;
+
+  static String get activeId => qaOverride ?? HeroConfig.packCharacter;
 
   /// The character to draw, or null when the pack is switched off.
   static PackCharacter? get active => enabled ? byId(activeId) : null;
