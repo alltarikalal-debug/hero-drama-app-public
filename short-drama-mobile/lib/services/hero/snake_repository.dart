@@ -49,8 +49,8 @@ class SnakeRepository {
 
   Future<SnakeReward> submit(int score, int durationMs, {String game = 'snake'}) async {
     await _saveBest(game, score);
-    final ppc = HeroConfig.snakePointsPerCoin;
-    final cap = HeroConfig.snakeDailyCapCoins;
+    final ppc = HeroConfig.gamePointsPerCoin;
+    final cap = HeroConfig.gameDailyCapCoins;
     try {
       final d = await ApiClient.instance
           .post('/games/$game/score', data: {'score': score, 'durationMs': durationMs});
@@ -84,8 +84,8 @@ class SnakeRepository {
       final d = await ApiClient.instance.get('/games/$game/status');
       return (
         earnedToday: (d['earnedToday'] as num?)?.toInt() ?? 0,
-        dailyCap: (d['dailyCap'] as num?)?.toInt() ?? HeroConfig.snakeDailyCapCoins,
-        pointsPerCoin: (d['pointsPerCoin'] as num?)?.toInt() ?? HeroConfig.snakePointsPerCoin,
+        dailyCap: (d['dailyCap'] as num?)?.toInt() ?? HeroConfig.gameDailyCapCoins,
+        pointsPerCoin: (d['pointsPerCoin'] as num?)?.toInt() ?? HeroConfig.gamePointsPerCoin,
       );
     } catch (_) {
       return null;

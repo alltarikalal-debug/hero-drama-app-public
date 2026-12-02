@@ -123,8 +123,8 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    final ppc = HeroConfig.snakePointsPerCoin;
-    final cap = HeroConfig.snakeDailyCapCoins;
+    final ppc = HeroConfig.gamePointsPerCoin;
+    final cap = HeroConfig.gameDailyCapCoins;
     final coinsNow = HeroConfig.snakeCoinsFor(_e.score);
     return Container(
       key: const Key('snake_screen'),
@@ -214,7 +214,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
             const SizedBox(height: 4),
             Text(zh, style: const TextStyle(color: kSnakeGold, fontSize: 14)),
             const SizedBox(height: 10),
-            Text('1 coin per ${HeroConfig.snakePointsPerCoin} points · daily limit ${HeroConfig.snakeDailyCapCoins} coins',
+            Text('1 coin per ${HeroConfig.gamePointsPerCoin} points · daily limit ${HeroConfig.gameDailyCapCoins} coins',
                 style: const TextStyle(color: Colors.white60, fontSize: 12)),
           ]),
         ),

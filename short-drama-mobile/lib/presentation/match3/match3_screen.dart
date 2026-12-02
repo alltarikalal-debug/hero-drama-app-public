@@ -102,8 +102,8 @@ class _Match3ScreenState extends State<Match3Screen> {
 
   @override
   Widget build(BuildContext context) {
-    final cap = HeroConfig.snakeDailyCapCoins;
-    final ppc = HeroConfig.snakePointsPerCoin;
+    final cap = HeroConfig.gameDailyCapCoins;
+    final ppc = HeroConfig.gamePointsPerCoin;
     final progress = (_e.score / _e.goal).clamp(0.0, 1.0);
     return Container(
       key: const Key('match3_screen'),
@@ -173,7 +173,7 @@ class _Match3ScreenState extends State<Match3Screen> {
             Text('Best 最高分 $_best', style: const TextStyle(color: Colors.white60, fontSize: 12)),
             Text('Today 今日 $_earnedToday / $cap', style: const TextStyle(color: Colors.white60, fontSize: 12)),
           ]),
-          const Text('Tap a tile, then a neighbour to swap · 1 coin per 15 points', style: TextStyle(color: Colors.white38, fontSize: 11)),
+          Text('Tap a tile, then a neighbour to swap · 1 coin per ${HeroConfig.gamePointsPerCoin} points', style: const TextStyle(color: Colors.white38, fontSize: 11)),
         ]),
       ),
     );

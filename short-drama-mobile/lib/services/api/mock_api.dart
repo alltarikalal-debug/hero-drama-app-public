@@ -109,9 +109,9 @@ class MockApi {
   String? _snakeDay;
   int _snakeToday = 0;
 
-  /// Snake's own daily counter; resets at HeroConfig.snakeResetHour (local).
+  /// Snake's own daily counter; resets at HeroConfig.gameResetHour (local).
   void _rollSnakeDay() {
-    final today = dayKey(clock().subtract(Duration(hours: HeroConfig.snakeResetHour)));
+    final today = dayKey(clock().subtract(Duration(hours: HeroConfig.gameResetHour)));
     if (_snakeDay == today) return;
     _snakeDay = today;
     _snakeToday = 0;
@@ -849,8 +849,8 @@ class MockApi {
         _rollSnakeDay();
         final score = ((data['score'] as num?)?.toInt() ?? 0).clamp(0, 1000000);
         final ms = ((data['durationMs'] as num?)?.toInt() ?? 0).clamp(0, 86400000);
-        final ppc = HeroConfig.snakePointsPerCoin;
-        final cap = HeroConfig.snakeDailyCapCoins;
+        final ppc = HeroConfig.gamePointsPerCoin;
+        final cap = HeroConfig.gameDailyCapCoins;
         // Plausibility: a lantern is 5 points and takes time to reach.
         final maxScore = game == 'match3' ? (ms / 1000 * 10).floor() + 60 : (ms / 1000 * 2.5).floor() + 10;
         final valid = score <= maxScore;
@@ -942,8 +942,8 @@ class MockApi {
         _rollSnakeDay();
         return ok({
           'earnedToday': _snakeToday,
-          'dailyCap': HeroConfig.snakeDailyCapCoins,
-          'pointsPerCoin': HeroConfig.snakePointsPerCoin,
+          'dailyCap': HeroConfig.gameDailyCapCoins,
+          'pointsPerCoin': HeroConfig.gamePointsPerCoin,
         });
       case '/config':
         return ok(_raw['config']);

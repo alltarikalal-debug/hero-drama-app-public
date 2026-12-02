@@ -26,6 +26,18 @@ class HeroConfig {
     return (n ?? d).clamp(min, max);
   }
 
+  /// Like [_int], but an out-of-range value falls back to the default instead
+  /// of being clamped. The server does the same for the economy settings
+  /// (`Number.isInteger(v) && v >= lo && v <= hi ? v : d`), so the app and the
+  /// server must not disagree: a dashboard typo has to land on the default,
+  /// not on a different number in each place.
+  static int _intOr(Map<String, dynamic> s, String k, int d, {int min = 0, int max = 1000000000}) {
+    final v = s[k];
+    final n = v is num ? v.toInt() : int.tryParse('${v ?? ''}');
+    if (n == null) return d;
+    return (n < min || n > max) ? d : n;
+  }
+
   static bool _bool(Map<String, dynamic> s, String k, bool d) {
     final v = s[k];
     return v is bool ? v : d;
@@ -190,16 +202,32 @@ class HeroConfig {
   static bool get subHdQuality => _bool(_sec('subscription'), 'hdQuality', true);
   static bool get subBonusCoins => _bool(_sec('subscription'), 'bonusCoinsMultiplier', true);
 
-  // ---- Snake ----
-  static int get snakePointsPerCoin => _int(_sec('snake'), 'pointsPerCoin', 15, min: 1, max: 100000);
-  static int get snakeDailyCapCoins => _int(_sec('snake'), 'dailyCapCoins', 120, max: 100000);
-  /// Hour (0-23, device-local) at which the daily snake cap resets.
-  static int get snakeResetHour => _int(_sec('snake'), 'resetHour', 0, max: 23);
+  // ---- Games economy (Snake, Match-3, and Arena when it awards) ----
+  // One shared pot: one points-per-coin rate and one daily cap, both set from
+  // the dashboard (`hero.snake.pointsPerCoin` / `hero.snake.dailyCapCoins`).
+  // The section keeps its historical name so existing saved config keeps
+  // working; `game*` below is the name new code should use.
+  static int get snakePointsPerCoin => _intOr(_sec('snake'), 'pointsPerCoin', 15, min: 1, max: 100000);
+  static int get snakeDailyCapCoins => _intOr(_sec('snake'), 'dailyCapCoins', 120, min: 0, max: 100000);
+  /// Hour (0-23, device-local) at which the daily games cap resets.
+  static int get snakeResetHour => _intOr(_sec('snake'), 'resetHour', 0, max: 23);
   static bool get snakeEnabled => _bool(_sec('snake'), 'enabled', true);
+
+  /// Points needed for one coin. Default 15, dashboard-controlled.
+  static int get gamePointsPerCoin => snakePointsPerCoin;
+  /// Coins a player can earn from games (Snake, Match-3, Arena) per day.
+  /// Default 120, dashboard-controlled, shared by every game.
+  static int get gameDailyCapCoins => snakeDailyCapCoins;
+  /// Local hour at which the shared daily cap resets. Default 0.
+  static int get gameResetHour => snakeResetHour;
 
   /// Coins for a round of [score] points (pure; shared by UI, mock and tests).
   static int snakeCoinsFor(int score, {int? pointsPerCoin}) =>
       score ~/ (pointsPerCoin ?? snakePointsPerCoin);
+
+  /// Same maths under the shared name, for code that is not about Snake.
+  static int gameCoinsFor(int score, {int? pointsPerCoin}) =>
+      snakeCoinsFor(score, pointsPerCoin: pointsPerCoin);
 
   // ---- World picker ----
   /// Classic shown as one large card above the character worlds (default true).

@@ -16,7 +16,7 @@ Offline mode serves the same shape from `assets/mock/config.json`.
 | search | defaultSort, enabledSorts, suggestionsEnabled, maxSuggestions | relevance; all four sorts; on; 6 |
 | network | offlineTitle, offlineBody, slowTitle, slowBody, serverTitle, serverBody, retryLabel, slowSeconds | "No internet connection" / "Slow connection" / "We could not load this" with matching sentences, Retry, 8 |
 | paywall | offerEndsAt (ISO-8601 real deadline), socialProof (shown text) | both empty: no countdown and no social-proof badge on the paywall |
-| snake | enabled, pointsPerCoin, dailyCapCoins, resetHour | true, 15, 120, 0 (shared by Snake and Match-3) |
+| snake | enabled, pointsPerCoin, dailyCapCoins, resetHour | true, 15, 120, 0 — one shared pot for every game: Snake, Match-3 and Arena. 1 coin per `pointsPerCoin` points, at most `dailyCapCoins` coins a day across all of them, resetting at `resetHour` device-local. The section keeps the name `snake` for backward compatibility; the app reads it through `HeroConfig.gamePointsPerCoin` / `gameDailyCapCoins` / `gameResetHour`, and the server reads the same block in `/games/*/score`. Any new coin source in the Arena must go through the same counter, not its own. |
 | share | baseUrl, text | https://www.herodramaapp.com |
 | push | appId, newEpisode, streakReminder, coinsReady | empty, true, true, true |
 | worlds | classicOnTop | true |
