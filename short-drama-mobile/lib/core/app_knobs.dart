@@ -38,7 +38,10 @@ class AppKnobs {
   // Poster bubbles (replaced the lantern). Bubbles show real catalogue posters.
   static const int bubbleCheckSeconds = _qa ? 5 : 15; // spawn roll interval
   static const int bubbleSpawnPercent = 100; // chance per roll
-  static const int bubbleMaxAtOnce = 1; // user: never more than one bubble (or its chip) on screen
+  /// Owner spec (2026-12-02): up to three bubbles at once, never more. The
+  /// layer also refuses to spawn one when no lane is clear of the keep-out
+  /// zones, so three is a ceiling, not a target.
+  static const int bubbleMaxAtOnce = 3;
   static const int bubbleRiseSeconds = _qa ? 150 : 9; // time to float across the screen
   /// QA recordings only: park the bubble mid-screen so the emulator script can tap it.
   static const bool bubbleQaPinned = _qa;

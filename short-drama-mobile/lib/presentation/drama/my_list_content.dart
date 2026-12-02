@@ -9,6 +9,7 @@ import '../../widgets/async_refresh_builder.dart';
 import 'drama_navigation.dart';
 import 'widgets/continue_watching_card.dart';
 import 'widgets/series_poster_card.dart';
+import '../../widgets/bubble_keepout.dart';
 
 class MyListContent extends ConsumerStatefulWidget {
   const MyListContent({super.key});
@@ -154,20 +155,30 @@ class _MyListContentState extends ConsumerState<MyListContent> {
     return ListView(
       children: [
         SizedBox(height: 20.h),
-        Icon(Icons.bookmark_border_rounded,
-            size: 56, color: textColor.withValues(alpha: 0.3)),
-        SizedBox(height: 2.h),
-        Text(title,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-                color: textColor,
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w700)),
-        SizedBox(height: 1.h),
-        Text(subtitle,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-                color: textColor.withValues(alpha: 0.5), fontSize: 10.sp)),
+        // The empty shelf is a keep-out zone: a poster bubble must never sit
+        // on the words that tell the viewer the shelf is empty.
+        BubbleKeepOutZone(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.bookmark_border_rounded,
+                  size: 56, color: textColor.withValues(alpha: 0.3)),
+              SizedBox(height: 2.h),
+              Text(title,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      color: textColor,
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w700)),
+              SizedBox(height: 1.h),
+              Text(subtitle,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      color: textColor.withValues(alpha: 0.5),
+                      fontSize: 10.sp)),
+            ],
+          ),
+        ),
       ],
     );
   }

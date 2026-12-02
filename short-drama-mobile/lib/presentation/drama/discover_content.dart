@@ -30,6 +30,7 @@ import 'widgets/ranking_list_tile.dart';
 import 'widgets/series_poster_card.dart';
 import 'widgets/promo_banner.dart';
 import 'widgets/sponsor_strip.dart';
+import '../../widgets/bubble_keepout.dart';
 
 /// Genre chip selected on the Popular feed (null = All).
 final discoverGenreChipProvider = StateProvider<String?>((_) => null);
@@ -111,7 +112,7 @@ class DiscoverContent extends ConsumerWidget {
             const ContinueWatchingCard(),
             const _PickedForYou(),
             const CharacterBanner(pose: 'greeting', height: 140),
-            const _PlayNow(),
+            const BubbleKeepOutZone(child: _PlayNow()),
             const _ArenaEntry(),
             const _GenreChips(),
             const SponsorStrip(),
@@ -501,15 +502,17 @@ class _HotTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  series.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: 10.sp,
-                    fontWeight: FontWeight.w700,
-                    height: 1.2,
+                BubbleKeepOutZone(
+                  child: Text(
+                    series.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
+                    ),
                   ),
                 ),
                 if (series.viewCount > 0) SizedBox(height: 0.4.h),

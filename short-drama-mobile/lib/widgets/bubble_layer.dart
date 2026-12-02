@@ -20,6 +20,7 @@ import '../services/level_service.dart';
 import '../services/user_provider.dart';
 import '../services/weather_service.dart';
 import 'app_header.dart';
+import 'bubble_keepout.dart';
 import 'tile_image.dart';
 
 /// Floating poster bubbles (replaces the lantern).
@@ -47,6 +48,19 @@ class BubbleLayer extends StatefulWidget {
   static Future<List<SeriesModel>> Function()? catalogueOverride;
   static void Function(SeriesModel)? openOverride;
 
+  /// Poster bubbles never get bigger than this, whatever the screen: 22% of
+  /// the width at 320, so a bubble can never swallow a card or a button.
+  static double sizeFor(Size screen) =>
+      math.min(80.0, math.max(56.0, screen.width * 0.22));
+
+  /// Edge margin, so a bubble floats instead of hugging the screen border.
+  static const double kEdgeMargin = 10;
+
+  /// Room kept for the sideways sway when a lane is checked against the
+  /// keep-out zones, so a bubble that passed the check stays clear while it
+  /// drifts.
+  static const double kSway = 8;
+
   @override
   State<BubbleLayer> createState() => _BubbleLayerState();
 }
@@ -60,12 +74,12 @@ class _B {
   bool popped = false;
   bool coin = false;
   bool offer = false; // show the "Watch" chip
+  bool settled = false; // stopped drifting: drawn fully opaque
   Offset at = Offset.zero;
 }
 
 class _BubbleLayerState extends State<BubbleLayer>
     with TickerProviderStateMixin {
-  static const double kSize = 72;
   Timer? _timer;
   final _rand = math.Random();
   final List<_B> _bubbles = [];
@@ -144,10 +158,18 @@ class _BubbleLayerState extends State<BubbleLayer>
     if (_bubbles.length >= AppKnobs.bubbleMaxAtOnce) {
       return false;
     }
+    final lane = _freeLane(MediaQuery.of(context).size);
+    if (lane == null) return false;
     final s = cat[_rand.nextInt(cat.length)];
-    final b = _B(s, 0.12 + _rand.nextDouble() * 0.7, this, AppKnobs.bubbleRiseSeconds * 1000);
+    final b = _B(s, lane, this, AppKnobs.bubbleRiseSeconds * 1000);
     b.c.addStatusListener((st) {
-      if (st == AnimationStatus.completed && !b.popped) _remove(b);
+      if (st != AnimationStatus.completed || b.popped || b.settled) return;
+      // Settle: the bubble stops at the top of its drift, becomes fully
+      // opaque, and stays that way for the offer window before it leaves.
+      setState(() => b.settled = true);
+      Timer(const Duration(seconds: AppKnobs.bubbleOfferSeconds), () {
+        if (mounted && _bubbles.contains(b) && !b.popped) _remove(b);
+      });
     });
     setState(() => _bubbles.add(b));
     b.c.forward(from: 0);
@@ -160,13 +182,42 @@ class _BubbleLayerState extends State<BubbleLayer>
   }
 
   Offset _pos(_B b, Size size) {
+    final s = BubbleLayer.sizeFor(size);
     if (AppKnobs.bubbleQaPinned) {
-      return Offset(size.width / 2 - kSize / 2, size.height * 0.45);
+      return Offset(size.width / 2 - s / 2, size.height * 0.45);
     }
     final t = b.c.value;
     final y = size.height + 20 - t * (size.height * 0.95);
-    final x = b.x * size.width + math.sin(t * 11 + b.x * 7) * 18;
+    final x = _laneX(b, size) + math.sin(t * 11 + b.x * 7) * 6;
     return Offset(x, y);
+  }
+
+  /// Resting x for a bubble. [b.x] is 0..1 inside the band the safe margins
+  /// leave free, so a bubble never touches an edge.
+  double _laneX(_B b, Size size) {
+    final s = BubbleLayer.sizeFor(size);
+    final lo = BubbleLayer.kEdgeMargin;
+    final hi = size.width - s - BubbleLayer.kEdgeMargin;
+    if (hi <= lo) return lo;
+    return lo + b.x * (hi - lo);
+  }
+
+  /// Picks a horizontal lane whose whole vertical path is clear of every
+  /// keep-out zone. Returns null when the screen has no free lane right now,
+  /// in which case no bubble spawns: covering the Play button is worse than
+  /// showing one bubble fewer.
+  double? _freeLane(Size screen) {
+    final s = BubbleLayer.sizeFor(screen);
+    final span = screen.width - s - BubbleLayer.kEdgeMargin * 2;
+    if (span <= 0) return null;
+    for (var i = 0; i < 24; i++) {
+      final cand = _rand.nextDouble();
+      final x = BubbleLayer.kEdgeMargin + cand * span;
+      final corridor =
+          Rect.fromLTRB(x - BubbleLayer.kSway, 0, x + s + BubbleLayer.kSway, screen.height);
+      if (!BubbleKeepOut.hits(corridor)) return cand;
+    }
+    return null;
   }
 
   Future<void> _pop(_B b) async {
@@ -190,7 +241,8 @@ class _BubbleLayerState extends State<BubbleLayer>
     if (!mounted) return;
     setState(() => b.coin = coin != null);
     if (coin != null) {
-      _from = Offset(p.dx + kSize / 2, p.dy + kSize / 2);
+      final bs = BubbleLayer.sizeFor(size);
+      _from = Offset(p.dx + bs / 2, p.dy + bs / 2);
       _to = CoinTarget.rect()?.center ?? Offset(size.width - 60, 50);
       setState(() => _flying = true);
       await _fly.forward(from: 0);
@@ -226,10 +278,13 @@ class _BubbleLayerState extends State<BubbleLayer>
     super.dispose();
   }
 
-  Widget _bubble(_B b) {
-    return SizedBox(
-      width: kSize,
-      height: kSize,
+  Widget _bubble(_B b, Size screen) {
+    final s = BubbleLayer.sizeFor(screen);
+    return Opacity(
+      opacity: b.settled ? 1.0 : 0.82,
+      child: SizedBox(
+      width: s,
+      height: s,
       child: Stack(alignment: Alignment.center, children: [
         // soft glow
         Container(
@@ -243,8 +298,8 @@ class _BubbleLayerState extends State<BubbleLayer>
         // the poster, from the live catalogue
         ClipOval(
           child: SizedBox(
-            width: kSize - 6,
-            height: kSize - 6,
+            width: s - 6,
+            height: s - 6,
             child: TileImage(
               imageUrl: b.series.posterUrl,
               style: TileImageStyle.cover,
@@ -275,6 +330,7 @@ class _BubbleLayerState extends State<BubbleLayer>
           ),
         ),
       ]),
+      ),
     );
   }
 
@@ -302,7 +358,7 @@ class _BubbleLayerState extends State<BubbleLayer>
                     key: ValueKey('bubble-${b.series.id}'),
                     behavior: HitTestBehavior.opaque,
                     onTap: () => _pop(b),
-                    child: _bubble(b),
+                    child: _bubble(b, size),
                   ),
                 ),
               ));

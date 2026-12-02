@@ -31,6 +31,7 @@ import 'widgets/rewards_premium_banner.dart';
 import 'widgets/series_reward_tile.dart';
 import 'widgets/streak_level_header.dart';
 import 'widgets/wheel_widget.dart';
+import '../../widgets/bubble_keepout.dart';
 
 class RewardsContent extends ConsumerStatefulWidget {
   const RewardsContent({super.key});
@@ -110,11 +111,13 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                     height: 140,
                     message: 'Keep your streak going to open the chest.'),
                 SizedBox(height: 1.6.h),
-                StreakLevelHeader(
-                  streak: state.currentStreak,
-                  level: state.level,
-                  xp: state.xp,
-                  nextLevelXp: state.nextLevelXp,
+                BubbleKeepOutZone(
+                  child: StreakLevelHeader(
+                    streak: state.currentStreak,
+                    level: state.level,
+                    xp: state.xp,
+                    nextLevelXp: state.nextLevelXp,
+                  ),
                 ),
                 const DailyHubCard(),
                 if (event != null) ...[
