@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../core/hero_config.dart';
+import 'hero/hero_events.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -20,6 +22,7 @@ class AdmobService {
   bool get isAdsEnabled => RemoteConfigService.instance.isAdEnabled;
 
   String get rewardedAdUnitId {
+    if (HeroConfig.rewardedUnit.isNotEmpty) return HeroConfig.rewardedUnit;
     final rc = RemoteConfigService.instance;
     return (Platform.isAndroid
             ? rc.androidRewardedAdUnitId
@@ -119,7 +122,9 @@ class AdmobService {
     final completer = Completer<bool>();
 
     ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdShowedFullScreenContent: (_) => HeroEvents.adShown('rewarded'),
       onAdDismissedFullScreenContent: (ad) {
+        if (earned) HeroEvents.adCompleted('rewarded');
         ad.dispose();
         loadRewardedAd();
         if (!completer.isCompleted) completer.complete(earned);

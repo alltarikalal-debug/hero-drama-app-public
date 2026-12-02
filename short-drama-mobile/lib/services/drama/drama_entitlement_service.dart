@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../hero/hero_events.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/test_flags.dart';
@@ -100,6 +101,7 @@ class DramaEntitlementService {
     BuildContext context, {
     String trigger = PaywallTrigger.allPlayback,
   }) async {
+    HeroEvents.subscriptionScreenSeen(trigger);
     await presentPaywallWithDiscount(context, trigger: trigger);
     if (!context.mounted) return false;
     return isEffectivelyVip(context.read<UserProvider>().isPro);

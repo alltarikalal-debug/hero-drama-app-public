@@ -96,9 +96,15 @@ class HeroConfig {
   // ---- Ads ----
   /// First episode that may show an interstitial (default 3).
   static int get adsFromEpisode => _int(_sec('ads'), 'fromEpisode', 3, min: 1, max: 1000);
-  /// 'mid' (default, per the latest instruction relayed by the owner's assistant) = once at a random moment inside the
+  /// 'mid' (default) = once at a random moment inside the
   /// episode; 'break' = at the end of the episode. At most one per episode.
   static String get adPlacement => _str(_sec('ads'), 'placement', 'mid');
+  /// AdMob units from the dashboard (`hero.ads.interstitialUnit` /
+  /// `rewardedUnit`, Android). Empty = fall back to the server app config,
+  /// then to Google's public TEST units. The AdMob *app id* lives in the
+  /// Android manifest (`admob_app_id` string) and must be set at build time.
+  static String get interstitialUnit => _str(_sec('ads'), 'interstitialUnit', '');
+  static String get rewardedUnit => _str(_sec('ads'), 'rewardedUnit', '');
   static int get rewardedCoins => _int(_sec('ads'), 'rewardedCoins', 20, max: 1000);
   static int get rewardedDailyCap => _int(_sec('ads'), 'rewardedDailyCoins', 200, max: 100000);
 

@@ -7,6 +7,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../core/hero_config.dart';
 import 'app_config_service.dart';
+import 'hero/hero_events.dart';
 
 /// One sudden interstitial between episodes (YouTube style), one ad at a
 /// time. Frequency and unit IDs come from the dashboard. Until real unit IDs
@@ -43,6 +44,7 @@ class EpisodeAds {
 
   String get _unitId {
     final cfg = AppConfigService.instance;
+    if (HeroConfig.interstitialUnit.isNotEmpty) return HeroConfig.interstitialUnit;
     if (Platform.isAndroid) {
       return cfg.interstitialAndroidUnitId.isNotEmpty
           ? cfg.interstitialAndroidUnitId
@@ -124,9 +126,11 @@ class EpisodeAds {
           onAdLoaded: (ad) {
             ad.fullScreenContentCallback = FullScreenContentCallback(
               onAdShowedFullScreenContent: (_) {
+                HeroEvents.adShown('interstitial');
                 pause();
               },
               onAdDismissedFullScreenContent: (ad) {
+                HeroEvents.adCompleted('interstitial');
                 ad.dispose();
                 resume();
                 if (!done.isCompleted) done.complete();

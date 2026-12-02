@@ -1,4 +1,5 @@
 import '../../core/hero_config.dart';
+import '../../services/hero/hero_events.dart';
 import '../../core/zt.dart';
 import '../../core/qa_autopilot.dart';
 import '../../services/engagement.dart';
@@ -468,6 +469,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       _disposePrev();
     }
     final episode = _current;
+    HeroEvents.episodeStart(widget.series.id.toString(), episode.id.toString(), episode.episodeNumber);
     final access = DramaEntitlementService.instance.accessFor(episode, _isVip);
     setState(() {
       _access = access;
@@ -846,6 +848,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     if (atEnd && !_endHandled) {
       _endHandled = true;
       _completedEpisodeIds.add(_current.id);
+      HeroEvents.episodeComplete(widget.series.id.toString(), _current.id.toString(), _current.episodeNumber);
       _record(completed: true);
       _handleEpisodeEnd();
     }
@@ -1256,8 +1259,10 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         return;
       }
       // Coin unlock
+      HeroEvents.unlockAttempt(_current.id.toString(), _current.coinCost);
       final res = await DramaService.instance.unlockEpisode(_current.id);
       if (res['success'] == true) {
+        HeroEvents.unlockSuccess(_current.id.toString(), _current.coinCost);
         if (mounted) {
           HapticsService.instance.success();
           showTopToastSuccess(context, 'Episode unlocked');
