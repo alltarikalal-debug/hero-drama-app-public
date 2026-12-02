@@ -27,7 +27,11 @@ class LocaleProvider extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       final savedLocaleCode = prefs.getString(_localeKey);
 
-      if (savedLocaleCode != null) {
+      // A language saved by an older build may no longer be an interface
+      // language (Arabic was one once). Anything that is not English or Chinese
+      // falls through to the device check and then to English.
+      if (savedLocaleCode != null &&
+          LanguageService.supportedLanguages.containsKey(savedLocaleCode)) {
         _locale = Locale(savedLocaleCode);
         notifyListeners();
         return;

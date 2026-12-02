@@ -96,8 +96,9 @@ class SeriesModel {
     this.tags = const [],
   });
 
-  /// Language the app UI is in; picks the Arabic / English title when the
-  /// dashboard has one, otherwise falls back to the original title.
+  /// Interface language: 'zh' or 'en'. Anything else is treated as English.
+  /// Lists show the Chinese title in the zh UI and the English title otherwise;
+  /// `titleAr` stays in the data for the dashboard but is never shown here.
   static String preferredLang = 'en';
 
   static String _pickTitle(Map<String, dynamic> json) {
@@ -107,7 +108,7 @@ class SeriesModel {
     }
 
     final base = (json['title'] ?? '') as String;
-    if (preferredLang == 'ar') return v('titleAr') ?? v('titleEn') ?? base;
+    if (preferredLang == 'zh') return v('titleZh') ?? v('titleEn') ?? base;
     return v('titleEn') ?? base;
   }
 

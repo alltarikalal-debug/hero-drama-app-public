@@ -122,22 +122,16 @@ class MyApp extends StatelessWidget {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            supportedLocales: AppLocalizations.supportedLocales,
+            // The interface is Chinese or English only. Arabic is a subtitle
+            // and dub language in the player, not an interface language, so an
+            // Arabic phone gets English like every other non-Chinese language.
+            supportedLocales: const [Locale('en'), Locale('zh')],
             localeResolutionCallback: (locale, supportedLocales) {
-              // If locale is null, use the saved locale from LocaleProvider
               if (locale == null) {
                 return localeProvider.locale ?? const Locale('en');
               }
-
-              // Check if exact locale is supported
-              for (var supportedLocale in supportedLocales) {
-                if (supportedLocale.languageCode == locale.languageCode) {
-                  return supportedLocale;
-                }
-              }
-
-              // Return saved locale or default
-              return localeProvider.locale ?? const Locale('en');
+              if (locale.languageCode == 'zh') return const Locale('zh');
+              return const Locale('en');
             },
             // 🚨 CRITICAL: NEVER REMOVE OR MODIFY
             builder: (context, child) {

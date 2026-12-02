@@ -12,36 +12,19 @@ class LanguageService {
   static const String _languageKey = 'app_language';
   static const String _defaultLanguage = 'en';
 
-  /// Supported languages
+  /// Interface languages. The app UI is Chinese or English only: Chinese for
+  /// the zh locale, English for every other device language, Arabic included.
+  /// Arabic is still a subtitle and dub language inside the player; it is not
+  /// an interface language.
   static const Map<String, String> supportedLanguages = {
     'en': 'English',
-    'es': 'Español',
-    'fr': 'Français',
-    'de': 'Deutsch',
-    'it': 'Italiano',
-    'pt': 'Português',
-    'ru': 'Русский',
-    'ja': '日本語',
-    'ko': '한국어',
     'zh': '中文',
-    'ar': 'العربية',
-    'tr': 'Türkçe',
   };
 
-  /// Flag emoji for each supported language code.
+  /// Flag emoji for each interface language.
   static const Map<String, String> languageFlags = {
     'en': '🇺🇸',
-    'es': '🇪🇸',
-    'fr': '🇫🇷',
-    'de': '🇩🇪',
-    'it': '🇮🇹',
-    'pt': '🇧🇷',
-    'ru': '🇷🇺',
-    'ja': '🇯🇵',
-    'ko': '🇰🇷',
     'zh': '🇨🇳',
-    'ar': '🇸🇦',
-    'tr': '🇹🇷',
   };
 
   /// Get flag emoji for a language code.
