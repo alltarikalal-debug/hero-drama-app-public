@@ -61,6 +61,11 @@ void main() {
         .listSync()
         .map((f) => f.path.split('/').last)
         .toSet();
-    expect(files, {'storm_lightning.webp', 'clouds_drift.webp'});
+    expect(files, {'storm_lightning.webp', 'clouds_drift.webp', 'muse'});
+    final muse = Directory('assets/weather/pack/muse')
+        .listSync()
+        .map((f) => 'assets/weather/pack/muse/${f.path.split('/').last}')
+        .toSet();
+    expect(muse, PackClouds.museAssets.toSet());
   });
 }
