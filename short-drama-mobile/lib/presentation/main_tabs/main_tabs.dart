@@ -334,7 +334,7 @@ class _MainTabsState extends State<MainTabs>
                        ? CharacterLines.of('continue', salt: 0)
                        : _peekLines[_currentIndex],
                    pose: _currentIndex == 2 ? 'celebrate' : 'greeting',
-                   height: 120,
+                   height: 150,
                  ),
                ),
              ),

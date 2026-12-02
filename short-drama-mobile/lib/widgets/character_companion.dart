@@ -630,7 +630,7 @@ class CharacterBanner extends StatelessWidget {
                 left: 16,
                 top: 14,
                 bottom: 14,
-                right: height * 0.78,
+                right: height * 0.88,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -728,9 +728,9 @@ class CharacterBanner extends StatelessWidget {
                             padding: const EdgeInsets.only(right: 6, bottom: 4),
                             child: PackCharacterView(
                               moment: PackCharacters.momentForPose(pose),
-                              // Fits inside the card: the clips now share one
-                              // canvas and feet line, so no head poking out.
-                              height: height * 1.0,
+                              // Size ratio 1.22x the card: the head rises a little above the
+                              // card (top margin has room), feet stay on the card bottom.
+                              height: height * 1.22,
                             ),
                           )
                         : _GreetingCharacter(

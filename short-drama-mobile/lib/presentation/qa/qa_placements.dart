@@ -78,13 +78,13 @@ class _QaPlacementsState extends State<QaPlacements> {
               bottom: 0,
               child: CharacterPeek(
                   key: ValueKey('p$_c'),
-                  line: 'Welcome back', pose: 'greeting', height: 130),
+                  line: 'Welcome back', pose: 'greeting', height: 150),
             ),
           ]),
         );
       default:
         return Column(children: [
-          PackCharacterView(key: ValueKey('s$_c'), moment: PackMoment.sad, height: 150),
+          PackCharacterView(key: ValueKey('s$_c'), moment: PackMoment.sad, height: 200),
           SizedBox(height: 8),
           Text('Nothing here yet', style: TextStyle(color: Colors.white)),
         ]);

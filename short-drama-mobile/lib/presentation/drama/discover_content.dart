@@ -392,7 +392,7 @@ class _PagedSeriesListState extends State<_PagedSeriesList> {
                   if (PackCharacters.momentEnabled(PackMoment.sad))
                     const PackCharacterView(
                       moment: PackMoment.sad,
-                      height: 150,
+                      height: 200,
                     ),
                   const SizedBox(height: 8),
                   const Text('Nothing here yet'),
