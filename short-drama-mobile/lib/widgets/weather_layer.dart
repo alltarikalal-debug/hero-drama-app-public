@@ -103,9 +103,32 @@ class _WeatherLayerState extends State<WeatherLayer>
             final env = math.min(1.0, math.min(t / 0.12, (1 - t) / 0.2))
                 .clamp(0.0, 1.0);
             return Stack(children: [
-              // Muse's painted loops when the dashboard says so; the drawn
-              // painter stays as the fallback and as `weather.art = drawn`.
-              if (PackWeather.enabled && !_packFailed)
+              // The drawn painter is the weather; it always runs. Only the
+              // lightning is Muse's art (owner approved storm_lightning only),
+              // and it layers on top of the drawn storm when the dashboard
+              // switch weather.art = pack is on.
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    key: ValueKey('weather-${e.kind.name}'),
+                    painter: overlayHandles(e.kind)
+                        ? WeatherOverlayPainter(
+                            kind: e.kind,
+                            secs: t * e.duration.inMilliseconds / 1000.0,
+                            env: env,
+                            seed: e.id,
+                            tint: weatherTintFor(_w.worldId()),
+                            quality: _quality)
+                        : WeatherPainter(e.kind, t, env, e.id),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: SpriteDrift(kind: e.kind, t: t, env: env, seed: e.id),
+              ),
+              if (PackWeather.enabled &&
+                  !_packFailed &&
+                  PackWeather.assetFor(e.kind) != null)
                 Positioned.fill(
                   child: RepaintBoundary(
                     child: PackWeatherOverlay(
@@ -116,28 +139,7 @@ class _WeatherLayerState extends State<WeatherLayer>
                       },
                     ),
                   ),
-                )
-              else ...[
-                Positioned.fill(
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      key: ValueKey('weather-${e.kind.name}'),
-                      painter: overlayHandles(e.kind)
-                          ? WeatherOverlayPainter(
-                              kind: e.kind,
-                              secs: t * e.duration.inMilliseconds / 1000.0,
-                              env: env,
-                              seed: e.id,
-                              tint: weatherTintFor(_w.worldId()),
-                              quality: _quality)
-                          : WeatherPainter(e.kind, t, env, e.id),
-                    ),
-                  ),
                 ),
-                Positioned.fill(
-                  child: SpriteDrift(kind: e.kind, t: t, env: env, seed: e.id),
-                ),
-              ],
               if (ch != null)
                 _Reactor(kind: e.kind, t: t, env: env, ch: ch, salt: e.id),
             ]);

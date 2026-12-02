@@ -3,48 +3,31 @@ import 'package:flutter/material.dart';
 import '../core/hero_config.dart';
 import '../services/weather_service.dart';
 
-/// Muse's painted weather, bundled as small animated WebP loops.
+/// Muse's painted weather, bundled as a small animated WebP loop.
 ///
-/// One overlay is on screen at a time (the weather layer shows one event at a
-/// time), each is a 120x213 loop at 8 fps, and the whole set is 2 MB. The
-/// code-drawn weather in [WeatherOverlayPainter] stays in the app as the
-/// fallback: `weather.art = drawn` in the dashboard switches back to it, and a
-/// missing or broken asset falls back to it too.
+/// The owner approved only the lightning, so `storm_lightning.webp` (120x213,
+/// 8 fps) is the single bundled effect: it layers on top of the drawn storm
+/// when `weather.art = pack`. Every other kind keeps the drawn painter, which
+/// is also the default and the fallback when the loop cannot be decoded.
 class PackWeather {
   PackWeather._();
 
-  /// Dashboard: `weather.art` = `pack` (default) or `drawn`.
+  /// Dashboard: `weather.art` = `pack` (Muse's lightning on top of the drawn
+  /// storm) or `drawn` (default, drawn weather only).
   static const String configSection = 'weather';
 
   static bool get enabled => HeroConfig.weatherArt == 'pack';
 
   /// The bundled loop for a weather kind, or null when this kind has none.
   static String? assetFor(WxKind kind) {
-    switch (kind) {
-      case WxKind.rain:
-        return 'assets/weather/pack/rain.webp';
-      case WxKind.storm:
-        return 'assets/weather/pack/storm_lightning.webp';
-      case WxKind.clouds:
-        return 'assets/weather/pack/clouds_fog.webp';
-      case WxKind.snow:
-        return 'assets/weather/pack/snow.webp';
-      case WxKind.petals:
-        return 'assets/weather/pack/petals.webp';
-      case WxKind.sparks:
-        return 'assets/weather/pack/embers.webp';
-    }
+    // Only the lightning is approved art; every other kind is drawn in code.
+    if (kind == WxKind.storm) return 'assets/weather/pack/storm_lightning.webp';
+    return null;
   }
 
   /// Every bundled loop. The tests check each one is really in the bundle.
   static const List<String> allAssets = [
-    'assets/weather/pack/rain.webp',
     'assets/weather/pack/storm_lightning.webp',
-    'assets/weather/pack/clouds_fog.webp',
-    'assets/weather/pack/snow.webp',
-    'assets/weather/pack/petals.webp',
-    'assets/weather/pack/embers.webp',
-    'assets/weather/pack/sparkles.webp',
   ];
 }
 
