@@ -1,4 +1,5 @@
 import '../core/zt.dart';
+import 'character_video.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -76,6 +77,7 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
   bool _blink = false;
   bool _talk = false;
   bool _noAnimations = false;
+  String? _videoAsset;
   late final AnimationController _gesture = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 2600));
   Timer? _gestureTimer;
@@ -93,6 +95,10 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
     super.initState();
     _c = AnimationController(vsync: this, duration: const Duration(seconds: 8))
       ..repeat();
+    // Optional video for this pose (assets/characters/<id>/<pose>.mp4|webm|mov).
+    CharacterVideos.find(widget.character.id, widget.assetOverride == null ? widget.pose : '').then((v) {
+      if (mounted && v != null) setState(() => _videoAsset = v);
+    });
     CharacterExpression.instance.addListener(_onExpression);
     _load();
     _scheduleGesture(first: true);
@@ -349,6 +355,9 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
 
   @override
   Widget build(BuildContext context) {
+    if (_videoAsset != null) {
+      return CharacterVideo(asset: _videoAsset!, height: widget.height);
+    }
     final img = _shown;
     if (img == null || _loadedAsset == null) {
       return SizedBox(height: widget.height, width: widget.height * 0.68);
