@@ -53,11 +53,16 @@ for c in "${CMDS[@]}"; do
   quiet=0
   case "$c" in
     sleep*) $c; quiet=1 ;;
+    q:ad) # tap the image ad's close X by coordinate (no labels in release)
+      timeout 60 adb shell input tap ${AD_CLOSE_X:-270} ${AD_CLOSE_Y:-116}; sleep 2; quiet=1 ;;
     q:settle) # loop: dismiss ads / pick companion until Discover shows "Play now"
       for n in $(seq 1 40); do
         xy=$(findnode "Play now"); [ -n "$xy" ] && { echo "SETTLED after $n"; break; }
         xy=$(findnode "Close"); [ -n "$xy" ] && { echo "tap Close $xy"; timeout 60 adb shell input tap $xy; sleep 3; continue; }
         xy=$(findnode "Walk with"); [ -n "$xy" ] && { echo "tap Walk $xy"; timeout 60 adb shell input tap $xy; sleep 6; continue; }
+        # The release build exposes no labels, so the closable image ad can only
+        # be dismissed by its close button's coordinate.
+        timeout 60 adb shell input tap ${AD_CLOSE_X:-270} ${AD_CLOSE_Y:-116}; sleep 2
         sleep 3
       done; quiet=1 ;;
     q:tapt:*) xy=$(findnode "${c#q:tapt:}"); echo "FOUND ${c#q:tapt:} -> $xy"; [ -n "$xy" ] && timeout 60 adb shell input tap $xy; quiet=1; sleep 1 ;;

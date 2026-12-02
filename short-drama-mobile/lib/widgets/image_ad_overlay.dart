@@ -8,25 +8,63 @@ import 'custom_image_widget.dart';
 /// IMAGE ad covering about 3/4 of the screen with the content behind it still
 /// visible. The close button appears after [ImageAd.skipSeconds] (0 = at once).
 class ImageAdOverlay extends StatefulWidget {
-  const ImageAdOverlay({super.key, required this.ad});
+  const ImageAdOverlay({super.key, required this.ad, this.onClosed});
   final ImageAd ad;
 
+  /// Called instead of popping a route when the ad is dismissed.
+  final VoidCallback? onClosed;
+
   static Future<void> show(BuildContext context, ImageAd ad) {
-    return showGeneralDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      barrierColor: Colors.black.withValues(alpha: 0.35),
-      transitionDuration: const Duration(milliseconds: 250),
-      pageBuilder: (_, __, ___) => ImageAdOverlay(ad: ad),
-      transitionBuilder: (_, a, __, child) => FadeTransition(
-        opacity: a,
-        child: ScaleTransition(scale: Tween(begin: 0.95, end: 1.0).animate(a), child: child),
+    // An overlay entry, not a dialog route: a route's barrier swallows every
+    // touch, which made the tab bar unreachable while an ad was up. The scrim
+    // here is an IgnorePointer, so taps outside the panel reach the app.
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final done = Completer<void>();
+    late OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (_) => _ImageAdHost(
+        ad: ad,
+        onClose: () {
+          entry.remove();
+          if (!done.isCompleted) done.complete();
+        },
       ),
     );
+    overlay.insert(entry);
+    return done.future;
   }
 
   @override
   State<ImageAdOverlay> createState() => _ImageAdOverlayState();
+}
+
+
+/// Non-modal host: a dim scrim that ignores touches, and the panel itself.
+class _ImageAdHost extends StatefulWidget {
+  const _ImageAdHost({required this.ad, required this.onClose});
+  final ImageAd ad;
+  final VoidCallback onClose;
+
+  @override
+  State<_ImageAdHost> createState() => _ImageAdHostState();
+}
+
+class _ImageAdHostState extends State<_ImageAdHost> {
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        const Positioned.fill(
+          child: IgnorePointer(
+            child: ColoredBox(color: Color(0x59000000)),
+          ),
+        ),
+        Center(
+          child: ImageAdOverlay(ad: widget.ad, onClosed: widget.onClose),
+        ),
+      ],
+    );
+  }
 }
 
 class _ImageAdOverlayState extends State<ImageAdOverlay> {
@@ -62,7 +100,7 @@ class _ImageAdOverlayState extends State<ImageAdOverlay> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
-    final w = size.width * 0.88, h = size.height * 0.75;
+    final w = size.width * 0.86, h = size.height * 0.72;
     final canClose = _left == 0;
     return PopScope(
       canPop: canClose,
@@ -90,7 +128,9 @@ class _ImageAdOverlayState extends State<ImageAdOverlay> {
                     ? IconButton.filled(
                         key: const Key('image_ad_close'),
                         style: IconButton.styleFrom(backgroundColor: Colors.black54),
-                        onPressed: () => Navigator.of(context).pop(),
+                        onPressed: () => widget.onClosed != null
+                            ? widget.onClosed!()
+                            : Navigator.of(context).pop(),
                         icon: const Icon(Icons.close_rounded, color: Colors.white),
                         tooltip: 'Close',
                       )

@@ -53,7 +53,7 @@ void main() {
     expect(find.byKey(const Key('image_ad_close')), findsOneWidget);
     final box = t.getSize(find.byKey(const Key('image_ad_body')));
     final screen = t.view.physicalSize / t.view.devicePixelRatio;
-    expect(box.height / screen.height, closeTo(0.75, 0.02));
+    expect(box.height / screen.height, closeTo(0.72, 0.02));
     await t.tap(find.byKey(const Key('image_ad_close')));
     await t.pump(const Duration(milliseconds: 400));
     await t.pump(const Duration(seconds: 3));
