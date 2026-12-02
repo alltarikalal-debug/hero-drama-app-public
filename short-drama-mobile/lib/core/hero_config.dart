@@ -304,6 +304,24 @@ class HeroConfig {
 
   // ---- Notifications (types switchable from the dashboard) ----
   /// OneSignal app id from the dashboard (`hero.push.appId`); used when the app config and remote config have none.
+  // ---- Companion pack (the five animated characters) ----
+  // characters.pack.enabled      false hides every pack character (default on)
+  // characters.pack.character    which character is shown (default thunder)
+  // characters.pack.moments.<m>  false stops that moment drawing (default on)
+  static Map<String, dynamic> get _pack {
+    final v = _sec('characters')['pack'];
+    return v is Map ? Map<String, dynamic>.from(v) : const {};
+  }
+
+  static bool get packEnabled => _bool(_pack, 'enabled', true);
+
+  static String get packCharacter => _str(_pack, 'character', 'thunder');
+
+  static bool packMomentEnabled(String moment) {
+    final v = _pack['moments'];
+    return v is Map ? _bool(Map<String, dynamic>.from(v), moment, true) : true;
+  }
+
   static String get pushAppId => _str(_sec('push'), 'appId', '');
   static bool get pushNewEpisode => _bool(_sec('push'), 'newEpisode', true);
   static bool get pushStreak => _bool(_sec('push'), 'streakReminder', true);

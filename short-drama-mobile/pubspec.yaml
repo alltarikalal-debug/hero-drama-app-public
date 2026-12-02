@@ -121,6 +121,11 @@ flutter:
     - assets/images/paywall/
     - assets/images/paywall/avatar/
     - assets/images/brand/
+    - assets/characters/pack/blaze/
+    - assets/characters/pack/frost/
+    - assets/characters/pack/luna/
+    - assets/characters/pack/thunder/
+    - assets/characters/pack/viper/
     - assets/avatars/
     - assets/mock/
     - assets/sponsors/
