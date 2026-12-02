@@ -27,16 +27,18 @@ const String kSampleVideoUrl = 'asset:assets/mock/sample.mp4';
 /// local assets with no network call. Everything else keeps the sample clip.
 /// Keyed by the episode id the mock catalogue mints (`<seriesId>-ep<n>`).
 const Map<String, String> kTrialEpisodeAssets = {
-  'trial-meiren-qingcheng-ep1': 'asset:assets/episodes/meiren-qingcheng_ep01.mp4',
-  'trial-meiren-qingcheng-ep2': 'asset:assets/episodes/meiren-qingcheng_ep02.mp4',
-  'trial-xiaofubao-fujia-ep1': 'asset:assets/episodes/xiaofubao-fujia_ep01.mp4',
-  'trial-xiaofubao-fujia-ep2': 'asset:assets/episodes/xiaofubao-fujia_ep02.mp4',
   'trial-wolf-king-twins-ep1': 'asset:assets/episodes/wolf-king-twins_ep01.mp4',
   'trial-wolf-king-twins-ep2': 'asset:assets/episodes/wolf-king-twins_ep02.mp4',
-  'trial-death-bird-ep1': 'asset:assets/episodes/death-bird_ep01.mp4',
-  'trial-cthulhu-abyss-ep1': 'asset:assets/episodes/cthulhu-abyss_ep01.mp4',
+  'trial-wolf-king-twins-ep3': 'asset:assets/episodes/wolf-king-twins_ep03.mp4',
   'trial-war-god-ep1': 'asset:assets/episodes/war-god_ep01.mp4',
   'trial-war-god-ep2': 'asset:assets/episodes/war-god_ep02.mp4',
+  'trial-war-god-ep3': 'asset:assets/episodes/war-god_ep03.mp4',
+  'trial-xiaofubao-fujia-ep1': 'asset:assets/episodes/xiaofubao-fujia_ep01.mp4',
+  'trial-xiaofubao-fujia-ep2': 'asset:assets/episodes/xiaofubao-fujia_ep02.mp4',
+  'trial-xiaofubao-fujia-ep3': 'asset:assets/episodes/xiaofubao-fujia_ep03.mp4',
+  // Source file is EP002: the series' EP001 was not usable, so the trial run
+  // ships this one as its only episode.
+  'trial-cthulhu-abyss-ep1': 'asset:assets/episodes/cthulhu-abyss_ep02.mp4',
 };
 
 /// The local file for an episode id, or null when it has no bundled video.

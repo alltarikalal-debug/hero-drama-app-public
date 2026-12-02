@@ -5,8 +5,8 @@ import 'package:drama_now/models/drama/series_model.dart';
 import 'package:drama_now/services/api/mock_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The trial set: six catalogue entries over ten real, locally bundled
-/// episodes. These tests pin the wiring so nothing silently falls back to the
+/// The trial set: four catalogue entries over ten real, locally bundled
+/// episodes, all from the verified-clean list. These tests pin the wiring so nothing silently falls back to the
 /// sample clip, and so the bundled files stay in step with the catalogue.
 void main() {
   final series = (jsonDecode(
@@ -14,14 +14,23 @@ void main() {
       .cast<Map<String, dynamic>>();
   final trial = series.where((s) => s['trialSet'] == true).toList();
 
-  test('six trial entries, ten bundled episodes between them', () {
-    expect(trial.length, 6);
+  // The verified set is ten episodes across four series (3 + 3 + 3 + 1).
+  test('four trial entries, ten bundled episodes between them', () {
+    expect(trial.length, 4);
     expect(kTrialEpisodeAssets.length, 10);
     var episodes = 0;
     for (final s in trial) {
       episodes += (s['totalEpisodes'] as num).toInt();
     }
     expect(episodes, 10);
+  });
+
+  test('the bundled files total exactly the verified 35,126,874 bytes', () {
+    var bytes = 0;
+    for (final asset in kTrialEpisodeAssets.values) {
+      bytes += File(asset.substring('asset:'.length)).lengthSync();
+    }
+    expect(bytes, 35126874);
   });
 
   test('every trial episode id resolves to its own bundled file', () {
@@ -43,7 +52,7 @@ void main() {
 
   test('a non-trial episode still plays the sample clip', () {
     expect(localEpisodeAsset('some-synthetic-series-ep1'), isNull);
-    expect(localEpisodeAsset('trial-war-god-ep3'), isNull);
+    expect(localEpisodeAsset('trial-war-god-ep4'), isNull);
   });
 
   test('the synthetic catalogue never claims to be the trial set', () {
