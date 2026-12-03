@@ -14,6 +14,9 @@ import 'arena_motion.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
 import '../../services/arena/arena_sound.dart';
+import '../../services/arena/arena_duel.dart';
+import '../../services/arena/arena_social.dart';
+import '../../services/arena/arena_watch_clock.dart';
 import 'arena_mute_button.dart';
 import '../../widgets/music_mute_button.dart';
 
@@ -72,6 +75,11 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
       MusicMuteButton.holdForScreen();
       _musicHeld = true;
     });
+    // Today's opponents are paced from the player's own watch history, which
+    // has to be read before the rows can show a fair number.
+    ArenaWatchClock.instance.ensureLoaded().then((_) {
+      if (mounted) setState(() {});
+    });
     // Nothing was pre-selected, so the round button sat dead with no obvious
     // reason. Today's first opponent and the first open mode are the default;
     // the viewer can still change either.
@@ -91,22 +99,35 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
 
   List<_Opponent> get _opponents {
     final names = HeroConfig.arenaFighterNames.values.toList();
-    final ceiling = HeroConfig.arenaPowerCeiling;
     final rnd = math.Random(20261202);
     final out = <_Opponent>[];
     // One row per fighter name: with 6 rows and 5 names, #1 and #6 shared a
     // name, a ValueKey and the selection highlight.
     final count = names.isEmpty ? 6 : names.length;
+    final key = roundKey(_now);
+    final myPace = ArenaWatchClock.instance.pace7();
     for (var i = 0; i < count; i++) {
-      final power = 150 + rnd.nextInt(90);
+      final name = names.isEmpty
+          ? zt('对手 ${i + 1}', 'Rival ${i + 1}')
+          : names[i % names.length];
+      // The row's power is the figure the round walks up to: derived from the
+      // player's own watching pace, so it is winnable on a new account and
+      // still reachable for a heavy viewer, and stable within the slot.
+      final power = opponentFinalPower(
+        pace: opponentPace(
+            myPace7: myPace, roundKey: key, opponentId: name),
+        roundMinutes: HeroConfig.arenaRoundMinutes,
+        peakNow: _peakNow,
+      );
       out.add(_Opponent(
-        name: names.isEmpty ? zt('对手 ${i + 1}', 'Rival ${i + 1}') : names[i % names.length],
+        name: name,
         power: power,
         wins: rnd.nextInt(30),
         losses: rnd.nextInt(20),
       ));
     }
-    final allowed = out.where((o) => o.power <= ceiling).toList();
+    final allowed =
+        out.where((o) => o.power <= HeroConfig.arenaPowerCeiling).toList();
     return allowed.isEmpty ? out : allowed;
   }
 

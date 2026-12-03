@@ -13,7 +13,10 @@ import '../../services/pack_characters.dart';
 import '../../widgets/character_peek.dart';
 import '../../widgets/weather_layer.dart';
 import '../../services/arena/arena_modes.dart';
+import '../../services/arena/arena_duel.dart';
+import '../../services/arena/arena_watch_clock.dart';
 import '../../services/arena/arena_sound.dart';
+import '../../widgets/top_toast.dart';
 import '../drama/drama_navigation.dart';
 import 'arena_duel_stage.dart';
 import 'arena_mute_button.dart';
@@ -37,9 +40,10 @@ const _dim = Color(0xFFC4AC94);
 /// result when the round ends.
 ///
 /// Every number comes from the dashboard's `arena` block. My power is the
-/// power earned by watching (episodes watched and the visit streak, see
-/// [challengePower]) plus whatever the cheers added in this round; the
-/// opponent is the seeded one the lobby showed.
+/// verified watch power earned inside this round, read from
+/// [ArenaWatchClock]: nothing else raises it, and the cheers are an emote.
+/// The opponent is the figure the lobby paced for this slot, walked up across
+/// the round so both bars move for the whole round.
 class ArenaMatchScreen extends StatefulWidget {
   const ArenaMatchScreen({
     super.key,
@@ -80,12 +84,17 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   @override
   String? get soundCharId => PackCharacters.activeId;
 
-  /// Power earned by watching. Starts at 0 and fills in from the level counters.
-  int _watchPower = 0;
+  /// Power earned by watching this round, read straight from the verified
+  /// watch clock. Nothing else in the Arena can raise it: not a tap, not a
+  /// timer, not a streak.
+  int get _watchPower => ArenaWatchClock.instance.wpThisRound();
 
-  /// What the cheers added this round, and how many were used.
-  int _cheerPower = 0;
+  /// Cheers used this round. A cheer is an emote and a stage effect; it pays
+  /// no power.
   int _cheers = 0;
+
+  /// How this round ended, once it has.
+  DuelOutcome _outcome = DuelOutcome.draw;
 
   /// The emote last sent, shown over the opponent for a moment.
   String? _emote;
@@ -132,17 +141,46 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
     return others[widget.opponentName.hashCode.abs() % others.length];
   }
 
-  int get _myPower {
-    final ceiling = HeroConfig.arenaPowerCeiling;
-    return (_watchPower + _cheerPower).clamp(0, ceiling);
-  }
+  int get _myPower =>
+      _watchPower.clamp(0, HeroConfig.arenaPowerCeiling);
+
+  /// The round's length in seconds, and how much of it has gone.
+  int get _roundSec => HeroConfig.arenaRoundMinutes * 60;
+  int get _elapsedSec => (_roundSec - _left.inSeconds).clamp(0, _roundSec);
+
+  /// The opponent's power right now: the figure the lobby showed, walked up
+  /// across the round so both bars move for the whole round.
+  int get _theirPower => opponentPowerAt(
+        finalPower: widget.opponentPower,
+        elapsedSec: _elapsedSec,
+        roundSec: _roundSec,
+      );
+
+  bool get _cheersUsedUp => _cheers >= HeroConfig.arenaCheersPerRound;
 
   @override
   void initState() {
     super.initState();
     WeatherLayer.hold();
     CharacterPeek.hold();
+    // The visit's own meter, so a gain shows after every episode even on a
+    // day whose round and daily caps are already full.
+    ArenaWatchClock.instance.beginSession();
     _left = Duration(minutes: HeroConfig.arenaRoundMinutes);
+    // A round that was started and left keeps running in real time: coming
+    // back finds less of it, never a fresh 30 minutes. Read after the clock
+    // has hydrated, so the stored start is not overwritten by an empty one.
+    ArenaWatchClock.instance.ensureLoaded().then((_) {
+      if (!mounted) return;
+      final startedAt = ArenaWatchClock.instance.roundStartedAt();
+      if (startedAt == null) {
+        ArenaWatchClock.instance.markRoundStart(DateTime.now());
+        return;
+      }
+      final roundSec = HeroConfig.arenaRoundMinutes * 60;
+      final left = roundSec - DateTime.now().difference(startedAt).inSeconds;
+      setState(() => _left = Duration(seconds: left.clamp(0, roundSec)));
+    });
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _over) return;
       if (_left.inSeconds <= 1) {
@@ -159,20 +197,18 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
     ArenaSound.instance.warm(PackCharacters.activeId, match: true);
   }
 
+  /// The groups card still counts finished episodes; the power bar no longer
+  /// reads any lifetime counter. It reads the verified watch clock, which the
+  /// player feeds while this screen is open.
   Future<void> _loadPower() async {
+    await ArenaWatchClock.instance.ensureLoaded();
     try {
-      final level = LevelService();
-      final c = await level.counters();
-      final streak = await level.streak();
+      final c = await LevelService().counters();
       if (!mounted) return;
       setState(() => _episodes = c.episodes);
-      setState(() => _watchPower = challengePower(
-          minutes: 0,
-          episodes: c.episodes,
-          streak: streak,
-          cap: HeroConfig.arenaPowerCeiling));
     } catch (_) {
-      // No counters on this device yet: the bar stays at what the cheers add.
+      // No counters on this device yet: the group card shows zero and the
+      // power bar still moves from real playback.
     }
   }
 
@@ -199,21 +235,22 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   void _finish() {
     if (_over) return;
     final mine = _myPower;
-    final theirs = widget.opponentPower;
-    final won = mine > theirs;
-    final draw = mine == theirs;
+    final theirs = _theirPower;
+    final outcome = duelOutcome(mine: mine, theirs: theirs);
     setState(() {
       _over = true;
-      // Points ride the dashboard's own values: a win is worth three
-      // episodes, a draw one, a loss a streak day.
-      _points = won
-          ? HeroConfig.arenaPointsPerEpisode * 3
-          : (draw
-              ? HeroConfig.arenaPointsPerEpisode
-              : HeroConfig.arenaPointsPerStreakDay);
+      _outcome = outcome;
+      // Points ride the dashboard's own values, plus the views this round
+      // actually counted. A round that watched nothing pays nothing.
+      _points = pointsForOutcome(outcome) +
+          HeroConfig.arenaPointsPerView *
+              ArenaWatchClock.instance.viewsThisRound();
     });
     // A round that ends while the player is open stays silent.
-    _duel.finish(won: won, draw: draw, sound: !_opening);
+    _duel.finish(
+        won: outcome == DuelOutcome.win,
+        draw: outcome == DuelOutcome.draw,
+        sound: !_opening);
     _tick?.cancel();
     // The overlay holds for two seconds before its Back button arms, so the
     // payoff cannot be dismissed by the tap that revealed it.
@@ -271,6 +308,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   Future<void> _watchNextEpisode() async {
     if (_opening) return;
     _opening = true;
+    final before = ArenaWatchClock.instance.sessionWp();
     // The episode player owns the audio while it is open. This is a layer over
     // the screen ref count, so the hub and lobby refs cannot keep the bed
     // playing under the video.
@@ -284,6 +322,15 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
         // viewer's reward for the episode, and it has to be seen.
         ArenaPowerMoment.arm();
         await _loadPower();
+      }
+      // The visit meter is under the caps, so the toast still fires when the
+      // round is full.
+      final gain = ArenaWatchClock.instance.sessionWp() - before;
+      if (mounted && gain > 0) {
+        showTopToastInfo(
+            context,
+            '+$gain power · ${ArenaWatchClock.instance.sessionViews()} '
+            'views this visit');
       }
     } finally {
       _opening = false;
@@ -355,19 +402,18 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
     _popToShell(Navigator.of(context));
   }
 
-  /// What one cheer is worth: a twentieth of the ceiling, so a cheer is a
-  /// visible slice of the bar rather than 3 points out of 205.
-  int get _cheerGain => (HeroConfig.arenaPowerCeiling ~/ 20).clamp(3, 999);
+  /// What one cheer is worth. Zero by design: the cheer is an emote and a
+  /// stage effect, and power comes from watching only. The key exists so the
+  /// number is a visible zero rather than a mystery.
+  int get _cheerGain => HeroConfig.arenaCheerPower;
 
   void _cheer(String e) {
-    if (_over || _cheers >= 3) return;
-    final gain = _cheerGain;
+    if (_over || _cheersUsedUp) return;
     setState(() {
       _cheers++;
-      _cheerPower += gain;
       _emote = e;
     });
-    _duel.cheer(gain: gain);
+    _duel.cheer(gain: _cheerGain);
     _emoteTimer?.cancel();
     _emoteTimer = Timer(const Duration(milliseconds: 1200), () {
       if (mounted) setState(() => _emote = null);
@@ -476,7 +522,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                             me: me,
                             opp: opp,
                             myPower: _myPower,
-                            opponentPower: widget.opponentPower,
+                            opponentPower: _theirPower,
                             ceiling: ceiling),
                         if (_emote != null)
                           Positioned(
@@ -557,9 +603,9 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   /// for two seconds before it can be dismissed.
   Widget _resultOverlay() {
     final mine = _myPower;
-    final theirs = widget.opponentPower;
-    final won = mine > theirs;
-    final draw = mine == theirs;
+    final theirs = _theirPower;
+    final won = _outcome == DuelOutcome.win;
+    final draw = _outcome == DuelOutcome.draw;
     Widget row(String label, int v, Color c) => Row(children: [
           Expanded(
               child: Text(label,
@@ -744,22 +790,33 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
         // between them is a thing you can see rather than two numbers to
         // subtract.
         bar(zt('我的战力', 'My power'), _myPower, _gold,
-            (widget.opponentPower / ceil).clamp(0.0, 1.0)),
+            (_theirPower / ceil).clamp(0.0, 1.0)),
         const SizedBox(height: 8),
-        bar(zt('对手战力', 'Opponent power'), widget.opponentPower, _crimson,
+        bar(zt('对手战力', 'Opponent power'), _theirPower, _crimson,
             (_myPower / ceil).clamp(0.0, 1.0)),
         const SizedBox(height: 6),
         Align(
             alignment: Alignment.centerRight,
             child: Text(
-                zt('上限 $ceiling · 助威 $_cheers/3', 'Ceiling $ceiling · cheers $_cheers/3'),
+                zt('上限 $ceiling · 助威 $_cheers/${HeroConfig.arenaCheersPerRound}',
+                    'Ceiling $ceiling · cheers $_cheers/${HeroConfig.arenaCheersPerRound}'),
                 style: const TextStyle(color: _goldDeep, fontSize: 11))),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+              zt('本次 +${ArenaWatchClock.instance.sessionWp()} 战力',
+                  '+${ArenaWatchClock.instance.sessionWp()} power this visit'),
+              key: const ValueKey('arena-session-gain'),
+              style: const TextStyle(color: _goldDeep, fontSize: 11)),
+        ),
         const SizedBox(height: 4),
         // A new account starts at 0 against a 199 opponent, which looks broken
         // without saying what moves the number.
         Text(
-            zt('观看剧集积攒战力，助威和看完一集都会让它上涨',
-                'Watch to power up, cheer and finish episodes to raise it'),
+            zt('战力只来自观看：每分钟和每看完一集都会让它上涨',
+                'Power comes from watching: every minute and every finished '
+                'episode raise it'),
             style: const TextStyle(color: _dim, fontSize: 11, height: 1.3)),
       ]),
     );
@@ -863,19 +920,19 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
             child: Opacity(
               // Three a round: at the limit the buttons went flat but still
               // looked live, and a fourth tap did nothing silently.
-              opacity: _cheers >= 3 || _over ? 0.4 : 1,
+              opacity: _cheersUsedUp || _over ? 0.4 : 1,
               child: Wrap(spacing: 8, runSpacing: 6, children: [
                 for (final e in HeroConfig.arenaEmotes)
                   OutlinedButton(
                     key: ValueKey('arena-cheer-$e'),
                     // A cheer is power: +3 for my fighter, three a round, and
                     // the opponent sees the emote land.
-                    onPressed: _over || _cheers >= 3 ? null : () => _cheer(e),
+                    onPressed: _over || _cheersUsedUp ? null : () => _cheer(e),
                     style: OutlinedButton.styleFrom(
                         foregroundColor: _gold,
                         disabledForegroundColor: _dim,
                         side: BorderSide(
-                            color: _cheers >= 3 || _over ? _line : _goldDeep),
+                            color: _cheersUsedUp || _over ? _line : _goldDeep),
                         visualDensity: VisualDensity.compact),
                     child: Text(e),
                   ),
@@ -885,7 +942,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
           Image.asset('assets/arena/icon_cheer.png',
               key: const ValueKey('arena-icon-cheer'), width: 30, height: 30),
         ]),
-        if (_cheers >= 3 || _over)
+        if (_cheersUsedUp || _over)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Align(

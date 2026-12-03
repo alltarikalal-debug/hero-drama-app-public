@@ -9,7 +9,7 @@ void main() {
   setUp(() => ArenaDuelStage.animate = false);
   tearDown(() => ArenaDuelStage.animate = true);
 
-  testWidgets('the round has a clock, cheers add power, and it ends in a result',
+  testWidgets('the round has a clock, cheers are capped, and it ends in a result',
       (t) async {
     t.view.physicalSize = const Size(1080, 2600);
     t.view.devicePixelRatio = 2.5;
@@ -18,7 +18,7 @@ void main() {
     await t.pumpWidget(const MaterialApp(
         home: ArenaMatchScreen(
             opponentName: 'Frost',
-            opponentPower: 5,
+            opponentPower: 0,
             modeTitle: 'Groups')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
@@ -40,7 +40,9 @@ void main() {
     await t.pump(const Duration(minutes: 31));
     await t.pump(const Duration(milliseconds: 100));
     expect(find.byKey(const ValueKey('arena-result')), findsOneWidget);
-    expect(find.text('You won'), findsOneWidget);
+    // Cheers pay no power any more and no playback runs in a widget test, so a
+    // 0-power opponent is a draw. The bar and the result still work.
+    expect(find.text('Draw'), findsOneWidget);
     await t.pump(const Duration(seconds: 2));
   });
 }
