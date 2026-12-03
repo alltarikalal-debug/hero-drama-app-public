@@ -120,6 +120,7 @@ jobs:
           name: emulator-run
           path: |
             rec.mp4
+            rec_*.mp4
             logcat.txt
             logcat_live.txt
             run_log.txt
