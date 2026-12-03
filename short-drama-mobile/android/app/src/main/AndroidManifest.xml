@@ -90,19 +90,11 @@
                 android:name="flutterEmbedding"
                 android:value="2"/>
 
-        <receiver
-                android:exported="false"
-                android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
-        <receiver
-                android:exported="false"
-                android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED"/>
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
-                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
-                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
-            </intent-filter>
-        </receiver>
+        <!-- The two flutter_local_notifications receivers were declared here
+             while pubspec does not depend on the package: a boot or app-update
+             broadcast would ask the runtime to load a class that is not in the
+             APK. Removed until the package is actually added, with these
+             receivers, in the same change. -->
     </application>
     <queries>
         <intent>

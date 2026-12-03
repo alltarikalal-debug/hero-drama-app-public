@@ -89,7 +89,9 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ArenaSound.instance.versus();
-      _roundTimer = Timer(const Duration(milliseconds: 900), () {
+      // 1500, not 900: the gong has to land on FIGHT, not between the 2 and
+      // the 1.
+      _roundTimer = Timer(const Duration(milliseconds: 1500), () {
         if (mounted) ArenaSound.instance.roundStart();
       });
     });
@@ -112,6 +114,11 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
       } else {
         _buzz(HapticsService.instance.light);
       }
+    };
+    // The reward for watching is a moment: the fighter celebrates it.
+    _fx.onPowerUp = (_) {
+      _mood(true, PackMoment.celebrate, 1200);
+      HapticsService.instance.success();
     };
     if (ArenaDuelStage.animate) {
       _ticker = createTicker(_onTick)..start();
@@ -177,6 +184,8 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
     }
     _fx.tick(dt);
     if (_over) return;
+    // The round intro owns the first 1.5 s: no blow lands during the countdown.
+    if (_fx.introBusy) return;
     _nextAttack -= dt;
     if (_nextAttack <= 0) {
       _count++;

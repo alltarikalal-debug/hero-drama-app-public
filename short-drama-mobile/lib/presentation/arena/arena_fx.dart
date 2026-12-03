@@ -3,6 +3,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../core/hero_config.dart';
+import '../../services/arena/arena_sound.dart';
+
 /// The five elements of the Arena fighters. Each pack character owns one.
 enum ArenaElement { fire, ice, lightning, poison, moon }
 
@@ -141,12 +144,42 @@ class ArenaFx extends ChangeNotifier {
   ArenaElement oppEl = ArenaElement.fire;
 
   /// 0..1 share of the power ceiling. Stronger fighters burn brighter.
-  double powerMe = 0.3;
+  ///
+  /// The stage assigns this on every rebuild. A rise that arrives while
+  /// [ArenaPowerMoment] is armed is the viewer coming back from an episode, so
+  /// it fires the power-up moment instead of only brightening the glow.
+  double get powerMe => _powerMe;
+  set powerMe(double v) {
+    final next = v.clamp(0.0, 1.0);
+    final prev = _powerMe;
+    _powerMe = next;
+    if (!_powerSeen) {
+      _powerSeen = true;
+      return;
+    }
+    if (next <= prev) return;
+    final gain = ((next - prev) * HeroConfig.arenaPowerCeiling).round();
+    if (gain <= 0) return;
+    if (!ArenaPowerMoment.fire()) return;
+    powerUp(gain: gain);
+    // Deferred: the stage assigns this from didUpdateWidget, and the callback
+    // sets the fighter's moment, which is a setState. Running it here would
+    // setState during build. The queue drains on the next tick.
+    final cb = onPowerUp;
+    if (cb != null) _later0(0, () => cb(gain));
+  }
+
+  double _powerMe = 0.3;
+  bool _powerSeen = false;
   double powerOpp = 0.3;
 
   /// Called when an attack leaves ([fromMe]) and when it lands.
   void Function(bool fromMe, ArenaElement el)? onLaunch;
   void Function(bool towardMe, ArenaElement el, bool big)? onImpact;
+
+  /// Called after a power-up moment is drawn, so the stage can put the
+  /// character into its celebrate moment and land the haptic.
+  void Function(int gain)? onPowerUp;
 
   final math.Random _r = math.Random(7);
   final List<_P> _ps = [];
@@ -167,6 +200,17 @@ class ArenaFx extends ChangeNotifier {
   double _dim = 0;
   double _ambMe = 0;
   double _ambOpp = 0;
+
+  /// Round intro. The stage holds its blows while this runs, so the countdown
+  /// is not interrupted by a stray hit.
+  bool get introBusy => _introStarted && _introLeft > 0;
+
+  double _introLeft = 0;
+  bool _introStarted = false;
+  int _introStep = 0;
+  String? _bannerText;
+  double _bannerT = 0;
+  double _bannerDur = 0;
 
   /// 0..1 animation values the screen turns into character movement.
   double lungeMe = 0;
@@ -278,6 +322,28 @@ class ArenaFx extends ChangeNotifier {
     _rings.add(_Ring(at, gold.first, 90, 0.7, 3));
     // Above the head, not over the hat and staff glow (pixel pass, 1.1.9g).
     _pops.add(_Pop(at.translate(0, -104), '+$gain', gold.first, 1.1));
+  }
+
+  /// The viewer came back from an episode: a gold column, a burst and the
+  /// number they earned, at the fighter it belongs to.
+  void powerUp({required int gain}) {
+    if (size.isEmpty) return;
+    final at = chest(true);
+    final p = arenaPaletteOf(meEl);
+    const gold = [Color(0xFFF5C451), Color(0xFFFFE9A8), Color(0xFFFFF6DE)];
+    _rings.add(_Ring(at.translate(0, 30), gold.first, 110, 0.8, 5));
+    _rings.add(_Ring(at.translate(0, 30), p.glow, 70, 0.55, 3));
+    _burst(at.translate(0, 20), reduced ? 8 : 30, 90, 300, 0.6, 1.2, 3, 6,
+        [gold[0], gold[1], gold[2], p.core],
+        kind: 5, grav: 260, drag: 1.1);
+    for (var i = 0; i < (reduced ? 5 : 14); i++) {
+      _spawn(at.dx + _rnd(-24, 24), at.dy + _rnd(0, 60), _rnd(-18, 18),
+          _rnd(-300, -140), _rnd(0.5, 1.0), _rnd(2, 4), gold[1],
+          grav: -40, drag: 0.6);
+    }
+    _pops.add(_Pop(at.translate(0, -104), '+$gain POWER', gold.first, 1.1));
+    _flash = math.max(_flash, 0.18);
+    _flashColor = p.core;
   }
 
   /// End of the round: fireworks over the winner, smoke over the loser.
@@ -394,6 +460,42 @@ class ArenaFx extends ChangeNotifier {
     onImpact?.call(towardMe, p.el, p.big);
   }
 
+  // ---------------------------------------------------------------- intro
+
+  void _showBanner(String text, double dur) {
+    _bannerText = text;
+    _bannerT = 0;
+    _bannerDur = dur;
+  }
+
+  /// ROUND 1, then 3, 2, 1, then FIGHT. Driven by the stage's own ticker, so
+  /// there is no timer for a widget test to wait on. Reduced motion skips it.
+  void _intro(double dt) {
+    if (!_introStarted) {
+      _introStarted = true;
+      if (reduced) return;
+      _introLeft = 1.5;
+      _showBanner('ROUND 1', 0.85);
+      _rings.add(_Ring(chest(true), const Color(0xFFF5C451), 90, 0.6, 3));
+      _rings.add(_Ring(chest(false), const Color(0xFFF5C451), 90, 0.6, 3));
+      return;
+    }
+    if (_introLeft <= 0) return;
+    _introLeft -= dt;
+    const steps = [1.1, 0.8, 0.5];
+    if (_introStep < steps.length && _introLeft <= steps[_introStep]) {
+      _introStep++;
+      ArenaSound.instance.countTick();
+      _showBanner('${steps.length + 1 - _introStep}', 0.34);
+    }
+    if (_introLeft <= 0) {
+      _showBanner('FIGHT', 0.6);
+      _flash = math.max(_flash, 0.3);
+      _flashColor = arenaPaletteOf(meEl).glow;
+      ArenaSound.instance.fight();
+    }
+  }
+
   // ---------------------------------------------------------------- update
 
   void tick(double dt) {
@@ -402,8 +504,16 @@ class ArenaFx extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    _intro(dt);
     _ambient(true, dt);
     _ambient(false, dt);
+    if (_bannerDur > 0) {
+      _bannerT += dt / _bannerDur;
+      if (_bannerT >= 1) {
+        _bannerDur = 0;
+        _bannerText = null;
+      }
+    }
 
     for (var i = _later.length - 1; i >= 0; i--) {
       if (i >= _later.length) continue;
@@ -663,6 +773,9 @@ class ArenaFx extends ChangeNotifier {
           Offset(p.at.dx - tp.width / 2, p.at.dy - 50 * e - tp.height / 2));
       tp.dispose();
     }
+    if (_bannerText != null && _bannerDur > 0) {
+      _paintBanner(canvas, s);
+    }
     if (_dim > 0.01) {
       canvas.drawRect(Offset.zero & s,
           Paint()..color = const Color(0xFF05020A).withValues(alpha: _dim));
@@ -690,6 +803,41 @@ class ArenaFx extends ChangeNotifier {
               ..blendMode = BlendMode.plus);
       }
     }
+  }
+
+  void _paintBanner(Canvas canvas, Size s) {
+    final t = _bannerT.clamp(0.0, 1.0);
+    final enter = Curves.easeOutBack.transform((t / 0.35).clamp(0.0, 1.0));
+    final fade = t < 0.7 ? 1.0 : (1 - (t - 0.7) / 0.3);
+    final a = fade.clamp(0.0, 1.0);
+    final y = s.height * (0.5 - 0.32 * (1 - enter));
+    final tp = TextPainter(
+      text: TextSpan(
+          text: _bannerText,
+          style: TextStyle(
+              color: const Color(0xFFF5C451).withValues(alpha: a),
+              fontFamily: 'serif',
+              fontSize: 42,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 3,
+              shadows: [
+                Shadow(
+                    blurRadius: 18,
+                    color: Colors.black.withValues(alpha: 0.9)),
+                const Shadow(offset: Offset(0, 2), color: Colors.black),
+              ])),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    canvas.save();
+    canvas.translate(s.width / 2, y);
+    canvas.scale(0.86 + 0.14 * enter);
+    canvas.drawRect(
+        Rect.fromCenter(
+            center: Offset.zero, width: s.width * 0.9, height: tp.height + 20),
+        Paint()..color = const Color(0xFF0B0205).withValues(alpha: 0.5 * a));
+    tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+    canvas.restore();
+    tp.dispose();
   }
 
   Path _star(double r) {

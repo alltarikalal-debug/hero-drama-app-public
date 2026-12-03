@@ -47,6 +47,7 @@ import '../../widgets/header_glass_chip.dart';
 import '../../widgets/tile_image.dart';
 import '../../widgets/top_toast.dart';
 import 'widgets/coin_balance_header.dart';
+import '../../services/thief/thief_runtime.dart';
 import 'widgets/lang_flags.dart';
 import 'widgets/player/auto_next_overlay.dart';
 import 'widgets/player/caption_overlay.dart';
@@ -203,6 +204,10 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   int _autoNextSecondsLeft = 0;
   Timer? _autoNextTimer;
   bool _endHandled = false;
+  // Coin Thief: seconds of media actually played (not the position), so a
+  // seek to the end cannot count as watching the episode.
+  double _thiefPlayedSec = 0;
+  int _thiefLastTickMs = 0;
 
   // Tick-rebuild gate (round 2, S1): the last values the per-tick setState
   // actually feeds. The progress bars listen to the controller themselves,
@@ -463,6 +468,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     final gen = ++_loadGen;
     _cancelAutoNext();
     _endHandled = false;
+    _thiefPlayedSec = 0;
+    _thiefLastTickMs = 0;
     _watcherFired.clear();
     _watcherPending = false;
     _watcherPausedSince = false;
@@ -837,6 +844,17 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     }
     final pos = c.value.position.inSeconds;
     final dur = c.value.duration.inSeconds;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (playingNow && !c.value.isBuffering) {
+      final dt = nowMs - _thiefLastTickMs;
+      // A gap over 2 s is a pause, a backgrounding or a stall: earns nothing.
+      if (_thiefLastTickMs > 0 && dt > 0 && dt <= 2000) {
+        _thiefPlayedSec += dt / 1000 * c.value.playbackSpeed;
+      }
+      _thiefLastTickMs = nowMs;
+    } else {
+      _thiefLastTickMs = 0;
+    }
     if (playingNow) {
       unawaited(EpisodeAds.instance.onPosition(
         episodeId: _current.id,
@@ -868,6 +886,11 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       _completedEpisodeIds.add(_current.id);
       HeroEvents.episodeComplete(widget.series.id.toString(), _current.id.toString(), _current.episodeNumber);
       _record(completed: true);
+      unawaited(ThiefRuntime.instance.episodeEnded(
+        episodeId: _current.id.toString(),
+        playedSeconds: _thiefPlayedSec,
+        runtimeSeconds: dur.toDouble(),
+      ));
       _handleEpisodeEnd();
     }
     if (!mounted) return;

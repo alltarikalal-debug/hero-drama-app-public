@@ -16,6 +16,7 @@ import 'package:flutter/services.dart';
 import '../../core/app_export.dart';
 import '../../core/tab_router.dart';
 import '../../services/app_lock_service.dart';
+import '../../services/user_provider.dart';
 import '../../services/double_back_guard.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/interest_prefs.dart';
@@ -29,6 +30,8 @@ import '../drama/rewards_content.dart';
 import '../drama/my_list_content.dart';
 import '../drama/profile_content.dart';
 import '../games/games_hub.dart';
+import '../../services/thief/thief_runtime.dart';
+import '../thief/thief_card.dart';
 import '../drama/drama_navigation.dart';
 import '../../services/weather_service.dart';
 import '../../widgets/bubble_keepout.dart';
@@ -124,6 +127,11 @@ class _MainTabsState extends State<MainTabs>
     // Pages pushed above these tabs hide the floating music button.
     WidgetsBinding.instance.addPostFrameCallback((_) => MusicRouteObserver.markBase());
     _loadContinueWatching();
+    // Coin Thief: roll the day and resolve a finished quest. Never throws.
+    // A strike or a payout moves the header coin chip with it.
+    ThiefRuntime.instance.onBalance =
+        (b) => context.read<UserProvider>().applyCoinBalance(b);
+    unawaited(ThiefRuntime.instance.open());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _maybeShowCharacterChoice();
       await _maybeShowInterests();
@@ -343,6 +351,10 @@ class _MainTabsState extends State<MainTabs>
                   title: _tabTitles[_currentIndex],
                   progress: _cwProgress,
                 ),
+              // Coin Thief deadline, visible on every tab except Shorts, the
+              // full-screen tab and Rewards (which shows the full card).
+              if (_currentIndex != 1 && _currentIndex != 2 && _currentIndex != 5)
+                ThiefBanner(onTap: () => _onTabTapped(2)),
               Expanded(
                 child: NotificationListener<ScrollNotification>(
                   onNotification: _onHomeScroll,

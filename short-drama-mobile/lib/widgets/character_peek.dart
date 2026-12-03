@@ -69,7 +69,16 @@ class _CharacterPeekState extends State<CharacterPeek>
 
   void _play() {
     _t?.cancel();
-    CharacterPeek.visible.value = true;
+    // The tabs listen to this notifier with a ValueListenableBuilder that is
+    // built in the same pass as this widget's first build, so writing it here
+    // throws "setState() or markNeedsBuild() called during build" on every
+    // screen that shows a peek. Publish it at the end of the frame instead;
+    // the entrance animation itself still starts now.
+    if (!CharacterPeek.visible.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) CharacterPeek.visible.value = true;
+      });
+    }
     _c.forward(from: 0);
     _t = Timer(widget.stay + const Duration(milliseconds: 650), () {
       if (!mounted) return;

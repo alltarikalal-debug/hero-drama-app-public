@@ -110,37 +110,51 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
                 position: _slideAnimation,
                 child: FadeTransition(
                   opacity: _fadeAnimation,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 7.w),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(height: 2.h),
+                  // A 640-high phone (360x640) leaves this block 4.8 px short
+                  // of its fixed content, so the last line of the legal text
+                  // was clipped. The block keeps its exact layout when it fits
+                  // and scrolls when it does not.
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => SingleChildScrollView(
+                      child: ConstrainedBox(
+                        constraints:
+                            BoxConstraints(minHeight: constraints.maxHeight),
+                        child: IntrinsicHeight(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 7.w),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(height: 2.h),
 
-                        // Headline
-                        Text(
-                          'Take your photos to\nnew heights',
-                          style: AppType.display(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF1A1A1A),
-                            height: 1.2,
-                            letterSpacing: -0.5,
+                                // Headline
+                                Text(
+                                  'Take your photos to\nnew heights',
+                                  style: AppType.display(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF1A1A1A),
+                                    height: 1.2,
+                                    letterSpacing: -0.5,
+                                  ),
+                                ),
+
+                                const Spacer(),
+
+                                // Get Started button
+                                _buildGetStartedButton(),
+
+                                SizedBox(height: 2.5.h),
+
+                                // Terms and Privacy text
+                                _buildLegalText(),
+
+                                SizedBox(height: 3.h),
+                              ],
+                            ),
                           ),
                         ),
-
-                        const Spacer(),
-
-                        // Get Started button
-                        _buildGetStartedButton(),
-
-                        SizedBox(height: 2.5.h),
-
-                        // Terms and Privacy text
-                        _buildLegalText(),
-
-                        SizedBox(height: 3.h),
-                      ],
+                      ),
                     ),
                   ),
                 ),

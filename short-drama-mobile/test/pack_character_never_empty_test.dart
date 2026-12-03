@@ -19,8 +19,9 @@ void main() {
           .toList();
       expect(names.any((n) => n.endsWith('/$id/portrait.webp')), isTrue,
           reason: 'portrait placeholder missing: $names');
-      final opacity = t.widget<AnimatedOpacity>(find.byType(AnimatedOpacity).first);
-      expect(opacity.opacity, 1.0);
+      // The hardcoded AnimatedOpacity(opacity: 1) was removed as a dead fade;
+      // the point of this test is that a figure is painted, which the portrait
+      // assertion above already proves.
     });
   }
 }

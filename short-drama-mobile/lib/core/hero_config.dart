@@ -394,6 +394,17 @@ class HeroConfig {
   /// every Arena route falls back to Discover.
   static bool get arenaEnabled => _bool(_arena, 'enabled', true);
 
+  static Map<String, dynamic> get _arenaVisuals {
+    final v = _arena['visuals'];
+    return v is Map ? v.map((k, val) => MapEntry('$k', val)) : const {};
+  }
+
+  /// Arena art switches, all default on. Each piece can be turned off from the
+  /// dashboard for a weak phone without a rebuild.
+  static bool get arenaBackdropEnabled =>
+      _bool(_arenaVisuals, 'backdrop', true);
+  static bool get arenaSigilsEnabled => _bool(_arenaVisuals, 'sigils', true);
+
   /// v1 opponents are seeded snapshots only: no live player is involved and
   /// nothing in the UI may imply live player-versus-player. This is a constant
   /// on purpose, not a dashboard key, so no config value can switch on live
@@ -544,4 +555,50 @@ class HeroConfig {
   static bool get pushNewEpisode => _bool(_sec('push'), 'newEpisode', true);
   static bool get pushStreak => _bool(_sec('push'), 'streakReminder', true);
   static bool get pushCoinsReady => _bool(_sec('push'), 'coinsReady', true);
+
+  // ---- Coin Thief (hero.thief.*) ----
+  // Every number of the daily thief is a dashboard key; defaults live here and
+  // in ThiefConfig (lib/services/thief/coin_thief.dart). The thief settles on
+  // the local ledger, so none of this reaches a server tonight.
+  static Map<String, dynamic> get _thief => _sec('thief');
+  static bool get thiefEnabled => _bool(_thief, 'enabled', true);
+  static int get thiefWindowMinutes =>
+      _intOr(_thief, 'windowMinutes', 120, min: 30, max: 480);
+  static int get thiefWarnMinutes =>
+      _intOr(_thief, 'warnMinutes', 60, min: 0, max: 240);
+  static int get thiefSpawnFromHour =>
+      _intOr(_thief, 'spawnFromHour', 18, max: 23);
+  static int get thiefSpawnToHour {
+    final to = _intOr(_thief, 'spawnToHour', 22, min: 1, max: 24);
+    return to > thiefSpawnFromHour ? to : 22;
+  }
+
+  static int get thiefEpisodesNeeded =>
+      _intOr(_thief, 'episodesNeeded', 3, min: 1, max: 10);
+
+  /// Percent of an episode that must really be played to count. Default 85.
+  static int get thiefCompletePercent =>
+      _intOr(_thief, 'completePercent', 85, min: 50, max: 100);
+  static int get thiefReward => _intOr(_thief, 'reward', 50, max: 500);
+  static int get thiefConsolation => _intOr(_thief, 'consolation', 20, max: 200);
+
+  /// Under this balance nothing is stolen. Default 20.
+  static int get thiefMinToSteal =>
+      _intOr(_thief, 'minToSteal', 20, max: 10000);
+  static int get thiefStealPercent =>
+      _intOr(_thief, 'stealPercent', 50, max: 100);
+
+  /// Bound on one strike, 0 = no cap. Default 300. Keep it in the range of one
+  /// day's earning: a full games day pays gameDailyCapCoins (120). If that cap
+  /// rises, move this key with it.
+  static int get thiefStealCap =>
+      _intOr(_thief, 'stealCap', 300, max: 100000);
+  static int get thiefFreeVisits => _intOr(_thief, 'freeVisits', 2, max: 10);
+  static int get thiefStartDay => _intOr(_thief, 'startDay', 3, min: 1, max: 30);
+  static int get thiefDormantDays =>
+      _intOr(_thief, 'dormantDays', 3, min: 1, max: 30);
+
+  /// Percent of a strike returned by a win the next day. Default 25.
+  static int get thiefComebackPercent =>
+      _intOr(_thief, 'comebackPercent', 25, max: 100);
 }

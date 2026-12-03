@@ -9,6 +9,7 @@ import '../../services/pack_characters.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 import '../../widgets/weather_layer.dart';
 import 'arena_match_screen.dart';
+import 'arena_world.dart';
 import 'arena_motion.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
@@ -151,12 +152,20 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
     final navBottom = MediaQuery.viewPaddingOf(context).bottom;
     return Scaffold(
       backgroundColor: _paper,
-      body: Container(
+      body: Stack(children: [
+        // The court behind the list. The lobby was a flat gradient while the
+        // match already sat in the courtyard.
+        const Positioned.fill(
+            child: ArenaCourtBackdrop(opacity: 0.5, scrim: Color(0xFF0A0509))),
+        Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [_bg, _bg2],
+            colors: [
+              _bg.withValues(alpha: 0.74),
+              _bg2.withValues(alpha: 0.84),
+            ],
           ),
         ),
         child: SafeArea(
@@ -264,7 +273,8 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
             ],
           ),
         ),
-      ),
+        ),
+      ]),
     );
   }
 

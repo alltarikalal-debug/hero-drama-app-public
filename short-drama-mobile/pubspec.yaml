@@ -133,6 +133,10 @@ flutter:
     - assets/characters/pack/luna/
     - assets/characters/pack/thunder/
     - assets/characters/pack/viper/
+    # Coin Thief villain art (file swap: arriving, threatening, defeated,
+    # triumphant .webp). The directory ships with a .gitkeep so this line is
+    # safe whether or not the art has landed.
+    - assets/characters/thief/
     - assets/weather/pack/
     - assets/weather/pack/muse/
     - assets/avatars/
@@ -144,7 +148,6 @@ flutter:
     - assets/config/
     - assets/art/
     - assets/arena/
-    - assets/games/match3/
     - assets/accessories/
     - assets/accessories/huoling/
     - assets/accessories/shenyue/

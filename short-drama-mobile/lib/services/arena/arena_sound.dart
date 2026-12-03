@@ -142,6 +142,7 @@ class ArenaSound extends ChangeNotifier with WidgetsBindingObserver {
       '${el}_attack', '${el}_hit',
       if (match) ...[
         'ui_vs', 'round_start', 'round_win', 'round_lose', 'ui_cheer',
+        'ui_powerup', 'ui_count', 'ui_fight',
         '${el}_cast', '${el}_ult',
       ],
     ];
@@ -223,6 +224,15 @@ class ArenaSound extends ChangeNotifier with WidgetsBindingObserver {
   void open() => play('ui_open', volume: 0.6);
   void versus() => play('ui_vs', volume: 0.9);
   void power() => play('ui_power', volume: 0.7);
+
+  /// The viewer came back from an episode and the power bar rose.
+  void powerUp() => play('ui_powerup', volume: 0.95);
+
+  /// One step of the round countdown.
+  void countTick() => play('ui_count', volume: 0.55);
+
+  /// The countdown breaks: the round is live.
+  void fight() => play('ui_fight', volume: 0.9);
 
   // Round.
   void roundStart() => play('round_start');
@@ -403,4 +413,33 @@ mixin ArenaSoundState<T extends StatefulWidget> on State<T> {
     if (_ambJoined) ArenaSound.instance.ambientLeave();
     super.dispose();
   }
+}
+
+/// The reward for watching, as a moment instead of a number that quietly
+/// changes. The match screen arms it before it re-reads the watch counters;
+/// the FX engine consumes it on the first rise in power. One shot, and it
+/// expires, so a return that earns nothing cannot fire later.
+class ArenaPowerMoment {
+  ArenaPowerMoment._();
+
+  static const Duration _window = Duration(seconds: 20);
+  static DateTime? _armedAt;
+
+  /// Armed by the match screen immediately before it re-reads the counters.
+  static void arm() => _armedAt = DateTime.now();
+
+  /// True once per [arm], inside the window. Plays the gold rise when it
+  /// fires, so the caller only has to draw it.
+  static bool fire() {
+    final at = _armedAt;
+    if (at == null) return false;
+    _armedAt = null;
+    if (DateTime.now().difference(at) > _window) return false;
+    ArenaSound.instance.powerUp();
+    return true;
+  }
+
+  /// Test seam: is a moment armed right now?
+  @visibleForTesting
+  static bool get armed => _armedAt != null;
 }

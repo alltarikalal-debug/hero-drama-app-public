@@ -74,7 +74,10 @@ class _GamesHubState extends State<GamesHub> {
           // The toggle now sits above the system nav bar, so the band the games
           // must keep clear grows by the same inset.
           padding: EdgeInsets.only(
-              bottom: 165 + MediaQuery.viewPaddingOf(context).bottom),
+              // 60 (toggle offset) + 63 (cards) + 8 (gap) + 40 (toggle) + 8
+              // of breathing room: 165 was 6 px short, which is why the
+              // Match-3 hint block sat under the cards and the toggle.
+              bottom: 182 + MediaQuery.viewPaddingOf(context).bottom),
           child: SnakeScreen(
               isTabActive: widget.isTabActive && _i == 0, onClose: widget.onClose),
         ),
@@ -82,7 +85,10 @@ class _GamesHubState extends State<GamesHub> {
         // is not hidden behind the toggle (screen pass, 20:09).
         Padding(
           padding: EdgeInsets.only(
-              bottom: 165 + MediaQuery.viewPaddingOf(context).bottom),
+              // 60 (toggle offset) + 63 (cards) + 8 (gap) + 40 (toggle) + 8
+              // of breathing room: 165 was 6 px short, which is why the
+              // Match-3 hint block sat under the cards and the toggle.
+              bottom: 182 + MediaQuery.viewPaddingOf(context).bottom),
           child: Match3Screen(isTabActive: widget.isTabActive && _i == 1),
         ),
       ]),

@@ -23,6 +23,7 @@ import '../../widgets/confetti_burst.dart';
 import '../../widgets/top_toast.dart';
 import 'widgets/chest_row.dart';
 import 'widgets/coin_balance_header.dart';
+import '../thief/thief_card.dart';
 import 'widgets/daily_checkin_strip.dart';
 import 'widgets/drama_section.dart';
 import 'widgets/missions_section.dart';
@@ -111,6 +112,7 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                 children: [
                   BubbleKeepOutZone(
                       child: CoinBalanceHeader(balance: state.coinBalance)),
+                  const ThiefCard(),
                   const CharacterBanner(
                       pose: 'celebrate',
                       height: 140,

@@ -49,10 +49,10 @@
       "instagram": "https://www.instagram.com/heroapp2026/"
     },
     "login": {
-      "wechatEnabled": true,
-      "qqEnabled": true,
-      "weiboEnabled": true,
-      "douyinEnabled": true,
+      "wechatEnabled": false,
+      "qqEnabled": false,
+      "weiboEnabled": false,
+      "douyinEnabled": false,
       "googleEnabled": true,
       "wechatAppId": "",
       "qqAppId": "",

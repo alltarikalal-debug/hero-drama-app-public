@@ -260,7 +260,12 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
     try {
       final opened = await (widget.watchOpener ?? _openNextEpisode)(context);
       if (!mounted) return;
-      if (opened) await _loadPower();
+      if (opened) {
+        // Armed for the FX engine: the rise in power that follows is the
+        // viewer's reward for the episode, and it has to be seen.
+        ArenaPowerMoment.arm();
+        await _loadPower();
+      }
     } finally {
       _opening = false;
       if (_silenced) {

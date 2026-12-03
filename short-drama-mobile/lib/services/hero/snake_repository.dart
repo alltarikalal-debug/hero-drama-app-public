@@ -66,6 +66,11 @@ class SnakeRepository {
   static const String _kPending = 'ledger_pending';
   String _kEarned(String game, String day) => 'ledger_earned_${game}_$day';
 
+  /// WARNING before a server goes live: this overwrites ledger_balance with the
+  /// server value, so every Coin Thief credit and debit (ledger_thief_*, see
+  /// lib/services/thief) made locally is erased by the next reconcile unless
+  /// the server has seen it. The thief must be re-applied after reconcile or
+  /// moved server-side first.
   /// Takes the server's balance as the truth and clears the local credits it
   /// has already counted. Reconcile, never overwrite blindly: coins paid
   /// offline stay visible until the server has seen them.

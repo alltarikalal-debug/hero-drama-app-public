@@ -21,6 +21,7 @@ class ArenaSynth {
   static const List<String> uiIds = [
     'ui_tap', 'ui_select', 'ui_confirm', 'ui_back', 'ui_tab', 'ui_error',
     'ui_tick', 'ui_cheer', 'ui_emote', 'ui_open', 'ui_vs', 'ui_power',
+    'ui_powerup', 'ui_count', 'ui_fight',
   ];
   static const List<String> matchIds = [
     'round_start', 'round_win', 'round_lose', 'round_draw', 'round_end',
@@ -114,6 +115,9 @@ class ArenaSynth {
       case 'ui_open': return _uiOpen(r);
       case 'ui_vs': return _uiVs(r);
       case 'ui_power': return _uiPower();
+      case 'ui_powerup': return _uiPowerUp(r);
+      case 'ui_count': return _uiCount(r);
+      case 'ui_fight': return _uiFight(r);
       case 'round_start': return _roundStart(r);
       case 'round_win': return _roundWin();
       case 'round_lose': return _roundLose();
@@ -692,6 +696,37 @@ class ArenaSynth {
     final o = Float64List(_len(0.4));
     _tone(o, 0, 0.35, 330, 990, 0.5, shape: 1);
     _tone(o, 0.12, 0.28, 660, 1320, 0.3, shape: 1);
+    return o;
+  }
+
+  /// The episode landed: a gold rise, then a shimmer.
+  static Float64List _uiPowerUp(math.Random r) {
+    final o = Float64List(_len(1.1));
+    _tone(o, 0.00, 0.30, 659.25, 659.25, 0.45, shape: 2);
+    _tone(o, 0.09, 0.30, 830.61, 830.61, 0.45, shape: 2);
+    _tone(o, 0.18, 0.45, 987.77, 987.77, 0.50, shape: 2);
+    _tone(o, 0.18, 0.45, 493.88, 493.88, 0.25, shape: 2);
+    _bell(o, 0.20, 1975.5, 0.22, 0.45);
+    _band(o, r, 0.20, 0.60, (t) => 5200 - 3800 * t,
+        (t) => _swell(t, 0.25, 0.60) * 0.35);
+    return o;
+  }
+
+  /// One countdown step: a woodblock click.
+  static Float64List _uiCount(math.Random r) {
+    final o = Float64List(_len(0.12));
+    _tone(o, 0, 0.055, 1200, 900, 0.5, shape: 1);
+    _burst(o, r, 0, 0.02, 0.25, lp: 6000);
+    return o;
+  }
+
+  /// FIGHT: the countdown breaks and the round is live.
+  static Float64List _uiFight(math.Random r) {
+    final o = Float64List(_len(0.9));
+    _tone(o, 0, 0.35, 220, 165, 0.7, shape: 3);
+    _tone(o, 0, 0.35, 330, 247, 0.4, shape: 3);
+    _burst(o, r, 0, 0.06, 0.6, lp: 4200);
+    _bell(o, 0.02, 880, 0.3, 0.5);
     return o;
   }
 
