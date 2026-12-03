@@ -1,0 +1,16 @@
+Worlds tester claim-loop run 47227246219 (base +35, 360dp). Daily stick draw x3, +20 Bonus Coins x2, coin balance visible in every still.
+
+s00.png  <-  shot_00_home_before_app.png
+s01.png  <-  shot_01_launch.png
+s02.png  <-  shot_06_snap.png
+s03.png  <-  shot_08_snap.png
+s04.png  <-  shot_11_snap.png
+s05.png  <-  shot_13_snap.png
+s06.png  <-  shot_16_snap.png
+s07.png  <-  shot_18_snap.png
+s08.png  <-  shot_21_snap.png
+s09.png  <-  shot_24_snap.png
+s10.png  <-  shot_27_snap.png
+s11.png  <-  shot_29_snap.png
+s12.png  <-  shot_32_snap.png
+s13.png  <-  shot_34_snap.png
