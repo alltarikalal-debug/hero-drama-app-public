@@ -98,7 +98,8 @@ class CaptionOverlay extends StatelessWidget {
       child: Align(
         alignment: Alignment.bottomCenter,
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 96, left: 24, right: 24),
+          // Right inset clears the action rail (Like, Comment, Share, Next...).
+          padding: const EdgeInsets.only(bottom: 96, left: 16, right: 84),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(

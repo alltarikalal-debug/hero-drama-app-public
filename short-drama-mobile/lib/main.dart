@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:app_links/app_links.dart';
 import 'services/hero/share_service.dart';
 import 'package:drama_now/widgets/music_mute_button.dart';
+import 'package:drama_now/widgets/music_route_observer.dart';
 import 'package:drama_now/widgets/weather_layer.dart';
 import 'package:drama_now/widgets/ink_transition.dart';
 import 'package:drama_now/widgets/bubble_layer.dart';
@@ -142,7 +143,11 @@ class MyApp extends StatelessWidget {
         builder: (context, themeProvider, localeProvider, characters, child) {
           return MaterialApp(
             navigatorKey: appNavigatorKey,
-            navigatorObservers: [WeatherNavObserver(), routeTracker],
+            navigatorObservers: [
+              WeatherNavObserver(),
+              routeTracker,
+              MusicRouteObserver()
+            ],
             title: 'HERO DRAMA',
             theme: AppTheme.lightTheme
                 .copyWith(pageTransitionsTheme: kInkPageTransitions),

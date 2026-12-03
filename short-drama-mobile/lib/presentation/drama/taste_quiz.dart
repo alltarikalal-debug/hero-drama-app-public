@@ -60,13 +60,21 @@ class _TasteQuizScreenState extends State<TasteQuizScreen> {
   Widget _result(BuildContext context) {
     final id = CharacterService.migrate(quizResult(_votes)) ?? '';
     final c = CharacterService.all.where((x) => x.id == id).firstOrNull;
-    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+    // Full width and centred: the block used to hug the left third.
+    final figureHeight = (MediaQuery.of(context).size.height * 0.4).clamp(220.0, 420.0);
+    return SizedBox(
+        width: double.infinity,
+        child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
       if (PackCharacters.byIdOrNull(id) != null) ...[
         PackCharacterView(
             key: ValueKey('quiz-char-$id'),
             characterId: id,
             moment: PackMoment.greeting,
-            height: 220),
+            priority: true,
+            height: figureHeight),
         const SizedBox(height: 10),
       ],
       Text(zt('你的世界', 'Your world'), style: TextStyle(color: c?.accent2 ?? Colors.white70)),
@@ -75,7 +83,7 @@ class _TasteQuizScreenState extends State<TasteQuizScreen> {
           key: const Key('quiz_result'),
           style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
       const SizedBox(height: 6),
-      if (c != null) Text(c.tagline),
+      if (c != null) Text(c.tagline, textAlign: TextAlign.center),
       const SizedBox(height: 22),
       FilledButton(
         key: const Key('quiz_choose'),
@@ -90,6 +98,6 @@ class _TasteQuizScreenState extends State<TasteQuizScreen> {
       TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Keep my current world')),
-    ]);
+    ]));
   }
 }

@@ -15,6 +15,10 @@ class MusicMuteButton extends StatefulWidget {
   /// so the floating button never sits on its back arrow, field or icon.
   static final ValueNotifier<bool> hiddenByScreen = ValueNotifier<bool>(false);
 
+  /// True while a full page is pushed above the main tabs (see
+  /// MusicRouteObserver): such pages carry their own titles.
+  static final ValueNotifier<bool> hiddenByRoute = ValueNotifier<bool>(false);
+
   @override
   State<MusicMuteButton> createState() => _MusicMuteButtonState();
 }
@@ -35,11 +39,13 @@ class _MusicMuteButtonState extends State<MusicMuteButton>
     final a = AudioService.instance;
     if (a == null) return const SizedBox.shrink();
     return ListenableBuilder(
-      listenable: Listenable.merge([a, MusicMuteButton.hiddenByScreen]),
+      listenable: Listenable.merge(
+          [a, MusicMuteButton.hiddenByScreen, MusicMuteButton.hiddenByRoute]),
       builder: (context, _) {
         if (a.inPlayer ||
             a.splashHolding ||
-            MusicMuteButton.hiddenByScreen.value) {
+            MusicMuteButton.hiddenByScreen.value ||
+            MusicMuteButton.hiddenByRoute.value) {
           return const SizedBox.shrink();
         }
         final muted = a.musicMuted;

@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/music_route_observer.dart';
 import 'dart:ui' as ui;
 import '../../services/image_ads.dart';
 
@@ -120,6 +121,8 @@ class _MainTabsState extends State<MainTabs>
     // this is the first "content" surface after splash routing, so an
     // enabled lock gates here, never during the splash/consent chain.
     AppLockService.instance.arm();
+    // Pages pushed above these tabs hide the floating music button.
+    WidgetsBinding.instance.addPostFrameCallback((_) => MusicRouteObserver.markBase());
     _loadContinueWatching();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _maybeShowCharacterChoice();
