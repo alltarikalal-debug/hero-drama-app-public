@@ -1,0 +1,429 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../../core/hero_config.dart';
+import '../../core/zt.dart';
+import '../../widgets/character_peek.dart';
+import '../../widgets/hero_logo_safe_zone.dart';
+
+const _ink = Color(0xFF2B2118);
+const _gold = Color(0xFFB8893A);
+const _paper = Color(0xFFF4EBDD);
+const _red = Color(0xFFB3261E);
+
+/// Arena lobby (phase 2): today's round allowance, the peak window and the
+/// three modes, all read from the dashboard's `arena` block so every number
+/// on this page has a control behind it. Opponents are seeded locally and the
+/// copy says so; nothing here implies live player-versus-player.
+class ArenaLobbyScreen extends StatefulWidget {
+  const ArenaLobbyScreen({super.key, this.now});
+
+  /// Injected clock for tests; defaults to the real one.
+  final DateTime Function()? now;
+
+  @override
+  State<ArenaLobbyScreen> createState() => _ArenaLobbyScreenState();
+}
+
+class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
+  ArenaMode? _mode;
+  _Opponent? _pick;
+
+  DateTime get _now => (widget.now ?? DateTime.now)();
+
+  List<_Opponent> get _opponents {
+    final names = HeroConfig.arenaFighterNames.values.toList();
+    final ceiling = HeroConfig.arenaPowerCeiling;
+    final rnd = math.Random(20261202);
+    final out = <_Opponent>[];
+    for (var i = 0; i < 6; i++) {
+      final power = 150 + rnd.nextInt(90);
+      out.add(_Opponent(
+        name: names.isEmpty ? '对手 ${i + 1}' : names[i % names.length],
+        power: power,
+        wins: rnd.nextInt(30),
+        losses: rnd.nextInt(20),
+      ));
+    }
+    final allowed = out.where((o) => o.power <= ceiling).toList();
+    return allowed.isEmpty ? out : allowed;
+  }
+
+  bool get _peakNow {
+    final h = _now.hour;
+    final a = HeroConfig.arenaPeakHourStart;
+    final b = HeroConfig.arenaPeakHourEnd;
+    return HeroConfig.arenaPeakMultiplier > 1 && h >= a && h < b;
+  }
+
+  String _hm(int hour) => '${hour.toString().padLeft(2, '0')}:00';
+
+  @override
+  Widget build(BuildContext context) {
+    // Same one key as the Arena screen: `arena.enabled`, default on.
+    if (!HeroConfig.arenaEnabled) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Text('擂台暂未开放',
+                    style:
+                        TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                const Text('The arena is not open right now.',
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                TextButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    child: const Text('返回 / Back')),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+    final pad = logoSafePadding(context);
+    return Scaffold(
+      backgroundColor: _paper,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFE9DCC6), _paper, Color(0xFFE6D8BF)],
+          ),
+        ),
+        child: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(pad + 12, 8, pad + 12, 28),
+            children: [
+              Row(children: [
+                const HeroLogoSafeZone(height: 44),
+                const Spacer(),
+                const SmartBackButton(color: _ink),
+              ]),
+              const SizedBox(height: 6),
+              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Flexible(
+                  child: Text(zt('擂台大厅', 'Arena lobby'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontFamily: 'serif',
+                          fontSize: 32,
+                          color: _ink,
+                          fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  margin: const EdgeInsets.only(bottom: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  decoration: BoxDecoration(
+                      color: _red, borderRadius: BorderRadius.circular(4)),
+                  child: Text(zt('模拟对手', 'Simulated'),
+                      style:
+                          const TextStyle(color: Colors.white, fontSize: 10.5)),
+                ),
+              ]),
+              const SizedBox(height: 12),
+              _roundsCard(),
+              const SizedBox(height: 10),
+              if (HeroConfig.arenaPeakMultiplier > 1) _peakCard(),
+              if (HeroConfig.arenaPeakMultiplier > 1) const SizedBox(height: 10),
+              Text(zt('选择模式', 'Pick a mode'),
+                  style: const TextStyle(
+                      color: _ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6)),
+              const SizedBox(height: 6),
+              for (final m in _modes()) ...[
+                _modeCard(m),
+                const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 6),
+              Text(zt('今日对手', 'Opponents today'),
+                  style: const TextStyle(
+                      color: _ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6)),
+              const SizedBox(height: 6),
+              for (final o in _opponents) _opponentRow(o),
+              const SizedBox(height: 16),
+              _startButton(),
+              const SizedBox(height: 10),
+              Text(
+                zt(
+                    '得分来自观看：每分钟 ${HeroConfig.arenaPointsPerWatchMinute} 分，'
+                        '每集 ${HeroConfig.arenaPointsPerEpisode} 分，'
+                        '连续 ${HeroConfig.arenaPointsPerStreakDay} 分。',
+                    'Points come from watching: '
+                        '${HeroConfig.arenaPointsPerWatchMinute}/min, '
+                        '${HeroConfig.arenaPointsPerEpisode}/episode, '
+                        '${HeroConfig.arenaPointsPerStreakDay}/streak day.'),
+                style: TextStyle(
+                    color: _ink.withValues(alpha: 0.62), fontSize: 11.5),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _roundsCard() {
+    final rounds = HeroConfig.arenaRoundsPerDay;
+    final minutes = HeroConfig.arenaRoundMinutes;
+    return Container(
+      key: const ValueKey('arena-rounds-card'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.66),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _gold.withValues(alpha: 0.45)),
+      ),
+      child: Row(children: [
+        Text('$rounds', style: const TextStyle(
+            fontFamily: 'serif', fontSize: 34, color: _ink, height: 1)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(zt('今日回合', 'Rounds today'),
+                style: const TextStyle(
+                    color: _ink, fontSize: 13, fontWeight: FontWeight.w700)),
+            Text(zt('每回合 $minutes 分钟 · 天花板 ${HeroConfig.arenaPowerCeiling}',
+                '$minutes min each · power ceiling ${HeroConfig.arenaPowerCeiling}'),
+                style: TextStyle(
+                    color: _ink.withValues(alpha: 0.7), fontSize: 11.5)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _peakCard() {
+    return Container(
+      key: const ValueKey('arena-peak-card'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: _peakNow ? _red.withValues(alpha: 0.10) : Colors.black12,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+            color: _peakNow ? _red.withValues(alpha: 0.55) : Colors.black12),
+      ),
+      child: Row(children: [
+        Icon(_peakNow ? Icons.local_fire_department : Icons.schedule,
+            size: 18, color: _peakNow ? _red : _ink.withValues(alpha: 0.6)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            _peakNow
+                ? zt('高峰时段 ${_hm(HeroConfig.arenaPeakHourStart)}-${_hm(HeroConfig.arenaPeakHourEnd)}'
+                    ' · ×${HeroConfig.arenaPeakMultiplier}',
+                    'Peak now ${_hm(HeroConfig.arenaPeakHourStart)}-${_hm(HeroConfig.arenaPeakHourEnd)}'
+                        ' · ×${HeroConfig.arenaPeakMultiplier}')
+                : zt('高峰时段 ${_hm(HeroConfig.arenaPeakHourStart)}-${_hm(HeroConfig.arenaPeakHourEnd)}'
+                    ' · ×${HeroConfig.arenaPeakMultiplier}',
+                    'Peak ${_hm(HeroConfig.arenaPeakHourStart)}-${_hm(HeroConfig.arenaPeakHourEnd)}'
+                        ' · ×${HeroConfig.arenaPeakMultiplier}'),
+            style: TextStyle(
+                color: _ink,
+                fontSize: 12,
+                fontWeight: _peakNow ? FontWeight.w700 : FontWeight.w500),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  List<_ModeInfo> _modes() {
+    final all = <_ModeInfo>[
+      _ModeInfo(
+        ArenaMode.challenge,
+        zt('挑战赛', 'Challenge'),
+        zt('挑一个对手，一回合定胜负', 'Pick one opponent, one round decides it'),
+        Icons.sports_kabaddi,
+        HeroConfig.arenaChallengeEnabled,
+      ),
+      _ModeInfo(
+        ArenaMode.ladder,
+        zt('天梯', 'Ladder'),
+        zt('按分数升段，赛季 ${HeroConfig.arenaSeasonWeeks} 周',
+            'Climb by points, ${HeroConfig.arenaSeasonWeeks}-week season'),
+        Icons.stairs,
+        HeroConfig.arenaLadderEnabled,
+      ),
+      _ModeInfo(
+        ArenaMode.groups,
+        zt('小组赛', 'Groups'),
+        zt('小组目标 ${HeroConfig.arenaGroupGoalEpisodes} 集',
+            'Group goal ${HeroConfig.arenaGroupGoalEpisodes} episodes'),
+        Icons.groups,
+        HeroConfig.arenaGroupsEnabled,
+      ),
+    ];
+    return all.where((m) => m.enabled).toList();
+  }
+
+  Widget _modeCard(_ModeInfo m) {
+    final on = _mode == m.mode;
+    return InkWell(
+      key: ValueKey('arena-mode-${m.mode.name}'),
+      onTap: () => setState(() {
+        _mode = m.mode;
+        _pick = null;
+      }),
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        decoration: BoxDecoration(
+          color: on ? const Color(0xFF2B2118) : Colors.white.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+              color: on ? _ink : _gold.withValues(alpha: 0.35), width: on ? 1.6 : 1),
+        ),
+        child: Row(children: [
+          Icon(m.icon, size: 20, color: on ? _paper : _ink.withValues(alpha: 0.75)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(m.title,
+                  style: TextStyle(
+                      color: on ? _paper : _ink,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700)),
+              const SizedBox(height: 1),
+              Text(m.sub,
+                  style: TextStyle(
+                      color: (on ? _paper : _ink).withValues(alpha: 0.7),
+                      fontSize: 11.5)),
+            ]),
+          ),
+          if (on) const Icon(Icons.check_circle, size: 18, color: _gold),
+        ]),
+      ),
+    );
+  }
+
+  Widget _opponentRow(_Opponent o) {
+    final on = _pick?.name == o.name;
+    return InkWell(
+      key: ValueKey('arena-opponent-${o.name}'),
+      onTap: () => setState(() {
+        _pick = o;
+        _mode ??= _modes().isEmpty ? null : _modes().first.mode;
+      }),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          color: on ? _gold.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+              color: on ? _gold : Colors.black.withValues(alpha: 0.08)),
+        ),
+        child: Row(children: [
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: _ink.withValues(alpha: 0.08)),
+            child: Text(o.name.substring(0, 1),
+                style: const TextStyle(
+                    color: _ink, fontSize: 13, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(o.name,
+                style: const TextStyle(
+                    color: _ink, fontSize: 13, fontWeight: FontWeight.w600)),
+          ),
+          Text(zt('战力 ${o.power}', 'power ${o.power}'),
+              style: TextStyle(color: _ink.withValues(alpha: 0.75), fontSize: 11.5)),
+          const SizedBox(width: 8),
+          Text('${o.wins}-${o.losses}',
+              style: TextStyle(color: _ink.withValues(alpha: 0.5), fontSize: 11)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _startButton() {
+    final ready = _mode != null && _pick != null;
+    return SizedBox(
+      height: 46,
+      child: FilledButton(
+        key: const ValueKey('arena-start-round'),
+        onPressed: ready ? _start : null,
+        style: FilledButton.styleFrom(
+          backgroundColor: _ink,
+          disabledBackgroundColor: _ink.withValues(alpha: 0.25),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        child: Text(
+          ready
+              ? zt('开始回合 · 对 ${_pick!.name}', 'Start round · vs ${_pick!.name}')
+              : zt('选模式和对手', 'Pick a mode and an opponent'),
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+
+  void _start() {
+    showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: _paper,
+        title: Text(zt('回合 1 / ${HeroConfig.arenaRoundsPerDay}',
+            'Round 1 of ${HeroConfig.arenaRoundsPerDay}'),
+            style: const TextStyle(color: _ink, fontSize: 16)),
+        content: Text(
+          zt('对 ${_pick!.name} · ${HeroConfig.arenaRoundMinutes} 分钟\n'
+              '回合界面在第三阶段接入。',
+              'vs ${_pick!.name} · ${HeroConfig.arenaRoundMinutes} min\n'
+                  'The round screen lands in phase 3.'),
+          style: const TextStyle(color: _ink, fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(),
+            child: Text(zt('知道了', 'Got it'),
+                style: const TextStyle(color: _ink)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum ArenaMode { challenge, ladder, groups }
+
+class _ModeInfo {
+  const _ModeInfo(this.mode, this.title, this.sub, this.icon, this.enabled);
+  final ArenaMode mode;
+  final String title;
+  final String sub;
+  final IconData icon;
+  final bool enabled;
+}
+
+class _Opponent {
+  const _Opponent(
+      {required this.name,
+      required this.power,
+      required this.wins,
+      required this.losses});
+  final String name;
+  final int power;
+  final int wins;
+  final int losses;
+}
