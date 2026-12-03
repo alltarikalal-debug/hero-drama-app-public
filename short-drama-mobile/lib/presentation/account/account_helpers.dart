@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import '../../models/user/user_model.dart';
 import '../../services/guest_profile_store.dart';
 
-/// The 6 bundled avatars offered in the avatar picker.
-const List<String> kAvatarAssets = GuestProfileStore.avatarAssetPaths;
+/// The bundled avatars offered in the avatar picker, from the set that is
+/// drawing the companions right now.
+List<String> get kAvatarAssets => GuestProfileStore.avatarAssetPaths;
 
 /// True when [path] is one of the bundled `assets/avatars/...` images.
 bool isBundledAvatar(String? path) =>

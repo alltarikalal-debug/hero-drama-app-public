@@ -6,7 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/audio_service.dart';
 import '../../services/character_expression.dart';
+import '../../widgets/pack_character.dart';
 import '../../services/character_service.dart';
+import '../../services/pack_characters.dart';
 import '../../widgets/bond_constellation.dart';
 import '../../services/level_service.dart';
 import '../../services/stamps.dart';
@@ -279,9 +281,18 @@ class _Ring extends StatelessWidget {
               child: SizedBox(
                 width: 170,
                 height: 170,
-                child: Image.asset(ch!.avatarAsset,
-                    fit: BoxFit.cover,
-                    errorBuilder: (c, e, s) => const SizedBox()),
+                // 170 dp is 340 px on the owner's phone. The pack portrait is
+                // 240 wide and would upscale, so this surface draws the pack
+                // clip itself (360 px of height to give) and stays sharp.
+                child: PackCharacters.enabled
+                    ? PackCharacterView(
+                        moment: PackCharacters.momentForPose('greeting'),
+                        height: 170,
+                        showCaption: false,
+                      )
+                    : Image.asset(ch!.avatarAsset,
+                        fit: BoxFit.cover,
+                        errorBuilder: (c, e, s) => const SizedBox()),
               ),
             ),
           Positioned(

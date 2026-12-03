@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'pack_characters.dart';
+
 /// Stable display name + bundled avatar for anonymous users (mirrors web:
 /// `display_name` + `avatar_url` on the auth user, backed by [SharedPreferences]).
 class GuestProfileStore {
@@ -10,14 +12,21 @@ class GuestProfileStore {
   static const _prefsNameKey = 'guest_profile_name_v1';
   static const _prefsAvatarKey = 'guest_profile_avatar_v1';
 
-  static const avatarAssetPaths = <String>[
-    'assets/characters/huoling/avatar.webp',
-    'assets/characters/shenyue/avatar.webp',
-    'assets/characters/fengyu/avatar.webp',
-    'assets/characters/xuelian/avatar.webp',
-    'assets/characters/jinlei/avatar.webp',
-    'assets/images/hero_logo.png',
-  ];
+  /// The bundled avatars a guest can pick. The five come from whichever set is
+  /// drawing the companions right now, so a guest avatar is never the old
+  /// drawing of a character the app now shows differently.
+  static List<String> get avatarAssetPaths => <String>[
+        if (PackCharacters.enabled)
+          for (final c in PackCharacters.all) c.portrait
+        else ...[
+          'assets/characters/huoling/avatar.webp',
+          'assets/characters/shenyue/avatar.webp',
+          'assets/characters/fengyu/avatar.webp',
+          'assets/characters/xuelian/avatar.webp',
+          'assets/characters/jinlei/avatar.webp',
+        ],
+        'assets/images/hero_logo.png',
+      ];
 
   /// Stored anonymous avatars use the same bundled paths as the app assets
   /// (used as guest avatar).

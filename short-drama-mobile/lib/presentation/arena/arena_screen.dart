@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../services/arena/arena_repository.dart';
 import '../../services/character_service.dart';
+import '../../services/pack_characters.dart';
 import '../../services/level_service.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 import 'arena_lobby_screen.dart';
@@ -288,7 +289,9 @@ class _ArenaScreenState extends State<ArenaScreen> {
           ? Center(
               child: Text(p.name.isEmpty ? '?' : p.name[0],
                   style: TextStyle(fontSize: size * 0.4, color: _ink)))
-          : Image.asset('assets/characters/$id/avatar.webp',
+          : Image.asset(
+              PackCharacters.avatarOf(id) ??
+                  'assets/characters/$id/avatar.webp',
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Center(
                   child: Text(p.name[0],

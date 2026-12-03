@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/app_theme.dart';
 import 'level_service.dart';
+import 'pack_characters.dart';
 
 /// One companion character. Characters are a visual layer only: they never
 /// change features, navigation or the Hero Drama logo.
@@ -40,7 +41,11 @@ class HeroCharacter {
   String talkAsset(String pose) =>
       'assets/characters/$id/${_fallback[pose] ?? pose}_talk.webp';
   String get headAsset => 'assets/characters/$id/head.webp';
-  String get avatarAsset => 'assets/characters/$id/avatar.webp';
+  /// The avatar for this character: the pack portrait when the pack owns the
+  /// id, otherwise the cast art. One rule for every surface, so a face and a
+  /// name cannot come from different sets.
+  String get avatarAsset =>
+      PackCharacters.avatarOf(id) ?? 'assets/characters/$id/avatar.webp';
   String outfitAsset(String key) => 'assets/characters/$id/outfit_$key.webp';
 }
 

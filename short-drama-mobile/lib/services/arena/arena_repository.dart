@@ -5,6 +5,7 @@ import '../api/api_client.dart';
 
 
 import '../character_service.dart';
+import '../pack_characters.dart';
 import '../level_service.dart';
 
 class ArenaPlayer {
@@ -27,6 +28,9 @@ class ArenaPlayer {
   String get flag => countryFlag(country);
   String get countryName => countryNames[country] ?? country;
   String get title {
+    // The title belongs to the character actually drawn for this player.
+    final pack = PackCharacters.taglineOf(charId);
+    if (pack != null) return pack;
     for (final c in CharacterService.all) {
       if (c.id == charId) return c.tagline;
     }

@@ -125,6 +125,29 @@ class PackCharacters {
         orElse: () => all.firstWhere((c) => c.id == defaultCharacterId),
       );
 
+  /// The pack entry for [id], or null when the id belongs to something else
+  /// (the old cast, or nothing). Everything that draws a character and labels
+  /// it goes through here, so a name can never describe a different drawing.
+  static PackCharacter? byIdOrNull(String? id) {
+    if (id == null || id.isEmpty) return null;
+    for (final c in all) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  /// Name to print for the character drawn as [id]: the pack's name when the
+  /// pack is on and owns the id, otherwise null so the caller can fall back.
+  static String? nameOf(String? id) =>
+      enabled ? byIdOrNull(id)?.name : null;
+
+  static String? taglineOf(String? id) =>
+      enabled ? byIdOrNull(id)?.tagline : null;
+
+  /// Avatar image for [id], or null when the pack does not own it.
+  static String? avatarOf(String? id) =>
+      enabled ? byIdOrNull(id)?.portrait : null;
+
   /// `characters.pack.enabled`, default true: the pack is the app's companion
   /// art unless the dashboard says otherwise.
   static bool get enabled => HeroConfig.packEnabled;
