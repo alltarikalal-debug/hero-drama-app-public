@@ -480,11 +480,26 @@ class HeroConfig {
   /// The emote strip. One phrase set shared with the player's preset danmaku.
   static List<String> get defaultArenaEmotes =>
       [zt('加油', 'Go!'), zt('好看', 'Great'), zt('佩服', 'Respect')];
+  /// The dashboard ships the demo emotes in Chinese. The English UI still has
+  /// to read English, so the built-in phrases are translated; any other phrase
+  /// is the owner's own wording and is kept as written.
+  static const _emoteEn = <String, String>{
+    '加油': 'Go!',
+    '好看': 'Great',
+    '佩服': 'Respect',
+    '赞': 'Nice',
+  };
+
+  static String _localizedEmote(String s) {
+    final en = _emoteEn[s];
+    return en == null ? s : zt(s, en);
+  }
+
   static List<String> get arenaEmotes {
     final v = _arena['emotes'];
     if (v is! List) return defaultArenaEmotes;
     final out = v
-        .map((e) => '$e'.trim())
+        .map((e) => _localizedEmote('$e'.trim()))
         .where((e) => e.isNotEmpty)
         .take(6)
         .toList(growable: false);

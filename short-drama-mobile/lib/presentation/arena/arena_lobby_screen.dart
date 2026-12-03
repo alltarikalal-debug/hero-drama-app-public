@@ -440,9 +440,14 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
   }
 
   void _start() {
+    final modes = _modes();
+    final info = modes.firstWhere((m) => m.mode == _mode,
+        orElse: () => modes.first);
     Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => ArenaMatchScreen(
-            opponentName: _pick!.name, opponentPower: _pick!.power)));
+            opponentName: _pick!.name,
+            opponentPower: _pick!.power,
+            modeTitle: info.title)));
   }
 }
 

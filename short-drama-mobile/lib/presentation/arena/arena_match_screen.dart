@@ -25,11 +25,16 @@ class ArenaMatchScreen extends StatelessWidget {
     required this.opponentName,
     required this.opponentPower,
     this.round = 1,
+    this.modeTitle,
   });
 
   final String opponentName;
   final int opponentPower;
   final int round;
+
+  /// The mode the lobby started (Challenge / Ladder / Groups). The header has
+  /// to name the mode that actually started, not a fixed one.
+  final String? modeTitle;
 
   PackCharacter get _me => PackCharacters.byId(PackCharacters.activeId);
   PackCharacter get _opp =>
@@ -77,8 +82,9 @@ class ArenaMatchScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                  zt('擂台赛 · 第 $round 轮',
-                                      'Challenge · Round $round of $rounds'),
+                                  '${modeTitle ?? zt('挑战赛', 'Challenge')}'
+                                  ' · '
+                                  '${zt('第 $round 轮', 'Round $round of $rounds')}',
                                   style: const TextStyle(
                                       color: _text,
                                       fontFamily: 'serif',
@@ -199,9 +205,25 @@ class ArenaMatchScreen extends StatelessWidget {
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                       shadows: [Shadow(blurRadius: 6, color: Colors.black)]))),
+          // Drawn, not the stamped art: the art carries the Chinese 播 and the
+          // seal is the last thing in the Arena still reading Chinese.
           Center(
-              child: Image.asset('assets/arena/seal_stamp.png',
-                  key: const ValueKey('arena-seal'), width: 58, height: 58)),
+              child: Container(
+                  key: const ValueKey('arena-seal'),
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                      color: _crimson,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: _gold, width: 2)),
+                  alignment: Alignment.center,
+                  child: Text(zt('播', 'LIVE'),
+                      style: const TextStyle(
+                          color: _text,
+                          fontFamily: 'serif',
+                          fontSize: 15,
+                          letterSpacing: 1,
+                          fontWeight: FontWeight.w900)))),
         ]),
       ),
     );
