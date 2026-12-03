@@ -389,14 +389,15 @@ class _MainTabsState extends State<MainTabs>
                           DramaNav.openSeriesById(context, _resumeSeriesId!);
                         }
                       : null,
-                  child: CharacterPeek(
+                  child: PeekBand(
+                      child: CharacterPeek(
                     key: ValueKey(_offerResume ? 'resume-peek' : 'tab-peek'),
                     line: _offerResume
                         ? CharacterLines.of('continue', salt: 0)
                         : _peekLines[_currentIndex],
                     pose: _currentIndex == 2 ? 'celebrate' : 'greeting',
                     height: 150,
-                  ),
+                  )),
                 ),
               ),
             ),

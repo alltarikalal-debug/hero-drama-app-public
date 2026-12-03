@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:drama_now/services/character_service.dart';
 import 'package:drama_now/widgets/world_picker.dart';
 import 'package:drama_now/widgets/character_peek.dart';
+import 'package:drama_now/widgets/bubble_keepout.dart';
 import 'package:drama_now/presentation/character/character_splash.dart';
 
 Widget host(CharacterService svc, Widget child) => ChangeNotifierProvider.value(
@@ -38,16 +39,37 @@ void main() {
     SharedPreferences.setMockInitialValues({'character_choice': CharacterService.all.first.id});
     final svc = CharacterService();
     await svc.choose(CharacterService.all.first.id);
-    await t.pumpWidget(host(svc, const SizedBox(height: 300, child: CharacterPeek(line: 'Hi there', stay: Duration(seconds: 1)))));
+    await t.pumpWidget(host(
+        svc,
+        const SizedBox(
+            height: 300,
+            child: PeekBand(child: CharacterPeek(line: 'Hi there', stay: Duration(seconds: 1))))));
     await t.pump(const Duration(milliseconds: 800));
     expect(find.text('Hi there'), findsOneWidget);
     await t.pump(const Duration(seconds: 3));
     await t.pump(const Duration(milliseconds: 600));
     expect(find.text('Hi there'), findsNothing, reason: 'she exits after a few seconds');
     await svc.choose(CharacterService.classicId);
-    await t.pumpWidget(host(svc, const SizedBox(height: 300, child: CharacterPeek(key: ValueKey('b'), line: 'Hi again'))));
+    await t.pumpWidget(host(
+        svc,
+        const SizedBox(
+            height: 300,
+            child: PeekBand(
+                key: ValueKey('band-b'),
+                child: CharacterPeek(key: ValueKey('b'), line: 'Hi again')))));
     await t.pump(const Duration(milliseconds: 800));
     expect(find.text('Hi again'), findsNothing);
+  });
+
+  testWidgets('a peek with no reserved band draws nothing at all', (t) async {
+    SharedPreferences.setMockInitialValues({'character_choice': CharacterService.all.first.id});
+    final svc = CharacterService();
+    await svc.choose(CharacterService.all.first.id);
+    await t.pumpWidget(host(
+        svc, const SizedBox(height: 300, child: CharacterPeek(line: 'Nowhere', stay: Duration(seconds: 5)))));
+    await t.pump(const Duration(milliseconds: 900));
+    expect(find.text('Nowhere'), findsNothing, reason: 'no band reserved, so no peek');
+    expect(BubbleKeepOut.hasPeekBand, isFalse);
   });
 
   testWidgets('smart back never traps: pops when it can, goes home when it cannot', (t) async {

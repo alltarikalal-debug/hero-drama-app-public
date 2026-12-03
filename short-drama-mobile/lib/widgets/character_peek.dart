@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../services/audio_service.dart';
 import '../services/character_service.dart';
 import '../presentation/character/character_choice_screen.dart';
+import 'bubble_keepout.dart';
 import 'character_companion.dart';
 import '../services/pack_characters.dart';
 import 'pack_character.dart';
@@ -89,6 +90,17 @@ class _CharacterPeekState extends State<CharacterPeek>
     }
     final ch = svc.current;
     if (ch == null || svc.isClassic) return const SizedBox.shrink();
+    // The companion stands only where the page reserved a band for it. A page
+    // that has not gets no peek, so it can never sit on a title, a card line,
+    // a list row or the tab bar.
+    if (!BubbleKeepOut.hasPeekBand) {
+      if (CharacterPeek.visible.value) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          CharacterPeek.visible.value = false;
+        });
+      }
+      return const SizedBox.shrink();
+    }
     final dx = widget.fromRight ? 1.0 : -1.0;
     final slide = Tween<Offset>(begin: Offset(dx, 0.15), end: Offset.zero)
         .animate(CurvedAnimation(

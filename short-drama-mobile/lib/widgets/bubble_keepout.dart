@@ -25,6 +25,32 @@ class BubbleKeepOut {
 
   static void register(Object key, Rect? Function() rect) => _zones[key] = rect;
 
+  /// Bands a screen reserves for the companion peek (its figure and line).
+  /// A screen that has not reserved one gets no peek at all: the companion
+  /// may only stand where the page made room for it.
+  static final Map<Object, Rect? Function()> _peekBands =
+      <Object, Rect? Function()>{};
+
+  static void registerPeekBand(Object key, Rect? Function() rect) =>
+      _peekBands[key] = rect;
+
+  static void unregisterPeekBand(Object key) => _peekBands.remove(key);
+
+  /// True while a mounted page has reserved a band for the companion, whether
+  /// or not its rectangle is measurable yet. Presence, not geometry: a band is
+  /// registered in initState, before the page is laid out, so the peek can
+  /// decide on its very first build instead of waiting for a second frame.
+  static bool get hasPeekBand => _peekBands.isNotEmpty;
+
+  static List<Rect> get peekBands {
+    final out = <Rect>[];
+    for (final f in _peekBands.values) {
+      final r = f();
+      if (r != null && !r.isEmpty) out.add(r);
+    }
+    return out;
+  }
+
   static void registerSlot(Object key, Rect? Function() rect) =>
       _slots[key] = rect;
 
@@ -73,6 +99,7 @@ class BubbleKeepOut {
   static void clear() {
     _zones.clear();
     _slots.clear();
+    _peekBands.clear();
   }
 }
 
@@ -126,6 +153,44 @@ class BubbleTabScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(BubbleTabScope old) => old.index != index;
+}
+
+/// A band a screen reserves for the companion peek. Without one on the page
+/// the peek does not draw, so it can never stand on a title, a card line, a
+/// list row or the tab bar.
+class PeekBand extends StatefulWidget {
+  const PeekBand({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<PeekBand> createState() => _PeekBandState();
+}
+
+class _PeekBandState extends State<PeekBand> {
+  @override
+  void initState() {
+    super.initState();
+    BubbleKeepOut.registerPeekBand(this, _rect);
+  }
+
+  @override
+  void dispose() {
+    BubbleKeepOut.unregisterPeekBand(this);
+    super.dispose();
+  }
+
+  Rect? _rect() {
+    if (!mounted) return null;
+    final tab = BubbleTabScope.of(context);
+    if (tab != null && tab != BubbleKeepOut.currentTab) return null;
+    final ro = context.findRenderObject();
+    if (ro is! RenderBox || !ro.hasSize || !ro.attached) return null;
+    return ro.localToGlobal(Offset.zero) & ro.size;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// A place a screen deliberately leaves free for a bubble. The bubble layer
