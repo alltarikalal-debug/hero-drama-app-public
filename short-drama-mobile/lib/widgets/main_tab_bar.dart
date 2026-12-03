@@ -84,8 +84,12 @@ class MainTabBar extends StatelessWidget {
                   ],
           ),
           padding: EdgeInsets.only(bottom: bottomPadding),
-          child: SizedBox(
-            height: 7.h,
+          // minHeight, not a fixed height: on a 640-high phone (and at the
+          // larger .sp of a 360-wide screen) icon + gap + label come out a
+          // pixel or two taller than 7.h and the bar overflowed by 1.8-3.8 px.
+          // The bar keeps 7.h and grows only by the couple of pixels it needs.
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: 7.h),
             child: Row(
               children: List.generate(_iconKinds.length, (index) {
                 final selected = currentIndex == index;

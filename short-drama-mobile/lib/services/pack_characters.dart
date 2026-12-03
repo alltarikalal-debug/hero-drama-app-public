@@ -40,6 +40,11 @@ class PackCharacter {
   /// Static 240px portrait, for lists and small avatars.
   String get portrait => 'assets/characters/pack/$id/portrait.webp';
 
+  /// 240x360 still taken from frame 0 of the idle clip: the image a view draws
+  /// when it is not the one animating. Same framing as the clips, so the swap
+  /// from still to animation does not jump and the figure is not cropped.
+  String get still => 'assets/characters/pack/$id/still.webp';
+
   /// What to try, in order, for [moment]: the moment's own clip, then the
   /// still portrait. It used to fall back to the greeting clip, so any decode
   /// failure silently played a wave where the moment called for a celebration.

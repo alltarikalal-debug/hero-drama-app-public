@@ -215,13 +215,13 @@ class _PackCharacterViewState extends State<PackCharacterView> {
     // a second animation: same character, no extra decoder.
     final asset = _fallback > 0
         ? _chain[_fallback]
-        : (_animating ? clip : character.portrait);
+        : (_animating ? clip : character.still);
     final height = widget.height;
     // The clips are 240x360, so the box keeps that ratio and the character is
     // never stretched or cropped by whatever space the screen gives it.
     final width = height * 240 / 360;
 
-    final isStill = asset == character.portrait;
+    final isStill = asset == character.still;
     final image = Image.asset(
       asset,
       height: height,
@@ -238,7 +238,7 @@ class _PackCharacterViewState extends State<PackCharacterView> {
       frameBuilder: (context, child, frame, wasSync) {
         if (frame != null || isStill) return child;
         return Image.asset(
-          character.portrait,
+          character.still,
           height: height,
           width: width,
           fit: widget.stillFit ?? BoxFit.contain,

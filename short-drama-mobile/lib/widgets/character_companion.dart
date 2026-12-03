@@ -842,6 +842,9 @@ class CharacterBanner extends StatelessWidget {
                               // Size ratio 1.22x the card: the head rises a little above the
                               // card (top margin has room), feet stay on the card bottom.
                               height: height * 1.22,
+                              // The still is a 3:2 crop drawn in a 2:3 box, so contain left it an
+                              // 80px strip at the bottom of the card. Cover fills the card.
+                              stillFit: BoxFit.cover,
                             ),
                           )
                         : _GreetingCharacter(
