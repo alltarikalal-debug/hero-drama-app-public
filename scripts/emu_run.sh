@@ -11,7 +11,7 @@ timeout 170 adb install -r "$APK"
 shot shot_00_home_before_app.png
 timeout 30 adb shell dumpsys power | grep -a -E 'mWakefulness|Display Power' || true
 timeout 30 adb shell wm size || true
-(timeout 200 adb shell screenrecord --time-limit "${REC_SECONDS:-60}" --bit-rate 8000000 /sdcard/rec.mp4 >/dev/null 2>&1 </dev/null &)
+(for n in 1 2 3 4 5 6; do [ -f /tmp/stoprec ] && break; timeout 200 adb shell screenrecord --time-limit 170 --bit-rate 6000000 /sdcard/rec$n.mp4 >/dev/null 2>&1 </dev/null; done &)
 sleep 2
 timeout 90 adb shell am start -n com.shortdrama.watch/.MainActivity --ez enable-impeller false
 sleep 2
@@ -84,9 +84,10 @@ for c in "${CMDS[@]}"; do
   i=$((i+1))
 done
 sleep 4
+touch /tmp/stoprec
 timeout 90 adb shell pkill -INT screenrecord || true
 sleep 5
-timeout 90 adb pull /sdcard/rec.mp4 rec.mp4 || true
+for n in 1 2 3 4 5 6; do timeout 90 adb pull /sdcard/rec$n.mp4 rec_$n.mp4 || true; done
 timeout 90 adb logcat -d > logcat.txt || true
 timeout 30 adb get-state || true
 ls -la
