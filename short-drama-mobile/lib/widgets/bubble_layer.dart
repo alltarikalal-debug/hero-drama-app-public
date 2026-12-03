@@ -59,6 +59,9 @@ class BubbleLayer extends StatefulWidget {
   /// spawn clears, so the whole flight stays inside verified empty space.
   static const double kLift = 14;
 
+  /// Seconds the fall from the top of the screen takes.
+  static const double kFallSeconds = 1.8;
+
   /// Title strip under the poster.
   static const double kLabelHeight = 22;
 
@@ -261,19 +264,23 @@ class _BubbleLayerState extends State<BubbleLayer>
     if (mounted) setState(() => _bubbles.remove(b));
   }
 
+  double sizeFor0(Size s) => BubbleLayer.heightFor(s);
+
   Offset _pos(_B b, Size size) {
     final s = BubbleLayer.sizeFor(size);
     if (AppKnobs.bubbleQaPinned) {
       return Offset(size.width / 2 - s / 2, size.height * 0.45);
     }
     final t = b.c.value;
-    // The bubble used to rise from the bottom of the screen, which meant it
-    // crossed every card and button on the way up: a still caught it sitting
-    // on Play now even though its landing spot was clear. It now lifts the
-    // last kLift pixels into its spot, and kLift is part of the rectangle
-    // spawn verified, so its whole path stays on cleared ground.
-    final y = b.settledAt.dy + BubbleLayer.kLift * (1 - Curves.easeOutCubic.transform(t));
-    final x = b.settledAt.dx + math.sin(t * 9 + b.x * 7) * 3;
+    // The bubble falls in from the top of the screen and eases onto its
+    // landing spot (a soft bounce at the end), then sways in place. The spot
+    // itself was cleared against the keep-out zones at spawn, so where it
+    // comes to rest is verified; the fall is a short pass of about 1.8 s.
+    final fall = (t * AppKnobs.bubbleRiseSeconds / BubbleLayer.kFallSeconds)
+        .clamp(0.0, 1.0);
+    final top = -sizeFor0(size);
+    final y = top + (b.settledAt.dy - top) * Curves.bounceOut.transform(fall);
+    final x = b.settledAt.dx + math.sin(t * 9 + b.x * 7) * (fall < 1 ? 6 : 3);
     return Offset(x, y);
   }
 
@@ -395,45 +402,60 @@ class _BubbleLayerState extends State<BubbleLayer>
     final h = BubbleLayer.heightFor(screen);
     final label = s >= 88 ? 12.0 : 11.0;
     return Opacity(
-      opacity: b.settled ? 1.0 : (0.55 + 0.45 * b.c.value),
+      opacity: b.settled ? 1.0 : 0.95,
       child: SizedBox(
         width: s,
         height: h,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            color: const Color(0xFF160F1D),
-            border: Border.all(
-                color: Colors.white.withValues(alpha: 0.8), width: 1.4),
-            boxShadow: [
-              BoxShadow(
-                  color: const Color(0xFF8FD8FF).withValues(alpha: 0.45),
-                  blurRadius: 14,
-                  spreadRadius: 1),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(13),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // the poster, from the live catalogue
-                SizedBox(
-                  height: s,
-                  child: TileImage(
+        child: Column(
+          children: [
+            // The bubble: a round ball holding the series poster.
+            Container(
+              width: s,
+              height: s,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF160F1D),
+                border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.85), width: 2),
+                boxShadow: [
+                  BoxShadow(
+                      color: const Color(0xFF8FD8FF).withValues(alpha: 0.5),
+                      blurRadius: 14,
+                      spreadRadius: 1),
+                ],
+              ),
+              child: ClipOval(
+                child: Stack(fit: StackFit.expand, children: [
+                  TileImage(
                     imageUrl: b.series.posterUrl,
                     style: TileImageStyle.cover,
                     borderRadius: 0,
                     fallbackIcon: Icons.movie_rounded,
                     isDark: true,
                   ),
-                ),
-                // one legible line of the title under it
-                Container(
-                  height: BubbleLayer.kLabelHeight,
-                  color: const Color(0xF2160F1D),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  // a soft glass highlight so it reads as a bubble
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment(-0.4, -0.5),
+                        radius: 0.9,
+                        colors: [Color(0x55FFFFFF), Color(0x00FFFFFF)],
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+            // one legible line of the title under it
+            SizedBox(
+              height: BubbleLayer.kLabelHeight,
+              child: Center(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(
+                      color: const Color(0xE6160F1D),
+                      borderRadius: BorderRadius.circular(10)),
                   child: Text(
                     b.series.title,
                     maxLines: 1,
@@ -447,9 +469,9 @@ class _BubbleLayerState extends State<BubbleLayer>
                         decoration: TextDecoration.none),
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
