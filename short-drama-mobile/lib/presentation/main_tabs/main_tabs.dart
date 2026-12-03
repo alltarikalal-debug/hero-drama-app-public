@@ -1,0 +1,564 @@
+import 'dart:async';
+import '../../widgets/music_route_observer.dart';
+import 'dart:ui' as ui;
+import '../../services/image_ads.dart';
+
+import 'package:provider/provider.dart';
+import '../../services/character_service.dart';
+import '../character/character_choice_screen.dart';
+import '../character/character_splash.dart';
+import '../../services/audio_service.dart';
+import '../../widgets/character_peek.dart';
+import 'package:flutter/material.dart';
+import '../../services/character_lines.dart';
+import 'package:flutter/services.dart';
+
+import '../../core/app_export.dart';
+import '../../core/tab_router.dart';
+import '../../services/app_lock_service.dart';
+import '../../services/double_back_guard.dart';
+import '../../services/drama/drama_service.dart';
+import '../../services/interest_prefs.dart';
+import '../onboarding/interest_picker_screen.dart';
+import '../../widgets/app_header.dart';
+import '../../widgets/main_tab_bar.dart';
+import '../../widgets/top_toast.dart';
+import '../drama/discover_content.dart';
+import '../drama/shorts_content.dart';
+import '../drama/rewards_content.dart';
+import '../drama/my_list_content.dart';
+import '../drama/profile_content.dart';
+import '../games/games_hub.dart';
+import '../drama/drama_navigation.dart';
+import '../../services/weather_service.dart';
+import '../../widgets/bubble_keepout.dart';
+
+/// Main 5-tab shell: Discover, Shorts, Rewards, My List, Profile.
+///
+/// Uses [IndexedStack] so tab widgets stay mounted and Riverpod caches survive
+/// tab switches without refetching.
+class MainTabs extends StatefulWidget {
+  const MainTabs({super.key, this.initialIndex = 0});
+
+  /// QA only: open on this tab (a review still should not need a tap chain).
+  final int initialIndex;
+
+  @override
+  State<MainTabs> createState() => _MainTabsState();
+}
+
+class _MainTabsState extends State<MainTabs>
+    with SingleTickerProviderStateMixin {
+  late int _currentIndex = widget.initialIndex.clamp(0, 5);
+
+  /// Double-back-to-exit window logic (round 5, item 5b).
+  final DoubleBackGuard _exitGuard = DoubleBackGuard();
+
+  /// Section titles shown by the collapsed smart header (item 4).
+  static final _peekLines = [
+    CharacterLines.of('tab0', salt: 0),
+    '',
+    CharacterLines.of('tab2', salt: 0),
+    CharacterLines.of('tab3', salt: 0),
+    CharacterLines.of('tab4', salt: 0),
+    '',
+  ];
+
+  static const _tabTitles = [
+    'Discover',
+    'Shorts',
+    'Rewards',
+    'My List',
+    'Profile',
+    'Games',
+  ];
+
+  /// Progress (0..1) of the most recent in-progress Continue Watching
+  /// entry, shown as a thin bar in the collapsed header. Null = no
+  /// in-progress entry → the bar is hidden (never faked).
+  double? _cwProgress;
+  static bool _resumeShown = false; // once per app session
+  String? _resumeSeriesId;
+
+  /// Drives the collapsing app header on the Home tab.
+  /// 1.0 = header fully shown, 0.0 = header fully hidden (only the tabs remain).
+  late final AnimationController _headerController;
+
+  /// Distance from the very top before we allow the header to hide, so a tiny
+  /// scroll near the top does not flicker the header away.
+  static const double _hideThreshold = 8;
+
+  List<Widget> get _tabs => [
+        const DiscoverContent(),
+        // Round 4: the Shorts feed plays video — it needs to know when its
+        // tab is not the visible one so clips pause (IndexedStack keeps
+        // every tab mounted).
+        ShortsContent(isTabActive: _currentIndex == 1),
+        const RewardsContent(),
+        const MyListContent(),
+        ProfileContent(
+          onGoToRewards: () => _onTabTapped(2),
+          onGoToMyList: () => _onTabTapped(3),
+        ),
+        GamesHub(
+          isTabActive: _currentIndex == 5,
+          onClose: () => _onTabTapped(0),
+        ),
+      ];
+
+  @override
+  void initState() {
+    super.initState();
+    _headerController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 280),
+      value: 1,
+    );
+    // Let pushed screens (e.g. the player after a failed unlock) jump to a
+    // tab — see TabRouter.
+    TabRouter.register(_onTabTapped);
+    // Round 5 (item 12): reaching the home shell arms the app lock —
+    // this is the first "content" surface after splash routing, so an
+    // enabled lock gates here, never during the splash/consent chain.
+    AppLockService.instance.arm();
+    // Pages pushed above these tabs hide the floating music button.
+    WidgetsBinding.instance.addPostFrameCallback((_) => MusicRouteObserver.markBase());
+    _loadContinueWatching();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _maybeShowCharacterChoice();
+      await _maybeShowInterests();
+    });
+    _appOpenAd();
+    // Repeating Home ad (dashboard: "Repeat every N seconds"): checked every 5 s
+    // while Home is the visible screen.
+    // The repeat ad is rate-limited inside the service (one per session, ten
+    // minutes apart, never twice on one Home visit), so this tick only asks.
+    _adTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || _currentIndex != 0 || !_isTopRoute() || _appOpenPending)
+        return;
+      ImageAdService.instance.triggerRepeat(context);
+    });
+  }
+
+  Timer? _adTimer;
+  bool _appOpenPending = true;
+
+  bool _isTopRoute() => ModalRoute.of(context)?.isCurrent ?? false;
+
+  /// App-open ad: waits until Home itself is on screen (not the world choice
+  /// or another pushed screen), then fires once.
+  Future<void> _appOpenAd() async {
+    // Never fall through on a timeout: after ~80 s this used to fire the ad
+    // over the companion chooser when onboarding was still open. The ad only
+    // runs once Home itself is the top route, and is skipped for this launch
+    // if that never happens within five minutes.
+    var homeReached = false;
+    for (var i = 0; i < 150; i++) {
+      await Future<void>.delayed(const Duration(seconds: 2));
+      if (!mounted) return;
+      if (_isTopRoute() && _currentIndex == 0) {
+        homeReached = true;
+        break;
+      }
+    }
+    if (!mounted) return;
+    if (homeReached && _isTopRoute() && _currentIndex == 0) {
+      await ImageAdService.instance.trigger(context, 'app_open');
+    }
+    _appOpenPending = false;
+  }
+
+  /// First launch only: let the user pick a companion or Classic.
+  Future<void> _maybeShowCharacterChoice() async {
+    final svc = context.read<CharacterService>();
+    await svc.ready;
+    if (!mounted) return;
+    if (!svc.needsChoice) {
+      // World already chosen (e.g. on the login screen): character splash.
+      await CharacterSplash.maybeShow(context);
+      return;
+    }
+    await Navigator.of(context).push(MaterialPageRoute(
+        fullscreenDialog: true, builder: (_) => const CharacterChoiceScreen()));
+    if (mounted && svc.choice == null)
+      await svc.choose(CharacterService.classicId);
+    if (mounted) await CharacterSplash.maybeShow(context);
+  }
+
+  /// First run only: a short interest picker so Discover is not generic on
+  /// day one. Skippable, and it never blocks the catalogue: it is a pushed
+  /// route over an already-built Discover.
+  static bool _interestsUp = false;
+
+  Future<void> _maybeShowInterests() async {
+    // One picker at a time, whichever shell instance asks.
+    if (_interestsUp) return;
+    _interestsUp = true;
+    try {
+      if (await InterestPrefs.isDone()) return;
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(
+          settings: const RouteSettings(name: InterestPickerScreen.routeName),
+          fullscreenDialog: true,
+          builder: (_) => const InterestPickerScreen()));
+    } catch (_) {
+      // Never let onboarding preferences keep anyone out of the app.
+    } finally {
+      _interestsUp = false;
+    }
+  }
+
+  /// Latest in-progress Continue Watching entry → header progress bar.
+  bool get _offerResume =>
+      _currentIndex == 0 && !_resumeShown && _resumeSeriesId != null;
+
+  Future<void> _loadContinueWatching() async {
+    try {
+      final history = await DramaService.instance.fetchWatchHistory(limit: 5);
+      if (!mounted) return;
+      double? progress;
+      for (final e in history) {
+        if (!e.completed && e.episodeProgress > 0) {
+          progress = e.episodeProgress;
+          _resumeSeriesId = e.series.id.toString();
+          break;
+        }
+      }
+      if (progress != _cwProgress || _resumeSeriesId != null) {
+        setState(() => _cwProgress = progress);
+      }
+    } catch (_) {
+      // Header decoration only; failures keep the previous value.
+    }
+  }
+
+  @override
+  void dispose() {
+    WeatherService.instance.shortsActive = false;
+    TabRouter.unregister(_onTabTapped);
+    _adTimer?.cancel();
+    _headerController.dispose();
+    super.dispose();
+  }
+
+  void _onTabTapped(int index) {
+    if (_currentIndex != index) {
+      AudioService.instance?.sfx('tab');
+      setState(() => _currentIndex = index);
+      WeatherService.instance.shortsActive = index == 1;
+      if (index != 0) _resumeShown = true;
+      _revealHeader();
+      _exitGuard.reset();
+      if (index == 0) {
+        _loadContinueWatching();
+        // A return to Home is a new visit, but the service still allows only
+        // one ad per session and never twice on the same visit.
+        ImageAdService.instance.noteHomeVisit();
+        ImageAdService.instance.trigger(context, 'home');
+      }
+    }
+  }
+
+  bool _onHomeScroll(ScrollNotification notification) {
+    // Only react to the Home tab's own vertical scrolling.
+    if (_currentIndex != 0) return false;
+    if (notification.metrics.axis != Axis.vertical) return false;
+
+    if (notification is ScrollUpdateNotification) {
+      final delta = notification.scrollDelta ?? 0;
+      final pixels = notification.metrics.pixels;
+
+      if (pixels <= _hideThreshold) {
+        _revealHeader();
+      } else if (delta > 0.5) {
+        _hideHeader();
+      } else if (delta < -0.5) {
+        _revealHeader();
+      }
+    }
+    return false;
+  }
+
+  void _hideHeader() {
+    if (_headerController.status != AnimationStatus.reverse &&
+        _headerController.value != 0) {
+      _headerController.reverse();
+    }
+  }
+
+  void _revealHeader() {
+    if (_headerController.status != AnimationStatus.forward &&
+        _headerController.value != 1) {
+      _headerController.forward();
+    }
+  }
+
+  Future<bool> _onWillPop() async {
+    if (_currentIndex != 0) {
+      _onTabTapped(0);
+      return false;
+    }
+    // Round 5 (item 5b): first press arms the guard and tells the
+    // user; a second press inside the window actually exits.
+    if (_exitGuard.registerPress(DateTime.now())) {
+      SystemNavigator.pop();
+    } else if (mounted) {
+      showTopToastInfo(context, 'Press back again to exit');
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep-out zones read this: only the visible tab's zones count.
+    BubbleKeepOut.currentTab = _currentIndex;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (!didPop) await _onWillPop();
+      },
+      child: Scaffold(
+        backgroundColor: AppTheme.pageBackground(isDark),
+        body: Stack(children: [
+          Column(
+            children: [
+              if (_currentIndex != 5)
+                _CollapsingHeader(
+                  controller: _headerController,
+                  title: _tabTitles[_currentIndex],
+                  progress: _cwProgress,
+                ),
+              Expanded(
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: _onHomeScroll,
+                  // While the companion is on screen the feed gives up
+                  // exactly the band the toast occupies, so the toast cannot
+                  // cover a sponsor chip or a quest line.
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: CharacterPeek.visible,
+                    builder: (_, peekUp, __) => AnimatedPadding(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOut,
+                      padding: EdgeInsets.only(
+                          // Rewards and Profile scroll to the tab bar: a reserved
+                          // band there is just an empty strip under clipped rows.
+                          bottom: (peekUp &&
+                                  _currentIndex != 2 &&
+                                  _currentIndex != 4)
+                              ? CharacterPeek.reservedHeight
+                              : 0),
+                      child: IndexedStack(
+                        index: _currentIndex,
+                        children: [
+                          for (var i = 0; i < _tabs.length; i++)
+                            BubbleTabScope(index: i, child: _tabs[i]),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              MainTabBar(
+                currentIndex: _currentIndex,
+                onTap: _onTabTapped,
+                isDark: isDark,
+              ),
+            ],
+          ),
+          // The companion walks in on each tab (not over Shorts video) and
+          // walks out again. Nothing in Classic.
+          if (_currentIndex != 1 && _currentIndex != 5)
+            Positioned(
+              // Inset from the edge: the figure was cut by the screen's left
+              // border.
+              left: 8,
+              bottom: 64,
+              child: IgnorePointer(
+                ignoring: false,
+                child: GestureDetector(
+                  onTap: _offerResume
+                      ? () {
+                          _resumeShown = true;
+                          DramaNav.openSeriesById(context, _resumeSeriesId!);
+                        }
+                      : null,
+                  child: CharacterPeek(
+                    key: ValueKey(_offerResume ? 'resume-peek' : 'tab-peek'),
+                    line: _offerResume
+                        ? CharacterLines.of('continue', salt: 0)
+                        : _peekLines[_currentIndex],
+                    pose: _currentIndex == 2 ? 'celebrate' : 'greeting',
+                    height: 150,
+                  ),
+                ),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// The `RadioPod` app header row that smoothly collapses and fades as the Home
+/// feed is scrolled down, letting the tab chips rise into its place. The top
+/// status-bar inset is always preserved so content never slides under the notch.
+///
+/// Round 5 (item 4 — "smart header"): instead of vanishing completely,
+/// the header collapses INTO a slim frosted bar that keeps the current
+/// section title visible plus a thin Continue Watching progress bar
+/// (hidden when there is no in-progress entry).
+class _CollapsingHeader extends StatefulWidget {
+  const _CollapsingHeader({
+    required this.controller,
+    required this.title,
+    required this.progress,
+  });
+
+  final AnimationController controller;
+
+  /// Contextual section title for the collapsed slim bar.
+  final String title;
+
+  /// Continue Watching progress 0..1, or null to hide the bar.
+  final double? progress;
+
+  @override
+  State<_CollapsingHeader> createState() => _CollapsingHeaderState();
+}
+
+class _CollapsingHeaderState extends State<_CollapsingHeader> {
+  late final CurvedAnimation curved;
+
+  @override
+  void initState() {
+    super.initState();
+    curved = CurvedAnimation(
+      parent: widget.controller,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+  }
+
+  @override
+  void dispose() {
+    curved.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final topInset = MediaQuery.of(context).padding.top;
+
+    return Container(
+      color: AppTheme.pageBackground(isDark),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(height: topInset),
+          AnimatedBuilder(
+            animation: curved,
+            builder: (context, child) {
+              final t = curved.value;
+              return ClipRect(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: t,
+                  child: Opacity(
+                    opacity: t.clamp(0.0, 1.0),
+                    child: child,
+                  ),
+                ),
+              );
+            },
+            child: const AppHeader(includeTopSafeArea: false),
+          ),
+          // Slim smart bar: grows in exactly as the full header leaves.
+          AnimatedBuilder(
+            animation: curved,
+            builder: (context, _) {
+              final t = curved.value;
+              final height = (1 - t) * 38.0;
+              if (height < 1) return const SizedBox.shrink();
+              return ClipRect(
+                child: SizedBox(
+                  height: height,
+                  child: Opacity(
+                    opacity: (1 - t).clamp(0.0, 1.0),
+                    child: _SlimSmartBar(
+                      title: widget.title,
+                      progress: widget.progress,
+                      isDark: isDark,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The collapsed form of the smart header: frosted slim bar with the
+/// current section title and an optional watch-progress hairline.
+class _SlimSmartBar extends StatelessWidget {
+  const _SlimSmartBar({
+    required this.title,
+    required this.progress,
+    required this.isDark,
+  });
+
+  final String title;
+  final double? progress;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = AppTheme.pageBackground(isDark);
+    final textColor =
+        isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          color: bg.withValues(alpha: 0.78),
+          child: Column(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (progress != null)
+                LinearProgressIndicator(
+                  value: progress!.clamp(0.0, 1.0),
+                  minHeight: 2,
+                  backgroundColor: textColor.withValues(alpha: 0.12),
+                  valueColor:
+                      AlwaysStoppedAnimation<Color>(AppTheme.accentBlue),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

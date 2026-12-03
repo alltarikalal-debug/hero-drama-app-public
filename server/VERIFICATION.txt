@@ -1,0 +1,103 @@
+HERO DRAMA API — Workers build: verification transcript
+Run: 2026-12-01 21:29 UTC on Linux 7.3.4 x86_64, wrangler 4.170.0
+Method: ./verify.sh — fresh .wrangler/state, local Durable Object SQLite, real HTTP requests
+
+== suite
+Server booted on http://127.0.0.1:8787 with temp DB /tmp/dramanow-test-J5z8k1/app.db
+PASS 1. health/root responds
+PASS 2. dev firebase auth creates user + welcome coin bonus (30)
+PASS 3. refresh flow: new tokens issued; old refresh token rejected
+PASS 4. GET /categories returns genres with required fields
+PASS 5. GET /home sections shape
+PASS 6. discover filters popular/latest/ranking all return series[]
+PASS 7. search?q= returns matches
+PASS 8. series detail shape
+PASS 9. episodes list contains NO videoUrl field anywhere
+PASS 10. playback free episode -> 200 with videoUrl
+PASS 11. playback locked coin episode -> 403
+PASS 12. unlock with insufficient balance -> INSUFFICIENT_COINS
+PASS 13. grant coins via admin -> unlock succeeds -> balance decreased by coinCost -> playback 200
+PASS 14. VIP-only episode: 403 for non-VIP; admin sets VIP -> playback 200
+PASS 15. checkin: first claim pays; second claim same day does NOT double-pay
+PASS 16. reward task complete: once pays, second time does not
+PASS 17. favorite a series -> appears in GET /me/library/my-list
+PASS 18. POST /me/watch-history -> appears in history and in continue (incomplete)
+PASS 19. notifications: admin broadcast -> unread >=1 -> read -> unread 0
+PASS 20. admin genre create -> reflected in GET /categories -> admin delete -> gone
+PASS 21. GET /admin/stats returns the counters
+PASS 22. admin endpoints reject missing/wrong X-Admin-Token (401)
+PASS 23. GET /admin/settings returns the settings object
+PASS 24. PATCH episode_unlock_coin_cost=5 -> fresh user unlock deducts 5 (not 30); restored after
+PASS 25. PATCH checkin_amounts day-1=77 -> new user GET /rewards days[0].coins == 77; restored after
+PASS 26. maintenance mode: app endpoints 503, admin still 200, restore -> app works again
+PASS 27. reward tasks admin CRUD: create -> visible in GET /rewards -> delete -> gone
+PASS 28. GET /admin/notifications includes the broadcast from case 19
+PASS 29. GET /admin/transactions includes the coin-grant transaction from case 13
+PASS 30. premium_playback_mode=all_playback -> free playback 403 for non-VIP; back to disabled -> 200; original restored
+PASS 31. GET /config shape (features/player/visual/economy) + PATCH player_pip=false reflects
+PASS 32. wheel: free spin shape, free spins exhaust at setting=1, paid spin deducts cost, insufficient -> 402
+PASS 33. chests: claim before unlock -> 403; watch 3 distinct episodes -> claim pays 15; second -> 409
+PASS 34. watch-time: >=10 min honest accrual -> claim pays 10; second claim pays 0; daily cap respected
+PASS 35. missions: watch_3_episodes progress 3 after 3 episodes; claim pays 20 once; second -> 409
+PASS 36. referral: B uses A code -> both +50; reuse -> 409; self-code -> 400
+PASS 37. event multiplier x2 (admin-created, active now) doubles checkin; deactivated after
+PASS 38. captions: admin generate (demo) -> job done -> tracks ready orig+ar+en; list has NO videoUrl; raw VTT served
+PASS 39. playback includes captionLanguages [orig,ar,en] and qualities array of 4
+PASS 40. admin DELETE caption track -> gone from list; captions_enabled=false -> playback captionLanguages []
+PASS 41. auto-generate: admin-create episode with videoUrl -> caption job appears for it
+PASS 42. maintenance: app endpoints 503 while GET /config still responds 200
+PASS 43. ad reward: pays settings amount (body amount ignored), cap 5/day, 6th pays 0
+PASS 44. like: likeCount moves only on transitions (like,like,unlike,like)
+PASS 45. watch-history: invented ids rejected; zero-position posts unlock nothing; inflated/seek-back positions earn nothing extra
+PASS 46. missions: claim works when enabled; 403 FEATURE_DISABLED when missions_enabled=false
+PASS 47. unlock: VIP-only episode as non-VIP -> 403 VIP_REQUIRED, balance unchanged
+PASS 48. captions: locked episode list [] and VTT 403 before unlock; VTT 200 after unlock
+PASS 49. relink: guest coins merge into primary; guest deleted; merging a non-guest account -> 403
+PASS 50. DELETE /auth/account: /auth/me 401 and refresh 401 afterwards
+PASS 51. refresh after admin user-delete -> 401 (not 500)
+PASS 52. robustness: malformed JSON 400 BAD_JSON; unknown settings key 400; limit=-5 clamped
+PASS 53. admin: PATCH/DELETE missing genre, episode, series -> 404
+PASS 54. referral: lower-case transcription of a valid code applies
+PASS 55. checkin: fresh user day-1 payout = checkin_amounts[0] exactly
+PASS 56. events: null startsAt/endsAt event is active and doubles checkin
+PASS 57. watch-time: payout never exceeds daily cap, even with a 2x event active
+
+SUMMARY: total=57 passed=57 failed=0
+RESULT: ALL PASS
+== seed
+Seeding 1000 series into http://127.0.0.1:8787
+  imported 200/1000 (created 200)
+  imported 400/1000 (created 400)
+  imported 600/1000 (created 600)
+  imported 800/1000 (created 800)
+  imported 1000/1000 (created 1000)
+
+Done. created=1000 skipped=0 failed=0
+Server now reports series=1008 episodes=89 users=27
+== smoke
+Target: http://127.0.0.1:8787
+
+200  POST /auth/firebase                                  user.id=b7488fb8-1502-4e73-9431-7bbc8f242e3d coins=30 accessToken=yes
+200  GET /categories                                      8 genres: romance, revenge, ceo-billionaire...
+200  GET /discover?filter=popular&limit=3                 Married to the CEO(4821000) | Revenge of the Heiress(3912000) | Empire of Desire(3210000)
+200  GET /discover?filter=latest&limit=3                  诡主女儿，我靠萌化逆袭诡异团宠(2025) | 姐和萌崽被盛世宠婚啦第三季(2025) | 奶团糯糯是福星(2025)
+200  GET /discover?filter=ranking&limit=3                 岁岁安安，人间清欢(100) | 心动讯息请查收第二季(99) | Married to the CEO(98)
+200  GET /genres/genre-romance/series?limit=3             岁岁安安，人间清欢 | 心动讯息请查收第二季 | My Secret Husband
+200  GET /search?q=CEO&limit=3                            Married to the CEO | Empire of Desire
+200  GET /series/series-married-to-the-ceo                title=Married to the CEO episodes=10 resumeEpisode=null
+200  GET /series/:id/episodes                             10 episodes, first=series-married-to-the-ceo-ep1 free=true videoUrlInList=(absent)
+200  GET /episodes/:id/playback                           videoUrl=https://storage.googleapis.com/gtv-videos-bucket/sample/BigB qualities=1080p/720p/480p/360p captionLanguages=["ar","orig"]
+200  GET /episodes/:id/captions                           [{"lang":"ar","source":"mt","status":"ready"},{"lang":"orig","source":"asr","status":"ready"}]
+200  GET /episodes/:id/captions/ar                        text/vtt; charset=utf-8 "WEBVTT\n\n00:00:00.000 --> 00:00:03.000\n[ar] Episo"
+200  GET /notifications                                   1 items, unread=1, first=Welcome to HERO DRAMA!
+200  POST /rewards/ad (attempt 1)                         granted=20 balance=-
+200  POST /rewards/ad (attempt 2)                         granted=20 balance=-
+200  POST /rewards/ad (attempt 3)                         granted=20 balance=-
+200  POST /rewards/ad (attempt 4)                         granted=20 balance=-
+200  POST /rewards/ad (attempt 5)                         granted=20 balance=-
+200  POST /rewards/ad (attempt 6)                         granted=0 balance=-
+200  GET /me/coins                                        balance=130
+200  POST /episodes/series-married-to-the-ceo-ep4/unlock  coins=30
+200  GET /me/coins (after unlock)                         balance=100
+200  POST /episodes/:id/unlock (second time)              alreadyUnlocked=true
+200  GET /rewards                                         coins=100 currentDay=1 claimedToday=false streak=0
