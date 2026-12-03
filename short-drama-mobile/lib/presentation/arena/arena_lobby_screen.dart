@@ -5,13 +5,21 @@ import 'package:flutter/material.dart';
 import '../../core/hero_config.dart';
 import '../../core/zt.dart';
 import '../../widgets/character_peek.dart';
+import '../../services/pack_characters.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 import 'arena_match_screen.dart';
 
-const _ink = Color(0xFF2B2118);
-const _gold = Color(0xFFB8893A);
-const _paper = Color(0xFFF4EBDD);
-const _red = Color(0xFFB3261E);
+// Dark Arena room from the design sheet: near-black ground, gold for rewards,
+// crimson for the action.
+const _bg = Color(0xFF0B0205);
+const _bg2 = Color(0xFF2A060B);
+const _panel = Color(0xFF1E0A0F);
+const _ink = Color(0xFFF6EEE2); // primary text
+const _dim = Color(0xFFC4AC94);
+const _gold = Color(0xFFF5C451);
+const _line = Color(0xFF785428);
+const _red = Color(0xFFC1121F);
+const _paper = _bg;
 
 /// Arena lobby (phase 2): today's round allowance, the peak window and the
 /// three modes, all read from the dashboard's `arena` block so every number
@@ -94,7 +102,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFE9DCC6), _paper, Color(0xFFE6D8BF)],
+            colors: [_bg, _bg2],
           ),
         ),
         child: SafeArea(
@@ -136,6 +144,8 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
                 ),
               ]),
               const SizedBox(height: 12),
+              _playerCard(),
+              const SizedBox(height: 10),
               _roundsCard(),
               const SizedBox(height: 10),
               if (HeroConfig.arenaPeakMultiplier > 1) _peakCard(),
@@ -173,12 +183,48 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
                         '${HeroConfig.arenaPointsPerEpisode}/episode, '
                         '${HeroConfig.arenaPointsPerStreakDay}/streak day.'),
                 style: TextStyle(
-                    color: _ink.withValues(alpha: 0.62), fontSize: 11.5),
+                    color: _dim, fontSize: 11.5),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _playerCard() {
+    final c = PackCharacters.byId(PackCharacters.activeId);
+    return Container(
+      key: const ValueKey('arena-player-card'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _panel,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _line),
+      ),
+      child: Row(children: [
+        Container(
+          width: 58,
+          height: 58,
+          decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: _gold, width: 2)),
+          child: ClipOval(
+              child: Image.asset(c.portrait,
+                  fit: BoxFit.cover, alignment: Alignment.topCenter)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(zt('我 · ${c.name}', 'You · ${c.name}'),
+                style: const TextStyle(
+                    color: _ink, fontSize: 16, fontWeight: FontWeight.w800)),
+            Text(c.tagline, style: const TextStyle(color: _dim, fontSize: 12)),
+          ]),
+        ),
+        Image.asset('assets/arena/faction_emblem.png',
+            key: const ValueKey('arena-faction-emblem'), width: 48, height: 48),
+      ]),
     );
   }
 
@@ -189,9 +235,9 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
       key: const ValueKey('arena-rounds-card'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.66),
+        color: _panel,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _gold.withValues(alpha: 0.45)),
+        border: Border.all(color: _line),
       ),
       child: Row(children: [
         Text('$rounds', style: const TextStyle(
@@ -205,7 +251,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
             Text(zt('每回合 $minutes 分钟 · 天花板 ${HeroConfig.arenaPowerCeiling}',
                 '$minutes min each · power ceiling ${HeroConfig.arenaPowerCeiling}'),
                 style: TextStyle(
-                    color: _ink.withValues(alpha: 0.7), fontSize: 11.5)),
+                    color: _dim, fontSize: 11.5)),
           ]),
         ),
       ]),
@@ -217,14 +263,14 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
       key: const ValueKey('arena-peak-card'),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: _peakNow ? _red.withValues(alpha: 0.10) : Colors.black12,
+        color: _peakNow ? const Color(0xFF341210) : _panel,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-            color: _peakNow ? _red.withValues(alpha: 0.55) : Colors.black12),
+            color: _peakNow ? _gold : _line),
       ),
       child: Row(children: [
         Icon(_peakNow ? Icons.local_fire_department : Icons.schedule,
-            size: 18, color: _peakNow ? _red : _ink.withValues(alpha: 0.6)),
+            size: 18, color: _peakNow ? _gold : _dim),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -288,25 +334,25 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
-          color: on ? const Color(0xFF2B2118) : Colors.white.withValues(alpha: 0.6),
+          color: on ? const Color(0xFF341210) : _panel,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-              color: on ? _ink : _gold.withValues(alpha: 0.35), width: on ? 1.6 : 1),
+              color: on ? _gold : _line, width: on ? 1.6 : 1),
         ),
         child: Row(children: [
-          Icon(m.icon, size: 20, color: on ? _paper : _ink.withValues(alpha: 0.75)),
+          Icon(m.icon, size: 20, color: on ? _gold : _dim),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(m.title,
                   style: TextStyle(
-                      color: on ? _paper : _ink,
+                      color: _ink,
                       fontSize: 14,
                       fontWeight: FontWeight.w700)),
               const SizedBox(height: 1),
               Text(m.sub,
                   style: TextStyle(
-                      color: (on ? _paper : _ink).withValues(alpha: 0.7),
+                      color: _dim,
                       fontSize: 11.5)),
             ]),
           ),
@@ -328,10 +374,10 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
         decoration: BoxDecoration(
-          color: on ? _gold.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.45),
+          color: on ? _gold.withValues(alpha: 0.16) : _panel,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-              color: on ? _gold : Colors.black.withValues(alpha: 0.08)),
+              color: on ? _gold : _line),
         ),
         child: Row(children: [
           Container(
@@ -340,7 +386,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: _ink.withValues(alpha: 0.08)),
+                color: _gold.withValues(alpha: 0.18)),
             child: Text(o.name.substring(0, 1),
                 style: const TextStyle(
                     color: _ink, fontSize: 13, fontWeight: FontWeight.w700)),
@@ -352,10 +398,10 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
                     color: _ink, fontSize: 13, fontWeight: FontWeight.w600)),
           ),
           Text(zt('战力 ${o.power}', 'power ${o.power}'),
-              style: TextStyle(color: _ink.withValues(alpha: 0.75), fontSize: 11.5)),
+              style: TextStyle(color: _dim, fontSize: 11.5)),
           const SizedBox(width: 8),
           Text('${o.wins}-${o.losses}',
-              style: TextStyle(color: _ink.withValues(alpha: 0.5), fontSize: 11)),
+              style: TextStyle(color: _dim, fontSize: 11)),
         ]),
       ),
     );
@@ -369,10 +415,10 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
         key: const ValueKey('arena-start-round'),
         onPressed: ready ? _start : null,
         style: FilledButton.styleFrom(
-          backgroundColor: _ink,
-          disabledBackgroundColor: _ink.withValues(alpha: 0.25),
+          backgroundColor: _red,
+          disabledBackgroundColor: _panel,
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: _gold)),
         ),
         child: Text(
           ready

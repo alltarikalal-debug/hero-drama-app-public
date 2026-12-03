@@ -1,6 +1,7 @@
 import '../../core/hero_config.dart';
 import '../../core/zt.dart';
 import 'package:flutter/material.dart';
+import 'hof_frame.dart';
 import '../../widgets/character_peek.dart';
 import 'package:provider/provider.dart';
 
@@ -260,11 +261,14 @@ class _ArenaScreenState extends State<ArenaScreen> {
         padding: EdgeInsets.fromLTRB(pad + 4, 8, pad + 4, 150),
         children: [
           if (podium.length == 3)
-            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Expanded(child: _podium(podium[1], 2, 130)),
-              Expanded(child: _podium(podium[0], 1, 170)),
-              Expanded(child: _podium(podium[2], 3, 115)),
-            ]),
+            HofFrame(
+              key: const ValueKey('arena-hof-frame'),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Expanded(child: _podium(podium[1], 2, 130)),
+                Expanded(child: _podium(podium[0], 1, 170)),
+                Expanded(child: _podium(podium[2], 3, 115)),
+              ]),
+            ),
           const SizedBox(height: 10),
           for (var i = 0; i < rest.length; i++) _row(rest[i], i + 4),
         ],
