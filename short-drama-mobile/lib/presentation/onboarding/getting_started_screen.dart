@@ -8,6 +8,11 @@ import 'dart:math' as math;
 
 import '../legal/legal_screens.dart';
 import 'privacy_consent_screen.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
+
+Color _cw(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
 
 /// Getting Started Screen - First screen shown after splash
 /// Light theme with hands holding polaroid photos aesthetic
@@ -337,8 +342,8 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
                 angle: -0.15,
                 child: _buildPolaroidPhoto(
                   gradientColors: [
-                    const Color(0xFFFFB5C2),
-                    const Color(0xFFFF8FA3),
+                    _cw(const Color(0xFFFFB5C2), AppTheme.accentBlueLight),
+                    _cw(const Color(0xFFFF8FA3), AppTheme.accentBlue),
                   ],
                   size: 32.w,
                 ),
@@ -364,8 +369,8 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
                 angle: 0.12,
                 child: _buildPolaroidPhoto(
                   gradientColors: [
-                    const Color(0xFFFFCDD2),
-                    const Color(0xFFFFABB8),
+                    _cw(const Color(0xFFFFCDD2), AppTheme.accentBlueLight),
+                    _cw(const Color(0xFFFFABB8), AppTheme.accentBlue),
                   ],
                   size: 30.w,
                 ),

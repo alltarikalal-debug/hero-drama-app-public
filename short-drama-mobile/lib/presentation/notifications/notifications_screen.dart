@@ -8,6 +8,10 @@ import '../../services/drama/drama_service.dart';
 import '../../services/notification_deep_link.dart';
 import '../../widgets/header_glass_chip.dart';
 import '../app_settings/widgets/settings_opacity_tap.dart';
+import '../../theme/world_theme.dart';
+
+Color _cw(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -343,7 +347,7 @@ class _NotificationRow extends StatelessWidget {
   Color _colorForType(String type) {
     switch (type) {
       case 'new_episode':
-        return const Color(0xFFE50914);
+        return _cw(const Color(0xFFE50914), AppTheme.accentBlue);
       case 'radio':
         return const Color(0xFFEC4899);
       case 'promo':

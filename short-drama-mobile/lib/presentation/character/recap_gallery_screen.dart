@@ -6,6 +6,11 @@ import '../../services/drama/drama_service.dart';
 import '../../services/recommend.dart';
 import '../../widgets/gold_seal.dart';
 import '../../widgets/tile_image.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
+
+Color _cw(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
 
 /// Spoiler-free recap (emotion words only) and the moment gallery (posters of
 /// the series you finished, images only). Local data, no network profile.
@@ -48,9 +53,9 @@ class _RecapGalleryScreenState extends State<RecapGalleryScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: const Color(0xFF1B1410),
+        backgroundColor: _cw(const Color(0xFF1B1410), AppTheme.backgroundDarkBlue),
         appBar: AppBar(
-          backgroundColor: const Color(0xFF1B1410),
+          backgroundColor: _cw(const Color(0xFF1B1410), AppTheme.backgroundDarkBlue),
           foregroundColor: Colors.white,
           title: Text(zt('回顾 · 画廊', 'Recap · Gallery')),
           bottom: TabBar(indicatorColor: Color(0xFFE8C65A), tabs: [Tab(text: zt('无剧透回顾', 'Spoiler-free recap')), Tab(text: zt('名场面画廊', 'Scene gallery'))]),

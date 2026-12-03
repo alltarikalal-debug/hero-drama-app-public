@@ -5,6 +5,11 @@ import '../../core/app_navigator.dart';
 import '../../services/app_lock_service.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/haptics_service.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
+
+Color _cw(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
 
 /// The full-screen lock gate UI (round 5, item 12): biometric unlock
 /// when the device offers it, PIN pad always available as the
@@ -123,7 +128,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFF0B0B10),
+      color: _cw(const Color(0xFF0B0B10), AppTheme.backgroundDarkBlue),
       child: SafeArea(
         child: _confirmingForgot ? _forgotView() : _pinView(),
       ),

@@ -9,6 +9,11 @@ import '../../services/onboarding_service.dart';
 import '../legal/legal_screens.dart';
 import 'privacy_settings_screen.dart';
 import 'shared/onboarding_flow_controller.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
+
+Color _cw(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
 
 /// Privacy Consent Screen - "Customize your experience"
 /// Dark theme with Accept All, Refuse, and Customize Preferences options
@@ -196,7 +201,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                                     style: GoogleFonts.inter(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
-                                      color: const Color(0xFFFF4D6D),
+                                      color: _cw(const Color(0xFFFF4D6D), AppTheme.accentBlue),
                                       decoration: TextDecoration.none,
                                     ),
                                   ),

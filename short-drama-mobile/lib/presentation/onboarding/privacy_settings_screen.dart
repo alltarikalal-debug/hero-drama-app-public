@@ -5,6 +5,11 @@ import 'package:sizer/sizer.dart';
 import '../../services/onboarding_service.dart';
 import '../legal/legal_screens.dart';
 import 'shared/onboarding_flow_controller.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
+
+Color _cw(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
 
 /// Privacy Settings Screen - Detailed privacy toggle settings
 /// Dark theme with toggle cards for Technical, Analytics, and Profiling
@@ -161,7 +166,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                                   style: GoogleFonts.inter(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
-                                    color: const Color(0xFFFF4D6D),
+                                    color: _cw(const Color(0xFFFF4D6D), AppTheme.accentBlue),
                                   ),
                                 ),
                               ),
@@ -357,7 +362,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                         });
                       },
                       activeColor: Colors.white,
-                      activeTrackColor: const Color(0xFF4CAF50),
+                      activeTrackColor: _cw(const Color(0xFF4CAF50), AppTheme.accentBlue),
                       inactiveThumbColor: const Color(0xFF909090),
                       inactiveTrackColor: const Color(0xFF3A3A3A),
                     ),
@@ -456,7 +461,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                         });
                       },
                       activeColor: Colors.white,
-                      activeTrackColor: const Color(0xFF4CAF50),
+                      activeTrackColor: _cw(const Color(0xFF4CAF50), AppTheme.accentBlue),
                       inactiveThumbColor: const Color(0xFF909090),
                       inactiveTrackColor: const Color(0xFF3A3A3A),
                     ),

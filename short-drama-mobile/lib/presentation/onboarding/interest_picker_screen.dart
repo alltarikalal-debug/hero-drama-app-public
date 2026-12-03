@@ -4,6 +4,11 @@ import 'package:sizer/sizer.dart';
 import '../../models/drama/catalogue_facets.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/interest_prefs.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
+
+Color _cw(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
 
 /// First-run interests: what a new viewer likes, so Discover is not generic on
 /// day one. Always skippable, and it never blocks the catalogue: skipping or
@@ -84,7 +89,7 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
   Widget build(BuildContext context) {
     final f = _facets;
     return Scaffold(
-      backgroundColor: const Color(0xFF12060A),
+      backgroundColor: _cw(const Color(0xFF12060A), AppTheme.backgroundDarkBlue),
       body: SafeArea(
         child: Column(
           children: [

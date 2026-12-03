@@ -8,18 +8,23 @@ import '../../widgets/character_peek.dart';
 import '../../services/pack_characters.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 import 'arena_match_screen.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
+
+Color _cw(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
 
 // Dark Arena room from the design sheet: near-black ground, gold for rewards,
 // crimson for the action.
-const _bg = Color(0xFF0B0205);
-const _bg2 = Color(0xFF2A060B);
-const _panel = Color(0xFF1E0A0F);
+Color get _bg => _cw(const Color(0xFF0B0205), AppTheme.backgroundDarkBlue);
+Color get _bg2 => _cw(const Color(0xFF2A060B), AppTheme.surfaceDarkBlue);
+Color get _panel => _cw(const Color(0xFF1E0A0F), AppTheme.backgroundDarkBlueSecondary);
 const _ink = Color(0xFFF6EEE2); // primary text
 const _dim = Color(0xFFC4AC94);
 const _gold = Color(0xFFF5C451);
-const _line = Color(0xFF785428);
-const _red = Color(0xFFC1121F);
-const _paper = _bg;
+Color get _line => _cw(const Color(0xFF785428), AppTheme.accentBlueDark.withValues(alpha: 0.7));
+Color get _red => _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark);
+Color get _paper => _bg;
 
 /// Arena lobby (phase 2): today's round allowance, the peak window and the
 /// three modes, all read from the dashboard's `arena` block so every number
@@ -98,7 +103,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
     return Scaffold(
       backgroundColor: _paper,
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -272,7 +277,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
       key: const ValueKey('arena-peak-card'),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: _peakNow ? const Color(0xFF341210) : _panel,
+        color: _peakNow ? _cw(const Color(0xFF341210), AppTheme.cardDarkBlue) : _panel,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
             color: _peakNow ? _gold : _line),
@@ -343,7 +348,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
-          color: on ? const Color(0xFF341210) : _panel,
+          color: on ? _cw(const Color(0xFF341210), AppTheme.cardDarkBlue) : _panel,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
               color: on ? _gold : _line, width: on ? 1.6 : 1),

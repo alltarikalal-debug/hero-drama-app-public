@@ -9,13 +9,18 @@ import '../../services/level_service.dart';
 import '../../services/pack_characters.dart';
 import '../../widgets/character_peek.dart';
 import '../../widgets/pack_character.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
 
-const _ink = Color(0xFF0B0205);
-const _panel = Color(0xFF1E0A0F);
+Color _cw(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
+
+Color get _ink => _cw(const Color(0xFF0B0205), AppTheme.backgroundDarkBlue);
+Color get _panel => _cw(const Color(0xFF1E0A0F), AppTheme.backgroundDarkBlueSecondary);
 const _gold = Color(0xFFF5C451);
 const _goldDeep = Color(0xFFD4902A);
-const _line = Color(0xFF785428);
-const _crimson = Color(0xFFC1121F);
+Color get _line => _cw(const Color(0xFF785428), AppTheme.accentBlueDark.withValues(alpha: 0.7));
+Color get _crimson => _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark);
 const _text = Color(0xFFF6EEE2);
 const _dim = Color(0xFFC4AC94);
 

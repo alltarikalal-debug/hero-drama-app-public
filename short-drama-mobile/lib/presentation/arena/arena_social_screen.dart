@@ -6,15 +6,20 @@ import '../../services/character_expression.dart';
 import '../../services/character_service.dart';
 import '../../services/level_service.dart';
 import 'hof_frame.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
+
+Color _cw(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
 
 // Dark Arena room (design sheet palette).
 const _ink = Color(0xFFF6EEE2);
 const _gold = Color(0xFFF5C451);
-const _paper = Color(0xFF0B0205);
-const _panel = Color(0xFF1E0A0F);
-const _line = Color(0xFF785428);
+Color get _paper => _cw(const Color(0xFF0B0205), AppTheme.backgroundDarkBlue);
+Color get _panel => _cw(const Color(0xFF1E0A0F), AppTheme.backgroundDarkBlueSecondary);
+Color get _line => _cw(const Color(0xFF785428), AppTheme.accentBlueDark.withValues(alpha: 0.7));
 const _dim = Color(0xFFC4AC94);
-const _red = Color(0xFFC1121F);
+Color get _red => _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark);
 
 Widget _art(String file, {double size = 22, Key? key}) => Image.asset(
     'assets/arena/$file',
@@ -42,7 +47,7 @@ ThemeData _arenaTheme(BuildContext c) => Theme.of(c).copyWith(
           elevation: 0,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: _line))),
+              side: BorderSide(color: _line))),
       textButtonTheme: TextButtonThemeData(
           style: TextButton.styleFrom(
               foregroundColor: _gold, disabledForegroundColor: _dim)),
@@ -158,7 +163,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
     final now = _now;
     return ListView(padding: const EdgeInsets.all(12), children: [
       if (_note != null)
-        Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_note!, style: const TextStyle(color: _red))),
+        Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_note!, style: TextStyle(color: _red))),
       _duoCard(s, now),
       for (final p in _players)
         Card(
@@ -220,7 +225,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
     final claimed = s.duoClaimed(now);
     return Card(
       key: const Key('duo_card'),
-      color: const Color(0xFF341210),
+      color: _cw(const Color(0xFF341210), AppTheme.cardDarkBlue),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(children: [
@@ -262,7 +267,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
             Image.asset('assets/arena/duel_stage.webp',
                 fit: BoxFit.cover,
                 alignment: const Alignment(0, 0.15),
-                errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF1B2238))),
+                errorBuilder: (_, __, ___) => ColoredBox(color: _cw(const Color(0xFF1B2238), AppTheme.surfaceDarkBlue))),
             Align(
               alignment: Alignment.bottomCenter,
               child: Padding(
@@ -364,7 +369,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
           child: Text(zt('赛季段位：${seasonTier(s.seasonPoints)}（${s.seasonPoints} 分）', 'Season rank: ${seasonTier(s.seasonPoints)} (${s.seasonPoints} pts)'), style: const TextStyle(color: _ink)),
         ),
       ]),
-      if (_note != null) Text(_note!, style: const TextStyle(color: _red)),
+      if (_note != null) Text(_note!, style: TextStyle(color: _red)),
     ]);
   }
 
@@ -448,7 +453,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
       const SizedBox(height: 6),
       for (var i = 5; i < 10 && i < top.length; i++)
         ListTile(
-          leading: Text('${i + 1}', style: const TextStyle(fontSize: 20, color: _red, fontWeight: FontWeight.w800)),
+          leading: Text('${i + 1}', style: TextStyle(fontSize: 20, color: _red, fontWeight: FontWeight.w800)),
           title: Text(top[i].name, style: const TextStyle(color: _ink)),
           subtitle: Text('${_charName(top[i].charId)} · ${seasonTier(top[i].power * 6)}'),
         ),

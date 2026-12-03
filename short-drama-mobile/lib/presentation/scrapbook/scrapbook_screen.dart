@@ -7,6 +7,11 @@ import '../../services/character_service.dart';
 import '../../services/scrapbook_store.dart';
 import '../../widgets/character_peek.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
+
+Color _cw(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
 
 /// Scrapbook: the delivered rice-paper page with its three ink frames, plus
 /// the 12-sticker sheet sliced into individual stickers.
@@ -102,7 +107,7 @@ class _ScrapbookScreenState extends State<ScrapbookScreen> {
     final ch = svc.current;
     final choice = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: const Color(0xFF1A1206),
+      backgroundColor: _cw(const Color(0xFF1A1206), AppTheme.backgroundDarkBlue),
       isScrollControlled: true,
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -226,7 +231,7 @@ class _ScrapbookScreenState extends State<ScrapbookScreen> {
     final width = MediaQuery.of(context).size.width;
     return Scaffold(
       key: const ValueKey('scrapbook-screen'),
-      backgroundColor: const Color(0xFF20160B),
+      backgroundColor: _cw(const Color(0xFF20160B), AppTheme.surfaceDarkBlue),
       body: SafeArea(
         child: Column(children: [
           Padding(
@@ -338,8 +343,8 @@ class _ScrapbookScreenState extends State<ScrapbookScreen> {
     return Container(
       height: 104,
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-      decoration: const BoxDecoration(
-        color: Color(0xFF171008),
+      decoration: BoxDecoration(
+        color: _cw(const Color(0xFF171008), AppTheme.backgroundDarkBlue),
         border: Border(top: BorderSide(color: Color(0x33FFFFFF))),
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [

@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../services/api/api_client.dart';
 import '../../services/app_config_service.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
+
+Color _cw(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
 
 /// Round 4: branded maintenance screen.
 ///
@@ -93,12 +98,12 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                 height: 92,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFFFF4D6D).withValues(alpha: 0.14),
+                  color: _cw(const Color(0xFFFF4D6D), AppTheme.accentBlue).withValues(alpha: 0.14),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.build_circle_outlined,
                   size: 48,
-                  color: Color(0xFFFF4D6D),
+                  color: _cw(const Color(0xFFFF4D6D), AppTheme.accentBlue),
                 ),
               ),
               const SizedBox(height: 28),
@@ -142,7 +147,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                   key: const ValueKey('maintenance-retry'),
                   onPressed: _checking ? null : _onRetry,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF4D6D),
+                    backgroundColor: _cw(const Color(0xFFFF4D6D), AppTheme.accentBlue),
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(

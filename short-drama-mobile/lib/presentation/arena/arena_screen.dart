@@ -12,13 +12,18 @@ import '../../services/level_service.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 import 'arena_lobby_screen.dart';
 import 'arena_social_screen.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
+
+Color _cw(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
 
 // Dark Arena room (design sheet palette): text is cream, rewards gold.
 const _ink = Color(0xFFF6EEE2);
 const _gold = Color(0xFFF5C451);
-const _paper = Color(0xFF0B0205);
-const _panel = Color(0xFF1E0A0F);
-const _line = Color(0xFF785428);
+Color get _paper => _cw(const Color(0xFF0B0205), AppTheme.backgroundDarkBlue);
+Color get _panel => _cw(const Color(0xFF1E0A0F), AppTheme.backgroundDarkBlueSecondary);
+Color get _line => _cw(const Color(0xFF785428), AppTheme.accentBlueDark.withValues(alpha: 0.7));
 
 /// Arena: ink-wash parchment leaderboard. Logo alone top-left, title on its
 /// own row below it. Local seeded data until the backend phase.
@@ -82,11 +87,11 @@ class _ArenaScreenState extends State<ArenaScreen> {
     return Scaffold(
       backgroundColor: _paper,
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF0B0205), Color(0xFF2A060B)],
+            colors: [_cw(const Color(0xFF0B0205), AppTheme.backgroundDarkBlue), _cw(const Color(0xFF2A060B), AppTheme.surfaceDarkBlue)],
           ),
         ),
         child: SafeArea(
@@ -126,7 +131,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
-                            color: const Color(0xFFC1121F),
+                            color: _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark),
                             borderRadius: BorderRadius.circular(4)),
                         child: Text(zt('竞技', 'Compete'),
                             style: TextStyle(color: Colors.white, fontSize: 11)),
@@ -145,7 +150,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
                             MaterialPageRoute(
                                 builder: (_) => const ArenaLobbyScreen())),
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFFC1121F),
+                          backgroundColor: _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(11),
                               side: const BorderSide(color: _gold)),
@@ -170,7 +175,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
                             Image.asset('assets/art/country_war.webp',
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) =>
-                                    const ColoredBox(color: Color(0xFF8A1C14))),
+                                    ColoredBox(color: _cw(const Color(0xFF8A1C14), AppTheme.accentBlueDark))),
                             Center(
                               child: Text(zt('各国排行', 'Rankings by country'),
                                   style: TextStyle(
@@ -326,7 +331,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
               gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF341210), _panel]),
+                  colors: [_cw(const Color(0xFF341210), AppTheme.cardDarkBlue), _panel]),
             ),
             alignment: Alignment.topCenter,
             padding: const EdgeInsets.only(top: 8),
@@ -446,7 +451,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
       backgroundColor: Colors.transparent,
       builder: (_) => Container(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
             color: _panel,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
