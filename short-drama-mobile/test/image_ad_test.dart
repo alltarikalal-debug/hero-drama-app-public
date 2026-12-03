@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:drama_now/core/hero_config.dart';
 import 'package:drama_now/services/image_ads.dart';
 import 'package:drama_now/widgets/image_ad_overlay.dart';
 
@@ -78,5 +79,23 @@ void repeatTests() {
     expect(ImageAdService.maxPerSession, 1);
     expect(ImageAdService.minGap, const Duration(minutes: 10));
     s.debugResetFrequency();
+  });
+
+  test('frequency gate reads the dashboard values and falls back to defaults',
+      () {
+    HeroConfig.apply({
+      'ads': {'imageMaxPerSession': 2, 'imageMinGapMinutes': 3}
+    });
+    expect(HeroConfig.imageAdMaxPerSession, 2);
+    expect(HeroConfig.imageAdMinGapMinutes, 3);
+    // A dashboard typo must land on the default, never on a clamped number.
+    HeroConfig.apply({
+      'ads': {'imageMaxPerSession': 99, 'imageMinGapMinutes': 0}
+    });
+    expect(HeroConfig.imageAdMaxPerSession, ImageAdService.maxPerSession);
+    expect(HeroConfig.imageAdMinGapMinutes, ImageAdService.minGap.inMinutes);
+    HeroConfig.apply(null);
+    expect(HeroConfig.imageAdMaxPerSession, 1);
+    expect(HeroConfig.imageAdMinGapMinutes, 10);
   });
 }

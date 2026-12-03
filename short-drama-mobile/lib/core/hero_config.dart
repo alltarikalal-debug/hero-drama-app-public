@@ -250,6 +250,16 @@ class HeroConfig {
   static int get rewardedDailyAds =>
       _int(_sec('ads'), 'rewardedDailyAds', 5, max: 1000);
 
+  /// How many browsing image ads (the picture ad on Home) may show in one
+  /// app session. Default 1: the five-second repeat that made the app look
+  /// cheap is a defect, not a setting anyone should ship.
+  static int get imageAdMaxPerSession =>
+      _intOr(_sec('ads'), 'imageMaxPerSession', 1, min: 1, max: 5);
+
+  /// Minutes between two browsing image ads. Default 10.
+  static int get imageAdMinGapMinutes =>
+      _intOr(_sec('ads'), 'imageMinGapMinutes', 10, min: 1, max: 1440);
+
   // ---- Subscription split ----
   static bool get subNoAds => _bool(_sec('subscription'), 'noAds', true);
   static bool get subUnlockAll =>

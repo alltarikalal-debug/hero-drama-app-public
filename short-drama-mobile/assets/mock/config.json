@@ -86,7 +86,9 @@
       "fromEpisode": 3,
       "placement": "mid",
       "rewardedCoins": 20,
-      "rewardedDailyAds": 5
+      "rewardedDailyAds": 5,
+      "imageMaxPerSession": 1,
+      "imageMinGapMinutes": 10
     },
     "subscription": {
       "noAds": true,

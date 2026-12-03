@@ -5,6 +5,7 @@ import 'api/api_client.dart';
 import 'firebase/remote_config_service.dart';
 import '../widgets/image_ad_overlay.dart';
 import 'episode_ads.dart';
+import '../core/hero_config.dart';
 
 /// One dashboard-managed IMAGE ad (not video). Separate from the AdMob
 /// interstitial in episode_ads.dart.
@@ -92,8 +93,17 @@ class ImageAdService {
   /// cheap: one per session, never sooner than [minGap] after the last one,
   /// and never twice on the same Home visit. The slot, the creative and the
   /// fit are unchanged; this is frequency and placement only.
+  ///
+  /// [minGap] and [maxPerSession] are the documented defaults. The live values
+  /// come from the dashboard (`hero.ads.imageMinGapMinutes` /
+  /// `hero.ads.imageMaxPerSession`); a missing key, an API outage or an
+  /// out-of-range number falls back to exactly these defaults.
   static const Duration minGap = Duration(minutes: 10);
   static const int maxPerSession = 1;
+
+  static int get _maxPerSessionNow => HeroConfig.imageAdMaxPerSession;
+  static Duration get _minGapNow =>
+      Duration(minutes: HeroConfig.imageAdMinGapMinutes);
 
   int _shownThisSession = 0;
   DateTime? _lastShownAt;
@@ -115,9 +125,11 @@ class ImageAdService {
 
   /// True when another image ad may be shown right now.
   bool get mayShowNow {
-    if (_shownThisSession >= maxPerSession) return false;
+    if (_shownThisSession >= _maxPerSessionNow) return false;
     final last = _lastShownAt;
-    if (last != null && DateTime.now().difference(last) < minGap) return false;
+    if (last != null && DateTime.now().difference(last) < _minGapNow) {
+      return false;
+    }
     return true;
   }
 
