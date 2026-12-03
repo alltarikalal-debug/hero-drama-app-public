@@ -110,6 +110,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   void initState() {
     super.initState();
     WeatherLayer.hold();
+    CharacterPeek.hold();
     _left = Duration(minutes: HeroConfig.arenaRoundMinutes);
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _over) return;
@@ -144,6 +145,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   @override
   void dispose() {
     WeatherLayer.release();
+    CharacterPeek.release();
     _tick?.cancel();
     _emoteTimer?.cancel();
     super.dispose();
@@ -209,7 +211,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
     if (_over || _cheers >= 3) return;
     setState(() {
       _cheers++;
-      _cheerPower += 3;
+      _cheerPower += (HeroConfig.arenaPowerCeiling ~/ 20).clamp(3, 999);
       _emote = e;
     });
     _duel.cheer();
@@ -500,11 +502,18 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
               const SizedBox(height: 3),
               ClipRRect(
                 borderRadius: BorderRadius.circular(5),
-                child: LinearProgressIndicator(
-                    value: (v / (ceiling <= 0 ? 1 : ceiling)).clamp(0.0, 1.0),
-                    minHeight: 9,
-                    color: c,
-                    backgroundColor: Colors.white12),
+                child: TweenAnimationBuilder<double>(
+                    // A cheer has to be seen: the bar slides to its new value
+                    // instead of snapping there.
+                    tween: Tween<double>(
+                        begin: 0, end: (v / (ceiling <= 0 ? 1 : ceiling)).clamp(0.0, 1.0)),
+                    duration: const Duration(milliseconds: 450),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, _) => LinearProgressIndicator(
+                        value: value,
+                        minHeight: 9,
+                        color: c,
+                        backgroundColor: Colors.white12)),
               ),
             ]);
     return Container(
@@ -525,6 +534,13 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
             child: Text(
                 zt('上限 $ceiling · 助威 $_cheers/3', 'Ceiling $ceiling · cheers $_cheers/3'),
                 style: const TextStyle(color: _goldDeep, fontSize: 11))),
+        const SizedBox(height: 4),
+        // A new account starts at 0 against a 199 opponent, which looks broken
+        // without saying what moves the number.
+        Text(
+            zt('观看剧集积攒战力，助威和看完一集都会让它上涨',
+                'Watch to power up, cheer and finish episodes to raise it'),
+            style: const TextStyle(color: _dim, fontSize: 11, height: 1.3)),
       ]),
     );
   }

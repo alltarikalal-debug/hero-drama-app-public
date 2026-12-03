@@ -388,7 +388,12 @@ class _MainTabsState extends State<MainTabs>
                   6,
               child: IgnorePointer(
                 ignoring: false,
-                child: GestureDetector(
+                // An Arena room holds the companion off while it is up.
+                child: ValueListenableBuilder<int>(
+                    valueListenable: CharacterPeek.held,
+                    builder: (context, held, child) =>
+                        held > 0 ? const SizedBox.shrink() : child!,
+                    child: GestureDetector(
                   onTap: _offerResume
                       ? () {
                           _resumeShown = true;
@@ -404,6 +409,7 @@ class _MainTabsState extends State<MainTabs>
                     pose: _currentIndex == 2 ? 'celebrate' : 'greeting',
                     height: 150,
                   )),
+                ),
                 ),
               ),
             ),

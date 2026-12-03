@@ -74,11 +74,13 @@ class _ArenaScreenState extends State<ArenaScreen>
     // The room wants a clean surface: weather over the rank rows and the
     // buttons made them hard to read.
     WeatherLayer.hold();
+    CharacterPeek.hold();
   }
 
   @override
   void dispose() {
     WeatherLayer.release();
+    CharacterPeek.release();
     super.dispose();
   }
 

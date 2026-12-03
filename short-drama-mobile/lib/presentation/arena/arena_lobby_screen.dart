@@ -58,6 +58,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
   void initState() {
     super.initState();
     WeatherLayer.hold();
+    CharacterPeek.hold();
     // Nothing was pre-selected, so the round button sat dead with no obvious
     // reason. Today's first opponent and the first open mode are the default;
     // the viewer can still change either.
@@ -70,6 +71,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
   @override
   void dispose() {
     WeatherLayer.release();
+    CharacterPeek.release();
     super.dispose();
   }
 

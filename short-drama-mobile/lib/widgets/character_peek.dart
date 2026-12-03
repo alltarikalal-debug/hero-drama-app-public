@@ -37,6 +37,12 @@ class CharacterPeek extends StatefulWidget {
   /// Space the feed keeps clear while a peek is up: the toast plus the figure.
   static const double reservedHeight = 108;
 
+  /// Screens that need a clean surface (the Arena rooms) hold the peek off
+  /// while they are up. A count, not a flag, so stacked Arena screens work.
+  static final ValueNotifier<int> held = ValueNotifier<int>(0);
+  static void hold() => held.value = held.value + 1;
+  static void release() => held.value = held.value > 0 ? held.value - 1 : 0;
+
   @override
   State<CharacterPeek> createState() => _CharacterPeekState();
 }
@@ -93,7 +99,7 @@ class _CharacterPeekState extends State<CharacterPeek>
     // The companion stands only where the page reserved a band for it. A page
     // that has not gets no peek, so it can never sit on a title, a card line,
     // a list row or the tab bar.
-    if (!BubbleKeepOut.hasPeekBand) {
+    if (CharacterPeek.held.value > 0 || !BubbleKeepOut.hasPeekBand) {
       if (CharacterPeek.visible.value) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           CharacterPeek.visible.value = false;

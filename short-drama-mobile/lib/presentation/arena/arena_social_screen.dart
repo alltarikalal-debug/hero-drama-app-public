@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../core/zt.dart';
+import '../../widgets/character_peek.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/arena/arena_social.dart';
@@ -69,16 +70,24 @@ Color _accent(String charId) {
 
 String _charName(String charId) => charName(charId);
 
+/// Every row names a character, so the row shows that character's portrait;
+/// the letter is only the fallback when the art is missing.
 Widget _avatar(SocialPlayer p, {double size = 44}) => Container(
       width: size,
       height: size,
       alignment: Alignment.center,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: _accent(p.charId).withValues(alpha: 0.85),
           border: Border.all(color: _gold, width: 2)),
-      child: Text(p.name.characters.first,
-          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+      child: Image.asset(
+          PackCharacters.avatarOf(p.charId) ?? 'assets/characters/${p.charId}/avatar.webp',
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          errorBuilder: (_, __, ___) => Text(p.name.characters.first,
+              style: const TextStyle(
+                  color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700))),
     );
 
 /// Friends, challenge rounds, tea houses and hall of fame. Offline demo data,
@@ -117,12 +126,14 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
   void initState() {
     super.initState();
     WeatherLayer.hold();
+    CharacterPeek.hold();
     _load();
   }
 
   @override
   void dispose() {
     WeatherLayer.release();
+    CharacterPeek.release();
     super.dispose();
   }
 
@@ -510,7 +521,31 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
           delay: Duration(milliseconds: 520 + (i - 5) * 60),
           dy: 18,
           child: ListTile(
-          leading: Text('${i + 1}', style: TextStyle(fontSize: 20, color: _red, fontWeight: FontWeight.w800)),
+          leading: SizedBox(
+            width: 58,
+            child: Row(children: [
+              SizedBox(
+                  width: 22,
+                  child: Text('${i + 1}',
+                      style: TextStyle(fontSize: 16, color: _red, fontWeight: FontWeight.w800))),
+              Container(
+                width: 30,
+                height: 30,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _accent(top[i].charId).withValues(alpha: 0.85),
+                    border: Border.all(color: _line, width: 1.2)),
+                child: Image.asset(
+                    PackCharacters.avatarOf(top[i].charId) ??
+                        'assets/characters/${top[i].charId}/avatar.webp',
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                    errorBuilder: (_, __, ___) => const Icon(Icons.person,
+                        size: 16, color: Colors.white70)),
+              ),
+            ]),
+          ),
           title: Text(top[i].name, style: const TextStyle(color: _ink)),
           subtitle: Text('${_charName(top[i].charId)} · ${seasonTier(top[i].power * 6)}'),
         )),
