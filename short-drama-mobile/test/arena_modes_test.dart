@@ -2,7 +2,6 @@ import 'package:drama_now/presentation/arena/arena_match_screen.dart';
 import 'package:drama_now/presentation/arena/arena_duel_stage.dart';
 import 'package:drama_now/services/arena/arena_modes.dart';
 import 'package:drama_now/services/arena/arena_social.dart';
-import 'package:drama_now/widgets/pack_character.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
