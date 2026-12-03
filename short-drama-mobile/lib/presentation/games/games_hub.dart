@@ -6,6 +6,7 @@ import '../../widgets/bubble_keepout.dart';
 import '../../widgets/character_peek.dart';
 import '../match3/match3_screen.dart';
 import '../snake/snake_screen.dart';
+import 'game_result.dart';
 
 /// Bottom-nav "Games" tab: Snake 贪吃蛇 and Match-3 消消乐 behind one toggle.
 class GamesHub extends StatefulWidget {
@@ -114,7 +115,18 @@ class _GamesHubState extends State<GamesHub> {
         left: 0,
         right: 0,
         bottom: 60 + MediaQuery.viewPaddingOf(context).bottom,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: ValueListenableBuilder<bool>(
+          valueListenable: _i == 0 ? GameResult.snakeOver : GameResult.match3Over,
+          // Under a result card the cards and the toggle are dimmed and
+          // inert: a lit, tappable row behind it reads as a bug.
+          builder: (context, up, child) => IgnorePointer(
+            ignoring: up,
+            child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 200),
+                opacity: up ? 0.3 : 1,
+                child: child),
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
           // The two game cards: the art that has been sitting unbundled in the
           // repo. Tapping one is the same as the toggle below it.
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -125,6 +137,7 @@ class _GamesHubState extends State<GamesHub> {
           const SizedBox(height: 8),
           Center(child: _toggle()),
         ]),
+        ),
       ),
     ]));
   }

@@ -9,6 +9,7 @@ import '../../core/hero_config.dart';
 import '../../services/hero/snake_repository.dart';
 import '../../theme/world_theme.dart';
 import 'snake_engine.dart';
+import '../games/game_result.dart';
 import 'snake_fx.dart';
 import 'snake_painter.dart';
 import 'snake_sfx.dart';
@@ -87,6 +88,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
 
   @override
   void dispose() {
+    GameResult.snakeOver.value = false;
     _ticker.dispose();
     SnakeSfx.instance.dispose();
     super.dispose();
@@ -248,6 +250,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
     final cap = HeroConfig.gameDailyCapCoins;
     final coinsNow = HeroConfig.snakeCoinsFor(_e.score);
     final accent = snakeMainColor();
+    GameResult.set(GameResult.snakeOver, _phase == _Phase.over);
     return Container(
       key: const Key('snake_screen'),
       decoration: BoxDecoration(

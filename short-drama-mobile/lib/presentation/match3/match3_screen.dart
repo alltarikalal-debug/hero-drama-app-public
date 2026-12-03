@@ -1,3 +1,4 @@
+import '../games/game_result.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -119,6 +120,7 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
 
   @override
   void dispose() {
+    GameResult.match3Over.value = false;
     _ticker.dispose();
     _fx.dispose();
     super.dispose();
@@ -357,6 +359,7 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
     final cap = HeroConfig.gameDailyCapCoins;
     final ppc = HeroConfig.gamePointsPerCoin;
     final progress = (_levelScore / _goal).clamp(0.0, 1.0);
+    GameResult.set(GameResult.match3Over, _over);
     return Container(
       key: const Key('match3_screen'),
       decoration: BoxDecoration(
