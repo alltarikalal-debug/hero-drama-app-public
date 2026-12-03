@@ -149,7 +149,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
       _watchPower.clamp(0, HeroConfig.arenaPowerCeiling);
 
   /// The round's length in seconds, and how much of it has gone.
-  int get _roundSec => HeroConfig.arenaRoundMinutes * 60;
+  int get _roundSec => HeroConfig.arenaRoundSeconds;
   int get _elapsedSec => (_roundSec - _left.inSeconds).clamp(0, _roundSec);
 
   /// The opponent's power right now: the figure the lobby showed, walked up
@@ -170,7 +170,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
     // The visit's own meter, so a gain shows after every episode even on a
     // day whose round and daily caps are already full.
     ArenaWatchClock.instance.beginSession();
-    _left = Duration(minutes: HeroConfig.arenaRoundMinutes);
+    _left = Duration(seconds: HeroConfig.arenaRoundSeconds);
     // A round that was started and left keeps running in real time: coming
     // back finds less of it, never a fresh 30 minutes. Read after the clock
     // has hydrated, so the stored start is not overwritten by an empty one.
@@ -181,7 +181,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
         ArenaWatchClock.instance.markRoundStart(DateTime.now());
         return;
       }
-      final roundSec = HeroConfig.arenaRoundMinutes * 60;
+      final roundSec = HeroConfig.arenaRoundSeconds;
       final left = roundSec - DateTime.now().difference(startedAt).inSeconds;
       setState(() => _left = Duration(seconds: left.clamp(0, roundSec)));
     });

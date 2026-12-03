@@ -427,6 +427,16 @@ class HeroConfig {
   static int get arenaRoundMinutes =>
       _intOr(_arena, 'roundMinutes', 30, min: 5, max: 1440);
 
+  /// QA only: `--dart-define=ARENA_ROUND_SECONDS=120` shortens the round so
+  /// Settle and the payout can be reached in a test. 0 (the default, no define)
+  /// leaves production behaviour untouched.
+  static const int _roundSecondsDefine =
+      int.fromEnvironment('ARENA_ROUND_SECONDS', defaultValue: 0);
+
+  /// Length of a round in seconds: the QA define when given, else minutes.
+  static int get arenaRoundSeconds =>
+      _roundSecondsDefine > 0 ? _roundSecondsDefine : arenaRoundMinutes * 60;
+
   /// Daily power ceiling per player. Default 205, dashboard-tunable.
   static int get arenaPowerCeiling =>
       _intOr(_arena, 'powerCeiling', 205, min: 0, max: 100000);
