@@ -3,10 +3,17 @@ import 'package:drama_now/presentation/arena/arena_match_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:drama_now/presentation/arena/arena_duel_stage.dart';
 
 void main() {
+  setUp(() => ArenaDuelStage.animate = false);
+  tearDown(() => ArenaDuelStage.animate = true);
+
   testWidgets('the round has a clock, cheers add power, and it ends in a result',
       (t) async {
+    t.view.physicalSize = const Size(1080, 2600);
+    t.view.devicePixelRatio = 2.5;
+    addTearDown(t.view.reset);
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await t.pumpWidget(const MaterialApp(
         home: ArenaMatchScreen(

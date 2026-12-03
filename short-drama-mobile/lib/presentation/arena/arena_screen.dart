@@ -18,6 +18,8 @@ import 'arena_lobby_screen.dart';
 import 'arena_social_screen.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
+import '../../services/arena/arena_sound.dart';
+import 'arena_mute_button.dart';
 
 const _dim = Color(0xFFC4AC94);
 Color get _acc => AppTheme.accentBlue;
@@ -42,7 +44,11 @@ class ArenaScreen extends StatefulWidget {
   State<ArenaScreen> createState() => _ArenaScreenState();
 }
 
-class _ArenaScreenState extends State<ArenaScreen> {
+class _ArenaScreenState extends State<ArenaScreen>
+    with ArenaSoundState<ArenaScreen> {
+  @override
+  String? get soundCharId => PackCharacters.activeId;
+
   ArenaTab _tab = ArenaTab.weekly;
   String _char = CharacterService.all.first.id;
   String? _myCharId;
@@ -155,6 +161,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
                           MaterialPageRoute(builder: (_) => const ArenaSocialScreen())),
                       child: Text(zt('好友 · 擂台 · 茶馆', 'Friends · Arena · Tea house'), style: TextStyle(color: _ink)),
                     ),
+                    const ArenaMuteButton(color: _ink),
                     const SmartBackButton(color: _ink),
                   ]),
                   _tabs(pad),
@@ -179,6 +186,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
       return Expanded(
         child: GestureDetector(
           onTap: () {
+            ArenaSound.instance.tab();
             _tab = tab;
             _reload();
           },
@@ -272,9 +280,11 @@ class _ArenaScreenState extends State<ArenaScreen> {
                       width: double.infinity,
                       child: FilledButton(
                         key: const ValueKey('arena-enter-lobby'),
-                        onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                                builder: (_) => const ArenaLobbyScreen())),
+                        onPressed: () {
+                          ArenaSound.instance.confirm();
+                          Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => const ArenaLobbyScreen()));
+                        },
                         style: FilledButton.styleFrom(
                           backgroundColor: _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark),
                           shape: RoundedRectangleBorder(
@@ -562,6 +572,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
   }
 
   void _profile(ArenaPlayer p, int rank) {
+    ArenaSound.instance.select();
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,

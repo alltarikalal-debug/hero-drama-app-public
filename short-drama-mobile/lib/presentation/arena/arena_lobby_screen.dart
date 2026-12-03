@@ -12,6 +12,8 @@ import 'arena_match_screen.dart';
 import 'arena_motion.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
+import '../../services/arena/arena_sound.dart';
+import 'arena_mute_button.dart';
 
 Color _cw(Color classic, Color world) =>
     WorldTheme.accent == null ? classic : world;
@@ -42,7 +44,11 @@ class ArenaLobbyScreen extends StatefulWidget {
   State<ArenaLobbyScreen> createState() => _ArenaLobbyScreenState();
 }
 
-class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
+class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
+    with ArenaSoundState<ArenaLobbyScreen> {
+  @override
+  String? get soundCharId => PackCharacters.activeId;
+
   ArenaMode? _mode;
   _Opponent? _pick;
 
@@ -138,6 +144,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
               Row(children: [
                 const HeroLogoSafeZone(height: 44),
                 const Spacer(),
+                const ArenaMuteButton(color: _ink),
                 const SmartBackButton(color: _ink),
               ]),
               const SizedBox(height: 6),
@@ -413,6 +420,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
     return InkWell(
       key: ValueKey('arena-opponent-${o.name}'),
       onTap: () => setState(() {
+        ArenaSound.instance.select();
         _pick = o;
         _mode ??= _modes().isEmpty ? null : _modes().first.mode;
       }),
@@ -472,7 +480,9 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
       height: 46,
       child: FilledButton(
         key: const ValueKey('arena-start-round'),
-        onPressed: ready ? _start : null,
+        onPressed: ready
+            ? _start
+            : () => ArenaSound.instance.error(),
         style: FilledButton.styleFrom(
           backgroundColor: _red,
           disabledBackgroundColor: _panel,
@@ -500,6 +510,8 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
   }
 
   void _start() {
+    ArenaSound.instance.confirm();
+    ArenaSound.instance.versus();
     final modes = _modes();
     final info = modes.firstWhere((m) => m.mode == _mode,
         orElse: () => modes.first);

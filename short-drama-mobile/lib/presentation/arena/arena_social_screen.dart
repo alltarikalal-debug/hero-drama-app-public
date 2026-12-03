@@ -12,6 +12,9 @@ import 'hof_frame.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
 import '../../widgets/weather_layer.dart';
+import '../../services/arena/arena_sound.dart';
+import '../../services/pack_characters.dart';
+import 'arena_mute_button.dart';
 
 Color _cw(Color classic, Color world) =>
     WorldTheme.accent == null ? classic : world;
@@ -96,7 +99,11 @@ class ArenaSocialScreen extends StatefulWidget {
   State<ArenaSocialScreen> createState() => _ArenaSocialScreenState();
 }
 
-class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
+class _ArenaSocialScreenState extends State<ArenaSocialScreen>
+    with ArenaSoundState<ArenaSocialScreen> {
+  @override
+  String? get soundCharId => PackCharacters.activeId;
+
   ArenaSocialStore? _s;
   final _players = seedSocialPlayers();
   int _myPower = 0;
@@ -157,6 +164,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
           foregroundColor: _ink,
           elevation: 0,
           title: Text(zt('擂台 · Social', 'Arena · Social'), style: TextStyle(fontFamily: 'serif')),
+          actions: const [ArenaMuteButton()],
           bottom: TabBar(
             labelColor: _ink,
             indicatorColor: _gold,

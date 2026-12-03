@@ -9,7 +9,9 @@ import '../../services/level_service.dart';
 import '../../services/pack_characters.dart';
 import '../../widgets/character_peek.dart';
 import '../../widgets/weather_layer.dart';
-import '../../widgets/pack_character.dart';
+import '../../services/arena/arena_sound.dart';
+import 'arena_duel_stage.dart';
+import 'arena_mute_button.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
 
@@ -59,7 +61,11 @@ class ArenaMatchScreen extends StatefulWidget {
   State<ArenaMatchScreen> createState() => _ArenaMatchScreenState();
 }
 
-class _ArenaMatchScreenState extends State<ArenaMatchScreen> {
+class _ArenaMatchScreenState extends State<ArenaMatchScreen>
+    with ArenaSoundState<ArenaMatchScreen> {
+  @override
+  String? get soundCharId => PackCharacters.activeId;
+
   /// Power earned by watching. Starts at 0 and fills in from the level counters.
   int _watchPower = 0;
 
@@ -70,6 +76,9 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen> {
   /// The emote last sent, shown over the opponent for a moment.
   String? _emote;
   Timer? _emoteTimer;
+
+  /// Drives the duel stage effects (cheers, end of round).
+  final ArenaDuelController _duel = ArenaDuelController();
 
   late Duration _left;
   Timer? _tick;
@@ -110,8 +119,10 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen> {
         return;
       }
       setState(() => _left = _left - const Duration(seconds: 1));
+      if (_left.inSeconds <= 5) ArenaSound.instance.tick();
     });
     _loadPower();
+    ArenaSound.instance.warm(PackCharacters.activeId, match: true);
   }
 
   Future<void> _loadPower() async {
@@ -156,11 +167,13 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen> {
               ? HeroConfig.arenaPointsPerEpisode
               : HeroConfig.arenaPointsPerStreakDay);
     });
+    _duel.finish(won: won, draw: draw);
     _tick?.cancel();
   }
 
   Future<void> _settle() async {
     if (_settled) return;
+    ArenaSound.instance.confirm();
     setState(() => _settled = true);
     try {
       final store = await ArenaSocialStore.open();
@@ -183,6 +196,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen> {
       _cheerPower += 3;
       _emote = e;
     });
+    _duel.cheer();
     _emoteTimer?.cancel();
     _emoteTimer = Timer(const Duration(milliseconds: 1200), () {
       if (mounted) setState(() => _emote = null);
@@ -230,6 +244,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen> {
                   child: Column(children: [
                     Row(children: [
                       const SmartBackButton(color: _text),
+                      const ArenaMuteButton(),
                       Expanded(
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,26 +274,15 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen> {
                     const SizedBox(height: 10),
                     _bars(ceiling),
                     SizedBox(
-                      height: 250,
+                      height: 270,
                       child: Stack(children: [
-                        Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: PackCharacterView(
-                                    key: ValueKey('match-me-${me.id}'),
-                                    characterId: me.id,
-                                    moment: PackMoment.guide,
-                                    height: 240),
-                              ),
-                              Expanded(
-                                child: PackCharacterView(
-                                    key: ValueKey('match-opp-${opp.id}'),
-                                    characterId: opp.id,
-                                    moment: PackMoment.idle,
-                                    height: 240),
-                              ),
-                            ]),
+                        ArenaDuelStage(
+                            controller: _duel,
+                            me: me,
+                            opp: opp,
+                            myPower: _myPower,
+                            opponentPower: widget.opponentPower,
+                            ceiling: ceiling),
                         if (_emote != null)
                           Positioned(
                             right: 8,
