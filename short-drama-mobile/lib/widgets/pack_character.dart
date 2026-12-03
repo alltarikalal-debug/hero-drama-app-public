@@ -130,6 +130,9 @@ class _PackCharacterViewState extends State<PackCharacterView> {
       _animating = true;
       if (widget.priority) _bump();
     }
+    // A view allowed to animate beside the slot holder does so from the start;
+    // otherwise it draws the still portrait.
+    if (widget.parallelAnimation) _animating = true;
     _claims.addListener(_onClaims);
   }
 
@@ -137,7 +140,7 @@ class _PackCharacterViewState extends State<PackCharacterView> {
     if (!mounted || _clip == null) return;
     // The owner left and nobody holds the slot: take it.
     if (_owner == null) _owner = this;
-    final now = _owner == this;
+    final now = widget.parallelAnimation || _owner == this;
     if (now != _animating) setState(() => _animating = now);
   }
 

@@ -377,7 +377,10 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
               // The stage takes the room the fixed rows leave instead of a hard
               // 270: on a tall phone the match ended with a dead band under the
               // "simulated" line (screen pass, 1.1.9g).
-              _stageH = (cs.maxHeight - 430).clamp(250.0, 400.0);
+              // Ladder and Groups add a card under the bars: take its height
+              // out of the stage, or the screen grows past the fold again.
+              final cardH = _modeId == 'challenge' ? 0.0 : 68.0;
+              _stageH = (cs.maxHeight - 430 - cardH).clamp(250.0, 400.0);
               return SingleChildScrollView(
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: cs.maxHeight),

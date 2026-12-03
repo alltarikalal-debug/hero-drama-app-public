@@ -97,7 +97,7 @@ void main() {
     await t.pump(const Duration(seconds: 2));
   });
 
-  testWidgets('both fighters play their idle art, not the portrait fallback',
+  testWidgets('both fighters draw their idle clip, not the portrait',
       (t) async {
     ArenaDuelStage.animate = false;
     addTearDown(() => ArenaDuelStage.animate = true);
@@ -110,19 +110,22 @@ void main() {
             opponentName: 'Frost', opponentPower: 5, opponentCharId: 'frost')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
-    final views = t
-        .widgetList<PackCharacterView>(find.byType(PackCharacterView))
-        .where((v) {
-      final k = v.key;
-      return k is ValueKey && '$k'.contains('match-');
-    }).toList();
-    expect(views.length, greaterThanOrEqualTo(2),
-        reason: 'the match shows two fighters');
-    // One view may hold the single animation slot; the opponent used to fall
-    // back to the still portrait, a wide crop drawn in a tall box, and showed a
-    // cropped face with a fringe.
-    expect(views.every((v) => v.parallelAnimation), isTrue,
-        reason: 'a fighter in the match is left on the portrait fallback');
+    final stage = find.byType(ArenaDuelStage);
+    final images = t
+        .widgetList<Image>(
+            find.descendant(of: stage, matching: find.byType(Image)))
+        .map((i) => i.image)
+        .whereType<AssetImage>()
+        .map((a) => a.assetName)
+        .toList();
+    // Any pack clip counts: the point is that the view is animating, not which
+    // clip in its fallback chain it reached.
+    final clips =
+        images.where((n) => n.contains('pack/') && !n.contains('portrait')).length;
+    final portraits = images.where((n) => n.contains('portrait')).length;
+    expect(clips, greaterThanOrEqualTo(2),
+        reason: 'a fighter in the match is still on the portrait fallback');
+    expect(portraits, 0, reason: 'the portrait crop is drawn in the stage');
     await t.pump(const Duration(seconds: 2));
   });
 }
