@@ -19,6 +19,7 @@ class PackCharacterView extends StatefulWidget {
     this.alignment = Alignment.bottomCenter,
     this.priority = false,
     this.stillFit,
+    this.parallelAnimation = false,
   });
 
   /// A view that must be the one animating (the centred card of a chooser).
@@ -30,6 +31,12 @@ class PackCharacterView extends StatefulWidget {
   /// leaves it tiny at the bottom of a tall card; a chooser passes
   /// [BoxFit.cover] so the still fills the card.
   final BoxFit? stillFit;
+
+  /// Animate even when another view already holds the single animation slot.
+  /// The duel stage shows two fighters that must both play their idle art; the
+  /// second one used to fall back to the still portrait, which is a wide
+  /// head-and-shoulders crop drawn in a tall box (cropped face, hard fringe).
+  final bool parallelAnimation;
 
   final PackMoment moment;
   final String? characterId;

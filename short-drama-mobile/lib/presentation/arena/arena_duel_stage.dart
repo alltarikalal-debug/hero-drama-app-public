@@ -234,6 +234,10 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
             key: ValueKey('match-${me ? 'me' : 'opp'}-${c.id}'),
             characterId: c.id,
             moment: m,
+            // Both fighters play their idle art. Without this the second view
+            // fell back to the still portrait, a wide head-and-shoulders crop
+            // drawn in a tall box: a cropped face with a hard fringe.
+            parallelAnimation: true,
             height: widget.height - 30),
       ),
     );

@@ -11,6 +11,7 @@ import '../../services/level_service.dart';
 import '../../services/pack_characters.dart';
 import '../../widgets/character_peek.dart';
 import '../../widgets/weather_layer.dart';
+import '../../services/arena/arena_modes.dart';
 import '../../services/arena/arena_sound.dart';
 import '../drama/drama_navigation.dart';
 import 'arena_duel_stage.dart';
@@ -45,6 +46,7 @@ class ArenaMatchScreen extends StatefulWidget {
     required this.opponentPower,
     this.round = 1,
     this.modeTitle,
+    this.modeId = 'challenge',
     this.opponentCharId,
     this.watchOpener,
   });
@@ -56,6 +58,9 @@ class ArenaMatchScreen extends StatefulWidget {
   /// The mode the lobby started (Challenge / Ladder / Groups). The header has
   /// to name the mode that actually started, not a fixed one.
   final String? modeTitle;
+
+  /// 'challenge' (default), 'ladder' or 'groups'. The lobby passes its pick.
+  final String modeId;
 
   /// The figure the lobby showed for this opponent, so the name and the
   /// portrait can never disagree.
@@ -89,6 +94,15 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   /// leave. Set in build from the viewport, so a tall phone is not left with a
   /// dead band and a short one keeps a usable stage.
   double _stageH = 270;
+
+  /// Episodes the viewer has finished, for the group goal.
+  int _episodes = 0;
+
+  /// Ladder season points, read from the offline store.
+  int _seasonPoints = 0;
+
+  /// Which mode this round belongs to: 'challenge', 'ladder' or 'groups'.
+  late final String _modeId = widget.modeId;
 
   /// Drives the duel stage effects (cheers, end of round).
   final ArenaDuelController _duel = ArenaDuelController();
@@ -137,6 +151,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
       if (_left.inSeconds <= 5 && !_opening) ArenaSound.instance.tick();
     });
     _loadPower();
+    _loadSeason();
     ArenaSound.instance.warm(PackCharacters.activeId, match: true);
   }
 
@@ -146,6 +161,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
       final c = await level.counters();
       final streak = await level.streak();
       if (!mounted) return;
+      setState(() => _episodes = c.episodes);
       setState(() => _watchPower = challengePower(
           minutes: 0,
           episodes: c.episodes,
@@ -154,6 +170,14 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
     } catch (_) {
       // No counters on this device yet: the bar stays at what the cheers add.
     }
+  }
+
+  Future<void> _loadSeason() async {
+    try {
+      final store = await ArenaSocialStore.open();
+      if (!mounted) return;
+      setState(() => _seasonPoints = store.seasonPoints);
+    } catch (_) {}
   }
 
   @override
@@ -391,6 +415,14 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                     _versus(me, opp),
                     const SizedBox(height: 10),
                     _bars(ceiling),
+                    if (_modeId == 'ladder') ...[
+                      const SizedBox(height: 8),
+                      _ladderCard(),
+                    ],
+                    if (_modeId == 'groups') ...[
+                      const SizedBox(height: 8),
+                      _groupCard(),
+                    ],
                     // The stage takes the room the fixed rows leave instead of
                     // a hard 270: on a tall phone the match ended with a dead
                     // band under the "simulated" line (screen pass, 1.1.9g).
@@ -646,6 +678,90 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
             zt('观看剧集积攒战力，助威和看完一集都会让它上涨',
                 'Watch to power up, cheer and finish episodes to raise it'),
             style: const TextStyle(color: _dim, fontSize: 11, height: 1.3)),
+      ]),
+    );
+  }
+
+  /// Ladder: the season the round counts toward. Points are added on settle
+  /// (see [_settle]), so this card is the standing the player can see.
+  Widget _ladderCard() {
+    final tier = seasonTier(_seasonPoints);
+    final days = ladderDaysLeft(DateTime.now());
+    return Container(
+      key: const ValueKey('arena-ladder-card'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: _panel.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _line),
+      ),
+      child: Row(children: [
+        const Icon(Icons.emoji_events_rounded, color: _gold, size: 20),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(zt('赛季 $tier · $_seasonPoints 分', 'Season $tier · $_seasonPoints pts'),
+                    key: const ValueKey('arena-ladder-points'),
+                    style: const TextStyle(
+                        color: _text,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700)),
+                Text(zt('赛季还剩 $days 天', 'Season ends in $days days'),
+                    key: const ValueKey('arena-ladder-days'),
+                    style: const TextStyle(color: _dim, fontSize: 11)),
+              ]),
+        ),
+      ]),
+    );
+  }
+
+  /// Groups: the group's weekly episode goal and how far it has come. The
+  /// viewer's own finished episodes count toward it.
+  Widget _groupCard() {
+    final house = kTeaHouses.first;
+    final mine = _episodes;
+    final done = groupEpisodesTowardGoal(
+        houseEpisodes: house.weeklyEpisodes, mine: mine);
+    return Container(
+      key: const ValueKey('arena-group-card'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: _panel.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+            child: Text('${house.emblem} ${house.name}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    color: _text, fontSize: 12.5, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(width: 8),
+          Text(zt('$done/${TeaHouse.goal} 集', '$done/${TeaHouse.goal} episodes'),
+              key: const ValueKey('arena-group-count'),
+              style: const TextStyle(color: _goldDeep, fontSize: 11)),
+        ]),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: LinearProgressIndicator(
+            key: const ValueKey('arena-group-bar'),
+            value: groupGoalFraction(done),
+            minHeight: 7,
+            backgroundColor: _line,
+            valueColor: const AlwaysStoppedAnimation<Color>(_gold),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+            zt('群目标 ${TeaHouse.goal} 集 · 你贡献了 $mine 集',
+                'Group goal ${TeaHouse.goal} episodes · you added $mine'),
+            style: const TextStyle(color: _dim, fontSize: 11)),
       ]),
     );
   }

@@ -541,6 +541,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
             opponentName: _pick!.name,
             opponentPower: _pick!.power,
             modeTitle: info.title,
+            modeId: info.mode.name,
             // The figure the lobby picked for this opponent, so the match
             // cannot show a different fighter under the same name.
             opponentCharId: _charIdFor(_pick!.name))));
