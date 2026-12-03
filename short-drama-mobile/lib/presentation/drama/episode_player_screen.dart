@@ -62,6 +62,14 @@ import '../../widgets/gold_seal.dart';
 import 'widgets/sponsor_watermark.dart';
 import '../../services/episode_ads.dart';
 import 'widgets/player_tutorial_overlay.dart';
+import '../../theme/world_theme.dart';
+
+/// Worlds mode (a character is active): [world]. Classic: the fixed [classic]
+/// colour exactly as before. No new colour source: [world] is always an
+/// AppTheme accent token.
+Color _wc(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
+
 
 class EpisodePlayerScreen extends ConsumerStatefulWidget {
   const EpisodePlayerScreen({
@@ -1820,8 +1828,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                           offset: Offset(0, -90 * t),
                           child: Transform.scale(
                             scale: 0.6 + 0.9 * math.sin(t * math.pi / 1.6),
-                            child: const Icon(Icons.favorite_rounded,
-                                color: Color(0xFFFF4D6D), size: 80),
+                            child: Icon(Icons.favorite_rounded,
+                                color: _wc(const Color(0xFFFF4D6D), AppTheme.accentBlue), size: 80),
                           ),
                         ),
                       ),
@@ -1970,9 +1978,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                               _controller?.play();
                               setState(() => _showResumeBanner = false);
                             },
-                            child: const Text('Restart',
+                            child: Text('Restart',
                                 style: TextStyle(
-                                    color: Color(0xFFFF4D6D),
+                                    color: _wc(const Color(0xFFFF4D6D), AppTheme.accentBlue),
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800)),
                           ),
@@ -2379,7 +2387,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                       icon: liked
                           ? Icons.favorite_rounded
                           : Icons.favorite_border_rounded,
-                      color: liked ? const Color(0xFFFF4D6D) : Colors.white,
+                      color: liked ? _wc(const Color(0xFFFF4D6D), AppTheme.accentBlue) : Colors.white,
                       label: '${EpisodeSocial.instance.likeCount(_current.id)}',
                       onTap: _toggleLike,
                     );
@@ -2532,8 +2540,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                           : VideoProgressIndicator(
                               c,
                               allowScrubbing: true,
-                              colors: const VideoProgressColors(
-                                playedColor: Color(0xFFFF5252),
+                              colors: VideoProgressColors(
+                                playedColor: _wc(const Color(0xFFFF5252), AppTheme.accentBlue),
                                 bufferedColor: Colors.white30,
                                 backgroundColor: Colors.white24,
                               ),
@@ -3042,7 +3050,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                                   '${start + 1}-$rEnd',
                                   style: TextStyle(
                                     color: active
-                                        ? const Color(0xFFFF4D6D)
+                                        ? _wc(const Color(0xFFFF4D6D), AppTheme.accentBlue)
                                         : Colors.white.withValues(alpha: 0.6),
                                     fontSize: 11.sp,
                                     fontWeight: active
@@ -3144,7 +3152,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         decoration: BoxDecoration(
           color: inList
               ? Colors.white.withValues(alpha: 0.12)
-              : const Color(0xFFFF4D6D),
+              : _wc(const Color(0xFFFF4D6D), AppTheme.accentBlue),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(

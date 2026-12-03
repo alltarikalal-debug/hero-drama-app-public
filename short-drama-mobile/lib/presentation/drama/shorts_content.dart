@@ -12,6 +12,15 @@ import '../../widgets/tile_image.dart';
 import '../../widgets/top_toast.dart';
 import 'drama_navigation.dart';
 import '../../widgets/bubble_keepout.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
+
+/// Worlds mode (a character is active): [world]. Classic: the fixed [classic]
+/// colour exactly as before. No new colour source: [world] is always an
+/// AppTheme accent token.
+Color _wc(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
+
 
 /// Round 4: the Shorts tab is a real vertical feed — full-screen clips
 /// (one per episode) from GET /shorts with cursor pagination, replacing
@@ -512,7 +521,7 @@ class ShortFeedCard extends StatelessWidget {
                 onPressed: onLike,
                 icon: Icon(
                   liked ? Icons.favorite : Icons.favorite_border,
-                  color: liked ? const Color(0xFFFF4D6D) : Colors.white,
+                  color: liked ? _wc(const Color(0xFFFF4D6D), AppTheme.accentBlue) : Colors.white,
                   size: 30,
                 ),
               ),

@@ -28,6 +28,14 @@ import 'widgets/series_poster_card.dart';
 import 'widgets/poster_marks.dart';
 import 'widgets/promo_banner.dart';
 import 'widgets/sponsor_strip.dart';
+import '../../theme/world_theme.dart';
+
+/// Worlds mode (a character is active): [world]. Classic: the fixed [classic]
+/// colour exactly as before. No new colour source: [world] is always an
+/// AppTheme accent token.
+Color _wc(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
+
 
 class SeriesDetailScreen extends ConsumerStatefulWidget {
   const SeriesDetailScreen({super.key, required this.seriesId, this.initial});
@@ -468,7 +476,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
               isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
           label: likeCount > 0 ? _fmtK(likeCount) : 'Like',
           active: isLiked,
-          activeColor: const Color(0xFFFF4D6D),
+          activeColor: _wc(const Color(0xFFFF4D6D), AppTheme.accentBlue),
           onTap: () => _toggleLike(s, isLiked, likeCount),
         ),
         _action(

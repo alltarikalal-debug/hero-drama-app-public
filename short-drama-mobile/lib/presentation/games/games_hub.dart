@@ -4,6 +4,13 @@ import '../../core/zt.dart';
 import '../../widgets/bubble_keepout.dart';
 import '../match3/match3_screen.dart';
 import '../snake/snake_screen.dart';
+import '../../theme/world_theme.dart';
+
+/// The dark bar behind the game toggle, tinted by the character in Worlds
+/// mode. Local on purpose: the game screens own their own tint helper.
+Color _hubTint(Color classic, double amount) => WorldTheme.accent == null
+    ? classic
+    : Color.lerp(classic, WorldTheme.accent!, amount)!;
 
 /// Bottom-nav "Games" tab: Snake 贪吃蛇 and Match-3 消消乐 behind one toggle.
 class GamesHub extends StatefulWidget {
@@ -35,7 +42,7 @@ class _GamesHubState extends State<GamesHub> {
           bottom: false,
           child: _i == 0
               ? const SizedBox.shrink()
-              : Container(color: const Color(0xFF2A060B), padding: const EdgeInsets.only(top: 4, bottom: 4), alignment: Alignment.center, child: _toggle()),
+              : Container(color: _hubTint(const Color(0xFF2A060B), 0.82), padding: const EdgeInsets.only(top: 4, bottom: 4), alignment: Alignment.center, child: _toggle()),
         ),
       ),
       if (_i == 0)

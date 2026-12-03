@@ -1,5 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import '../../../../theme/app_theme.dart';
+import '../../../../theme/world_theme.dart';
+
+/// Worlds mode (a character is active): [world]. Classic: the fixed [classic]
+/// colour exactly as before. No new colour source: [world] is always an
+/// AppTheme accent token.
+Color _wc(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
+
 
 String _fmt(Duration d) {
   final h = d.inHours;
@@ -101,8 +110,8 @@ class _ChapterProgressBarState extends State<ChapterProgressBar> {
                           widthFactor: playedFraction.toDouble(),
                           child: Container(
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(colors: [
-                                Color(0xFFB3261E),
+                              gradient: LinearGradient(colors: [
+                                _wc(const Color(0xFFB3261E), AppTheme.accentBlueDark),
                                 Color(0xFFE8C65A)
                               ]),
                               borderRadius: BorderRadius.circular(2),
@@ -179,7 +188,7 @@ class SwordThumbPainter extends CustomPainter {
     c.drawRect(Rect.fromLTWH(7, 0, 3, s.height),
         Paint()..color = const Color(0xFFE8C65A));
     c.drawRect(Rect.fromLTWH(0, cy - 1.5, 7, 3),
-        Paint()..color = const Color(0xFFB3261E));
+        Paint()..color = _wc(const Color(0xFFB3261E), AppTheme.accentBlueDark));
   }
 
   @override
