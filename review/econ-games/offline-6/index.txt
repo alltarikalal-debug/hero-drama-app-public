@@ -1,0 +1,12 @@
+s00.jpg <- shot_03_snap.png
+s01.jpg <- shot_05_snap.png
+s02.jpg <- shot_08_snap.png
+s03.jpg <- shot_10_snap.png
+s04.jpg <- shot_13_snap.png
+s05.jpg <- shot_15_snap.png
+s06.jpg <- shot_18_snap.png
+s07.jpg <- shot_21_snap.png
+s08.jpg <- shot_24_snap.png
+s09.jpg <- shot_27_snap.png
+s10.jpg <- shot_30_snap.png
+s11.jpg <- shot_33_snap.png
