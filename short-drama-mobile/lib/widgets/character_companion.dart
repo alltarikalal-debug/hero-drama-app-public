@@ -752,6 +752,7 @@ class CharacterBanner extends StatelessWidget {
                         ? Padding(
                             padding: const EdgeInsets.only(right: 6, bottom: 4),
                             child: PackCharacterView(
+                              key: ValueKey('banner-${pack?.id}'),
                               characterId: pack?.id,
                               moment: PackCharacters.momentForPose(pose),
                               // Size ratio 1.22x the card: the head rises a little above the

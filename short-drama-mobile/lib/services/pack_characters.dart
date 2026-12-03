@@ -23,9 +23,11 @@ class PackCharacter {
     required this.name,
     required this.tagline,
     required this.accent,
+    this.description = '',
   });
 
   final String id;
+  final String description;
   final String name;
   final String tagline;
   final String accent;
@@ -89,30 +91,35 @@ class PackCharacters {
       id: 'thunder',
       name: 'Thunder',
       tagline: 'Thunder-god monk',
+      description: 'A calm monk who calls down lightning.',
       accent: '#3B6FD4',
     ),
     PackCharacter(
       id: 'viper',
       name: 'Viper',
       tagline: 'Special-ops fighter',
+      description: 'Quick, quiet and always one step ahead.',
       accent: '#4C7A3A',
     ),
     PackCharacter(
       id: 'frost',
       name: 'Frost',
       tagline: 'Ice assassin',
+      description: 'Cold focus, a clean strike.',
       accent: '#2E4A8C',
     ),
     PackCharacter(
       id: 'blaze',
       name: 'Blaze',
       tagline: 'Fire brawler',
+      description: 'Loud, fearless, all heart.',
       accent: '#C0392B',
     ),
     PackCharacter(
       id: 'luna',
       name: 'Luna',
       tagline: 'Moon princess',
+      description: 'Gentle moonlight with a sharp mind.',
       accent: '#6B4A9C',
     ),
   ];

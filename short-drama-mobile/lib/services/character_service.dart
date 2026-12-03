@@ -66,7 +66,7 @@ class CharacterService extends ChangeNotifier {
           id: c.id,
           name: c.name,
           tagline: c.tagline,
-          subtitle: c.tagline,
+          subtitle: c.description.isEmpty ? c.tagline : c.description,
           accent: _hex(c.accent),
           accent2: Color.lerp(_hex(c.accent), Colors.white, 0.6)!,
           outfits: const []),

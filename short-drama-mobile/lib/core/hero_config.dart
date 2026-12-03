@@ -493,11 +493,11 @@ class HeroConfig {
   /// an empty or missing name falls back to the built-in one, never to the
   /// slug, so a player card is never blank.
   static const Map<String, String> defaultArenaFighterNames = {
-    'thunder': '惊雷',
-    'viper': '竹影',
-    'frost': '寒霜',
-    'blaze': '烈焰',
-    'luna': '月华',
+    'thunder': 'Thunder',
+    'viper': 'Viper',
+    'frost': 'Frost',
+    'blaze': 'Blaze',
+    'luna': 'Luna',
   };
 
   static Map<String, dynamic> get _arenaFighters {

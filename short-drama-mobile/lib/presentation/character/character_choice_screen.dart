@@ -12,6 +12,8 @@ import 'package:provider/provider.dart';
 import '../../services/character_service.dart';
 import '../../widgets/character_companion.dart';
 import '../../widgets/world_entry.dart';
+import '../../widgets/pack_character.dart';
+import '../../services/pack_characters.dart';
 
 /// Launch choice: 5 companions + Classic. The real Hero Drama logo is fixed
 /// and never restyled. Reachable again from Profile > Companion.
@@ -281,9 +283,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                                                               2 *
                                                                               math.pi),
                                                                   child: Text(
-                                                                    _emblem[c
-                                                                            .id] ??
-                                                                        '',
+                                                                    (PackCharacters.byIdOrNull(c.id)?.name ?? c.name).substring(0, 1).toUpperCase(),
                                                                     style:
                                                                         TextStyle(
                                                                       fontSize:
@@ -404,13 +404,16 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                                               .bottomCenter,
                                                           child: child,
                                                         ),
-                                                        child:
-                                                            AnimatedCharacter(
-                                                                character: c,
-                                                                pose:
-                                                                    'greeting',
-                                                                height: cs
-                                                                    .maxHeight),
+                                                        child: PackCharacters.byIdOrNull(c.id) != null
+                                ? PackCharacterView(
+                                    key: ValueKey('choose-${c.id}'),
+                                    characterId: c.id,
+                                    moment: PackMoment.greeting,
+                                    height: cs.maxHeight)
+                                : AnimatedCharacter(
+                                    character: c,
+                                    pose: 'greeting',
+                                    height: cs.maxHeight),
                                                       ),
                                                     ),
                                                   ],
@@ -662,18 +665,6 @@ class _ShimmerBorder extends CustomPainter {
       o.t != t || o.active != active;
 }
 
-const Map<String, String> _emblem = {
-  'huoling': '火',
-  'blaze': '火',
-  'shenyue': '月',
-  'luna': '月',
-  'fengyu': '风',
-  'viper': '风',
-  'xuelian': '雪',
-  'frost': '雪',
-  'jinlei': '金',
-  'thunder': '金',
-};
 
 /// Traditional cloud-scroll rim: a row of small scallops along the top and
 /// bottom inside the card edge.

@@ -27,7 +27,7 @@ void main() {
     expect(HeroConfig.arenaDemoPlayers, 60);
     expect(HeroConfig.arenaTasteQuiz, true);
     expect(HeroConfig.arenaEmotes, ['加油', '好看', '佩服']);
-    expect(HeroConfig.arenaFighterName('thunder'), '惊雷');
+    expect(HeroConfig.arenaFighterName('thunder'), 'Thunder');
     expect(HeroConfig.arenaFighterNames.length, 5);
   });
 
@@ -55,7 +55,7 @@ void main() {
     expect(HeroConfig.arenaSchoolStandings, 'lobby');
     expect(HeroConfig.arenaEmotes, ['冲', '厉害']);
     expect(HeroConfig.arenaFighterName('thunder'), '雷帝');
-    expect(HeroConfig.arenaFighterName('luna'), '月华');
+    expect(HeroConfig.arenaFighterName('luna'), 'Luna');
   });
 
   test('bad or hostile values land on the default, not on a different number', () {
@@ -75,7 +75,7 @@ void main() {
     expect(HeroConfig.arenaOpponents, 'seeded');
     expect(HeroConfig.arenaSchoolStandings, 'ranks');
     expect(HeroConfig.arenaEmotes, ['加油', '好看', '佩服']);
-    expect(HeroConfig.arenaFighterName('thunder'), '惊雷');
+    expect(HeroConfig.arenaFighterName('thunder'), 'Thunder');
     expect(HeroConfig.arenaSeasonWeeks, 4);
   });
 
