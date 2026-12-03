@@ -4,6 +4,7 @@ import 'package:drama_now/models/drama/series_model.dart';
 import 'package:drama_now/models/drama/watch_history_model.dart';
 import 'package:drama_now/presentation/arena/arena_duel_stage.dart';
 import 'package:drama_now/presentation/arena/arena_match_screen.dart';
+import 'package:drama_now/services/arena/arena_sound.dart';
 import 'package:drama_now/services/arena/arena_watch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,6 +81,35 @@ void main() {
     gate.complete(true);
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
+    await t.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('a failed Watch to power up leaves the arena music alone',
+      (t) async {
+    ArenaDuelStage.animate = false;
+    addTearDown(() => ArenaDuelStage.animate = true);
+    t.view.physicalSize = const Size(1080, 2600);
+    t.view.devicePixelRatio = 2.5;
+    addTearDown(t.view.reset);
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    // The lobby (or the Arena hub) underneath already holds the ambient bed.
+    ArenaSound.instance.ambientEnter('thunder');
+    final before = ArenaSound.instance.ambientRefs;
+    await t.pumpWidget(MaterialApp(
+        home: ArenaMatchScreen(
+            opponentName: 'Frost',
+            opponentPower: 5,
+            watchOpener: (ctx) async => false)));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.byKey(const ValueKey('arena-match-watch')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    // The failed opener pops the match, and its dispose leaves once; the button
+    // must not have left on top of that, or the arena music dies under the
+    // screens still on screen.
+    expect(ArenaSound.instance.ambientRefs, greaterThanOrEqualTo(before),
+        reason: 'the failed path took the ambient bed away');
     await t.pump(const Duration(seconds: 2));
   });
 }

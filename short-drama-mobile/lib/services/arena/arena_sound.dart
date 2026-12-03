@@ -257,6 +257,10 @@ class ArenaSound extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(_syncAmbient());
   }
 
+  /// Test seam: how many screens currently hold the ambient bed.
+  @visibleForTesting
+  int get ambientRefs => _ambRefs;
+
   void ambientLeave() {
     if (_ambRefs > 0) _ambRefs--;
     if (_ambRefs > 0) return;

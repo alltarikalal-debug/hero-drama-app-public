@@ -204,23 +204,30 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   /// Set while the player is opening, so a double tap cannot open two.
   bool _opening = false;
 
+  /// True between leaving the arena ambient for the player and coming back.
+  bool _leftAmbient = false;
+
   /// "Watch to power up" opens the user's next episode in the real player
   /// (continue watching, else the catalogue's first episode) and re-reads the
   /// watch counters on return, so the bar shows the episode that was watched.
   Future<void> _watchNextEpisode() async {
     if (_opening) return;
     _opening = true;
-    // The round's arena music gives way to the episode's own audio while the
-    // player is open, and comes back when it closes.
-    ArenaSound.instance.ambientLeave();
     try {
-      final opener = widget.watchOpener ?? _openNextEpisode;
-      final opened = await opener(context);
+      final opened = await (widget.watchOpener ?? _openNextEpisode)(context);
       if (!mounted) return;
       if (opened) await _loadPower();
     } finally {
       _opening = false;
-      if (mounted) ArenaSound.instance.ambientEnter(PackCharacters.activeId);
+      // Only undo a leave we actually made, and only while this screen is still
+      // here: the fail path pops it and its own dispose leaves, so leaving up
+      // front would take the arena music away from the screens still on screen.
+      if (_leftAmbient) {
+        _leftAmbient = false;
+        if (mounted) {
+          ArenaSound.instance.ambientEnter(PackCharacters.activeId);
+        }
+      }
     }
   }
 
@@ -237,6 +244,10 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
             await DramaService.instance.fetchEpisodes(pick.series.id);
         if (!mounted) return false;
         if (episodes.isNotEmpty) {
+          // The round's arena music gives way to the episode's own audio while
+          // the player is open, and comes back when it closes.
+          ArenaSound.instance.ambientLeave();
+          _leftAmbient = true;
           await DramaNav.openPlayer(ctx,
               series: pick.series,
               episodes: episodes,
@@ -257,6 +268,8 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
         _popToShell(nav);
         return false;
       }
+      ArenaSound.instance.ambientLeave();
+      _leftAmbient = true;
       await DramaNav.openPlayer(ctx,
           series: detail.series, episodes: detail.episodes);
       return true;
