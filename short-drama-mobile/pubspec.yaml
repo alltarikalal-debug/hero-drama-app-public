@@ -139,6 +139,7 @@ flutter:
     - assets/config/
     - assets/art/
     - assets/arena/
+    - assets/games/match3/
     - assets/accessories/
     - assets/accessories/huoling/
     - assets/accessories/shenyue/

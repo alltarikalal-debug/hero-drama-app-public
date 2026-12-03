@@ -334,7 +334,19 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
           colors: [WorldTheme.accent?.withValues(alpha: 0.35) ?? const Color(0xFF2A060B), const Color(0xFF0B0205)],
         ),
       ),
-      child: Padding(
+      // The board backdrop is a 9:16 screen frame (red and gold clouds around a
+      // near-black centre), so it belongs behind the whole screen, not cropped
+      // into the 8:9 board where only the empty middle would show.
+      child: Stack(children: [
+        Positioned.fill(
+          child: Image.asset(
+            'assets/games/match3/board_bg.webp',
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stack) => const SizedBox.shrink(),
+          ),
+        ),
+        Positioned.fill(child: ColoredBox(color: const Color(0x1F000000))),
+        Padding(
         padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
         child: Column(children: [
           Text(zt('消消乐', 'Match-3'), style: const TextStyle(color: kSnakeGold, fontSize: 20, fontWeight: FontWeight.w800)),
@@ -461,6 +473,7 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
           ),
         ]),
       ),
+      ]),
     );
   }
 
