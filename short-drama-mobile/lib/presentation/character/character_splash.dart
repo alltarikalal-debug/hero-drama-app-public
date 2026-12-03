@@ -61,12 +61,18 @@ class _CharacterSplashState extends State<CharacterSplash>
   late final AnimationController _c =
       AnimationController(vsync: this, duration: widget.duration);
   Timer? _t;
+  Timer? _backstop;
 
   @override
   void initState() {
     super.initState();
     _c.forward();
     _t = Timer(widget.duration + const Duration(milliseconds: 500), _close);
+    // Backstop: whatever happens, this route must not outlive its cinematic.
+    // If the first close missed (a race left the route not-yet-active, or a
+    // route above ate the pop), try again three seconds later. A splash that
+    // cannot close is a black screen on top of the app.
+    _backstop = Timer(widget.duration + const Duration(seconds: 3), _close);
   }
 
   /// Closes THIS splash route, wherever it sits in the stack. It used to pop
@@ -89,6 +95,7 @@ class _CharacterSplashState extends State<CharacterSplash>
   @override
   void dispose() {
     _t?.cancel();
+    _backstop?.cancel();
     _c.dispose();
     super.dispose();
   }
