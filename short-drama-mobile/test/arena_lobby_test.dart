@@ -81,4 +81,25 @@ void main() {
     await t.pumpAndSettle();
     expect(btn().onPressed, isNotNull);
   });
+
+  testWidgets('start opens the real match screen', (t) async {
+    await tall(t);
+    await t.pumpWidget(_app(const ArenaLobbyScreen()));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('arena-mode-challenge')));
+    await t.pumpAndSettle();
+    final first = t.widgetList(find.byType(InkWell)).firstWhere(
+        (w) => w.key.toString().contains('arena-opponent'));
+    await t.tap(find.byKey(first.key!));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('arena-start-round')), warnIfMissed: false);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const ValueKey('arena-match')), findsOneWidget);
+    expect(find.byKey(const ValueKey('arena-versus-banner')), findsOneWidget);
+    expect(find.byKey(const ValueKey('arena-seal')), findsOneWidget);
+    expect(find.byKey(const ValueKey('arena-power-bars')), findsOneWidget);
+    expect(find.textContaining('phase 3'), findsNothing);
+  });
 }

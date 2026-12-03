@@ -6,6 +6,7 @@ import '../../core/hero_config.dart';
 import '../../core/zt.dart';
 import '../../widgets/character_peek.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
+import 'arena_match_screen.dart';
 
 const _ink = Color(0xFF2B2118);
 const _gold = Color(0xFFB8893A);
@@ -384,29 +385,9 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
   }
 
   void _start() {
-    showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: _paper,
-        title: Text(zt('回合 1 / ${HeroConfig.arenaRoundsPerDay}',
-            'Round 1 of ${HeroConfig.arenaRoundsPerDay}'),
-            style: const TextStyle(color: _ink, fontSize: 16)),
-        content: Text(
-          zt('对 ${_pick!.name} · ${HeroConfig.arenaRoundMinutes} 分钟\n'
-              '回合界面在第三阶段接入。',
-              'vs ${_pick!.name} · ${HeroConfig.arenaRoundMinutes} min\n'
-                  'The round screen lands in phase 3.'),
-          style: const TextStyle(color: _ink, fontSize: 13),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(c).pop(),
-            child: Text(zt('知道了', 'Got it'),
-                style: const TextStyle(color: _ink)),
-          ),
-        ],
-      ),
-    );
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => ArenaMatchScreen(
+            opponentName: _pick!.name, opponentPower: _pick!.power)));
   }
 }
 
