@@ -80,6 +80,27 @@ void main() {
   // and the custom splash appears right away. All heavy initialization
   // (Firebase, Auth, OneSignal, …) runs afterwards via [AppBootstrap],
   // which the splash awaits while showing its progress bar.
+  // QA boots (QA_START_ROUTE / QA_START_SCREEN) skip the splash screen, and the
+  // splash is the only caller of AudioService.releaseSplash(). Without this the
+  // service stays in its splash-hold state, the weather gate reports blocked,
+  // and no bubble can ever spawn in a QA run - which made "no bubble on this
+  // screen" impossible to tell apart from "the gate said no".
+  if (_qaEntry.isNotEmpty) {
+    void releaseQaSplash([int tries = 0]) {
+      final a = AudioService.instance;
+      if (a == null) {
+        if (tries < 25) {
+          Future.delayed(
+              const Duration(milliseconds: 400), () => releaseQaSplash(tries + 1));
+        }
+        return;
+      }
+      a.releaseSplash();
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => releaseQaSplash());
+  }
+
   runApp(
     ProviderScope(
       child: MultiProvider(
