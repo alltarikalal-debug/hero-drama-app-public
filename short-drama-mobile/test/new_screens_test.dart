@@ -83,10 +83,10 @@ void main() {
     await t.tap(find.byKey(const ValueKey('party-seat-1')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
-    await t.tap(find.byKey(const ValueKey('invite-shenyue')));
+    await t.tap(find.byKey(const ValueKey('invite-luna')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.text('Shen'), findsWidgets);
+    expect(find.text('Luna'), findsWidgets);
 
     await t.tap(find.byKey(const ValueKey('party-start')));
     await _settle(t);

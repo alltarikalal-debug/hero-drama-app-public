@@ -99,9 +99,9 @@ void main() {
     await shot(t, frame(const WatchPartyLobbyScreen(dramaTitle: 'The Moon Blade')),
         'watchparty_lobby', after: (t) async {
       for (final entry in {
-        1: 'shenyue',
-        2: 'fengyu',
-        3: 'xuelian',
+        1: 'luna',
+        2: 'viper',
+        3: 'frost',
       }.entries) {
         await t.tap(find.byKey(ValueKey('party-seat-${entry.key}')));
         await t.pump();
