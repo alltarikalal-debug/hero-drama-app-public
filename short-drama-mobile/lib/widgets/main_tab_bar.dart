@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../theme/world_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:sizer/sizer.dart';
 
@@ -42,9 +44,21 @@ class MainTabBar extends StatelessWidget {
           'Games'
         ];
 
-        final barColor =
-            isDark ? const Color(0xFF000000) : AppTheme.surfaceLight;
-        final activeColor = isDark ? Colors.white : AppTheme.textPrimaryLight;
+        // Worlds mode: the bar takes the character's colour and glows in the
+        // world's light. Classic has neither and keeps the neutral bar.
+        final world = WorldTheme.accent;
+        final glow = WorldTheme.glowLine;
+        final barColor = world == null
+            ? (isDark ? const Color(0xFF000000) : AppTheme.surfaceLight)
+            : Color.lerp(
+                isDark ? const Color(0xFF000000) : AppTheme.surfaceLight,
+                world,
+                isDark ? 0.18 : 0.10)!;
+        final activeColor = world == null
+            ? (isDark ? Colors.white : AppTheme.textPrimaryLight)
+            : (isDark
+                ? Color.lerp(world, Colors.white, 0.45)!
+                : Color.lerp(world, Colors.black, 0.15)!);
         // Contrast floor: the token secondary colour, no extra alpha. The old
         // white@0.38 measured 2.69:1 on the dark bar (WCAG wants 4.5:1 for
         // text, 3:1 at the floor); the token is 9.26:1.
@@ -52,7 +66,23 @@ class MainTabBar extends StatelessWidget {
             isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight;
 
         return Container(
-          color: barColor,
+          decoration: BoxDecoration(
+            color: barColor,
+            border: glow == null
+                ? null
+                : Border(
+                    top: BorderSide(
+                        color: glow.withValues(alpha: 0.55), width: 1.4)),
+            boxShadow: glow == null
+                ? null
+                : [
+                    BoxShadow(
+                        color: glow.withValues(alpha: 0.30),
+                        blurRadius: 20,
+                        spreadRadius: -2,
+                        offset: const Offset(0, -4)),
+                  ],
+          ),
           padding: EdgeInsets.only(bottom: bottomPadding),
           child: SizedBox(
             height: 7.h,

@@ -1,5 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+
+import 'world_theme.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'typography.dart';
@@ -48,12 +50,19 @@ class AppTheme {
   }();
 
   // ── Accent palette (preset-driven; legacy names kept for call sites) ──
-  static Color get accentBlue => _c.accentStart;
-  static Color get accentBlueDark => _c.accentDark;
-  static Color get accentBlueLight => _c.accentEnd;
-  static Color get accentBlueMuted => _c.accentMuted;
-  static Color get createBlueStart => _c.accentStart;
-  static Color get createBlueEnd => _c.accentEnd;
+  // In Worlds mode the accent is the chosen character's own colour, so every
+  // screen that already uses the accent token follows the character. Classic
+  // sets nothing and keeps the fixed preset.
+  static Color get _accent => WorldTheme.accent ?? _c.accentStart;
+  static Color get accentBlue => _accent;
+  static Color get accentBlueDark =>
+      WorldTheme.accent == null ? _c.accentDark : Color.lerp(_accent, Colors.black, 0.3)!;
+  static Color get accentBlueLight =>
+      WorldTheme.accent == null ? _c.accentEnd : Color.lerp(_accent, Colors.white, 0.35)!;
+  static Color get accentBlueMuted =>
+      WorldTheme.accent == null ? _c.accentMuted : _accent.withValues(alpha: 0.55);
+  static Color get createBlueStart => accentBlue;
+  static Color get createBlueEnd => accentBlueLight;
 
   // ── Backgrounds & surfaces ──
   static Color get backgroundDarkBlue => _c.backgroundDark;

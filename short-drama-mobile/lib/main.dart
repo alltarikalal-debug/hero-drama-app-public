@@ -24,6 +24,7 @@ import 'package:drama_now/services/character_service.dart';
 import 'package:drama_now/services/accessory_service.dart';
 import 'package:drama_now/services/audio_service.dart';
 import 'core/zt.dart';
+import 'theme/world_theme.dart';
 import 'l10n/app_localizations.dart';
 
 /// QA-only entry point override (`--dart-define=QA_START_ROUTE=/login`): opens
@@ -189,6 +190,10 @@ class MyApp extends StatelessWidget {
                   // gets none of it.
                   Builder(builder: (ctx) {
                     final chars = ctx.watch<CharacterService>();
+                    final ch = chars.isClassic ? null : chars.current;
+                    // Worlds mode: the app takes the character's colour and
+                    // Classic stays neutral.
+                    WorldTheme.set(ch?.id, ch?.accent);
                     return chars.isClassic
                         ? const SizedBox.shrink()
                         : const BubbleLayer();
