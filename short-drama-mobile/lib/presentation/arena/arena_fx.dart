@@ -139,6 +139,9 @@ class ArenaFx extends ChangeNotifier {
 
   /// Fewer particles when the system asks for reduced motion.
   bool reduced;
+
+  /// Which round the intro banner announces.
+  int round = 1;
   Size size = Size.zero;
   ArenaElement meEl = ArenaElement.lightning;
   ArenaElement oppEl = ArenaElement.fire;
@@ -475,7 +478,7 @@ class ArenaFx extends ChangeNotifier {
       _introStarted = true;
       if (reduced) return;
       _introLeft = 1.5;
-      _showBanner('ROUND 1', 0.85);
+      _showBanner('ROUND $round', 0.85);
       _rings.add(_Ring(chest(true), const Color(0xFFF5C451), 90, 0.6, 3));
       _rings.add(_Ring(chest(false), const Color(0xFFF5C451), 90, 0.6, 3));
       return;
@@ -816,7 +819,7 @@ class ArenaFx extends ChangeNotifier {
           text: _bannerText,
           style: TextStyle(
               color: const Color(0xFFF5C451).withValues(alpha: a),
-              fontFamily: 'serif',
+              fontFamily: 'Cinzel',
               fontSize: 42,
               fontWeight: FontWeight.w900,
               letterSpacing: 3,

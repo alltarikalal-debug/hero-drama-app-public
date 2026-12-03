@@ -223,7 +223,6 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
     // Edge to edge: the system nav bar is painted over the app, so the list
     // has to end above it. 56 of its own room was not enough on a three-button
     // bar (the Start round button's bottom border was clipped, screen pass).
-    final navBottom = MediaQuery.viewPaddingOf(context).bottom;
     return Scaffold(
       backgroundColor: _paper,
       body: Stack(children: [
@@ -243,11 +242,12 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
           ),
         ),
         child: SafeArea(
-          child: ListView(
+          child: Column(children: [
+            Expanded(child: ListView(
             // 28 left the Start round button flush against the system bar on
             // 1080x2400, its lower edge clipped (screen pass, 1.1.9g). The
             // extra room keeps the button and its hint line clear of the bar.
-            padding: EdgeInsets.fromLTRB(pad + 12, 8, pad + 12, 56 + navBottom),
+            padding: EdgeInsets.fromLTRB(pad + 12, 8, pad + 12, 12),
             children: [
               Row(children: [
                 const HeroLogoSafeZone(height: 44),
@@ -300,7 +300,6 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
                   dy: 26,
                   child: _modePanel()),
               const SizedBox(height: 14),
-              ArenaReveal(delay: const Duration(milliseconds: 1000), dy: 30, child: _startButton()),
               const SizedBox(height: 10),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Image.asset('assets/arena/icon_coin.png',
@@ -346,7 +345,13 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
               ]),
 
             ],
-          ),
+          )),
+            // Pinned: the CTA never scrolls and never sits under the system bar.
+            Padding(
+              padding: EdgeInsets.fromLTRB(pad + 12, 6, pad + 12, 12),
+              child: _startButton(),
+            ),
+          ]),
         ),
         ),
       ]),

@@ -42,6 +42,7 @@ class ArenaDuelStage extends StatefulWidget {
     required this.opponentPower,
     required this.ceiling,
     this.height = 270,
+    this.round = 1,
   });
 
   /// Tests that pump the match screen with `pumpAndSettle` can switch the
@@ -54,6 +55,9 @@ class ArenaDuelStage extends StatefulWidget {
   final int myPower;
   final int opponentPower;
   final int ceiling;
+
+  /// Round number shown in the intro banner.
+  final int round;
   final double height;
 
   @override
@@ -133,6 +137,7 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
   }
 
   void _syncFx() {
+    _fx.round = widget.round;
     _fx.meEl = arenaElementOf(widget.me.id);
     _fx.oppEl = arenaElementOf(widget.opp.id);
     final c = widget.ceiling <= 0 ? 1 : widget.ceiling;

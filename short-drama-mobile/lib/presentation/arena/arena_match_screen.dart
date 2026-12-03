@@ -473,15 +473,13 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
               // Ladder and Groups add a card under the bars: take its height
               // out of the stage, or the screen grows past the fold again.
               final cardH = _modeId == 'challenge' ? 0.0 : 68.0;
-              _stageH = (cs.maxHeight - 430 - cardH).clamp(250.0, 400.0);
-              return SingleChildScrollView(
+              _stageH = (cs.maxHeight - 430 - cardH - 76).clamp(250.0, 400.0);
+              return Column(children: [
+              Expanded(child: SingleChildScrollView(
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: cs.maxHeight),
                 child: Padding(
-                  // The watch CTA is the last row: it has to end above the
-                  // system nav bar, which is drawn over the app edge to edge.
-                  padding: EdgeInsets.fromLTRB(
-                      14, 4, 14, 16 + MediaQuery.viewPaddingOf(context).bottom),
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
                   child: Column(children: [
                     Row(children: [
                       const SmartBackButton(color: _text),
@@ -531,6 +529,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                         ArenaDuelStage(
                             controller: _duel,
                             height: _stageH,
+                            round: widget.round,
                             me: me,
                             opp: opp,
                             myPower: _myPower,
@@ -558,7 +557,14 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                       ]),
                     ),
                     _emotes(context),
-                    const SizedBox(height: 10),
+                  ]),
+                ),
+              ),
+              )),
+              // Pinned: the watch CTA never scrolls away or sits under the system bar.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
                     SizedBox(
                       width: double.infinity,
                       height: 58,
@@ -600,10 +606,9 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                     Text(
                         zt('对手为模拟对手，非真人。', 'The opponent is simulated, not a live player.'),
                         style: const TextStyle(color: _dim, fontSize: 11)),
-                  ]),
-                ),
+                ]),
               ),
-            );
+              ]);
             },
           ),
         ),
