@@ -149,7 +149,8 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
               child: f == null
                   ? const Center(
                       child: CircularProgressIndicator(color: Color(0xFFE8C65A)))
-                  : ListView(
+                  : Center(child: ListView(
+                      shrinkWrap: true,
                       padding: EdgeInsets.symmetric(horizontal: 5.w),
                       children: [
                         SizedBox(height: 1.h),
@@ -219,7 +220,7 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
                           ),
                         ],
                       ],
-                    ),
+                    )),
             ),
             Padding(
               padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 2.h),

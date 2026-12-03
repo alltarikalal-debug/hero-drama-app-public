@@ -247,7 +247,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
             // 28 left the Start round button flush against the system bar on
             // 1080x2400, its lower edge clipped (screen pass, 1.1.9g). The
             // extra room keeps the button and its hint line clear of the bar.
-            padding: EdgeInsets.fromLTRB(pad + 12, 8, pad + 12, 12),
+            padding: EdgeInsets.fromLTRB(pad + 12, 8, pad + 12, 44),
             children: [
               Row(children: [
                 const HeroLogoSafeZone(height: 44),

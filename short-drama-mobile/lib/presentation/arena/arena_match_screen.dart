@@ -479,7 +479,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: cs.maxHeight),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 40),
                   child: Column(children: [
                     Row(children: [
                       const SmartBackButton(color: _text),
