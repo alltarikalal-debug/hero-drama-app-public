@@ -104,11 +104,11 @@ class _WorldMiniState extends State<WorldMini>
 enum EntryStyle { ink, fire, snow, petals, gold, classic }
 
 EntryStyle entryStyleFor(String id) => switch (id) {
-      'shenyue' => EntryStyle.ink,
-      'huoling' => EntryStyle.fire,
-      'xuelian' => EntryStyle.snow,
-      'fengyu' => EntryStyle.petals,
-      'jinlei' => EntryStyle.gold,
+      'shenyue' || 'luna' => EntryStyle.ink,
+      'huoling' || 'blaze' => EntryStyle.fire,
+      'xuelian' || 'frost' => EntryStyle.snow,
+      'fengyu' || 'viper' => EntryStyle.petals,
+      'jinlei' || 'thunder' => EntryStyle.gold,
       _ => EntryStyle.classic,
     };
 
@@ -337,8 +337,13 @@ class _WipePainter extends CustomPainter {
 
 const Map<String, String> _entryEmblem = {
   'huoling': '火',
+  'blaze': '火',
   'shenyue': '月',
+  'luna': '月',
   'fengyu': '风',
+  'viper': '风',
   'xuelian': '雪',
+  'frost': '雪',
   'jinlei': '金',
+  'thunder': '金',
 };

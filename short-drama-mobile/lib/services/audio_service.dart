@@ -48,16 +48,22 @@ class AudioService extends ChangeNotifier with WidgetsBindingObserver {
   static const Map<String, String> worldTrack = {
     'classic': 'assets/audio/music/theme_calm.ogg',
     'huoling': 'assets/audio/music/theme_fire.ogg',
+    'blaze': 'assets/audio/music/theme_fire.ogg',
     'jinlei': 'assets/audio/music/theme_fire.ogg',
+    'thunder': 'assets/audio/music/theme_fire.ogg',
     'shenyue': 'assets/audio/music/theme_calm.ogg',
+    'luna': 'assets/audio/music/theme_calm.ogg',
     'fengyu': 'assets/audio/music/theme_calm.ogg',
+    'viper': 'assets/audio/music/theme_calm.ogg',
     'xuelian': 'assets/audio/music/theme_calm.ogg',
+    'frost': 'assets/audio/music/theme_calm.ogg',
   };
   /// Same two CC0 tracks, shaped per world (speed) so each mode sounds
   /// different until more verified tracks are added.
   static const Map<String, double> worldSpeed = {
     'classic': 1.0, 'huoling': 1.0, 'jinlei': 1.12, 'shenyue': 0.9,
     'fengyu': 1.06, 'xuelian': 0.82,
+    'blaze': 1.0, 'thunder': 1.12, 'luna': 0.9, 'viper': 1.06, 'frost': 0.82,
   };
   static const Map<String, String> sfxFile = {
     'tap': 'assets/audio/sfx/tap.ogg',

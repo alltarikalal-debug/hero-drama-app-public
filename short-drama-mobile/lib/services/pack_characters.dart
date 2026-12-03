@@ -158,7 +158,16 @@ class PackCharacters {
   /// Always null in the shipping app.
   static String? qaOverride;
 
-  static String get activeId => qaOverride ?? HeroConfig.packCharacter;
+  /// The companion the user picked in the chooser (a pack id), or null when
+  /// none is chosen or Classic is. Set by CharacterService.
+  static String? chosenId;
+
+  static String get activeId {
+    final c = chosenId;
+    if (qaOverride != null) return qaOverride!;
+    if (c != null && byIdOrNull(c) != null) return c;
+    return HeroConfig.packCharacter;
+  }
 
   /// The character to draw, or null when the pack is switched off.
   static PackCharacter? get active => enabled ? byId(activeId) : null;

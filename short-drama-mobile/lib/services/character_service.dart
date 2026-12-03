@@ -1,4 +1,3 @@
-import '../core/zt.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -57,48 +56,35 @@ class CharacterService extends ChangeNotifier {
   static final String classicId = 'classic';
   static final String _key = 'character_choice_v1';
 
+  /// The five companions are the pack characters, so the chooser, the arena,
+  /// the watch-party lobby, the taste quiz and every avatar draw and name the
+  /// same characters. The older cast (Huo Ling and the rest) is gone from the
+  /// list; its ids only survive as the legacy-choice map below.
   static final List<HeroCharacter> all = [
-    HeroCharacter(
-        id: 'huoling',
-        name: 'Huo Ling',
-        tagline: zt('凤凰烈焰', 'Phoenix flame'),
-        subtitle: zt('热烈勇敢，总是第一个看下一集', 'Fiery and brave, always first to the next episode'),
-        accent: Color(0xFFC0392B),
-        accent2: Color(0xFFE8B04A),
-        outfits: []),
-    HeroCharacter(
-        id: 'shenyue',
-        name: 'Shen Yue',
-        tagline: zt('明月清泉', 'Moon and spring'),
-        subtitle: zt('沉静优雅，带一点神秘', 'Calm, graceful, a little mysterious'),
-        accent: Color(0xFF4A5BA8),
-        accent2: Color(0xFFC9D2F0),
-        outfits: []),
-    HeroCharacter(
-        id: 'fengyu',
-        name: 'Feng Yu',
-        tagline: zt('笑语清风', 'Laughter on the breeze'),
-        subtitle: zt('顽皮的风之灵，让你笑口常开', 'A playful wind spirit who keeps you smiling'),
-        accent: Color(0xFF3FA66A),
-        accent2: Color(0xFFE8C65A),
-        outfits: []),
-    HeroCharacter(
-        id: 'xuelian',
-        name: 'Xue Han',
-        tagline: zt('静中藏暖', 'Warmth in stillness'),
-        subtitle: zt('温柔的雪莲，心怀暖意', 'A gentle snow lotus with a warm heart'),
-        accent: Color(0xFFA89FD4),
-        accent2: Color(0xFFEAF2FF),
-        outfits: []),
-    HeroCharacter(
-        id: 'jinlei',
-        name: 'Jin Lei',
-        tagline: zt('护你周全的女帝', 'The empress who watches over you'),
-        subtitle: zt('雷霆女帝，守护你的追剧时光', 'Thunder empress, guarding your watch time'),
-        accent: Color(0xFF6B4FB3),
-        accent2: Color(0xFFE8C65A),
-        outfits: []),
+    for (final c in PackCharacters.all)
+      HeroCharacter(
+          id: c.id,
+          name: c.name,
+          tagline: c.tagline,
+          subtitle: c.tagline,
+          accent: _hex(c.accent),
+          accent2: Color.lerp(_hex(c.accent), Colors.white, 0.6)!,
+          outfits: const []),
   ];
+
+  static Color _hex(String h) =>
+      Color(0xFF000000 | int.parse(h.replaceFirst('#', ''), radix: 16));
+
+  /// Old cast id -> the pack character that now stands in its world, so a
+  /// saved choice, a quiz vote or a stored arena profile keeps working.
+  static const Map<String, String> legacyToPack = {
+    'huoling': 'blaze',
+    'shenyue': 'luna',
+    'fengyu': 'viper',
+    'xuelian': 'frost',
+    'jinlei': 'thunder',
+  };
+  static String? migrate(String? id) => id == null ? null : (legacyToPack[id] ?? id);
 
   late final Future<void> ready;
   bool _loaded = false;
@@ -182,10 +168,10 @@ class CharacterService extends ChangeNotifier {
   Future<void> _load() async {
     try {
       final p = await SharedPreferences.getInstance();
-      _choice = p.getString(_key);
+      _choice = migrate(p.getString(_key));
       // QA builds only: pre-pick a companion so the emulator skips the chooser.
       if (const bool.fromEnvironment('QA_CAPTURE') && _qaCompanion.isNotEmpty) {
-        _choice = _qaCompanion;
+        _choice = migrate(_qaCompanion);
       }
       for (final c in all) {
         final o = p.getString('character_outfit_${c.id}');
@@ -200,6 +186,7 @@ class CharacterService extends ChangeNotifier {
       await p.setInt('character_open_days', _openDays);
     } catch (_) {}
     _applyPalette();
+    PackCharacters.chosenId = (_choice == classicId) ? null : _choice;
     await refreshLevel();
     _loaded = true;
     notifyListeners();
@@ -211,12 +198,13 @@ class CharacterService extends ChangeNotifier {
   }
 
   Future<void> choose(String id) async {
-    _choice = id;
+    _choice = migrate(id);
+    PackCharacters.chosenId = (_choice == classicId) ? null : _choice;
     _applyPalette();
     notifyListeners();
     try {
       final p = await SharedPreferences.getInstance();
-      await p.setString(_key, id);
+      await p.setString(_key, _choice!);
     } catch (_) {}
   }
 }

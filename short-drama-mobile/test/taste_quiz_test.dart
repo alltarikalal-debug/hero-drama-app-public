@@ -20,7 +20,7 @@ void main() {
     await t.tap(find.byKey(const Key('quiz_choose')));
     await t.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
     await t.pump(const Duration(milliseconds: 500));
-    expect(svc.choice, 'fengyu');
+    expect(svc.choice, 'viper');
     await t.pump(const Duration(seconds: 3));
   });
 }

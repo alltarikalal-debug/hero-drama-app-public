@@ -512,12 +512,14 @@ class _CharPainter extends CustomPainter {
         final base = (i.isEven ? ch.accent2 : ch.accent);
         double x, y;
         switch (ch.id) {
+          case 'frost':
           case 'xuelian': // snow falls
             x = cx + math.sin(seed * 41 + p * tau) * w * 0.5 + (seed * 7 % 1 - 0.5) * w * 0.5;
             y = size.height * p;
             canvas.drawCircle(Offset(x, y), r + 0.6,
                 Paint()..color = Colors.white.withValues(alpha: 0.8 * a));
             continue;
+          case 'viper':
           case 'fengyu': // leaves blow sideways
             x = cx - w * 0.6 + p * w * 1.2;
             y = size.height * (0.15 + (seed * 5 % 1) * 0.7) + math.sin(p * tau * 2 + seed * 9) * 10;
@@ -528,6 +530,7 @@ class _CharPainter extends CustomPainter {
                 Paint()..color = base.withValues(alpha: 0.7 * a));
             canvas.restore();
             continue;
+          case 'luna':
           case 'shenyue': // slow moon dust
             x = cx + math.sin(seed * 31 + p * tau * 0.5) * w * 0.55;
             y = size.height * (1.0 - p * 0.6) - size.height * 0.2 * (seed % 1);
@@ -536,6 +539,7 @@ class _CharPainter extends CustomPainter {
                   ..color = const Color(0xFFCFE0FF).withValues(alpha: 0.7 * a)
                   ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2));
             continue;
+          case 'thunder':
           case 'jinlei': // gold flecks twinkle in place
             x = cx + (seed * 13 % 1 - 0.5) * w * 1.0;
             y = size.height * (0.1 + (seed * 17 % 1) * 0.8);

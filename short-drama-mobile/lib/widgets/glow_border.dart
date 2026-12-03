@@ -8,10 +8,15 @@ class WorldGlow {
   final Color base, line;
   static const Map<String, WorldGlow> byId = {
     'huoling': WorldGlow(Color(0xFF8E1B12), Color(0xFFFF4A2E)), // red / fire
+    'blaze': WorldGlow(Color(0xFF8E1B12), Color(0xFFFF4A2E)),
     'shenyue': WorldGlow(Color(0xFF14224F), Color(0xFFC8D4EA)), // navy / moon-silver
+    'luna': WorldGlow(Color(0xFF14224F), Color(0xFFC8D4EA)),
     'fengyu': WorldGlow(Color(0xFF14663A), Color(0xFF3CE08A)), // green
+    'viper': WorldGlow(Color(0xFF14663A), Color(0xFF3CE08A)),
     'xuelian': WorldGlow(Color(0xFF6FA8C8), Color(0xFFE6F6FF)), // ice white-blue
+    'frost': WorldGlow(Color(0xFF6FA8C8), Color(0xFFE6F6FF)),
     'jinlei': WorldGlow(Color(0xFF4B2390), Color(0xFFB66BFF)), // purple
+    'thunder': WorldGlow(Color(0xFF4B2390), Color(0xFFB66BFF)),
     'classic': WorldGlow(Color(0xFF6B7380), Color(0xFFE2E7EF)),
   };
   static WorldGlow of(String id) => byId[id] ?? byId['classic']!;

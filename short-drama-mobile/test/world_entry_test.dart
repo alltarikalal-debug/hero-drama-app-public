@@ -31,10 +31,10 @@ void main() {
     final log = <String>[];
     final svc = await _app(t, log);
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.byKey(const ValueKey('world-mini-huoling')), findsNothing);
+    expect(find.byKey(const ValueKey('world-mini-thunder')), findsNothing);
     await t.pump(const Duration(milliseconds: 1000));
-    expect(find.byKey(const ValueKey('world-mini-huoling')), findsOneWidget);
-    await t.tap(find.textContaining('Walk with Huo Ling'));
+    expect(find.byKey(const ValueKey('world-mini-thunder')), findsOneWidget);
+    await t.tap(find.textContaining('Walk with Thunder'));
     await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
     await t.pump(const Duration(milliseconds: 200));
     expect(find.byKey(const ValueKey('world-entry')), findsOneWidget);
@@ -42,7 +42,7 @@ void main() {
     await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
     await t.pump(const Duration(seconds: 3));
     expect(log, contains('/home'));
-    expect(svc.current?.id, 'huoling');
+    expect(svc.current?.id, 'thunder');
   });
 
   testWidgets('classic is one large card above the worlds, not a page in the carousel', (t) async {

@@ -56,7 +56,7 @@ class _TasteQuizScreenState extends State<TasteQuizScreen> {
   }
 
   Widget _result(BuildContext context) {
-    final id = quizResult(_votes);
+    final id = CharacterService.migrate(quizResult(_votes)) ?? '';
     final c = CharacterService.all.where((x) => x.id == id).firstOrNull;
     return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
       Text(zt('你的世界', 'Your world'), style: TextStyle(color: c?.accent2 ?? Colors.white70)),

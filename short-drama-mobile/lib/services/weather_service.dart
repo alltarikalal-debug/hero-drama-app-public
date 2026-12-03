@@ -32,10 +32,15 @@ class WeatherService extends ChangeNotifier {
   static const Map<String, List<WxKind>> byWorld = {
     'classic': [WxKind.rain, WxKind.clouds],
     'huoling': [WxKind.sparks, WxKind.storm],
+    'blaze': [WxKind.sparks, WxKind.storm],
     'jinlei': [WxKind.storm, WxKind.sparks],
+    'thunder': [WxKind.storm, WxKind.sparks],
     'shenyue': [WxKind.clouds, WxKind.rain],
+    'luna': [WxKind.clouds, WxKind.rain],
     'fengyu': [WxKind.petals, WxKind.rain],
+    'viper': [WxKind.petals, WxKind.rain],
     'xuelian': [WxKind.snow, WxKind.clouds],
+    'frost': [WxKind.snow, WxKind.clouds],
   };
 
   static const Map<WxKind, String?> sound = {

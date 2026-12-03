@@ -20,6 +20,11 @@ const Map<String, String> _names = {
   'fengyu': 'Feng Yu',
   'xuelian': 'Xue Han',
   'jinlei': 'Jin Lei',
+  'blaze': 'Blaze',
+  'luna': 'Luna',
+  'viper': 'Viper',
+  'frost': 'Frost',
+  'thunder': 'Thunder',
   'classic': 'Classic',
 };
 const Map<String, String> _namesZh = {
@@ -28,6 +33,11 @@ const Map<String, String> _namesZh = {
   'fengyu': '风羽',
   'xuelian': '雪寒',
   'jinlei': '金蕾',
+  'blaze': 'Blaze',
+  'luna': 'Luna',
+  'viper': 'Viper',
+  'frost': 'Frost',
+  'thunder': 'Thunder',
   'classic': '经典',
 };
 

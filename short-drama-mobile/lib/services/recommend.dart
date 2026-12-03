@@ -4,10 +4,15 @@ import '../core/zt.dart';
 /// The genre each character likes (matches the demo genres).
 final kCharacterGenre = {
   'huoling': 'Revenge',
+  'blaze': 'Revenge',
   'shenyue': 'Romance',
+  'luna': 'Romance',
   'fengyu': 'Fantasy',
+  'viper': 'Fantasy',
   'xuelian': 'Suspense',
+  'frost': 'Suspense',
   'jinlei': 'CEO / Billionaire',
+  'thunder': 'CEO / Billionaire',
 };
 
 final ZhNames kCharacterCn = ZhNames();

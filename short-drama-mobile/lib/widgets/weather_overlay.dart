@@ -8,14 +8,19 @@ import '../services/weather_service.dart';
 Color weatherTintFor(String worldId) {
   switch (worldId) {
     case 'huoling':
+    case 'blaze':
       return const Color(0xFFFFB27A);
     case 'shenyue':
+    case 'luna':
       return const Color(0xFFB9CCF2);
     case 'fengyu':
+    case 'viper':
       return const Color(0xFFBFE6CF);
     case 'xuelian':
+    case 'frost':
       return const Color(0xFFE6F0FF);
     case 'jinlei':
+    case 'thunder':
       return const Color(0xFFC9B2FF);
     default:
       return const Color(0xFFE4EAF5);

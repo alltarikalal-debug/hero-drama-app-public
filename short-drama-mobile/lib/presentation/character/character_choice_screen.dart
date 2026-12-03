@@ -664,10 +664,15 @@ class _ShimmerBorder extends CustomPainter {
 
 const Map<String, String> _emblem = {
   'huoling': '火',
+  'blaze': '火',
   'shenyue': '月',
+  'luna': '月',
   'fengyu': '风',
+  'viper': '风',
   'xuelian': '雪',
+  'frost': '雪',
   'jinlei': '金',
+  'thunder': '金',
 };
 
 /// Traditional cloud-scroll rim: a row of small scallops along the top and
