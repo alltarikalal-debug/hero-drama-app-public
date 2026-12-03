@@ -20,6 +20,7 @@ import '../../models/user/user_model.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/legal_url_launcher.dart';
 import '../../services/user_provider.dart';
+import '../../services/api/mock_api.dart';
 import '../../widgets/top_toast.dart';
 import '../account/account_helpers.dart';
 import '../account/coin_history_screen.dart';
@@ -47,8 +48,20 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
   final ValueNotifier<bool> _googleBusy = ValueNotifier(false);
   final ValueNotifier<bool> _appleBusy = ValueNotifier(false);
 
+  void _onBalance() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // The header chip reads this feed; the profile must show the same number.
+    MockApi.balanceFeed.addListener(_onBalance);
+  }
+
   @override
   void dispose() {
+    MockApi.balanceFeed.removeListener(_onBalance);
     _googleBusy.dispose();
     _appleBusy.dispose();
     super.dispose();
@@ -195,7 +208,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
     final user = userProvider.user;
     final isVip = userProvider.isPro;
     final isGuest = userProvider.isAnonymous;
-    final coins = user?.coinBalance ?? 0;
+    final coins = MockApi.balanceFeed.value ?? user?.coinBalance ?? 0;
 
     final name = (user?.displayName?.isNotEmpty ?? false)
         ? user!.displayName!
@@ -274,7 +287,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
         ),
         // Reserved bubble home: the header band under the avatar. The rest of
         // the page is keep-out, so this is the only place a bubble lands here.
-        const BubbleLandingSlot(child: SizedBox(height: 112, width: double.infinity)),
+        const BubbleLandingSlot(child: SizedBox(height: 164, width: double.infinity)),
         SizedBox(height: 2.h),
 
         if (!isVip)

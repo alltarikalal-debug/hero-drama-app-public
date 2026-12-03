@@ -321,6 +321,10 @@ class _BubbleLayerState extends State<BubbleLayer>
           h);
       // A reserved slot is the screen saying "the bubble lives here", so it
       // wins over keep-out; only another bubble can veto it.
+      // A slot smaller than the bubble would push it onto the content around
+      // it (the chip above, the banner below), so it only counts when the
+      // whole bubble fits inside.
+      if (slot.height < h || slot.width < s) continue;
       if (freeOfBubbles(cand)) return cand.topLeft;
     }
     for (var i = 0; i < 120; i++) {
@@ -336,6 +340,30 @@ class _BubbleLayerState extends State<BubbleLayer>
       }
     }
     return null;
+  }
+
+  /// A bubble was verified clear when it landed, but the page can scroll
+  /// under it afterwards. One that now sits on a keep-out (and is not resting
+  /// in its reserved slot) leaves instead of covering what the viewer reads.
+  void _sweepCovering(Size screen) {
+    final s = BubbleLayer.sizeFor(screen);
+    final h = BubbleLayer.heightFor(screen);
+    final slots = BubbleKeepOut.slots;
+    final bad = <_B>[];
+    for (final b in _bubbles) {
+      if (b.popped || AppKnobs.bubbleQaPinned) continue;
+      final fall = (b.c.value * AppKnobs.bubbleRiseSeconds / BubbleLayer.kFallSeconds);
+      if (fall < 1) continue; // still falling in; the landing was verified
+      final r = Rect.fromLTWH(b.settledAt.dx, b.settledAt.dy, s, h);
+      final inSlot = slots.any((z) => z.inflate(4).contains(r.center));
+      if (!inSlot && BubbleKeepOut.hits(r, pad: 0)) bad.add(b);
+    }
+    if (bad.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final b in bad) {
+        if (mounted && _bubbles.contains(b) && !b.popped) _remove(b);
+      }
+    });
   }
 
   Future<void> _pop(_B b) async {
@@ -456,17 +484,23 @@ class _BubbleLayerState extends State<BubbleLayer>
                   decoration: BoxDecoration(
                       color: const Color(0xE6160F1D),
                       borderRadius: BorderRadius.circular(10)),
-                  child: Text(
-                    b.series.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: label,
-                        fontWeight: FontWeight.w800,
-                        height: 1.1,
-                        decoration: TextDecoration.none),
+                  // The bubble lives in an overlay with no Material above it, so a
+                  // bare Text falls back to the monospace, underlined debug
+                  // style. A transparent Material gives it the app font.
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Text(
+                      b.series.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: label,
+                          fontWeight: FontWeight.w800,
+                          height: 1.1,
+                          decoration: TextDecoration.none),
+                    ),
                   ),
                 ),
               ),
@@ -499,6 +533,7 @@ class _BubbleLayerState extends State<BubbleLayer>
         animation: Listenable.merge([..._bubbles.map((b) => b.c), _fly]),
         builder: (_, __) {
           final kids = <Widget>[];
+          _sweepCovering(size);
           for (final b in _bubbles) {
             final p = b.popped ? b.at : _pos(b, size);
             if (!b.popped) {
