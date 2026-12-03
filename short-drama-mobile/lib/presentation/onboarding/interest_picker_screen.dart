@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/weather_layer.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../models/drama/catalogue_facets.dart';
@@ -43,6 +44,10 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
         Navigator.of(context).pop();
       }
     });
+    // A form with a bottom CTA: the lightning crossed the subtitle and Skip,
+    // and the weather companion stood on the Continue button (owner report,
+    // 19:53).
+    WeatherLayer.hold();
     final o = widget.facetsOverride;
     if (o != null) {
       _facets = o;
@@ -86,9 +91,29 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
   }
 
   @override
+  void dispose() {
+    WeatherLayer.release();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final f = _facets;
-    return Scaffold(
+    return Theme(
+      data: Theme.of(context).copyWith(
+        // D4: the chips' dark fill sat on the dark background; the border and
+        // the selected fill carry the contrast now.
+        chipTheme: ChipThemeData(
+          backgroundColor: const Color(0xFF2A1218),
+          selectedColor: const Color(0xFFE8C65A).withValues(alpha: 0.30),
+          disabledColor: const Color(0xFF2A1218),
+          side: const BorderSide(color: Color(0x66E8C65A)),
+          labelStyle: const TextStyle(color: Colors.white, fontSize: 13),
+          secondaryLabelStyle: const TextStyle(color: Colors.white, fontSize: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        ),
+      ),
+      child: Scaffold(
       backgroundColor: _cw(const Color(0xFF12060A), AppTheme.backgroundDarkBlue),
       body: SafeArea(
         child: Column(
@@ -201,6 +226,7 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

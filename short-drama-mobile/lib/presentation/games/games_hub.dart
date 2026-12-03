@@ -31,7 +31,16 @@ class _GamesHubState extends State<GamesHub> {
     return BubbleKeepOutZone(
         child: Stack(children: [
       IndexedStack(index: _i, children: [
-        SnakeScreen(isTabActive: widget.isTabActive && _i == 0, onClose: widget.onClose),
+        // The toggle lives at the bottom of this page, so the Snake screen
+        // keeps that band clear: the joystick used to sit on top of it and
+        // covered half of the Match-3 label (owner report, 19:53). The
+        // joystick's own bottom edge lands 5 px above the toggle's top edge at
+        // 360 and at 411.
+        Padding(
+          padding: const EdgeInsets.only(bottom: 90),
+          child: SnakeScreen(
+              isTabActive: widget.isTabActive && _i == 0, onClose: widget.onClose),
+        ),
         Padding(padding: const EdgeInsets.only(top: 56), child: const Match3Screen()),
       ]),
       Positioned(

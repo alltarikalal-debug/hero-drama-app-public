@@ -72,12 +72,26 @@ class WeatherService extends ChangeNotifier {
   }) =>
       enabled && remoteOn && !blocked && !eventActive && sinceLast >= gap;
 
-  /// Gap between events for a frequency level (1 rare, 2 normal, 3 often).
-  /// Normal is the owner's number: about ten seconds of clear sky, then the
-  /// next event, so browsing keeps showing weather instead of one burst.
-  static Duration gapFor(int freq, math.Random r) {
-    final base = switch (freq) { 1 => 25, 3 => 7, _ => 10 };
-    return Duration(seconds: base + r.nextInt(base ~/ 2 + 1));
+  /// The owner's cadence (19:55): a phenomenon every 10 seconds, with 3
+  /// seconds of clear sky between one and the next. Start to start is [cycle],
+  /// so each phenomenon runs for [cycle] minus [clearGap].
+  static const Duration cycle = Duration(seconds: 10);
+  static const Duration clearGap = Duration(seconds: 3);
+
+  /// Start-to-start gap for a frequency level (1 rare, 2 normal, 3 often).
+  /// Level 2 is the owner's number, exactly; the other levels scale the cycle
+  /// and keep the same clear gap.
+  static Duration gapFor(int freq, math.Random r) => switch (freq) {
+        1 => const Duration(seconds: 25),
+        3 => const Duration(seconds: 7),
+        _ => cycle,
+      };
+
+  /// How long one phenomenon is on screen: the cycle minus the clear gap, never
+  /// shorter than the gap itself.
+  static Duration eventFor(Duration period) {
+    final d = period - clearGap;
+    return d < clearGap ? clearGap : d;
   }
 
   bool enabled = true;
@@ -196,6 +210,19 @@ class WeatherService extends ChangeNotifier {
   }
 
   void _check() {
+    // Watching an episode is a clean picture: no phenomenon at all, and one that
+    // is already running stops instead of playing on over the video (19:55).
+    if (blocked) {
+      if (current != null) {
+        _stop();
+        notifyListeners();
+      }
+      return;
+    }
+    // Classic is a plain series app: no weather at all, not even the calm kinds
+    // (owner, 19:55). The layer already draws nothing there; this stops the
+    // scheduler and the ambient sound too.
+    if (worldId() == 'classic') return;
     if (!canFire(
       enabled: enabled,
       remoteOn: remoteOn,
@@ -230,10 +257,13 @@ class WeatherService extends ChangeNotifier {
   /// "never over video / dialogs" rule even for previews.
   bool trigger(WxKind kind) {
     if (current != null || blocked) return false;
-    final dur = Duration(seconds: kind == WxKind.storm ? 8 : 6);
+    // No world weather in Classic, including a manual preview.
+    if (worldId() == 'classic') return false;
+    final period = gapFor(frequency, _rand);
+    final dur = eventFor(period);
     current = WeatherEvent(kind, dur, ++_seq);
     _last = DateTime.now();
-    _gap = gapFor(frequency, _rand);
+    _gap = period;
     final s = sound[kind];
     if (s != null) AudioService.instance?.ambient(s);
     _cancelThunder();

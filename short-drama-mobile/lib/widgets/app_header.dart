@@ -92,6 +92,9 @@ class _AppHeaderState extends State<AppHeader> {
               fit: BoxFit.cover,
             ),
           ),
+          // Clearance for the tile: the coin chip used to sit on its edge and
+          // the tile read as clipped (owner report, 19:53).
+          SizedBox(width: 2.w),
           const Spacer(),
           IntrinsicWidth(
             child: HeaderGlassChip(

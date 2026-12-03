@@ -146,7 +146,9 @@ class _CharacterPeekState extends State<CharacterPeek>
                         talking: true),
               ),
               Flexible(
-                child: Container(
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Container(
                   margin: const EdgeInsets.only(bottom: 26),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -162,6 +164,7 @@ class _CharacterPeekState extends State<CharacterPeek>
                   child: Text(widget.line,
                       style: const TextStyle(
                           color: Colors.white, fontSize: 12.5, height: 1.25)),
+                ),
                 ),
               ),
             ],

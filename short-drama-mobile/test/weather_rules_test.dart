@@ -19,6 +19,26 @@ void main() {
     final r = math.Random(1);
     expect(WeatherService.gapFor(3, r) < WeatherService.gapFor(1, r), isTrue);
   });
+  test('one phenomenon every 10 s, with a 3 s clear gap', () {
+    // The owner's cadence: start to start is 10 s, and the last 3 s of each
+    // cycle are clear, so a phenomenon runs for 7 s.
+    expect(WeatherService.gapFor(2, math.Random(1)), WeatherService.cycle);
+    expect(WeatherService.eventFor(WeatherService.cycle).inSeconds, 7);
+    expect(WeatherService.cycle - WeatherService.eventFor(WeatherService.cycle),
+        WeatherService.clearGap);
+  });
+  test('a running phenomenon lasts the cycle minus the gap', () {
+    final w = WeatherService.forTest()..worldId = (() => 'thunder');
+    addTearDown(w.dispose);
+    expect(w.trigger(WxKind.storm), isTrue);
+    expect(w.current!.duration.inSeconds, 7);
+  });
+  test('classic fires nothing at all', () {
+    final w = WeatherService.forTest()..worldId = (() => 'classic');
+    addTearDown(w.dispose);
+    expect(w.trigger(WxKind.rain), isFalse);
+    expect(w.current, isNull);
+  });
   test('calm mode persists', () async {
     SharedPreferences.setMockInitialValues({});
     final w = WeatherService.instance;

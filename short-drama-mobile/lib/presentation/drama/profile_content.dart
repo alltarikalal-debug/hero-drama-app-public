@@ -228,6 +228,10 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
     // taps with no clean landing area, so a poster bubble waits instead of
     // sitting on a setting.
     return BubbleKeepOutZone(
+      // A gap under the header's gold hairline: a scrolled row used to be cut
+      // right against it and read as a sliver of card (owner report, 19:53).
+      child: Padding(
+        padding: const EdgeInsets.only(top: 6),
         child: ListView(
       padding: EdgeInsets.only(top: 2.h, bottom: 4.h),
       children: [
@@ -443,7 +447,9 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
             ),
           ),
       ],
-    ));
+        ),
+      ),
+    );
   }
 
   Widget _chip(

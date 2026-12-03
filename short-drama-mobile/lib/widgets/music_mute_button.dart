@@ -64,7 +64,7 @@ class _MusicMuteButtonState extends State<MusicMuteButton>
         // Rewards, My List, Profile and Games (owner report, 19:21), so the
         // button moves to 112 and the ring no longer grows past its own box.
         return Positioned(
-          left: 112,
+          left: 120,
           top: MediaQuery.of(context).padding.top + 4,
           child: Stack(
               alignment: Alignment.center,

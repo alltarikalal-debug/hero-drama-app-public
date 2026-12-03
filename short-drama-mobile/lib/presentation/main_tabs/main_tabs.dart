@@ -195,9 +195,16 @@ class _MainTabsState extends State<MainTabs>
   /// doing (D14: the Arena match). Skipping counts as asked.
   static bool _interestsAsked = false;
 
+  /// A QA boot opens one named screen; the first-run picker must not sit on
+  /// top of it, which is what made the screen pass see the picker for its
+  /// whole run.
+  static const String _qaStartScreen = String.fromEnvironment('QA_START_SCREEN');
+  static const String _qaStartRoute = String.fromEnvironment('QA_START_ROUTE');
+
   Future<void> _maybeShowInterests() async {
     // One picker at a time, whichever shell instance asks.
     if (_interestsUp || _interestsAsked) return;
+    if (_qaStartScreen.isNotEmpty || _qaStartRoute.isNotEmpty) return;
     _interestsUp = true;
     _interestsAsked = true;
     try {

@@ -104,6 +104,8 @@ class _WeatherLayerState extends State<WeatherLayer>
     // An Arena room asked for a clean surface: rain and lightning over a
     // leaderboard, the lobby buttons and the rank rows made them unreadable.
     if (WeatherLayer.held.value > 0) return const SizedBox.shrink();
+    // Watching an episode: no effects at all over the video (owner, 19:55).
+    if (_w.blocked) return const SizedBox.shrink();
     final e = _w.current;
     if (e == null || _w.calm) return const SizedBox.shrink();
     if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
@@ -580,19 +582,26 @@ class _Reactor extends StatelessWidget {
                   ),
                 ),
               ),
-              Container(
-                margin: const EdgeInsets.only(bottom: 30),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                constraints: const BoxConstraints(maxWidth: 170),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.78),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: ch.accent2.withValues(alpha: 0.6)),
+              // This layer sits above the Navigator, so there is no Material
+              // ancestor here: without one the line draws in the fallback
+              // monospace face with a yellow double underline (owner report,
+              // 19:53).
+              Material(
+                type: MaterialType.transparency,
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 30),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  constraints: const BoxConstraints(maxWidth: 170),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.78),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: ch.accent2.withValues(alpha: 0.6)),
+                  ),
+                  child: Text(CharacterLines.of(lineKey, salt: salt),
+                      style: const TextStyle(
+                          color: Colors.white, fontSize: 12.5, height: 1.25)),
                 ),
-                child: Text(CharacterLines.of(lineKey, salt: salt),
-                    style: const TextStyle(
-                        color: Colors.white, fontSize: 12.5, height: 1.25)),
               ),
             ],
           ),

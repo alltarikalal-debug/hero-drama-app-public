@@ -5,11 +5,14 @@ import 'package:flutter/material.dart';
 import '../../core/hero_config.dart';
 import '../../core/zt.dart';
 import '../../services/arena/arena_social.dart';
+import '../../services/arena/arena_watch.dart';
+import '../../services/drama/drama_service.dart';
 import '../../services/level_service.dart';
 import '../../services/pack_characters.dart';
 import '../../widgets/character_peek.dart';
 import '../../widgets/weather_layer.dart';
 import '../../services/arena/arena_sound.dart';
+import '../drama/drama_navigation.dart';
 import 'arena_duel_stage.dart';
 import 'arena_mute_button.dart';
 import '../../theme/app_theme.dart';
@@ -43,6 +46,7 @@ class ArenaMatchScreen extends StatefulWidget {
     this.round = 1,
     this.modeTitle,
     this.opponentCharId,
+    this.watchOpener,
   });
 
   final String opponentName;
@@ -56,6 +60,10 @@ class ArenaMatchScreen extends StatefulWidget {
   /// The figure the lobby showed for this opponent, so the name and the
   /// portrait can never disagree.
   final String? opponentCharId;
+
+  /// What "Watch to power up" does. Null opens the user's next episode in the
+  /// real player; tests inject their own so no network is needed.
+  final Future<bool> Function(BuildContext context)? watchOpener;
 
   @override
   State<ArenaMatchScreen> createState() => _ArenaMatchScreenState();
@@ -191,6 +199,75 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
     if (mounted) _leaveToWatch();
   }
 
+  /// Set while the player is opening, so a double tap cannot open two.
+  bool _opening = false;
+
+  /// "Watch to power up" opens the user's next episode in the real player
+  /// (continue watching, else the catalogue's first episode) and re-reads the
+  /// watch counters on return, so the bar shows the episode that was watched.
+  Future<void> _watchNextEpisode() async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      final opener = widget.watchOpener ?? _openNextEpisode;
+      final opened = await opener(context);
+      if (!mounted) return;
+      if (opened) await _loadPower();
+    } finally {
+      _opening = false;
+    }
+  }
+
+  /// Opens the next episode. Returns false when there is nothing to open or the
+  /// catalogue cannot be reached, and then leaves the round the way the button
+  /// always did, so it is never dead.
+  Future<bool> _openNextEpisode(BuildContext ctx) async {
+    final nav = Navigator.of(ctx);
+    try {
+      final history = await DramaService.instance.fetchWatchHistory(limit: 5);
+      final pick = arenaWatchPick(history);
+      if (pick != null) {
+        final episodes =
+            await DramaService.instance.fetchEpisodes(pick.series.id);
+        if (!mounted) return false;
+        if (episodes.isNotEmpty) {
+          await DramaNav.openPlayer(ctx,
+              series: pick.series,
+              episodes: episodes,
+              startIndex: pick.startIndex.clamp(0, episodes.length - 1));
+          return true;
+        }
+      }
+      final list = await DramaService.instance.fetchForYou(limit: 1);
+      if (!mounted) return false;
+      if (list.isEmpty) {
+        _popToShell(nav);
+        return false;
+      }
+      final detail =
+          await DramaService.instance.fetchSeriesDetail(list.first.id);
+      if (!mounted) return false;
+      if (detail == null || detail.episodes.isEmpty) {
+        _popToShell(nav);
+        return false;
+      }
+      await DramaNav.openPlayer(ctx,
+          series: detail.series, episodes: detail.episodes);
+      return true;
+    } catch (_) {
+      if (mounted) _popToShell(nav);
+      return false;
+    }
+  }
+
+  void _popToShell(NavigatorState nav) {
+    if (nav.canPop()) {
+      nav.popUntil((r) => r.isFirst);
+    } else if (mounted) {
+      SmartBackButton.goHome(context);
+    }
+  }
+
   /// Leaves the match without resetting the navigation stack. Pushing a fresh
   /// '/home' remounts the tab shell, and its first-run gates then opened the
   /// interest picker over the match (D14). Popping back lands on the shell that
@@ -199,12 +276,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   void _leaveToWatch() {
     if (_leaving) return;
     _leaving = true;
-    final nav = Navigator.of(context);
-    if (nav.canPop()) {
-      nav.popUntil((r) => r.isFirst);
-    } else {
-      SmartBackButton.goHome(context);
-    }
+    _popToShell(Navigator.of(context));
   }
 
   /// What one cheer is worth: a twentieth of the ceiling, so a cheer is a
@@ -334,7 +406,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                       height: 58,
                       child: FilledButton(
                         key: const ValueKey('arena-match-watch'),
-                        onPressed: _over ? _settle : _leaveToWatch,
+                        onPressed: _over ? _settle : _watchNextEpisode,
                         style: FilledButton.styleFrom(
                           backgroundColor: _crimson,
                           padding: EdgeInsets.zero,
