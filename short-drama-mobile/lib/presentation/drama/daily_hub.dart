@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/drama/genre_model.dart';
 import '../../models/drama/series_model.dart';
 import '../../services/app_config_service.dart';
+import '../../services/character_service.dart';
+import 'package:provider/provider.dart' as prov;
 import '../../services/drama/drama_service.dart';
 import '../../services/engagement.dart';
 import '../../services/level_service.dart';
@@ -45,6 +47,16 @@ class QuestStore {
 }
 
 /// Daily hub on the Rewards tab: fortune stick, weekly quest, peak hour.
+/// True when the app is in Classic; a screen without the character service
+/// (tests, previews) counts as a world screen.
+bool _classic(BuildContext context) {
+  try {
+    return prov.Provider.of<CharacterService>(context, listen: true).isClassic;
+  } catch (_) {
+    return false;
+  }
+}
+
 class DailyHubCard extends StatefulWidget {
   const DailyHubCard({super.key});
   @override
@@ -151,9 +163,11 @@ class _DailyHubCardState extends State<DailyHubCard> {
           ]),
           if (_series != null)
             TextButton(
-              style: TextButton.styleFrom(foregroundColor: const Color(0xFFF5D98A)),
+              style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFF5D98A)),
               onPressed: () => DramaNav.openSeries(context, _series!),
-              child: Text(zt('今日推荐  ${_series!.title}  >', 'Today\'s pick  ${_series!.title}  >')),
+              child: Text(zt('今日推荐  ${_series!.title}  >',
+                  'Today\'s pick  ${_series!.title}  >')),
             ),
         ],
         TextButton(
@@ -174,7 +188,8 @@ class _DailyHubCardState extends State<DailyHubCard> {
                   color: gold, fontWeight: FontWeight.w700, fontSize: 15)),
           TextButton(
             key: const Key('featured_open'),
-          style: TextButton.styleFrom(foregroundColor: const Color(0xFFF5D98A)),
+            style:
+                TextButton.styleFrom(foregroundColor: const Color(0xFFF5D98A)),
             onPressed: () => DramaNav.openSeries(context, _featured!),
             child: Text('${_featured!.title}  >'),
           ),
@@ -185,7 +200,9 @@ class _DailyHubCardState extends State<DailyHubCard> {
               style: TextStyle(
                   color: gold, fontWeight: FontWeight.w700, fontSize: 15)),
           const SizedBox(height: 6),
-          Text('Finish 3 series in "$qg" this week  ($_qn/3)  +60 XP',
+          Text(
+              'Finish 3 series in "$qg" this week  ($_qn/3)'
+              '${_classic(context) ? '' : '  +60 XP'}',
               key: const Key('quest_text'),
               softWrap: true,
               style: const TextStyle(color: Colors.white, fontSize: 13)),
@@ -196,15 +213,19 @@ class _DailyHubCardState extends State<DailyHubCard> {
               backgroundColor: Colors.white12),
         ],
         const Divider(height: 22),
-        TextButton(
-          key: const Key('quiz_open'),
-          style: TextButton.styleFrom(foregroundColor: const Color(0xFFF5D98A)),
-          onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const TasteQuizScreen())),
-          child: Text(zt('品味测试  Which world suits you? (5 questions)', 'Which world suits you? (5 questions)')),
-        ),
-        Text(
-            'Peak hour today: $peak:00 to ${peak + 1}:00, watch points x2',
+        // The taste quiz is how a viewer picks a world: a Worlds-layer entry,
+        // so Classic does not show it.
+        if (!_classic(context))
+          TextButton(
+            key: const Key('quiz_open'),
+            style:
+                TextButton.styleFrom(foregroundColor: const Color(0xFFF5D98A)),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const TasteQuizScreen())),
+            child: Text(zt('品味测试  Which world suits you? (5 questions)',
+                'Which world suits you? (5 questions)')),
+          ),
+        Text('Peak hour today: $peak:00 to ${peak + 1}:00, watch points x2',
             key: const Key('peak_text'),
             style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
       ]),

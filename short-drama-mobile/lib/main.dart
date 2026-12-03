@@ -185,7 +185,14 @@ class MyApp extends StatelessWidget {
                 child: Stack(children: [
                   Positioned.fill(child: AppLockGate(child: child!)),
                   const WeatherLayer(),
-                  const BubbleLayer(),
+                  // The poster bubbles are part of the Worlds layer: Classic
+                  // gets none of it.
+                  Builder(builder: (ctx) {
+                    final chars = ctx.watch<CharacterService>();
+                    return chars.isClassic
+                        ? const SizedBox.shrink()
+                        : const BubbleLayer();
+                  }),
                   const MusicMuteButton(),
                 ]),
               );

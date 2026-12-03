@@ -96,9 +96,12 @@ class _WeatherLayerState extends State<WeatherLayer>
     }
     CharacterService? chars;
     try {
-      chars = Provider.of<CharacterService>(context, listen: false);
+      chars = Provider.of<CharacterService>(context, listen: true);
     } catch (_) {}
-    final ch = (chars == null || chars.isClassic) ? null : chars.current;
+    // Classic is a plain series app: no weather at all, not even the calm
+    // kinds (rain and clouds used to run there).
+    if (chars != null && chars.isClassic) return const SizedBox.shrink();
+    final ch = chars?.current;
     final cs = chars;
     _w.worldId = () => (cs == null || cs.isClassic) ? 'classic' : (cs.current?.id ?? 'classic');
     return Positioned.fill(

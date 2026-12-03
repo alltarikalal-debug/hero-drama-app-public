@@ -2,11 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../services/character_service.dart';
+import 'package:provider/provider.dart' as prov;
 
 /// Streak flame + level ring shown under the coin balance on the Rewards tab.
 ///
 /// Left: a circular progress ring of XP toward the next level with the level
 /// number in the centre. Right: a flame chip with the current streak count.
+///
+/// Classic is a plain series app with no Worlds progression, so there it shows
+/// the streak chip only: no level, no XP. Coins, streak and the daily reward
+/// stay.
 class StreakLevelHeader extends StatelessWidget {
   const StreakLevelHeader({
     super.key,
@@ -21,8 +27,18 @@ class StreakLevelHeader extends StatelessWidget {
   final int xp;
   final int nextLevelXp;
 
+  bool _classic(BuildContext context) {
+    try {
+      return prov.Provider.of<CharacterService>(context, listen: true)
+          .isClassic;
+    } catch (_) {
+      return false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final classic = _classic(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor =
         isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
@@ -34,6 +50,48 @@ class StreakLevelHeader extends StatelessWidget {
     final floor = 100 * (level - 1) * (level - 1);
     final span = nextLevelXp - floor;
     final progress = span > 0 ? ((xp - floor) / span).clamp(0.0, 1.0) : 0.0;
+
+    final streakChip = Container(
+      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.9.h),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFF6D00).withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: const Color(0xFFFF6D00).withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.local_fire_department,
+            color: Color(0xFFFF6D00),
+            size: 18,
+          ),
+          SizedBox(width: 1.w),
+          Text(
+            '$streak',
+            style: TextStyle(
+              color: textColor,
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          SizedBox(width: 1.w),
+          Text(
+            streak == 1 ? 'day' : 'days',
+            style: TextStyle(color: subColor, fontSize: 9.sp),
+          ),
+        ],
+      ),
+    );
+
+    if (classic) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: 4.w),
+        child: Row(children: [streakChip]),
+      );
+    }
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 4.w),
@@ -107,40 +165,7 @@ class StreakLevelHeader extends StatelessWidget {
             ),
           ),
           // Streak flame chip.
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.9.h),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFF6D00).withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: const Color(0xFFFF6D00).withValues(alpha: 0.35),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.local_fire_department,
-                  color: Color(0xFFFF6D00),
-                  size: 18,
-                ),
-                SizedBox(width: 1.w),
-                Text(
-                  '$streak',
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                SizedBox(width: 1.w),
-                Text(
-                  streak == 1 ? 'day' : 'days',
-                  style: TextStyle(color: subColor, fontSize: 9.sp),
-                ),
-              ],
-            ),
-          ),
+          streakChip,
         ],
       ),
     );

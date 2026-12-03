@@ -32,6 +32,8 @@ import 'widgets/series_poster_card.dart';
 import 'widgets/promo_banner.dart';
 import 'widgets/sponsor_strip.dart';
 import '../../widgets/bubble_keepout.dart';
+import 'package:provider/provider.dart' as prov;
+import '../../services/character_service.dart';
 
 /// Genre chip selected on the Popular feed (null = All).
 final discoverGenreChipProvider = StateProvider<String?>((_) => null);
@@ -828,43 +830,61 @@ class _BecauseYouWatched extends StatelessWidget {
   }
 }
 
-/// Arena entry on Home. Adds one card; removes nothing. Works in Classic and worlds.
+/// True when the app is in Classic. A screen pumped without the character
+/// service (tests, previews) counts as a world screen.
+bool _classicMode(BuildContext context) {
+  try {
+    return prov.Provider.of<CharacterService>(context, listen: true).isClassic;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Arena entry on Home. Adds one card; removes nothing. Hidden in Classic.
 class _ArenaEntry extends StatelessWidget {
   const _ArenaEntry();
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-      valueListenable: HomePrefs.instance.showArena,
-      // Two switches, one meaning: the viewer's own preference and the
-      // dashboard's `arena.enabled`. Either one off removes the entry.
-      builder: (context, on, _) => !on || !HeroConfig.arenaEnabled
-          ? const SizedBox.shrink()
-          : Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-              child: Material(
-                color: const Color(0xFF2B2118),
-                borderRadius: BorderRadius.circular(14),
-                child: InkWell(
+  Widget build(BuildContext context) {
+    // Classic is a plain series app; the Arena belongs to the Worlds layer.
+    if (_classicMode(context)) {
+      return const SizedBox.shrink();
+    }
+    return ValueListenableBuilder<bool>(
+        valueListenable: HomePrefs.instance.showArena,
+        // Two switches, one meaning: the viewer's own preference and the
+        // dashboard's `arena.enabled`. Either one off removes the entry.
+        builder: (context, on, _) => !on || !HeroConfig.arenaEnabled
+            ? const SizedBox.shrink()
+            : Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Material(
+                  color: const Color(0xFF2B2118),
                   borderRadius: BorderRadius.circular(14),
-                  onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const ArenaScreen())),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    child: Row(children: [
-                      Icon(Icons.emoji_events_rounded,
-                          color: Color(0xFFE8C77B)),
-                      SizedBox(width: 10),
-                      Expanded(
-                          child: Text('ARENA  ·  see your rank',
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.5))),
-                      Icon(Icons.chevron_right_rounded, color: Colors.white70),
-                    ]),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ArenaScreen())),
+                    child: const Padding(
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      child: Row(children: [
+                        Icon(Icons.emoji_events_rounded,
+                            color: Color(0xFFE8C77B)),
+                        SizedBox(width: 10),
+                        Expanded(
+                            child: Text('ARENA  ·  see your rank',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.5))),
+                        Icon(Icons.chevron_right_rounded,
+                            color: Colors.white70),
+                      ]),
+                    ),
                   ),
                 ),
-              ),
-            ));
+              ));
+  }
 }
 
 /// One-tap "Play now" / "Continue" on Home. Resumes the latest unfinished
