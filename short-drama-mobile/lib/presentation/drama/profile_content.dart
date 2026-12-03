@@ -345,11 +345,14 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                   context,
                   MaterialPageRoute(
                       builder: (_) => const CharacterChoiceScreen()))),
-          _MenuItem(
-              Icons.trending_up_rounded,
-              'Level & progress',
-              () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const ProgressScreen()))),
+          // Classic has no world layer, so it has no level ring or XP either:
+          // the row was the back door into it.
+          if (!context.watch<CharacterService>().isClassic)
+            _MenuItem(
+                Icons.trending_up_rounded,
+                'Level & progress',
+                () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const ProgressScreen()))),
           _MenuItem(
               Icons.groups_rounded,
               'Watch party',

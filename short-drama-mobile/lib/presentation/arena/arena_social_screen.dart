@@ -535,6 +535,20 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
         ]),
       ),
       const SizedBox(height: 6),
+      // Rows 1-5 sit in the gold frame; 6-10 are plain rows, and without this
+      // the frame reads as the list running on rather than a second tier.
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 12, 4, 2),
+        child: Text(
+          zt('第 6-10 名', 'Ranks 6-10'),
+          key: const ValueKey('arena-fame-rest'),
+          style: const TextStyle(
+              color: _dim,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6),
+        ),
+      ),
       for (var i = 5; i < 10 && i < top.length; i++)
         ArenaReveal(
           key: ValueKey('fame-reveal-$i'),
