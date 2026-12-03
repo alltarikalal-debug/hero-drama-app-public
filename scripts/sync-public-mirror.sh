@@ -47,6 +47,10 @@ find "$WORK" -type f \( -name '*.jks' -o -name '*.keystore' -o -name 'key.proper
   -o -name '.env' -o -name '*.pem' -o -name '*.p12' -o -name '*.db' -o -name '*.db-wal' \
   -o -name '*.db-shm' \) -print -delete
 
+# Art delivered as base64 text next to the pack paths is not part of the build:
+# the pack tree must hold only real .webp files, so the mirror drops them.
+find "$WORK/short-drama-mobile/assets/characters/pack" -type f -name '*.b64' -print -delete
+
 # Real Firebase config out, placeholder in. The google-services Gradle plugin
 # needs the file to exist; the placeholder has fake ids and the real package
 # name, which is enough for a QA build.
