@@ -123,7 +123,10 @@ class DiscoverContent extends ConsumerWidget {
             // bubble has somewhere clean to land instead of sitting on words.
             const BubbleKeepOutZone(child: ContinueWatchingCard()),
             const BubbleKeepOutZone(child: _PickedForYou()),
-            const CharacterBanner(pose: 'greeting', height: 140),
+            // The one place on Home a poster bubble may land: decorative art
+            // with no words and nothing to tap.
+            const BubbleLandingSlot(
+                child: CharacterBanner(pose: 'greeting', height: 140)),
             const BubbleKeepOutZone(child: _PlayNow()),
             const BubbleKeepOutZone(child: _ArenaEntry()),
             const BubbleKeepOutZone(child: _GenreChips()),

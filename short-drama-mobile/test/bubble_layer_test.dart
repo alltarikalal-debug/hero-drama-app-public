@@ -1,4 +1,5 @@
 import 'package:drama_now/models/drama/series_model.dart';
+import 'package:drama_now/widgets/bubble_keepout.dart';
 import 'package:drama_now/widgets/bubble_layer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,8 +20,16 @@ void main() {
     };
     BubbleLayer.openOverride = (s) => opened = s;
     final key = GlobalKey<State<BubbleLayer>>();
+    // A bubble only lands where a screen reserves a home for it, so the test
+    // screen reserves one (Home's decorative banner does the same).
     await t.pumpWidget(MaterialApp(
         home: Stack(children: [
+      Positioned(
+          top: 100,
+          left: 0,
+          right: 0,
+          height: 300,
+          child: BubbleLandingSlot(child: SizedBox.expand())),
       BubbleLayer(key: key, checkEvery: const Duration(hours: 1), spawnPercent: 100)
     ])));
     // spawn one

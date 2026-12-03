@@ -34,6 +34,12 @@ void main() {
       home: Builder(builder: (ctx) {
         pageCtx = ctx;
         return Stack(children: [
+      Positioned(
+          top: 100,
+          left: 0,
+          right: 0,
+          height: 300,
+          child: BubbleLandingSlot(child: SizedBox.expand())),
           BubbleLayer(
               key: key,
               checkEvery: const Duration(hours: 1),

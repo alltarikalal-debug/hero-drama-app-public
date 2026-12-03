@@ -71,10 +71,16 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a clear screen still gets its bubble', (t) async {
+  testWidgets('a screen that reserves a home still gets its bubble', (t) async {
     final key = GlobalKey<State<BubbleLayer>>();
     await t.pumpWidget(MaterialApp(
         home: Stack(children: [
+      Positioned(
+          top: 100,
+          left: 0,
+          right: 0,
+          height: 300,
+          child: BubbleLandingSlot(child: SizedBox.expand())),
       BubbleLayer(
           key: key,
           checkEvery: const Duration(hours: 1),

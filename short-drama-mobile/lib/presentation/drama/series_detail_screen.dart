@@ -584,7 +584,9 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            s.synopsis!,
+            // The catalogue sends the synopsis with its Chinese segment still
+            // in it ("Modern family / 现代家庭. Trial set: ...").
+            ztOneLanguage(s.synopsis!),
             maxLines: _expandedSynopsis ? null : 3,
             overflow: _expandedSynopsis ? null : TextOverflow.ellipsis,
             style: TextStyle(

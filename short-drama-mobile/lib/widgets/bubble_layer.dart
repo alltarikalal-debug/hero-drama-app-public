@@ -22,6 +22,7 @@ import '../services/user_provider.dart';
 import '../services/weather_service.dart';
 import 'app_header.dart';
 import 'bubble_keepout.dart';
+import 'character_peek.dart';
 import 'tile_image.dart';
 
 /// Floating poster bubbles (replaces the lantern).
@@ -111,6 +112,7 @@ class _BubbleLayerState extends State<BubbleLayer>
   void initState() {
     super.initState();
     BubbleKeepOut.adShowing.addListener(_onAdChanged);
+    CharacterPeek.visible.addListener(_onAdChanged);
     QaAutopilot.start();
     _timer = Timer.periodic(
         widget.checkEvery ??
@@ -192,6 +194,12 @@ class _BubbleLayerState extends State<BubbleLayer>
   Future<bool> spawn({bool force = false}) async {
     if (BubbleKeepOut.adShowing.value) {
       _logSpawn('skip_ad');
+      return false;
+    }
+    // One bubble at a time: while the companion is on screen saying its line,
+    // a poster bubble beside it read as two characters talking at once.
+    if (CharacterPeek.visible.value) {
+      _logSpawn('skip_peek');
       return false;
     }
     final w = WeatherService.instance;
@@ -298,7 +306,6 @@ class _BubbleLayerState extends State<BubbleLayer>
     // The header and the tab bar are never a landing area.
     final loY = 56.0;
     final hiY = math.max(loY, screen.height * 0.62);
-    Rect rect(double x, double y) => Rect.fromLTWH(x, y, s, h);
     bool freeOfBubbles(Rect r) {
       for (final b in _bubbles) {
         if (r.overlaps(Rect.fromLTWH(
@@ -308,8 +315,6 @@ class _BubbleLayerState extends State<BubbleLayer>
       }
       return true;
     }
-
-    bool clear(Rect r) => freeOfBubbles(r) && !BubbleKeepOut.hits(r, pad: 6);
 
     // A screen can reserve a home for the bubble (Profile's header). Take the
     // first reserved slot whose bubble sits clear of every keep-out.
@@ -330,18 +335,11 @@ class _BubbleLayerState extends State<BubbleLayer>
       if (!_slotOnScreen(slot, screen)) continue;
       if (freeOfBubbles(cand)) return cand.topLeft;
     }
-    for (var i = 0; i < 120; i++) {
-      final r = rect(loX + _rand.nextDouble() * (hiX - loX),
-          loY + _rand.nextDouble() * (hiY - loY));
-      if (clear(r)) return r.topLeft;
-    }
-    // Random sampling can step over a narrow gap; sweep before giving up.
-    for (var y = loY; y <= hiY; y += 6) {
-      for (var x = loX; x <= hiX; x += 6) {
-        final r = rect(x, y);
-        if (clear(r)) return r.topLeft;
-      }
-    }
+    // No slot, no bubble. A random "clean" spot only looks clean for the
+    // frame it is measured on: the moment the page scrolls, the poster bubble
+    // sits on a title, a card line or a list row, which is what the pass kept
+    // finding. A screen that wants bubbles reserves a home for them
+    // (BubbleLandingSlot); every other screen gets none.
     return null;
   }
 
@@ -360,7 +358,8 @@ class _BubbleLayerState extends State<BubbleLayer>
     final bad = <_B>[];
     for (final b in _bubbles) {
       if (b.popped || AppKnobs.bubbleQaPinned) continue;
-      final fall = (b.c.value * AppKnobs.bubbleRiseSeconds / BubbleLayer.kFallSeconds);
+      final fall =
+          (b.c.value * AppKnobs.bubbleRiseSeconds / BubbleLayer.kFallSeconds);
       if (fall < 1) continue; // still falling in; the landing was verified
       final r = Rect.fromLTWH(b.settledAt.dx, b.settledAt.dy, s, h);
       final inSlot = slots.any(
@@ -429,6 +428,7 @@ class _BubbleLayerState extends State<BubbleLayer>
   @override
   void dispose() {
     BubbleKeepOut.adShowing.removeListener(_onAdChanged);
+    CharacterPeek.visible.removeListener(_onAdChanged);
     _timer?.cancel();
     for (final b in _bubbles) {
       b.c.dispose();
@@ -527,7 +527,8 @@ class _BubbleLayerState extends State<BubbleLayer>
   Widget build(BuildContext context) {
     if (_bubbles.isEmpty ||
         WeatherService.instance.blocked ||
-        BubbleKeepOut.adShowing.value) {
+        BubbleKeepOut.adShowing.value ||
+        CharacterPeek.visible.value) {
       return const SizedBox.shrink();
     }
     // Route changes are honoured on the frame they happen, not on the next

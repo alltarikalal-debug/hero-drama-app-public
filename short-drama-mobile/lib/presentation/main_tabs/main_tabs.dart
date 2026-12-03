@@ -374,7 +374,12 @@ class _MainTabsState extends State<MainTabs>
               // Inset from the edge: the figure was cut by the screen's left
               // border.
               left: 8,
-              bottom: 64,
+              // Above the tab bar, not on it: the figure stood over the
+              // DISCOVER and SHORTS labels. The bar is 7% of the screen plus
+              // the system inset, so the figure's feet clear it by 6.
+              bottom: MediaQuery.of(context).size.height * 0.07 +
+                  MediaQuery.of(context).padding.bottom +
+                  6,
               child: IgnorePointer(
                 ignoring: false,
                 child: GestureDetector(

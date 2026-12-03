@@ -113,9 +113,24 @@ class AccessoryService extends ChangeNotifier {
   static const fullCanvas = {'cape', 'crown', 'earrings', 'necklace', 'weapon'};
   bool isFull(String itemId) => fullCanvas.contains(itemId);
 
-  String assetFor(String charId, String itemId) => isFull(itemId)
-      ? 'assets/accessories/$charId/${itemId}_full.webp'
-      : 'assets/accessories/$charId/$itemId.webp';
+  /// The art folders are named after the old cast ids (huoling, shenyue, ...),
+  /// the app now carries pack ids (blaze, luna, ...). Asking for
+  /// assets/accessories/thunder/... hit nothing and every shop card rendered
+  /// empty. The inverse of CharacterService.legacyToPack.
+  static const Map<String, String> _artFolder = {
+    'blaze': 'huoling',
+    'luna': 'shenyue',
+    'viper': 'fengyu',
+    'frost': 'xuelian',
+    'thunder': 'jinlei',
+  };
+
+  String assetFor(String charId, String itemId) {
+    final folder = _artFolder[charId] ?? charId;
+    return isFull(itemId)
+        ? 'assets/accessories/$folder/${itemId}_full.webp'
+        : 'assets/accessories/$folder/$itemId.webp';
+  }
 
   /// Purchase: debits the real balance, equips immediately, and tells the
   /// level service (support score).

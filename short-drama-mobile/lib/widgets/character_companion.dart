@@ -988,11 +988,11 @@ Future<void> showOutfitSheet(BuildContext context) {
                   color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
           const SizedBox(height: 10),
           SizedBox(
-              height: MediaQuery.of(ctx).size.height * 0.28,
+              height: MediaQuery.of(ctx).size.height * 0.22,
               child: Center(
                   child: AnimatedCharacter(
                       character: ch,
-                      height: MediaQuery.of(ctx).size.height * 0.27,
+                      height: MediaQuery.of(ctx).size.height * 0.24,
                       particles: false))),
           const SizedBox(height: 8),
           Expanded(
