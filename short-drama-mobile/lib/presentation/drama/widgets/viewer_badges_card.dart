@@ -82,13 +82,36 @@ class ViewerBadgesCard extends StatelessWidget {
               Wrap(spacing: 2.w, runSpacing: 1.h, children: [
                 for (final b in badges)
                   Stack(clipBehavior: Clip.none, children: [
-                    Opacity(
-                      opacity: b.$3 ? 1 : 0.35,
-                      child: Chip(
-                        label: Text('${b.$1} ${b.$2}',
-                            style: TextStyle(fontSize: 8.5.sp)),
-                        visualDensity: VisualDensity.compact,
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 2.5.w, vertical: 0.7.h),
+                      decoration: BoxDecoration(
+                        color: b.$3
+                            ? const Color(0x33FFC247)
+                            : fg.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                            color: b.$3
+                                ? const Color(0xFFFFC247)
+                                : fg.withValues(alpha: 0.25),
+                            width: b.$3 ? 1.5 : 1),
                       ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (b.$3)
+                          Text(b.$1, style: TextStyle(fontSize: 9.sp))
+                        else
+                          Icon(Icons.lock_outline_rounded,
+                              size: 14, color: fg.withValues(alpha: 0.55)),
+                        SizedBox(width: 1.5.w),
+                        Text(b.$3 ? b.$2 : '${b.$2} · Locked',
+                            style: TextStyle(
+                                fontSize: 8.5.sp,
+                                fontWeight:
+                                    b.$3 ? FontWeight.w700 : FontWeight.w500,
+                                color: b.$3
+                                    ? fg
+                                    : fg.withValues(alpha: 0.6))),
+                      ]),
                     ),
                     // Red seal stamped on every earned badge.
                     if (b.$3)

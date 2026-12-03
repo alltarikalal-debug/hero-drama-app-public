@@ -1,0 +1,402 @@
+{
+  "pack": "Nine Provinces Arena — Phase 2 art + design (九州擂台)",
+  "version": "2026-12-02",
+  "delivered_by": "Muse (Arena flagship agent)",
+  "gdd": "agent-workspace/arena/GDD.md",
+  "docs": [
+    "design-sheet.md",
+    "motion-spec.md",
+    "mockups.md"
+  ],
+  "art_delivery": "base64 text files in this folder; decode whitespace-insensitively to recover the exact binary (sha256 prefix listed per file)",
+  "art_files": [
+    {
+      "file": "arena_mark.png",
+      "b64": "arena_mark.png.b64",
+      "format": "PNG",
+      "width": 1560,
+      "height": 440,
+      "bytes": 53644,
+      "sha256": "bf23b5857461f80a",
+      "use": "Logo lockup: gold 九州擂台 + crimson seal (lobby header). TEXT-BEARING artwork (fixed logo string only)"
+    },
+    {
+      "file": "duel_stage.webp",
+      "b64": "duel_stage.webp.b64",
+      "format": "WEBP",
+      "width": 1080,
+      "height": 1920,
+      "bytes": 331960,
+      "sha256": "07e8e4047ab208fb",
+      "use": "Full-screen backdrop: lobby, match, results (darken x0.5-0.66 behind UI)"
+    },
+    {
+      "file": "faction_emblem.png",
+      "b64": "faction_emblem.png.b64",
+      "format": "PNG",
+      "width": 512,
+      "height": 512,
+      "bytes": 502109,
+      "sha256": "506fe74c5bcb5393",
+      "use": "Arena faction/school emblem (player cards, group identity)"
+    },
+    {
+      "file": "group_emblem_bamboo.png",
+      "b64": "group_emblem_bamboo.png.b64",
+      "format": "PNG",
+      "width": 256,
+      "height": 256,
+      "bytes": 30062,
+      "sha256": "25fd0b1473ba5059",
+      "use": "Watch-group (teahouse) preset emblem: bamboo"
+    },
+    {
+      "file": "group_emblem_cloud.png",
+      "b64": "group_emblem_cloud.png.b64",
+      "format": "PNG",
+      "width": 256,
+      "height": 256,
+      "bytes": 38792,
+      "sha256": "c7985e16831552f4",
+      "use": "Watch-group (teahouse) preset emblem: cloud"
+    },
+    {
+      "file": "group_emblem_lantern.png",
+      "b64": "group_emblem_lantern.png.b64",
+      "format": "PNG",
+      "width": 256,
+      "height": 256,
+      "bytes": 30910,
+      "sha256": "96525cffea77eeda",
+      "use": "Watch-group (teahouse) preset emblem: lantern"
+    },
+    {
+      "file": "group_emblem_moon.png",
+      "b64": "group_emblem_moon.png.b64",
+      "format": "PNG",
+      "width": 256,
+      "height": 256,
+      "bytes": 31918,
+      "sha256": "c6daaaf1ca346c4e",
+      "use": "Watch-group (teahouse) preset emblem: moon"
+    },
+    {
+      "file": "group_emblem_plum.png",
+      "b64": "group_emblem_plum.png.b64",
+      "format": "PNG",
+      "width": 256,
+      "height": 256,
+      "bytes": 34531,
+      "sha256": "bb602502424e7e14",
+      "use": "Watch-group (teahouse) preset emblem: plum"
+    },
+    {
+      "file": "group_emblem_teapot.png",
+      "b64": "group_emblem_teapot.png.b64",
+      "format": "PNG",
+      "width": 256,
+      "height": 256,
+      "bytes": 35351,
+      "sha256": "030f6cbf8c18d9f2",
+      "use": "Watch-group (teahouse) preset emblem: teapot"
+    },
+    {
+      "file": "hof_centre.png",
+      "b64": "hof_centre.png.b64",
+      "format": "PNG",
+      "width": 96,
+      "height": 96,
+      "bytes": 316,
+      "sha256": "eb0b7097383a1342",
+      "use": "9-slice centre tile (transparent)"
+    },
+    {
+      "file": "hof_corner_bl.png",
+      "b64": "hof_corner_bl.png.b64",
+      "format": "PNG",
+      "width": 96,
+      "height": 96,
+      "bytes": 9095,
+      "sha256": "6e302cf0d0dceb97",
+      "use": "Hall-of-fame 9-slice corner (96x96)"
+    },
+    {
+      "file": "hof_corner_br.png",
+      "b64": "hof_corner_br.png.b64",
+      "format": "PNG",
+      "width": 96,
+      "height": 96,
+      "bytes": 9040,
+      "sha256": "f5025da6cfbc540f",
+      "use": "Hall-of-fame 9-slice corner (96x96)"
+    },
+    {
+      "file": "hof_corner_tl.png",
+      "b64": "hof_corner_tl.png.b64",
+      "format": "PNG",
+      "width": 96,
+      "height": 96,
+      "bytes": 9164,
+      "sha256": "bf10fbe3e8b7538c",
+      "use": "Hall-of-fame 9-slice corner (96x96)"
+    },
+    {
+      "file": "hof_corner_tr.png",
+      "b64": "hof_corner_tr.png.b64",
+      "format": "PNG",
+      "width": 96,
+      "height": 96,
+      "bytes": 9104,
+      "sha256": "71b4ce9ca81d9e80",
+      "use": "Hall-of-fame 9-slice corner (96x96)"
+    },
+    {
+      "file": "hof_edge_h.png",
+      "b64": "hof_edge_h.png.b64",
+      "format": "PNG",
+      "width": 96,
+      "height": 24,
+      "bytes": 160,
+      "sha256": "04895d4a9fc06776",
+      "use": "Hall-of-fame 9-slice horizontal edge (tileable)"
+    },
+    {
+      "file": "hof_edge_v.png",
+      "b64": "hof_edge_v.png.b64",
+      "format": "PNG",
+      "width": 24,
+      "height": 96,
+      "bytes": 146,
+      "sha256": "7df465452b627ffe",
+      "use": "Hall-of-fame 9-slice vertical edge (tileable)"
+    },
+    {
+      "file": "hof_frame_preview.png",
+      "b64": "hof_frame_preview.png.b64",
+      "format": "PNG",
+      "width": 864,
+      "height": 1152,
+      "bytes": 38331,
+      "sha256": "45cb9c29ea7b9682",
+      "use": "Preview of the assembled 9-slice hall-of-fame frame (documentation only, not a runtime asset)"
+    },
+    {
+      "file": "icon_cheer.png",
+      "b64": "icon_cheer.png.b64",
+      "format": "PNG",
+      "width": 96,
+      "height": 96,
+      "bytes": 7211,
+      "sha256": "2c42892bde4ed16f",
+      "use": "Social/UI icon: cheer"
+    },
+    {
+      "file": "icon_coin.png",
+      "b64": "icon_coin.png.b64",
+      "format": "PNG",
+      "width": 96,
+      "height": 96,
+      "bytes": 6018,
+      "sha256": "c4712441caecaf64",
+      "use": "Social/UI icon: coin"
+    },
+    {
+      "file": "icon_follow.png",
+      "b64": "icon_follow.png.b64",
+      "format": "PNG",
+      "width": 96,
+      "height": 96,
+      "bytes": 4411,
+      "sha256": "9fc1c67017fa8e64",
+      "use": "Social/UI icon: follow"
+    },
+    {
+      "file": "icon_gift_lantern.png",
+      "b64": "icon_gift_lantern.png.b64",
+      "format": "PNG",
+      "width": 96,
+      "height": 96,
+      "bytes": 3888,
+      "sha256": "2d2144a422fc7de6",
+      "use": "Social/UI icon: gift lantern"
+    },
+    {
+      "file": "icon_gift_star.png",
+      "b64": "icon_gift_star.png.b64",
+      "format": "PNG",
+      "width": 96,
+      "height": 96,
+      "bytes": 3275,
+      "sha256": "15c1e1b33f584431",
+      "use": "Social/UI icon: gift star"
+    },
+    {
+      "file": "icon_like.png",
+      "b64": "icon_like.png.b64",
+      "format": "PNG",
+      "width": 96,
+      "height": 96,
+      "bytes": 6090,
+      "sha256": "5ea6d22fb744448d",
+      "use": "Social/UI icon: like"
+    },
+    {
+      "file": "medal_bronze.png",
+      "b64": "medal_bronze.png.b64",
+      "format": "PNG",
+      "width": 256,
+      "height": 256,
+      "bytes": 52660,
+      "sha256": "4dee0b21dee47e94",
+      "use": "Rank medal: bronze tier 1x (256px)"
+    },
+    {
+      "file": "medal_bronze@2x.png",
+      "b64": "medal_bronze@2x.png.b64",
+      "format": "PNG",
+      "width": 512,
+      "height": 512,
+      "bytes": 119162,
+      "sha256": "ae2be5aea6d973c8",
+      "use": "Rank medal: bronze tier @2x (512px)"
+    },
+    {
+      "file": "medal_champion.png",
+      "b64": "medal_champion.png.b64",
+      "format": "PNG",
+      "width": 256,
+      "height": 256,
+      "bytes": 51290,
+      "sha256": "b2dfb55ad3a6358d",
+      "use": "Rank medal: champion tier 1x (256px)"
+    },
+    {
+      "file": "medal_champion@2x.png",
+      "b64": "medal_champion@2x.png.b64",
+      "format": "PNG",
+      "width": 512,
+      "height": 512,
+      "bytes": 118799,
+      "sha256": "f619988f1ebc1390",
+      "use": "Rank medal: champion tier @2x (512px)"
+    },
+    {
+      "file": "medal_gold.png",
+      "b64": "medal_gold.png.b64",
+      "format": "PNG",
+      "width": 256,
+      "height": 256,
+      "bytes": 51936,
+      "sha256": "7018043ced774bab",
+      "use": "Rank medal: gold tier 1x (256px)"
+    },
+    {
+      "file": "medal_gold@2x.png",
+      "b64": "medal_gold@2x.png.b64",
+      "format": "PNG",
+      "width": 512,
+      "height": 512,
+      "bytes": 116809,
+      "sha256": "78029c36f95f9908",
+      "use": "Rank medal: gold tier @2x (512px)"
+    },
+    {
+      "file": "medal_jade.png",
+      "b64": "medal_jade.png.b64",
+      "format": "PNG",
+      "width": 256,
+      "height": 256,
+      "bytes": 52137,
+      "sha256": "bf4d31c47c4640db",
+      "use": "Rank medal: jade tier 1x (256px)"
+    },
+    {
+      "file": "medal_jade@2x.png",
+      "b64": "medal_jade@2x.png.b64",
+      "format": "PNG",
+      "width": 512,
+      "height": 512,
+      "bytes": 118191,
+      "sha256": "fb8978eb019553ac",
+      "use": "Rank medal: jade tier @2x (512px)"
+    },
+    {
+      "file": "medal_silver.png",
+      "b64": "medal_silver.png.b64",
+      "format": "PNG",
+      "width": 256,
+      "height": 256,
+      "bytes": 53997,
+      "sha256": "e3b03735655679be",
+      "use": "Rank medal: silver tier 1x (256px)"
+    },
+    {
+      "file": "medal_silver@2x.png",
+      "b64": "medal_silver@2x.png.b64",
+      "format": "PNG",
+      "width": 512,
+      "height": 512,
+      "bytes": 122865,
+      "sha256": "9ae7996481af75f0",
+      "use": "Rank medal: silver tier @2x (512px)"
+    },
+    {
+      "file": "seal_stamp.png",
+      "b64": "seal_stamp.png.b64",
+      "format": "PNG",
+      "width": 256,
+      "height": 256,
+      "bytes": 6758,
+      "sha256": "831771e365e30879",
+      "use": "Round seal stamp: results ceremony drop + mode-select door art. TEXT-BEARING artwork (single fixed seal character)"
+    },
+    {
+      "file": "title_badge.png",
+      "b64": "title_badge.png.b64",
+      "format": "PNG",
+      "width": 640,
+      "height": 192,
+      "bytes": 16083,
+      "sha256": "a77205fbf54d21f3",
+      "use": "Painted title plaque: bevelled gold rim at the medals' depth, lacquered crimson centre with a defined-boundary sheen, jade studs, exact v1 silhouette; empty centre — the current title is rendered as widget text on top"
+    },
+    {
+      "file": "versus_banner.webp",
+      "b64": "versus_banner.webp.b64",
+      "format": "WEBP",
+      "width": 1080,
+      "height": 540,
+      "bytes": 142462,
+      "sha256": "111288dbafae9e1c",
+      "use": "Versus band texture on the match screen (crop to card; flip so gold/lightning backs the Thunder side)"
+    }
+  ],
+  "art_total_bytes": 2218675,
+  "runtime_budget": {
+    "rule": "GDD section 10: total Arena art <= 2 MB per device density",
+    "full_delivered_set_bytes": 2200018,
+    "runtime_1x_bytes": 1565861,
+    "runtime_2x_bytes": 1899667,
+    "note": "Runtime sets exclude hof_frame_preview.png (documentation) and the unused medal density."
+  },
+  "mockups": {
+    "drive_folder": "https://drive.google.com/drive/folders/1CnLi2NIFrFzR31wpJS3rpI47dL-1aIAC",
+    "drive_folder_name": "Hero Drama Arena Mockups",
+    "sharing": "anyone with the link, reader (verified shared:true 2026-12-02)",
+    "zip": "arena_mockups.zip (8048163 bytes, 21 PNG files)",
+    "contents": "7 screens x (1080x1920 + 320x640) + 7 state sheets (1080x1920): lobby, mode_select, match, results, ranks, rewards, hall_of_fame",
+    "annotations": "mockups.md in this folder"
+  },
+  "text_in_art": "Only arena_mark.png (logo lockup) and seal_stamp.png (seal) carry characters, both fixed artwork strings from the approved name; every other asset is text-free.",
+  "palette": {
+    "gold": "#F5C451",
+    "gold_deep": "#D4902A",
+    "crimson": "#C1121F",
+    "crimson_deep": "#7A0A14",
+    "ink": "#0B0205-#2A060B"
+  },
+  "polish_2026_12_03": "icon_cheer repainted: now a crimson rope-laced drum with gold studs and a pale-gold skin, two ball-tipped sticks striking it (was a bowl/ring with a V). icon_like repainted with a clean smooth spline outline (was jagged). title_badge.png untouched, per Instinct's M-18 verdict. title_badge repainted as a painted plaque in the medal family (gradient gold rim, lacquered plum centre with a soft sheen, jade studs; same silhouette, no text).",
+  "repaint2_2026_12_03": "Round 2, answering Instinct's 00:53 EET measured rejections. icon_like redrawn (new geometric thumbs-up: short thick thumb, even fist with finger grooves, crimson cuff with groove, gold band and studs, drum-weight outline) — the v2 spline repaint was rejected as a tweak of a lumpy shape. title_badge repainted inside the exact v1 alpha mask (0 mask px different, 0 stray px): bevelled 13 px gold rim, lacquered crimson interior (centre luminance 33.8 vs hall-of-fame panel 13.0), defined-boundary sheen, jade studs kept. icon_cheer untouched (accepted).",
+  "reposition_2026_12_03": "icon_like reposition only, answering Instinct's issue #1 verdict (23:08 UTC): the v3 drawing is accepted; its position was rejected (sat 5 px right, 9 px down). The artwork was translated (-5, -9) px inside the same 96x96 canvas and NOT redrawn - a pure translation, verified pixel-for-pixel (0 mismatches over 9,216 px; 3,421 non-transparent px before and after, nothing clipped). Alpha bbox (23, 21, 85, 94) -> (18, 12, 80, 85); bbox centre offset vs canvas centre (+6.0, +9.5) -> (+1.0, +0.5), horizontally centred like the accepted icon_cheer (0.0). New file 4,322 B, sha256 115780cbc42ce6db.",
+  "size_restore_2026_12_03": "icon_like size restore only, answering Instinct's 01:47 EET verdict: the position is correct as delivered (not moved again); the v3 drawing had shrunk vs v2 (alpha bbox 62x73 vs 68x81). The SAME drawing was scaled uniformly x1.103 (LANCZOS) back to 68x81 - scale only, no redraw, no recolour, no translation: bbox centre unchanged at (49.0, 48.5) exclusive, centre offset vs canvas centre (+1.0, +0.5), exactly as the reposition delivered it. Alpha bbox (18, 12, 80, 85) -> (15, 8, 83, 89). Non-transparent px (alpha>0) 3,421 -> 4,270; near-opaque px (alpha>=250) 2,887 -> 3,324 vs Instinct's expected ~3,317. Verified at native 96 px beside the accepted icon_cheer: reads unmistakably as a thumbs-up, same outline weight. New file 6,090 B, sha256 5ea6d22fb744448d."
+}

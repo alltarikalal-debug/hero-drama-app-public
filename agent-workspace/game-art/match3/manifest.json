@@ -1,0 +1,667 @@
+{
+  "pack": "Hero Drama Match-3 game art",
+  "board": "8 columns x 9 rows, 6 gem kinds",
+  "style": "xianxia, gold #F5C451/#D4902A, crimson #C1121F/#7A0A14, near-black; no text baked in",
+  "total_bytes": 5367006,
+  "file_count": 93,
+  "files": [
+    {
+      "name": "bg_far.webp",
+      "use": "Background far layer (opaque): night sky, gold moon, ink mountains",
+      "width": 1080,
+      "height": 1920,
+      "bytes": 23640
+    },
+    {
+      "name": "bg_mid.webp",
+      "use": "Background mid layer (transparent): ink clouds, distant pagodas",
+      "width": 1080,
+      "height": 1920,
+      "bytes": 132204
+    },
+    {
+      "name": "bg_near.webp",
+      "use": "Background near layer (transparent): hanging lanterns, petals/embers at edges",
+      "width": 1080,
+      "height": 1920,
+      "bytes": 65832
+    },
+    {
+      "name": "burst1_ruby.webp",
+      "use": "Match-3 gem kind 1 (ruby) match/burst animation (animated WebP)",
+      "width": 256,
+      "height": 256,
+      "bytes": 148596,
+      "frames": 7
+    },
+    {
+      "name": "burst2_topaz.webp",
+      "use": "Match-3 gem kind 2 (topaz) match/burst animation (animated WebP)",
+      "width": 256,
+      "height": 256,
+      "bytes": 167176,
+      "frames": 7
+    },
+    {
+      "name": "burst3_jade.webp",
+      "use": "Match-3 gem kind 3 (jade) match/burst animation (animated WebP)",
+      "width": 256,
+      "height": 256,
+      "bytes": 217868,
+      "frames": 7
+    },
+    {
+      "name": "burst4_amber.webp",
+      "use": "Match-3 gem kind 4 (amber) match/burst animation (animated WebP)",
+      "width": 256,
+      "height": 256,
+      "bytes": 172076,
+      "frames": 7
+    },
+    {
+      "name": "burst5_garnet.webp",
+      "use": "Match-3 gem kind 5 (garnet) match/burst animation (animated WebP)",
+      "width": 256,
+      "height": 256,
+      "bytes": 144584,
+      "frames": 7
+    },
+    {
+      "name": "burst6_pearl.webp",
+      "use": "Match-3 gem kind 6 (pearl) match/burst animation (animated WebP)",
+      "width": 256,
+      "height": 256,
+      "bytes": 188916,
+      "frames": 7
+    },
+    {
+      "name": "coin.png",
+      "use": "Ancient Chinese cash coin icon (round, square hole, no text)",
+      "width": 256,
+      "height": 256,
+      "bytes": 56378
+    },
+    {
+      "name": "gem1_ruby.png",
+      "use": "Match-3 gem kind 1 (ruby), idle, 256px board sprite",
+      "width": 256,
+      "height": 256,
+      "bytes": 38338
+    },
+    {
+      "name": "gem1_ruby_selected.png",
+      "use": "Match-3 gem kind 1 (ruby), selected state with gold ring + glow",
+      "width": 256,
+      "height": 256,
+      "bytes": 70649
+    },
+    {
+      "name": "gem2_topaz.png",
+      "use": "Match-3 gem kind 2 (topaz), idle, 256px board sprite",
+      "width": 256,
+      "height": 256,
+      "bytes": 39663
+    },
+    {
+      "name": "gem2_topaz_selected.png",
+      "use": "Match-3 gem kind 2 (topaz), selected state with gold ring + glow",
+      "width": 256,
+      "height": 256,
+      "bytes": 68870
+    },
+    {
+      "name": "gem3_jade.png",
+      "use": "Match-3 gem kind 3 (jade), idle, 256px board sprite",
+      "width": 256,
+      "height": 256,
+      "bytes": 49323
+    },
+    {
+      "name": "gem3_jade_selected.png",
+      "use": "Match-3 gem kind 3 (jade), selected state with gold ring + glow",
+      "width": 256,
+      "height": 256,
+      "bytes": 78906
+    },
+    {
+      "name": "gem4_amber.png",
+      "use": "Match-3 gem kind 4 (amber), idle, 256px board sprite",
+      "width": 256,
+      "height": 256,
+      "bytes": 41094
+    },
+    {
+      "name": "gem4_amber_selected.png",
+      "use": "Match-3 gem kind 4 (amber), selected state with gold ring + glow",
+      "width": 256,
+      "height": 256,
+      "bytes": 62194
+    },
+    {
+      "name": "gem5_garnet.png",
+      "use": "Match-3 gem kind 5 (garnet), idle, 256px board sprite",
+      "width": 256,
+      "height": 256,
+      "bytes": 35457
+    },
+    {
+      "name": "gem5_garnet_selected.png",
+      "use": "Match-3 gem kind 5 (garnet), selected state with gold ring + glow",
+      "width": 256,
+      "height": 256,
+      "bytes": 70704
+    },
+    {
+      "name": "gem6_pearl.png",
+      "use": "Match-3 gem kind 6 (pearl), idle, 256px board sprite",
+      "width": 256,
+      "height": 256,
+      "bytes": 46806
+    },
+    {
+      "name": "gem6_pearl_selected.png",
+      "use": "Match-3 gem kind 6 (pearl), selected state with gold ring + glow",
+      "width": 256,
+      "height": 256,
+      "bytes": 75294
+    },
+    {
+      "name": "goal_bar.png",
+      "use": "Goal/progress bar ornament: gold track, dragon-head ends, seal medallion centre; fill area transparent",
+      "width": 1080,
+      "height": 120,
+      "bytes": 20597
+    },
+    {
+      "name": "icon_back.png",
+      "use": "UI icon: Back icon, gold line style",
+      "width": 96,
+      "height": 96,
+      "bytes": 2611
+    },
+    {
+      "name": "icon_moves.png",
+      "use": "UI icon: Moves icon (footprints), gold line style",
+      "width": 96,
+      "height": 96,
+      "bytes": 4292
+    },
+    {
+      "name": "icon_pause.png",
+      "use": "UI icon: Pause icon, gold line style",
+      "width": 96,
+      "height": 96,
+      "bytes": 1069
+    },
+    {
+      "name": "icon_sound.png",
+      "use": "UI icon: Sound icon, gold line style",
+      "width": 96,
+      "height": 96,
+      "bytes": 4273
+    },
+    {
+      "name": "icon_star.png",
+      "use": "UI icon: Star icon, gold line style",
+      "width": 96,
+      "height": 96,
+      "bytes": 5783
+    },
+    {
+      "name": "icon_timer.png",
+      "use": "UI icon: Timer icon (hourglass), gold line style",
+      "width": 96,
+      "height": 96,
+      "bytes": 3661
+    },
+    {
+      "name": "preview_match3.mp4",
+      "use": "Animated preview built from the real assets (bg layers, framed 8x9 board, ruby match burst, gem drop, coin + goal bar)",
+      "width": 1080,
+      "height": 1920,
+      "bytes": 426796
+    },
+    {
+      "name": "2x/gem1_ruby@2x.png",
+      "use": "Match-3 gem kind 1 (ruby), idle, @2x (512px)",
+      "width": 512,
+      "height": 512,
+      "bytes": 96911
+    },
+    {
+      "name": "2x/gem1_ruby_selected@2x.png",
+      "use": "Match-3 gem kind 1 (ruby), selected, @2x (512px)",
+      "width": 512,
+      "height": 512,
+      "bytes": 180411
+    },
+    {
+      "name": "2x/gem2_topaz@2x.png",
+      "use": "Match-3 gem kind 2 (topaz), idle, @2x (512px)",
+      "width": 512,
+      "height": 512,
+      "bytes": 99981
+    },
+    {
+      "name": "2x/gem2_topaz_selected@2x.png",
+      "use": "Match-3 gem kind 2 (topaz), selected, @2x (512px)",
+      "width": 512,
+      "height": 512,
+      "bytes": 179165
+    },
+    {
+      "name": "2x/gem3_jade@2x.png",
+      "use": "Match-3 gem kind 3 (jade), idle, @2x (512px)",
+      "width": 512,
+      "height": 512,
+      "bytes": 123428
+    },
+    {
+      "name": "2x/gem3_jade_selected@2x.png",
+      "use": "Match-3 gem kind 3 (jade), selected, @2x (512px)",
+      "width": 512,
+      "height": 512,
+      "bytes": 208873
+    },
+    {
+      "name": "2x/gem4_amber@2x.png",
+      "use": "Match-3 gem kind 4 (amber), idle, @2x (512px)",
+      "width": 512,
+      "height": 512,
+      "bytes": 106428
+    },
+    {
+      "name": "2x/gem4_amber_selected@2x.png",
+      "use": "Match-3 gem kind 4 (amber), selected, @2x (512px)",
+      "width": 512,
+      "height": 512,
+      "bytes": 166100
+    },
+    {
+      "name": "2x/gem5_garnet@2x.png",
+      "use": "Match-3 gem kind 5 (garnet), idle, @2x (512px)",
+      "width": 512,
+      "height": 512,
+      "bytes": 85875
+    },
+    {
+      "name": "2x/gem5_garnet_selected@2x.png",
+      "use": "Match-3 gem kind 5 (garnet), selected, @2x (512px)",
+      "width": 512,
+      "height": 512,
+      "bytes": 178558
+    },
+    {
+      "name": "2x/gem6_pearl@2x.png",
+      "use": "Match-3 gem kind 6 (pearl), idle, @2x (512px)",
+      "width": 512,
+      "height": 512,
+      "bytes": 109791
+    },
+    {
+      "name": "2x/gem6_pearl_selected@2x.png",
+      "use": "Match-3 gem kind 6 (pearl), selected, @2x (512px)",
+      "width": 512,
+      "height": 512,
+      "bytes": 197408
+    },
+    {
+      "name": "frame/frame_centre.png",
+      "use": "Board frame 9-slice centre tile",
+      "width": 96,
+      "height": 96,
+      "bytes": 880
+    },
+    {
+      "name": "frame/frame_corner_bl.png",
+      "use": "Board frame 9-slice corner (bl)",
+      "width": 96,
+      "height": 96,
+      "bytes": 4267
+    },
+    {
+      "name": "frame/frame_corner_br.png",
+      "use": "Board frame 9-slice corner (br)",
+      "width": 96,
+      "height": 96,
+      "bytes": 4268
+    },
+    {
+      "name": "frame/frame_corner_tl.png",
+      "use": "Board frame 9-slice corner (tl)",
+      "width": 96,
+      "height": 96,
+      "bytes": 4286
+    },
+    {
+      "name": "frame/frame_corner_tr.png",
+      "use": "Board frame 9-slice corner (tr)",
+      "width": 96,
+      "height": 96,
+      "bytes": 4289
+    },
+    {
+      "name": "frame/frame_edge_bottom.png",
+      "use": "Board frame 9-slice edge (bottom)",
+      "width": 96,
+      "height": 12,
+      "bytes": 413
+    },
+    {
+      "name": "frame/frame_edge_left.png",
+      "use": "Board frame 9-slice edge (left)",
+      "width": 12,
+      "height": 96,
+      "bytes": 460
+    },
+    {
+      "name": "frame/frame_edge_right.png",
+      "use": "Board frame 9-slice edge (right)",
+      "width": 12,
+      "height": 96,
+      "bytes": 460
+    },
+    {
+      "name": "frame/frame_edge_top.png",
+      "use": "Board frame 9-slice edge (top)",
+      "width": 96,
+      "height": 12,
+      "bytes": 413
+    },
+    {
+      "name": "frames/burst1_ruby/burst1_f0.png",
+      "use": "Burst animation frame 0 for gem kind 1 (ruby)",
+      "width": 256,
+      "height": 256,
+      "bytes": 42583
+    },
+    {
+      "name": "frames/burst1_ruby/burst1_f1.png",
+      "use": "Burst animation frame 1 for gem kind 1 (ruby)",
+      "width": 256,
+      "height": 256,
+      "bytes": 49326
+    },
+    {
+      "name": "frames/burst1_ruby/burst1_f2.png",
+      "use": "Burst animation frame 2 for gem kind 1 (ruby)",
+      "width": 256,
+      "height": 256,
+      "bytes": 50579
+    },
+    {
+      "name": "frames/burst1_ruby/burst1_f3.png",
+      "use": "Burst animation frame 3 for gem kind 1 (ruby)",
+      "width": 256,
+      "height": 256,
+      "bytes": 8559
+    },
+    {
+      "name": "frames/burst1_ruby/burst1_f4.png",
+      "use": "Burst animation frame 4 for gem kind 1 (ruby)",
+      "width": 256,
+      "height": 256,
+      "bytes": 7764
+    },
+    {
+      "name": "frames/burst1_ruby/burst1_f5.png",
+      "use": "Burst animation frame 5 for gem kind 1 (ruby)",
+      "width": 256,
+      "height": 256,
+      "bytes": 6147
+    },
+    {
+      "name": "frames/burst1_ruby/burst1_f6.png",
+      "use": "Burst animation frame 6 for gem kind 1 (ruby)",
+      "width": 256,
+      "height": 256,
+      "bytes": 4795
+    },
+    {
+      "name": "frames/burst2_topaz/burst2_f0.png",
+      "use": "Burst animation frame 0 for gem kind 2 (topaz)",
+      "width": 256,
+      "height": 256,
+      "bytes": 44079
+    },
+    {
+      "name": "frames/burst2_topaz/burst2_f1.png",
+      "use": "Burst animation frame 1 for gem kind 2 (topaz)",
+      "width": 256,
+      "height": 256,
+      "bytes": 54144
+    },
+    {
+      "name": "frames/burst2_topaz/burst2_f2.png",
+      "use": "Burst animation frame 2 for gem kind 2 (topaz)",
+      "width": 256,
+      "height": 256,
+      "bytes": 57148
+    },
+    {
+      "name": "frames/burst2_topaz/burst2_f3.png",
+      "use": "Burst animation frame 3 for gem kind 2 (topaz)",
+      "width": 256,
+      "height": 256,
+      "bytes": 8724
+    },
+    {
+      "name": "frames/burst2_topaz/burst2_f4.png",
+      "use": "Burst animation frame 4 for gem kind 2 (topaz)",
+      "width": 256,
+      "height": 256,
+      "bytes": 7485
+    },
+    {
+      "name": "frames/burst2_topaz/burst2_f5.png",
+      "use": "Burst animation frame 5 for gem kind 2 (topaz)",
+      "width": 256,
+      "height": 256,
+      "bytes": 6169
+    },
+    {
+      "name": "frames/burst2_topaz/burst2_f6.png",
+      "use": "Burst animation frame 6 for gem kind 2 (topaz)",
+      "width": 256,
+      "height": 256,
+      "bytes": 4544
+    },
+    {
+      "name": "frames/burst3_jade/burst3_f0.png",
+      "use": "Burst animation frame 0 for gem kind 3 (jade)",
+      "width": 256,
+      "height": 256,
+      "bytes": 57120
+    },
+    {
+      "name": "frames/burst3_jade/burst3_f1.png",
+      "use": "Burst animation frame 1 for gem kind 3 (jade)",
+      "width": 256,
+      "height": 256,
+      "bytes": 67258
+    },
+    {
+      "name": "frames/burst3_jade/burst3_f2.png",
+      "use": "Burst animation frame 2 for gem kind 3 (jade)",
+      "width": 256,
+      "height": 256,
+      "bytes": 75545
+    },
+    {
+      "name": "frames/burst3_jade/burst3_f3.png",
+      "use": "Burst animation frame 3 for gem kind 3 (jade)",
+      "width": 256,
+      "height": 256,
+      "bytes": 8707
+    },
+    {
+      "name": "frames/burst3_jade/burst3_f4.png",
+      "use": "Burst animation frame 4 for gem kind 3 (jade)",
+      "width": 256,
+      "height": 256,
+      "bytes": 7505
+    },
+    {
+      "name": "frames/burst3_jade/burst3_f5.png",
+      "use": "Burst animation frame 5 for gem kind 3 (jade)",
+      "width": 256,
+      "height": 256,
+      "bytes": 5533
+    },
+    {
+      "name": "frames/burst3_jade/burst3_f6.png",
+      "use": "Burst animation frame 6 for gem kind 3 (jade)",
+      "width": 256,
+      "height": 256,
+      "bytes": 4625
+    },
+    {
+      "name": "frames/burst4_amber/burst4_f0.png",
+      "use": "Burst animation frame 0 for gem kind 4 (amber)",
+      "width": 256,
+      "height": 256,
+      "bytes": 45450
+    },
+    {
+      "name": "frames/burst4_amber/burst4_f1.png",
+      "use": "Burst animation frame 1 for gem kind 4 (amber)",
+      "width": 256,
+      "height": 256,
+      "bytes": 54235
+    },
+    {
+      "name": "frames/burst4_amber/burst4_f2.png",
+      "use": "Burst animation frame 2 for gem kind 4 (amber)",
+      "width": 256,
+      "height": 256,
+      "bytes": 62276
+    },
+    {
+      "name": "frames/burst4_amber/burst4_f3.png",
+      "use": "Burst animation frame 3 for gem kind 4 (amber)",
+      "width": 256,
+      "height": 256,
+      "bytes": 9305
+    },
+    {
+      "name": "frames/burst4_amber/burst4_f4.png",
+      "use": "Burst animation frame 4 for gem kind 4 (amber)",
+      "width": 256,
+      "height": 256,
+      "bytes": 8348
+    },
+    {
+      "name": "frames/burst4_amber/burst4_f5.png",
+      "use": "Burst animation frame 5 for gem kind 4 (amber)",
+      "width": 256,
+      "height": 256,
+      "bytes": 6900
+    },
+    {
+      "name": "frames/burst4_amber/burst4_f6.png",
+      "use": "Burst animation frame 6 for gem kind 4 (amber)",
+      "width": 256,
+      "height": 256,
+      "bytes": 5231
+    },
+    {
+      "name": "frames/burst5_garnet/burst5_f0.png",
+      "use": "Burst animation frame 0 for gem kind 5 (garnet)",
+      "width": 256,
+      "height": 256,
+      "bytes": 40413
+    },
+    {
+      "name": "frames/burst5_garnet/burst5_f1.png",
+      "use": "Burst animation frame 1 for gem kind 5 (garnet)",
+      "width": 256,
+      "height": 256,
+      "bytes": 47714
+    },
+    {
+      "name": "frames/burst5_garnet/burst5_f2.png",
+      "use": "Burst animation frame 2 for gem kind 5 (garnet)",
+      "width": 256,
+      "height": 256,
+      "bytes": 52227
+    },
+    {
+      "name": "frames/burst5_garnet/burst5_f3.png",
+      "use": "Burst animation frame 3 for gem kind 5 (garnet)",
+      "width": 256,
+      "height": 256,
+      "bytes": 9368
+    },
+    {
+      "name": "frames/burst5_garnet/burst5_f4.png",
+      "use": "Burst animation frame 4 for gem kind 5 (garnet)",
+      "width": 256,
+      "height": 256,
+      "bytes": 8874
+    },
+    {
+      "name": "frames/burst5_garnet/burst5_f5.png",
+      "use": "Burst animation frame 5 for gem kind 5 (garnet)",
+      "width": 256,
+      "height": 256,
+      "bytes": 6891
+    },
+    {
+      "name": "frames/burst5_garnet/burst5_f6.png",
+      "use": "Burst animation frame 6 for gem kind 5 (garnet)",
+      "width": 256,
+      "height": 256,
+      "bytes": 5392
+    },
+    {
+      "name": "frames/burst6_pearl/burst6_f0.png",
+      "use": "Burst animation frame 0 for gem kind 6 (pearl)",
+      "width": 256,
+      "height": 256,
+      "bytes": 53733
+    },
+    {
+      "name": "frames/burst6_pearl/burst6_f1.png",
+      "use": "Burst animation frame 1 for gem kind 6 (pearl)",
+      "width": 256,
+      "height": 256,
+      "bytes": 62446
+    },
+    {
+      "name": "frames/burst6_pearl/burst6_f2.png",
+      "use": "Burst animation frame 2 for gem kind 6 (pearl)",
+      "width": 256,
+      "height": 256,
+      "bytes": 67670
+    },
+    {
+      "name": "frames/burst6_pearl/burst6_f3.png",
+      "use": "Burst animation frame 3 for gem kind 6 (pearl)",
+      "width": 256,
+      "height": 256,
+      "bytes": 8064
+    },
+    {
+      "name": "frames/burst6_pearl/burst6_f4.png",
+      "use": "Burst animation frame 4 for gem kind 6 (pearl)",
+      "width": 256,
+      "height": 256,
+      "bytes": 7311
+    },
+    {
+      "name": "frames/burst6_pearl/burst6_f5.png",
+      "use": "Burst animation frame 5 for gem kind 6 (pearl)",
+      "width": 256,
+      "height": 256,
+      "bytes": 5839
+    },
+    {
+      "name": "frames/burst6_pearl/burst6_f6.png",
+      "use": "Burst animation frame 6 for gem kind 6 (pearl)",
+      "width": 256,
+      "height": 256,
+      "bytes": 4665
+    }
+  ],
+  "preview_duration_seconds": 12.0
+}

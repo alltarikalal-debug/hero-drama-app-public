@@ -1799,7 +1799,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   c.value.position.inSeconds < _cfg.skipIntroToSeconds)
                 Positioned(
                   right: 4.w,
-                  bottom: 12.h,
+                  bottom: 26.h,
                   child: FilledButton(
                     onPressed: () =>
                         c.seekTo(Duration(seconds: _cfg.skipIntroToSeconds)),
@@ -2119,7 +2119,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   icon: Icons.arrow_back_ios_new_rounded,
                   onTap: _onBackIntent,
                 ),
-                SizedBox(width: 3.w),
+                SizedBox(width: 4.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2137,6 +2137,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                     ],
                   ),
                 ),
+                SizedBox(width: 3.w),
                 if (_cfg.feature('quality_selector') &&
                     _playback != null &&
                     qualityMenuVisible(_playback!.qualities)) ...[
@@ -2156,7 +2157,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                               fontWeight: FontWeight.w700)),
                     ),
                   ),
-                  SizedBox(width: 2.w),
+                  SizedBox(width: 3.w),
                 ],
                 // PiP is Android-only (round 5, item 6): iOS's
                 // video_player rendering path has no PiP bridge, so
@@ -2170,7 +2171,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   ),
                 if (_cfg.feature('pip') &&
                     defaultTargetPlatform == TargetPlatform.android)
-                  SizedBox(width: 2.w),
+                  SizedBox(width: 3.w),
                 if (_cfg.feature('lock_controls'))
                   HeaderGlassIconButton(
                     isDark: true,
@@ -2517,6 +2518,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     }
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppTheme.backgroundDark,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -2524,7 +2526,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       builder: (ctx) {
         return StatefulBuilder(builder: (ctx, setSheet) {
           return SafeArea(
-            child: Padding(
+            child: SingleChildScrollView(
+              child: Padding(
               padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 2.h),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -2595,6 +2598,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   SizedBox(height: 1.h),
                 ],
               ),
+            ),
             ),
           );
         });
@@ -3189,9 +3193,15 @@ class _RailButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Opaque and padded: a tap that lands on the label or the gap around the
+    // circle must open this button's menu, not fall through to the player's
+    // tap-to-hide-controls handler.
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Column(
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Column(
         children: [
           Container(
             width: 12.w,
@@ -3205,6 +3215,7 @@ class _RailButton extends StatelessWidget {
           SizedBox(height: 0.5.h),
           Text(label, style: const TextStyle(color: Colors.white, fontSize: 9)),
         ],
+      ),
       ),
     );
   }
