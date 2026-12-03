@@ -51,11 +51,41 @@ class _PackCharacterViewState extends State<PackCharacterView> {
     return character.fallbackChain(widget.moment);
   }
 
+  int _retries = 0;
+
   void _advanceFallback() {
     if (!mounted || _fallback >= _chain.length - 1) return;
+    // Log which clip failed so a QA run on a real phone can name it.
+    debugPrint('PackCharacterView: clip failed id='
+        '${widget.characterId ?? PackCharacters.activeId} '
+        'clip=${_chain[_fallback]}');
+    // Show the fallback straight away: _ready is only re-armed by
+    // didChangeDependencies, which does not run again here, so resetting it
+    // to false left the figure invisible for good (opacity 0) whenever a clip
+    // failed to decode. The card must never sit empty.
     setState(() {
       _fallback++;
-      _ready = false;
+      _ready = true;
+    });
+    _scheduleRetry();
+  }
+
+  /// A transient decode failure (memory pressure on a low-end phone) should
+  /// still end with the real animation: retry the moment's clip a couple of
+  /// times in the background and swap it in when it decodes.
+  void _scheduleRetry() {
+    final clip = _clip;
+    if (clip == null || _retries >= 2) return;
+    _retries++;
+    Future<void>.delayed(Duration(seconds: 2 * _retries), () async {
+      if (!mounted || _fallback == 0) return;
+      try {
+        await AssetImage(clip).evict();
+        await precacheImage(AssetImage(clip), context);
+        if (mounted) setState(() => _fallback = 0);
+      } catch (_) {
+        if (mounted) _scheduleRetry();
+      }
     });
   }
 

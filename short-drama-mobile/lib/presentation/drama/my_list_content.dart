@@ -44,6 +44,10 @@ class _MyListContentState extends ConsumerState<MyListContent> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    // React when either list arrives or changes later (an item added from
+    // series detail after this page was built).
+    ref.listen(myListProvider, (_, __) => _pickStartTab());
+    ref.listen(watchHistoryProvider, (_, __) => _pickStartTab());
     return Column(
       children: [
         SizedBox(height: 1.h),
