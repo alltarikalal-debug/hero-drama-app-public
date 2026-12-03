@@ -18,18 +18,43 @@ class GamesHub extends StatefulWidget {
 class _GamesHubState extends State<GamesHub> {
   int _i = 0;
 
+  /// True while this hub holds the companion off. The shell keeps every tab
+  /// mounted in an IndexedStack, so a hold taken at app start would hide the
+  /// companion on every tab; the hold follows the tab's visibility instead.
+  bool _holding = false;
+
+  void _syncHold() {
+    final want = widget.isTabActive;
+    if (want && !_holding) {
+      // Both games are played with taps and swipes, and the companion's bubble
+      // landed on the joystick, the mode toggle and the Match-3 hint (screen
+      // pass, 20:09).
+      CharacterPeek.hold();
+      _holding = true;
+    } else if (!want && _holding) {
+      CharacterPeek.release();
+      _holding = false;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
-    // Both games are played with taps and swipes, and the companion's bubble
-    // landed on the joystick, the mode toggle and the Match-3 hint (screen
-    // pass, 20:09). The companion stays off the Games hub.
-    CharacterPeek.hold();
+    _syncHold();
+  }
+
+  @override
+  void didUpdateWidget(covariant GamesHub old) {
+    super.didUpdateWidget(old);
+    _syncHold();
   }
 
   @override
   void dispose() {
-    CharacterPeek.release();
+    if (_holding) {
+      CharacterPeek.release();
+      _holding = false;
+    }
     super.dispose();
   }
 
@@ -46,14 +71,14 @@ class _GamesHubState extends State<GamesHub> {
         // joystick's own bottom edge lands 5 px above the toggle's top edge at
         // 360 and at 411.
         Padding(
-          padding: const EdgeInsets.only(bottom: 90),
+          padding: const EdgeInsets.only(bottom: 94),
           child: SnakeScreen(
               isTabActive: widget.isTabActive && _i == 0, onClose: widget.onClose),
         ),
         // Match-3 keeps the same toggle band clear at the bottom, so its title
         // is not hidden behind the toggle (screen pass, 20:09).
         Padding(
-          padding: const EdgeInsets.only(bottom: 90),
+          padding: const EdgeInsets.only(bottom: 94),
           child: const Match3Screen(),
         ),
       ]),
@@ -63,7 +88,7 @@ class _GamesHubState extends State<GamesHub> {
       Positioned(
         left: 0,
         right: 0,
-        bottom: 56,
+        bottom: 60,
         child: Center(child: _toggle()),
       ),
     ]));

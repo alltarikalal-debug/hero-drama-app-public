@@ -192,7 +192,8 @@ class WeatherService extends ChangeNotifier {
       _tick = Timer.periodic(const Duration(seconds: 3), (_) {});
       return;
     }
-    _gap = cycle;
+    // The first gap already follows the frequency level, like every one after.
+    _gap = gapFor(frequency, _rand);
     _last = now();
     _tick = Timer.periodic(tick, (_) => _check());
   }
