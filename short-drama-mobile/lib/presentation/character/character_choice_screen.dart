@@ -139,14 +139,17 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                         fontSize: 20,
                         fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
-                Text(zt('同一个应用，同样的剧。可随时在“我的”中更换。', 'Same app, same dramas. You can change this anytime in Profile.'),
+                Text(
+                    zt('同一个应用，同样的剧。可随时在“我的”中更换。',
+                        'Same app, same dramas. You can change this anytime in Profile.'),
                     style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.7),
                         fontSize: 12.5)),
                 TextButton(
                   key: const Key('choice_quiz'),
                   onPressed: _openQuiz,
-                  child: Text(zt('不确定？做个5题小测试', 'Not sure? Take the 5-question quiz'),
+                  child: Text(
+                      zt('不确定？做个5题小测试', 'Not sure? Take the 5-question quiz'),
                       style: TextStyle(color: Color(0xFFE8C65A))),
                 ),
                 if (classicTop) _classicBanner(),
@@ -264,33 +267,38 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                                                 .translate(
                                                               offset: Offset(
                                                                   off * -70, 0),
-                                                              child: Transform.scale(
-                                                                scale: 1 + 0.035 * math.sin(_fx.value * 2 * math.pi),
-                                                                child: Opacity(
-                                                                opacity: 0.10 +
-                                                                    0.04 *
+                                                              child: Transform
+                                                                  .scale(
+                                                                scale: 1 +
+                                                                    0.035 *
                                                                         math.sin(_fx.value *
                                                                             2 *
                                                                             math.pi),
-                                                                child: Text(
-                                                                  _emblem[c
-                                                                          .id] ??
-                                                                      '',
-                                                                  style:
-                                                                      TextStyle(
-                                                                    fontSize:
-                                                                        190,
-                                                                    height: 1,
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .w900,
-                                                                    color: c
-                                                                        .accent2,
+                                                                child: Opacity(
+                                                                  opacity: 0.10 +
+                                                                      0.04 *
+                                                                          math.sin(_fx.value *
+                                                                              2 *
+                                                                              math.pi),
+                                                                  child: Text(
+                                                                    _emblem[c
+                                                                            .id] ??
+                                                                        '',
+                                                                    style:
+                                                                        TextStyle(
+                                                                      fontSize:
+                                                                          190,
+                                                                      height: 1,
+                                                                      fontWeight:
+                                                                          FontWeight
+                                                                              .w900,
+                                                                      color: c
+                                                                          .accent2,
+                                                                    ),
                                                                   ),
                                                                 ),
                                                               ),
                                                             ),
-                                                              ),
                                                           ),
                                                           CustomPaint(
                                                               painter: _CloudRim(
@@ -330,8 +338,10 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                     end: Alignment.bottomCenter,
                                     colors: [
                                       c.accent.withValues(alpha: 0.55),
-                                      Colors.black.withValues(alpha: 0.55),
+                                      c.accent.withValues(alpha: 0.22),
+                                      Colors.black.withValues(alpha: 0.72),
                                     ],
+                                    stops: const [0.0, 0.55, 1.0],
                                   ),
                                   border: Border.all(
                                       color: c.accent2.withValues(alpha: 0.6),
@@ -345,26 +355,65 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                         child: peek
                                             ? WorldMini(character: c)
                                             : LayoutBuilder(
-                                                builder: (_, cs) => Center(
-                                                  child: AnimatedBuilder(
-                                                    animation: _fx,
-                                                    builder: (_, child) =>
-                                                        Transform.scale(
-                                                      scale: 1 +
-                                                          0.012 *
-                                                              math.sin(
-                                                                  _fx.value *
+                                                builder: (_, cs) => Stack(
+                                                  fit: StackFit.expand,
+                                                  children: [
+                                                    // The card's poster area
+                                                    // used to be a bare red
+                                                    // field under a small,
+                                                    // high figure. A stage
+                                                    // glow behind the figure
+                                                    // fills it, and the figure
+                                                    // is centred in the area
+                                                    // rather than pinned high.
+                                                    DecoratedBox(
+                                                      decoration: BoxDecoration(
+                                                        gradient:
+                                                            RadialGradient(
+                                                          center:
+                                                              const Alignment(
+                                                                  0, -0.1),
+                                                          radius: 0.85,
+                                                          colors: [
+                                                            c.accent.withValues(
+                                                                alpha: 0.55),
+                                                            c.accent.withValues(
+                                                                alpha: 0.18),
+                                                            Colors.transparent,
+                                                          ],
+                                                          stops: const [
+                                                            0.0,
+                                                            0.55,
+                                                            1.0
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    Center(
+                                                      child: AnimatedBuilder(
+                                                        animation: _fx,
+                                                        builder: (_, child) =>
+                                                            Transform.scale(
+                                                          scale: 1 +
+                                                              0.012 *
+                                                                  math.sin(_fx
+                                                                          .value *
                                                                       2 *
                                                                       math.pi),
-                                                      alignment: Alignment
-                                                          .bottomCenter,
-                                                      child: child,
+                                                          alignment: Alignment
+                                                              .bottomCenter,
+                                                          child: child,
+                                                        ),
+                                                        child:
+                                                            AnimatedCharacter(
+                                                                character: c,
+                                                                pose:
+                                                                    'greeting',
+                                                                height: cs
+                                                                    .maxHeight),
+                                                      ),
                                                     ),
-                                                    child: AnimatedCharacter(
-                                                        character: c,
-                                                        pose: 'greeting',
-                                                        height: cs.maxHeight),
-                                                  ),
+                                                  ],
                                                 ),
                                               ),
                                       ),
@@ -440,7 +489,8 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                         child: Text(
                             isClassicPage
                                 ? zt('进入经典模式', 'Enter Classic mode')
-                                : zt('与${kCnName[ch.id] ?? ch.name}同行', 'Walk with ${ch.name}'),
+                                : zt('与${kCnName[ch.id] ?? ch.name}同行',
+                                    'Walk with ${ch.name}'),
                             style: const TextStyle(
                                 fontSize: 16, fontWeight: FontWeight.w700)),
                       ),
@@ -448,13 +498,14 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                   ),
                 ),
                 const SizedBox(height: 8),
-                if (!classicTop) TextButton(
-                  onPressed: () => _pick(CharacterService.classicId),
-                  child: Text(zt('经典模式（无伙伴）', 'Classic mode (no companion)'),
-                      style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 14)),
-                ),
+                if (!classicTop)
+                  TextButton(
+                    onPressed: () => _pick(CharacterService.classicId),
+                    child: Text(zt('经典模式（无伙伴）', 'Classic mode (no companion)'),
+                        style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.85),
+                            fontSize: 14)),
+                  ),
                 const SizedBox(height: 6),
               ],
             ),
@@ -491,24 +542,34 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
               border: Border.all(color: const Color(0xFFE8C65A), width: 2),
             ),
             child: Row(children: [
-              const Icon(Icons.movie_filter_rounded, color: Color(0xFFE8C65A), size: 40),
+              const Icon(Icons.movie_filter_rounded,
+                  color: Color(0xFFE8C65A), size: 40),
               const SizedBox(width: 14),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(zt('经典模式', 'Classic'),
-                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Text(zt('纯粹追剧，保留全部功能', 'Just watch. Every feature stays.'),
-                      style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(zt('经典模式', 'Classic'),
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 2),
+                      Text(
+                          zt('纯粹追剧，保留全部功能', 'Just watch. Every feature stays.'),
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 12.5)),
+                    ]),
               ),
-              const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 28),
+              const Icon(Icons.chevron_right_rounded,
+                  color: Colors.white, size: 28),
             ]),
           ),
         ),
         const SizedBox(height: 10),
         Text(zt('或选择一位伙伴（可选）', 'Or choose a companion (optional)'),
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12.5)),
+            style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.7), fontSize: 12.5)),
       ]),
     );
   }
@@ -556,7 +617,8 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                       fontWeight: FontWeight.w800)),
               Padding(
                 padding: EdgeInsets.fromLTRB(16, 4, 16, 14),
-                child: Text(zt('不带伙伴，保留原有的全部功能', 'No companion, every feature stays'),
+                child: Text(
+                    zt('不带伙伴，保留原有的全部功能', 'No companion, every feature stays'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white70, fontSize: 12.5)),
               ),

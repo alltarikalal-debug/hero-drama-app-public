@@ -39,7 +39,6 @@ class ImageAdOverlay extends StatefulWidget {
   State<ImageAdOverlay> createState() => _ImageAdOverlayState();
 }
 
-
 /// Non-modal host: a dim scrim that ignores touches, and the panel itself.
 class _ImageAdHost extends StatefulWidget {
   const _ImageAdHost({required this.ad, required this.onClose});
@@ -136,7 +135,20 @@ class _ImageAdOverlayState extends State<ImageAdOverlay> {
                   },
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(18),
-                    child: CustomImageWidget(imageUrl: widget.ad.imageUrl, width: w, height: h),
+                    child: ColoredBox(
+                      // Letterbox behind a contained creative, so the fit is
+                      // deliberate instead of a cropped title.
+                      color: const Color(0xFF120B10),
+                      child: CustomImageWidget(
+                        imageUrl: widget.ad.imageUrl,
+                        width: w,
+                        height: h,
+                        // contain, not cover: the creative's title was clipped
+                        // at both panel edges and its H badge was cut by the
+                        // corner radius when it was cropped to the panel.
+                        fit: BoxFit.contain,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -165,18 +177,25 @@ class _ImageAdOverlayState extends State<ImageAdOverlay> {
                       )
                     : Container(
                         key: const Key('image_ad_countdown'),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
-                            color: Colors.black54, borderRadius: BorderRadius.circular(16)),
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(16)),
                         child: Text('Skip in $_left s',
-                            style: const TextStyle(color: Colors.white, fontSize: 13)),
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 13)),
                       ),
               ),
               Positioned(
-                left: 10,
-                bottom: 8,
+                // Panel radius is 18: the label sits radius + 4 inside it
+                // instead of in the corner's curve zone.
+                left: 22,
+                bottom: 22,
                 child: Text('Ad',
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 11)),
+                    style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.8),
+                        fontSize: 11)),
               ),
             ]),
           ),

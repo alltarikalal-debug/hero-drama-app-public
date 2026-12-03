@@ -61,8 +61,9 @@ class DiscoverContent extends ConsumerWidget {
   }
 
   Widget _searchBar(BuildContext context, bool isDark) {
+    // Contrast floor: token secondary, not primary at 50% alpha (3.1:1).
     final textColor =
-        isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
+        isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight;
     return Padding(
       padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
       child: GestureDetector(
@@ -75,13 +76,15 @@ class DiscoverContent extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.search_rounded,
-                  color: textColor.withValues(alpha: 0.5), size: 20),
+              Icon(Icons.search_rounded, color: textColor, size: 20),
               SizedBox(width: 2.w),
-              Text('Search dramas…',
-                  style: TextStyle(
-                      color: textColor.withValues(alpha: 0.5),
-                      fontSize: 11.sp)),
+              // It is a button that opens the search screen, so it is styled as
+              // one: action wording and a chevron, no placeholder ellipsis.
+              Expanded(
+                child: Text('Search dramas',
+                    style: TextStyle(color: textColor, fontSize: 11.sp)),
+              ),
+              Icon(Icons.chevron_right_rounded, color: textColor, size: 20),
             ],
           ),
         ),
@@ -619,6 +622,19 @@ class _GenreChips extends ConsumerWidget {
     final genres = ref.watch(dramaGenresProvider).asData?.value ?? const [];
     final sel = ref.watch(discoverGenreChipProvider);
     if (genres.isEmpty) return const SizedBox.shrink();
+    // Contrast floor: an explicit label style. Without it the label colour came
+    // from the theme default and measured 2.4:1 on the chip fill.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final chipLabel = TextStyle(
+      color: isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight,
+      fontSize: 11.sp,
+      fontWeight: FontWeight.w600,
+    );
+    final chipLabelSelected = TextStyle(
+      color: isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight,
+      fontSize: 11.sp,
+      fontWeight: FontWeight.w800,
+    );
     return SizedBox(
       height: 5.h,
       child: ListView(
@@ -630,6 +646,7 @@ class _GenreChips extends ConsumerWidget {
             padding: EdgeInsets.only(right: 2.w),
             child: ChoiceChip(
               label: const Text('All'),
+              labelStyle: sel == null ? chipLabelSelected : chipLabel,
               selected: sel == null,
               onSelected: (_) =>
                   ref.read(discoverGenreChipProvider.notifier).state = null,
@@ -640,6 +657,7 @@ class _GenreChips extends ConsumerWidget {
               padding: EdgeInsets.only(right: 2.w),
               child: ChoiceChip(
                 label: Text(g.name),
+                labelStyle: sel == g.id ? chipLabelSelected : chipLabel,
                 selected: sel == g.id,
                 onSelected: (_) =>
                     ref.read(discoverGenreChipProvider.notifier).state = g.id,

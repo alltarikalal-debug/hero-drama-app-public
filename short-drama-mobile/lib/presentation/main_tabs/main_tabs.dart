@@ -324,7 +324,9 @@ class _MainTabsState extends State<MainTabs>
           // walks out again. Nothing in Classic.
           if (_currentIndex != 1 && _currentIndex != 5)
             Positioned(
-              left: 0,
+              // Inset from the edge: the figure was cut by the screen's left
+              // border.
+              left: 8,
               bottom: 64,
               child: IgnorePointer(
                 ignoring: false,

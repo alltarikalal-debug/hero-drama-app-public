@@ -33,14 +33,23 @@ class MainTabBar extends StatelessWidget {
 
     return Consumer<LocaleProvider>(
       builder: (context, _, __) {
-        final labels = ['Discover', 'Shorts', 'Rewards', 'My List', 'Profile', 'Games'];
+        final labels = [
+          'Discover',
+          'Shorts',
+          'Rewards',
+          'My List',
+          'Profile',
+          'Games'
+        ];
 
         final barColor =
             isDark ? const Color(0xFF000000) : AppTheme.surfaceLight;
         final activeColor = isDark ? Colors.white : AppTheme.textPrimaryLight;
-        final inactiveColor = isDark
-            ? Colors.white.withValues(alpha: 0.38)
-            : AppTheme.textSecondaryLight.withValues(alpha: 0.72);
+        // Contrast floor: the token secondary colour, no extra alpha. The old
+        // white@0.38 measured 2.69:1 on the dark bar (WCAG wants 4.5:1 for
+        // text, 3:1 at the floor); the token is 9.26:1.
+        final inactiveColor =
+            isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight;
 
         return Container(
           color: barColor,

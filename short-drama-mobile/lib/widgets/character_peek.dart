@@ -81,19 +81,23 @@ class _CharacterPeekState extends State<CharacterPeek>
     final dx = widget.fromRight ? 1.0 : -1.0;
     final slide = Tween<Offset>(begin: Offset(dx, 0.15), end: Offset.zero)
         .animate(CurvedAnimation(
-            parent: _c, curve: Curves.easeOutBack, reverseCurve: Curves.easeInCubic));
+            parent: _c,
+            curve: Curves.easeOutBack,
+            reverseCurve: Curves.easeInCubic));
     return AnimatedBuilder(
       animation: _c,
-      builder: (context, child) => _c.value == 0 && !_c.isAnimating
-          ? const SizedBox.shrink()
-          : child!,
+      builder: (context, child) =>
+          _c.value == 0 && !_c.isAnimating ? const SizedBox.shrink() : child!,
       child: SlideTransition(
         position: slide,
+        // The peek covers what it floats over, so a poster bubble must never
+        // land on it either.
         child: FadeTransition(
           opacity: CurvedAnimation(parent: _c, curve: const Interval(0, 0.6)),
           child: Row(
             mainAxisSize: MainAxisSize.min,
-            textDirection: widget.fromRight ? TextDirection.rtl : TextDirection.ltr,
+            textDirection:
+                widget.fromRight ? TextDirection.rtl : TextDirection.ltr,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               GestureDetector(
@@ -121,7 +125,10 @@ class _CharacterPeekState extends State<CharacterPeek>
                   decoration: BoxDecoration(
                     color: Colors.black.withValues(alpha: 0.78),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: ch.accent2.withValues(alpha: 0.6)),
+                    // One gold system: the toast border is the app gold, not
+                    // the character accent.
+                    border: Border.all(
+                        color: const Color(0xFFE8C65A).withValues(alpha: 0.75)),
                   ),
                   child: Text(widget.line,
                       style: const TextStyle(
@@ -143,8 +150,8 @@ class SmartBackButton extends StatelessWidget {
   const SmartBackButton({super.key, this.color});
   final Color? color;
 
-  static void goHome(BuildContext context) => Navigator.of(context)
-      .pushNamedAndRemoveUntil('/home', (route) => false);
+  static void goHome(BuildContext context) =>
+      Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
 
   static Future<void> exitWorld(BuildContext context) async {
     final svc = Provider.of<CharacterService>(context, listen: false);
@@ -153,14 +160,15 @@ class SmartBackButton extends StatelessWidget {
     if (context.mounted) goHome(context);
   }
 
-  static void changeWorld(BuildContext context) => Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const CharacterChoiceScreen()));
+  static void changeWorld(BuildContext context) => Navigator.of(context)
+      .push(MaterialPageRoute(builder: (_) => const CharacterChoiceScreen()));
 
   @override
   Widget build(BuildContext context) {
     bool inWorld = false;
     try {
-      inWorld = !Provider.of<CharacterService>(context, listen: false).isClassic;
+      inWorld =
+          !Provider.of<CharacterService>(context, listen: false).isClassic;
     } catch (_) {}
     return GestureDetector(
       onLongPress: () => _menu(context, inWorld),
