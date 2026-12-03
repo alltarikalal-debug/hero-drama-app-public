@@ -1,0 +1,27 @@
+Economy/games tester BACK-at-chooser walk, run 47229034241 (base +35, 360dp). Economy and games screens, 25 shots.
+
+s00.png  <-  shot_00_home_before_app.png
+s01.png  <-  shot_01_launch.png
+s02.png  <-  shot_06_snap.png
+s03.png  <-  shot_09_snap.png
+s04.png  <-  shot_12_snap.png
+s05.png  <-  shot_15_snap.png
+s06.png  <-  shot_18_snap.png
+s07.png  <-  shot_23_snap.png
+s08.png  <-  shot_26_snap.png
+s09.png  <-  shot_29_snap.png
+s10.png  <-  shot_36_snap.png
+s11.png  <-  shot_39_snap.png
+s12.png  <-  shot_42_snap.png
+s13.png  <-  shot_45_snap.png
+s14.png  <-  shot_48_snap.png
+s15.png  <-  shot_51_snap.png
+s16.png  <-  shot_54_snap.png
+s17.png  <-  shot_57_snap.png
+s18.png  <-  shot_60_snap.png
+s19.png  <-  shot_63_snap.png
+s20.png  <-  shot_66_snap.png
+s21.png  <-  shot_71_snap.png
+s22.png  <-  shot_74_snap.png
+s23.png  <-  shot_77_snap.png
+s24.png  <-  shot_80_snap.png
