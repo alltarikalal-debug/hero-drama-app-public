@@ -440,28 +440,38 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
         opacity: op,
         child: Container(
           color: Colors.black.withValues(alpha: 0.7),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.all(22),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(zt('游戏结束', 'Game over'), style: TextStyle(color: kSnakeGold, fontSize: 22, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 10),
-            Text('Score $score', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text('${zt('第', 'Level ')}${_e.level}${zt('关', '')}', style: const TextStyle(color: Colors.white70, fontSize: 13)),
-            const SizedBox(height: 10),
-            Text(maths, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4)),
-            if (note.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(note, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.4)),
-            ],
-            const SizedBox(height: 16),
-            FilledButton(
-              key: const Key('snake_play_again'),
-              style: FilledButton.styleFrom(backgroundColor: kSnakeGold, foregroundColor: Colors.black),
-              onPressed: _submitting ? null : _start,
-              child: Text(zt('再来一局', 'Play again')),
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(14),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(zt('游戏结束', 'Game over'), style: TextStyle(color: kSnakeGold, fontSize: 22, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 10),
+                Text('Score $score', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 4),
+                Text('${zt('第', 'Level ')}${_e.level}${zt('关', '')}', style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                const SizedBox(height: 10),
+                Text(maths, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4)),
+                if (note.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(note, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.4)),
+                ],
+                const SizedBox(height: 16),
+                FilledButton(
+                  key: const Key('snake_play_again'),
+                  style: FilledButton.styleFrom(
+                backgroundColor: kSnakeGold,
+                foregroundColor: Colors.black,
+                // Keep the button visible while the score is being saved: the
+                // default disabled colour is a dark ghost on the dark card.
+                disabledBackgroundColor: kSnakeGold.withValues(alpha: 0.45),
+                disabledForegroundColor: Colors.black87,
+              ),
+                  onPressed: _submitting ? null : _start,
+                  child: Text(zt('再来一局', 'Play again')),
+                ),
+              ]),
             ),
-          ]),
+          ),
         ),
       ),
     );

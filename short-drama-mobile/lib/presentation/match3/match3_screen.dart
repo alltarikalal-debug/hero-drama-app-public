@@ -21,13 +21,17 @@ import 'match3_fx.dart';
 /// action. Same economy and daily cap as Snake (`hero.snake.*` settings,
 /// endpoint /games/match3/score). Playable offline.
 class Match3Screen extends StatefulWidget {
-  const Match3Screen({super.key});
+  const Match3Screen({super.key, this.startMoves = 20});
+
+  /// The engine's move budget. Tests pass a small number so the game-over card
+  /// can be rendered without playing 20 real matches.
+  final int startMoves;
   @override
   State<Match3Screen> createState() => _Match3ScreenState();
 }
 
 class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderStateMixin {
-  final Match3Engine _e = Match3Engine();
+  late final Match3Engine _e = Match3Engine(startMoves: widget.startMoves);
   final Match3Fx _fx = Match3Fx();
   final GlobalKey<ConfettiBurstState> _confetti = GlobalKey<ConfettiBurstState>();
   late final Ticker _ticker;
@@ -482,33 +486,43 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
     return Positioned.fill(
       child: Container(
         color: Colors.black.withValues(alpha: 0.78),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.all(22),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Image.asset(
-            'assets/games/match3/reward_chest.webp',
-            width: 110,
-            height: 110,
-            errorBuilder: (context, error, stack) => const Icon(Icons.emoji_events_rounded, color: kSnakeGold, size: 84),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(14),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Image.asset(
+                'assets/games/match3/reward_chest.webp',
+                width: 72,
+                height: 72,
+                errorBuilder: (context, error, stack) => const Icon(Icons.emoji_events_rounded, color: kSnakeGold, size: 56),
+              ),
+              const SizedBox(height: 8),
+              Text(zt('步数用完', 'Out of moves'), style: const TextStyle(color: kSnakeGold, fontSize: 22, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Text('${zt('到达关卡', 'Level')} $_level · Score $score', style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 10),
+              Text(maths, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4)),
+              if (note.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(note, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.4)),
+              ],
+              const SizedBox(height: 16),
+              FilledButton(
+                key: const Key('match3_play_again'),
+                style: FilledButton.styleFrom(
+                backgroundColor: kSnakeGold,
+                foregroundColor: Colors.black,
+                // Keep the button visible while the score is being saved: the
+                // default disabled colour is a dark ghost on the dark card.
+                disabledBackgroundColor: kSnakeGold.withValues(alpha: 0.45),
+                disabledForegroundColor: Colors.black87,
+              ),
+                onPressed: _submitting ? null : _restart,
+                child: Text(zt('再来一局', 'Play again')),
+              ),
+            ]),
           ),
-          const SizedBox(height: 8),
-          Text(zt('步数用完', 'Out of moves'), style: const TextStyle(color: kSnakeGold, fontSize: 22, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          Text('${zt('到达关卡', 'Level')} $_level · Score $score', style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 10),
-          Text(maths, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4)),
-          if (note.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(note, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.4)),
-          ],
-          const SizedBox(height: 16),
-          FilledButton(
-            key: const Key('match3_play_again'),
-            style: FilledButton.styleFrom(backgroundColor: kSnakeGold, foregroundColor: Colors.black),
-            onPressed: _submitting ? null : _restart,
-            child: Text(zt('再来一局', 'Play again')),
-          ),
-        ]),
+        ),
       ),
     );
   }
