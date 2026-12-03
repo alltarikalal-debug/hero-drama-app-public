@@ -47,9 +47,22 @@ find "$WORK" -type f \( -name '*.jks' -o -name '*.keystore' -o -name 'key.proper
   -o -name '.env' -o -name '*.pem' -o -name '*.p12' -o -name '*.db' -o -name '*.db-wal' \
   -o -name '*.db-shm' \) -print -delete
 
-# Art delivered as base64 text next to the pack paths is not part of the build:
-# the pack tree must hold only real .webp files, so the mirror drops them.
-find "$WORK/short-drama-mobile/assets/characters/pack" -type f -name '*.b64' -print -delete
+# Art delivered as base64 text next to the pack paths is the real art: each
+# .b64 is decoded over the placeholder .webp it replaces and then removed, so
+# the pack tree holds only real .webp files. Decoding wins on purpose - the
+# .b64 is the newer encode and is smaller than the file it replaces.
+while IFS= read -r -d '' b64; do
+  webp="${b64%.b64}.webp"
+  if ! base64 -d "$b64" > "$webp" 2>/dev/null; then
+    echo "sync-public-mirror: cannot decode $b64" >&2
+    exit 1
+  fi
+  if [ "$(head -c 4 "$webp")" != "RIFF" ]; then
+    echo "sync-public-mirror: $b64 did not decode to WebP" >&2
+    exit 1
+  fi
+  rm -f "$b64"
+done < <(find "$WORK/short-drama-mobile/assets/characters/pack" -type f -name '*.b64' -print0)
 
 # Real Firebase config out, placeholder in. The google-services Gradle plugin
 # needs the file to exist; the placeholder has fake ids and the real package
