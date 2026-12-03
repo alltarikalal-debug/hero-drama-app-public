@@ -5,7 +5,7 @@ void main() {
   test('new board has no matches and at least one move', () {
     for (var s = 0; s < 20; s++) {
       final e = Match3Engine(seed: s);
-      expect(e.findMatches(), isEmpty);
+      expect(e.findRuns(), isEmpty);
       expect(e.hasMove(), true);
       expect(e.rows, 9);
       expect(e.cols, 8);
@@ -42,7 +42,7 @@ void main() {
         final x = e.grid[r][c];
         e.grid[r][c] = e.grid[r][c + 1];
         e.grid[r][c + 1] = x;
-        final m = e.findMatches().isNotEmpty;
+        final m = e.findRuns().isNotEmpty;
         e.grid[r][c + 1] = e.grid[r][c];
         e.grid[r][c] = x;
         if (m) { a = (r, c); b = (r, c + 1); break outer; }
@@ -51,9 +51,11 @@ void main() {
     expect(a, isNotNull);
     final steps = e.trySwap(a!, b!);
     expect(steps, isNotNull);
+    expect(steps, isNotEmpty, reason: 'a valid swap reports its steps');
+    expect(steps!.first.cleared, isNotEmpty);
     expect(e.score, greaterThanOrEqualTo(3));
     expect(e.moves, e.startMoves - 1);
-    expect(e.findMatches(), isEmpty);
+    expect(e.findRuns(), isEmpty);
     expect(e.grid.every((r) => r.every((v) => v >= 0)), true);
   });
 }

@@ -1,6 +1,9 @@
 import '../../core/hero_config.dart';
 import '../../core/zt.dart';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'arena_motion.dart';
 import 'hof_frame.dart';
 import '../../widgets/character_peek.dart';
 import 'package:provider/provider.dart';
@@ -15,6 +18,9 @@ import 'arena_lobby_screen.dart';
 import 'arena_social_screen.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
+
+const _dim = Color(0xFFC4AC94);
+Color get _acc => AppTheme.accentBlue;
 
 Color _cw(Color classic, Color world) =>
     WorldTheme.accent == null ? classic : world;
@@ -151,78 +157,8 @@ class _ArenaScreenState extends State<ArenaScreen> {
                     ),
                     const SmartBackButton(color: _ink),
                   ]),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: pad + 8),
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text('Arena',
-                          style: TextStyle(
-                              fontFamily: 'serif',
-                              fontSize: 34,
-                              color: _ink,
-                              fontWeight: FontWeight.w700)),
-                      const SizedBox(width: 8),
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                            color: _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark),
-                            borderRadius: BorderRadius.circular(4)),
-                        child: Text(zt('竞技', 'Compete'),
-                            style: TextStyle(color: Colors.white, fontSize: 11)),
-                      ),
-                    ]),
-                  ),
-                  if (HeroConfig.arenaEnabled)
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(pad + 8, 10, pad + 8, 2),
-                    child: SizedBox(
-                      height: 38,
-                      width: double.infinity,
-                      child: FilledButton(
-                        key: const ValueKey('arena-enter-lobby'),
-                        onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                                builder: (_) => const ArenaLobbyScreen())),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(11),
-                              side: const BorderSide(color: _gold)),
-                        ),
-                        child: Text(zt('进入擂台', 'Enter the arena'),
-                            style: const TextStyle(
-                                fontSize: 14, fontWeight: FontWeight.w700)),
-                      ),
-                    ),
-                  ),
                   _tabs(pad),
                   if (_tab == ArenaTab.character) _charChips(pad),
-                  if (_tab == ArenaTab.overall)
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(pad + 8, 6, pad + 8, 6),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: SizedBox(
-                          key: const ValueKey('country-banner'),
-                          height: 84,
-                          child: Stack(fit: StackFit.expand, children: [
-                            Image.asset('assets/art/country_war.webp',
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) =>
-                                    ColoredBox(color: _cw(const Color(0xFF8A1C14), AppTheme.accentBlueDark))),
-                            Center(
-                              child: Text(zt('各国排行', 'Rankings by country'),
-                                  style: TextStyle(
-                                      color: Color(0xFFFFE7A8),
-                                      fontSize: 20,
-                                      fontFamily: 'serif',
-                                      fontWeight: FontWeight.w800,
-                                      shadows: [Shadow(blurRadius: 8, color: Colors.black)])),
-                            ),
-                          ]),
-                        ),
-                      ),
-                    ),
                   Expanded(
                     child: s == null
                         ? const Center(child: CircularProgressIndicator(color: _gold))
@@ -251,7 +187,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
             decoration: BoxDecoration(
                 border: Border(
                     bottom: BorderSide(
-                        color: on ? _gold : _line,
+                        color: on ? _acc : _line,
                         width: on ? 2.5 : 1))),
             child: Text(label,
                 textAlign: TextAlign.center,
@@ -300,34 +236,156 @@ class _ArenaScreenState extends State<ArenaScreen> {
         ),
       );
 
+  String _m1(ArenaPlayer p) =>
+      _tab == ArenaTab.weekly ? '${p.weeklyPoints} pts' : 'Lv. ${p.level}';
+  String _m2(ArenaPlayer p) =>
+      _tab == ArenaTab.weekly ? 'Lv. ${p.level}' : 'Bond ${p.bond}';
+
+  Widget _header(double pad) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Text('Arena',
+                          style: TextStyle(
+                              fontFamily: 'serif',
+                              fontSize: 34,
+                              color: _ink,
+                              fontWeight: FontWeight.w700)),
+                      const SizedBox(width: 8),
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                            color: _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark),
+                            borderRadius: BorderRadius.circular(4)),
+                        child: Text(zt('竞技', 'Compete'),
+                            style: TextStyle(color: Colors.white, fontSize: 11)),
+                      ),
+                    ]),
+                  ),
+                  if (HeroConfig.arenaEnabled)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(4, 10, 4, 2),
+                    child: SizedBox(
+                      height: 38,
+                      width: double.infinity,
+                      child: FilledButton(
+                        key: const ValueKey('arena-enter-lobby'),
+                        onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                                builder: (_) => const ArenaLobbyScreen())),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(11),
+                              side: const BorderSide(color: _gold)),
+                        ),
+                        child: Text(zt('进入擂台', 'Enter the arena'),
+                            style: const TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                  ),
+                  if (_tab == ArenaTab.overall)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(4, 6, 4, 6),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          key: const ValueKey('country-banner'),
+                          height: 84,
+                          child: Stack(fit: StackFit.expand, children: [
+                            Image.asset('assets/art/country_war.webp',
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    ColoredBox(color: _cw(const Color(0xFF8A1C14), AppTheme.accentBlueDark))),
+                            Center(
+                              child: Text(zt('各国排行', 'Rankings by country'),
+                                  style: TextStyle(
+                                      color: Color(0xFFFFE7A8),
+                                      fontSize: 20,
+                                      fontFamily: 'serif',
+                                      fontWeight: FontWeight.w800,
+                                      shadows: [Shadow(blurRadius: 8, color: Colors.black)])),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    ),
+
+    ]);
+  }
+
   Widget _body(ArenaStanding s, double pad) {
     final top = s.top;
     final podium = top.take(3).toList();
     final rest = top.skip(3).toList();
+    final sk = '${_tab.name}-$_char';
+    final caption = _tab == ArenaTab.weekly
+        ? 'Ranked by points earned this week'
+        : 'Ranked by level, then bond';
     return Stack(children: [
       ListView(
-        padding: EdgeInsets.fromLTRB(pad + 4, 8, pad + 4, 150),
+        key: ValueKey('arena-list-$sk'),
+        padding: EdgeInsets.fromLTRB(pad + 4, 0, pad + 4, 150),
         children: [
+          _header(pad),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
+            child: Text(caption,
+                key: const ValueKey('arena-rank-caption'),
+                style: const TextStyle(color: _dim, fontSize: 11.5)),
+          ),
           if (podium.length == 3)
             HofFrame(
               key: const ValueKey('arena-hof-frame'),
               child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Expanded(child: _podium(podium[1], 2, 130)),
-                Expanded(child: _podium(podium[0], 1, 170)),
-                Expanded(child: _podium(podium[2], 3, 115)),
+                Expanded(
+                    child: ArenaReveal(
+                        key: ValueKey('$sk-pod2'),
+                        delay: const Duration(milliseconds: 160),
+                        dy: 70,
+                        child: _podium(podium[1], 2, 130))),
+                Expanded(
+                    child: ArenaReveal(
+                        key: ValueKey('$sk-pod1'),
+                        delay: const Duration(milliseconds: 340),
+                        dy: 90,
+                        scaleFrom: 0.86,
+                        child: _podium(podium[0], 1, 170))),
+                Expanded(
+                    child: ArenaReveal(
+                        key: ValueKey('$sk-pod3'),
+                        delay: Duration.zero,
+                        dy: 60,
+                        child: _podium(podium[2], 3, 115))),
               ]),
             ),
           const SizedBox(height: 10),
-          for (var i = 0; i < rest.length; i++) _row(rest[i], i + 4),
+          for (var i = 0; i < rest.length; i++)
+            ArenaReveal(
+              key: ValueKey('$sk-row-${rest[i].id}'),
+              delay: Duration(milliseconds: 560 + math.min(i, 10) * 45),
+              dy: 18,
+              child: _row(rest[i], i + 4),
+            ),
         ],
       ),
       Positioned(
-          left: pad + 4, right: pad + 4, bottom: 12, child: _myRank(s, pad)),
+          left: pad + 4,
+          right: pad + 4,
+          bottom: 12,
+          child: ArenaReveal(
+              key: ValueKey('$sk-me'),
+              delay: const Duration(milliseconds: 420),
+              dy: 46,
+              child: _myRank(s, pad))),
     ]);
   }
 
   Widget _avatar(ArenaPlayer p, double size) {
-    final id = p.charId;
+    final id = p.charId ?? (p.isMe ? PackCharacters.activeId : null);
     return Container(
       width: size,
       height: size,
@@ -345,8 +403,9 @@ class _ArenaScreenState extends State<ArenaScreen> {
               PackCharacters.avatarOf(id) ??
                   'assets/characters/$id/avatar.webp',
               fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
               errorBuilder: (_, __, ___) => Center(
-                  child: Text(p.name[0],
+                  child: Text(p.name.isEmpty ? '?' : p.name[0],
                       style: TextStyle(fontSize: size * 0.4, color: _ink)))),
     );
   }
@@ -354,7 +413,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
   Widget _podium(ArenaPlayer p, int rank, double h) => GestureDetector(
         onTap: () => _profile(p, rank),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          _avatar(p, rank == 1 ? 76 : 62),
+          rank == 1 ? ArenaGoldPulse(gold: _gold, accent: _acc, child: _avatar(p, 76)) : _avatar(p, 62),
           const SizedBox(height: 6),
           Container(
             height: h * 0.55,
@@ -365,7 +424,10 @@ class _ArenaScreenState extends State<ArenaScreen> {
               gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [_cw(const Color(0xFF341210), AppTheme.cardDarkBlue), _panel]),
+                  colors: [
+                    Color.lerp(_cw(const Color(0xFF341210), AppTheme.cardDarkBlue), _acc, 0.22)!,
+                    _panel
+                  ]),
             ),
             alignment: Alignment.topCenter,
             padding: const EdgeInsets.only(top: 8),
@@ -390,16 +452,22 @@ class _ArenaScreenState extends State<ArenaScreen> {
           ),
           const SizedBox(height: 6),
           Text(p.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                   color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
           Text(p.title,
-              style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
-          Text('Lv. ${p.level}',
-              style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: _dim, fontSize: 11)),
+          Text(_m1(p),
+              style: const TextStyle(
+                  color: _gold, fontSize: 12.5, fontWeight: FontWeight.w800)),
+          Text(_m2(p), style: const TextStyle(color: _dim, fontSize: 11)),
           Text('${p.flag} ${p.countryName}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: _ink, fontSize: 11)),
-          Text('Bond ${p.bond}',
-              style: const TextStyle(color: _gold, fontSize: 11)),
         ]),
       );
 
@@ -424,16 +492,16 @@ class _ArenaScreenState extends State<ArenaScreen> {
                     style: const TextStyle(
                         color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
                 Text('${p.flag} ${p.countryName}',
-                    style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
+                    style: const TextStyle(color: _dim, fontSize: 11)),
               ]),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text(p.title,
-                  style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
-              Text('Lv. ${p.level}',
+                  style: const TextStyle(color: _dim, fontSize: 11)),
+              Text(_m1(p),
                   style: const TextStyle(
                       color: _ink, fontWeight: FontWeight.w700, fontSize: 13)),
-              Text('Bond ${p.bond}',
+              Text(_m2(p),
                   style: const TextStyle(color: _gold, fontSize: 10.5)),
             ]),
           ]),
@@ -448,14 +516,25 @@ class _ArenaScreenState extends State<ArenaScreen> {
           color: _panel,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: _gold, width: 1.5),
-          boxShadow: [BoxShadow(color: _line, blurRadius: 12)],
+          boxShadow: [
+            BoxShadow(color: _acc.withValues(alpha: 0.45), blurRadius: 14)
+          ],
         ),
         child: Row(children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('My Rank',
                 style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w700)),
-            Text('${s.myRank}',
-                style: const TextStyle(fontFamily: 'serif', fontSize: 28, color: _ink)),
+            // Counts up the board from the bottom to the player's place.
+            TweenAnimationBuilder<double>(
+              key: ValueKey('myrank-${_tab.name}-$_char'),
+              tween: Tween<double>(
+                  begin: s.total.toDouble(), end: s.myRank.toDouble()),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, __) => Text('${v.round()}',
+                  style: const TextStyle(
+                      fontFamily: 'serif', fontSize: 28, color: _ink)),
+            ),
           ]),
           const SizedBox(width: 14),
           _avatar(me, 50),
@@ -466,20 +545,20 @@ class _ArenaScreenState extends State<ArenaScreen> {
                   style: const TextStyle(
                       color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
               Text('${me.flag} ${me.countryName}',
-                  style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
+                  style: const TextStyle(color: _dim, fontSize: 11)),
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(me.title,
-                style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
-            Text('Lv. ${me.level}',
+                style: const TextStyle(color: _dim, fontSize: 11)),
+            Text(_m1(me),
                 style: const TextStyle(
                     color: _ink, fontWeight: FontWeight.w700, fontSize: 13)),
-            Text('Bond ${me.bond}',
+            Text(_m2(me),
                 style: const TextStyle(color: _gold, fontSize: 10.5)),
           ]),
         ]),
-      );
+    );
   }
 
   void _profile(ArenaPlayer p, int rank) {

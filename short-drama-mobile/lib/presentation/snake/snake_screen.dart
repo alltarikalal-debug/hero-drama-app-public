@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import '../../core/zt.dart';
@@ -7,12 +7,18 @@ import 'package:flutter/services.dart';
 
 import '../../core/hero_config.dart';
 import '../../services/hero/snake_repository.dart';
+import '../../theme/world_theme.dart';
 import 'snake_engine.dart';
+import 'snake_fx.dart';
 import 'snake_painter.dart';
+import 'snake_sfx.dart';
 
 /// Snake 贪吃蛇, a native Flutter screen (no webview, no external SDK).
 /// Playable with the API down: the score always shows locally and the reward
 /// card says plainly whether coins were credited.
+///
+/// v2: analog joystick, floating score text, levels with stone pillars,
+/// reward lanterns (power / slow / trap), synthesised sound and particle effects.
 class SnakeScreen extends StatefulWidget {
   const SnakeScreen({super.key, this.isTabActive = true, this.onClose});
   final bool isTabActive;
@@ -24,8 +30,16 @@ class SnakeScreen extends StatefulWidget {
 
 enum _Phase { ready, playing, paused, over }
 
+/// Panel colour: the old fixed one in Classic, the character's colour darkened
+/// in Worlds.
+Color _panel(Color classic, double dark) {
+  final a = WorldTheme.accent;
+  return a == null ? classic : Color.lerp(a, Colors.black, dark)!;
+}
+
 class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStateMixin {
   final SnakeEngine _e = SnakeEngine();
+  final SnakeFx _fx = SnakeFx();
   late final Ticker _ticker;
   _Phase _phase = _Phase.ready;
   Duration _last = Duration.zero;
@@ -34,15 +48,19 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
   double _pulse = 0;
   int _best = 0;
   int _playMs = 0;
+  double _sinceOverMs = 0;
   SnakeReward? _reward;
   bool _submitting = false;
   int _earnedToday = 0;
   Offset? _panStart;
+  SnakeDir? _lastDir;
+  final math.Random _rnd = math.Random();
 
   @override
   void initState() {
     super.initState();
     _ticker = createTicker(_onTick)..start();
+    SnakeSfx.instance.init();
     SnakeRepository.instance.best().then((b) {
       if (mounted) setState(() => _best = b);
     });
@@ -60,35 +78,117 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
   @override
   void dispose() {
     _ticker.dispose();
+    SnakeSfx.instance.dispose();
     super.dispose();
   }
+
+  Offset _centre(SnakeCell c) => Offset(c.x + 0.5, c.y + 0.5);
 
   void _onTick(Duration now) {
     final dt = (now - _last).inMicroseconds / 1000.0;
     _last = now;
+    final dtc = dt.clamp(0.0, 60.0).toDouble();
     _pulse = (_pulse + dt / 1600) % 1;
+    _fx.update(dtc);
+    if (_phase == _Phase.over) _sinceOverMs += dtc;
     if (_phase == _Phase.playing) {
-      _accMs += dt.clamp(0, 60);
-      _playMs += dt.clamp(0, 60).toInt();
+      _accMs += dtc;
+      _playMs += dtc.toInt();
+      _e.tick(dtc);
+      _handleEvents();
+      if (_e.isBig && _rnd.nextInt(3) == 0) {
+        final h = _centre(_e.body.first);
+        _fx.ember(h.dx, h.dy, kSnakePowerColor);
+      }
       final step = _e.stepMs;
       while (_accMs >= step && _phase == _Phase.playing) {
         _accMs -= step;
-        if (!_e.step()) {
+        final ok = _e.step();
+        _handleEvents();
+        if (!ok) {
           _gameOver();
           break;
         }
-        HapticFeedback.selectionClick();
       }
-      _t = (_accMs / step).clamp(0.0, 1.0);
+      _t = (_accMs / _e.stepMs).clamp(0.0, 1.0);
     }
     if (mounted) setState(() {});
   }
 
+  String _bonusLabel(SnakeBonusKind k) => switch (k) {
+        SnakeBonusKind.power => zt('超级龙', 'POWER x2'),
+        SnakeBonusKind.slow => zt('慢动作', 'SLOW'),
+        SnakeBonusKind.trap => zt('陷阱', 'TRAP!'),
+      };
+
+  void _handleEvents() {
+    final sfx = SnakeSfx.instance;
+    for (final ev in _e.drainEvents()) {
+      final p = ev.cell == null ? null : _centre(ev.cell!);
+      switch (ev.kind) {
+        case SnakeEventKind.eat:
+          _fx.burst(p!.dx, p.dy, kSnakeGold, count: 14, speed: 5);
+          _fx.popup(p.dx, p.dy, '+${ev.points}', kSnakeGold, size: _e.isBig ? 20 : 16);
+          sfx.play(SnakeSound.eat);
+          HapticFeedback.selectionClick();
+        case SnakeEventKind.bonusSpawn:
+          final col = snakeBonusColor(ev.bonus!);
+          _fx.ring(p!.dx, p.dy, col);
+          _fx.burst(p.dx, p.dy, col, count: 10, speed: 3);
+          sfx.play(SnakeSound.bonusSpawn);
+        case SnakeEventKind.bonusEat:
+          final k = ev.bonus!;
+          final col = snakeBonusColor(k);
+          _fx.burst(p!.dx, p.dy, col, count: 30, speed: 8);
+          _fx.ring(p.dx, p.dy, col);
+          _fx.popup(p.dx, p.dy, '+${ev.points}  ${_bonusLabel(k)}', col, size: 18);
+          _fx.doFlash(col, k == SnakeBonusKind.trap ? 0.9 : 0.6);
+          if (k == SnakeBonusKind.trap) {
+            _fx.banner(zt('操作反转!', 'CONTROLS REVERSED!'), col);
+            _fx.doShake(0.4);
+            sfx.play(SnakeSound.trap);
+          } else if (k == SnakeBonusKind.power) {
+            _fx.banner(zt('超级龙 10秒', 'POWER 10s'), col);
+            sfx.play(SnakeSound.power);
+          } else {
+            _fx.banner(zt('慢动作', 'SLOW DOWN'), col);
+            sfx.play(SnakeSound.slow);
+          }
+          HapticFeedback.mediumImpact();
+        case SnakeEventKind.bonusExpire:
+          _fx.popup(p!.dx, p.dy, zt('错过', 'missed'), Colors.white54, size: 12);
+        case SnakeEventKind.effectEnd:
+          final h = _centre(_e.body.first);
+          _fx.popup(h.dx, h.dy, zt('效果结束', 'effect over'), Colors.white70, size: 12);
+        case SnakeEventKind.levelUp:
+          _fx.banner('${zt('第', 'LEVEL ')}${ev.level}${zt('关', '')}', kSnakeGold);
+          _fx.doFlash(kSnakeGold, 0.5);
+          sfx.play(SnakeSound.levelUp);
+          HapticFeedback.heavyImpact();
+        case SnakeEventKind.crush:
+          _fx.burst(p!.dx, p.dy, const Color(0xFF9A8A80), count: 18, speed: 6);
+          _fx.popup(p.dx, p.dy, '+${ev.points}', kSnakePowerColor, size: 15);
+          _fx.doShake(0.5);
+          sfx.play(SnakeSound.crush);
+          HapticFeedback.mediumImpact();
+        case SnakeEventKind.die:
+          final h = _centre(_e.body.first);
+          _fx.burst(h.dx, h.dy, snakeMainColor(), count: 32, speed: 9);
+          _fx.doShake(1.0);
+          _fx.doFlash(const Color(0xFFFF3B30), 0.8);
+          sfx.play(SnakeSound.die);
+      }
+    }
+  }
+
   void _start() {
     _e.reset();
+    _fx.clear();
+    _lastDir = null;
     _accMs = 0;
     _t = 0;
     _playMs = 0;
+    _sinceOverMs = 0;
     _reward = null;
     setState(() => _phase = _Phase.playing);
   }
@@ -96,6 +196,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
   Future<void> _gameOver() async {
     HapticFeedback.heavyImpact();
     _phase = _Phase.over;
+    _sinceOverMs = 0;
     _submitting = true;
     final score = _e.score;
     final r = await SnakeRepository.instance.submit(score, _playMs);
@@ -110,6 +211,10 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
 
   void _dir(SnakeDir d) {
     if (_phase == _Phase.ready) _start();
+    if (_phase == _Phase.playing && d != _lastDir) {
+      SnakeSfx.instance.play(SnakeSound.turn);
+    }
+    _lastDir = d;
     _e.turn(d);
   }
 
@@ -127,10 +232,14 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
     final ppc = HeroConfig.gamePointsPerCoin;
     final cap = HeroConfig.gameDailyCapCoins;
     final coinsNow = HeroConfig.snakeCoinsFor(_e.score);
+    final accent = snakeMainColor();
     return Container(
       key: const Key('snake_screen'),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2A060B), Color(0xFF0B0205)]),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [_panel(const Color(0xFF2A060B), 0.78), _panel(const Color(0xFF0B0205), 0.94)]),
       ),
       child: SafeArea(
         bottom: false,
@@ -164,8 +273,8 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: kSnakeGoldDeep, width: 1.6),
-                  boxShadow: [BoxShadow(color: kSnakeCrimson.withValues(alpha: 0.35), blurRadius: 24)],
-                  color: const Color(0xFF1A0508),
+                  boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.35), blurRadius: 24)],
+                  color: _panel(const Color(0xFF1A0508), 0.9),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: LayoutBuilder(builder: (context, box) {
@@ -185,8 +294,10 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                       else if (_phase == _Phase.paused) setState(() => _phase = _Phase.playing);
                     },
                     child: Stack(children: [
-                      Positioned.fill(child: CustomPaint(painter: SnakePainter(engine: _e, t: _t, pulse: _pulse))),
-                      if (_phase == _Phase.ready) _overlay(zt('点击或滑动开始', 'Tap or swipe to start'), ''),
+                      Positioned.fill(child: CustomPaint(painter: SnakePainter(engine: _e, t: _t, pulse: _pulse, fx: _fx))),
+                      Positioned(left: 8, top: 8, child: _levelChip()),
+                      if (_e.effect != null) Positioned(right: 8, top: 8, child: _effectChip()),
+                      if (_phase == _Phase.ready) _overlay(zt('点击、滑动或用摇杆开始', 'Tap, swipe or use the joystick'), '', legend: true),
                       if (_phase == _Phase.paused) _overlay(zt('已暂停', 'Paused'), zt('点击继续', 'Tap to resume')),
                       if (_phase == _Phase.over) _rewardCard(ppc, cap),
                     ]),
@@ -194,29 +305,97 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                 }),
               ),
             ),
-            const SizedBox(height: 8),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text(zt('滑动控制方向', 'Swipe to steer'), style: TextStyle(color: Colors.white60, fontSize: 12)),
-              Text('${zt('今日', 'Today')} $_earnedToday / $cap', style: const TextStyle(color: Colors.white60, fontSize: 12)),
-            ]),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 118,
+              child: Row(children: [
+                Expanded(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(zt('滑动控制方向', 'Swipe to steer'), style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                    const SizedBox(height: 4),
+                    Text(zt('或用摇杆', 'or use the joystick'), style: const TextStyle(color: Colors.white38, fontSize: 11)),
+                  ]),
+                ),
+                _Joystick(key: const Key('snake_joystick'), accent: accent, reversed: _e.reversed, onDir: _dir),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text('${zt('今日', 'Today')} $_earnedToday / $cap', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                  ),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 2),
           ]),
         ),
       ),
     );
   }
 
-  Widget _overlay(String en, String zh) => Positioned.fill(
+  Widget _levelChip() => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(12), border: Border.all(color: kSnakeGoldDeep.withValues(alpha: 0.7))),
+        child: Text('${zt('第', 'Lv ')}${_e.level}${zt('关', '')}', style: const TextStyle(color: kSnakeGold, fontSize: 12, fontWeight: FontWeight.w800)),
+      );
+
+  Widget _effectChip() {
+    final k = _e.effect!;
+    final col = snakeBonusColor(k);
+    final icon = switch (k) {
+      SnakeBonusKind.power => Icons.bolt_rounded,
+      SnakeBonusKind.slow => Icons.ac_unit_rounded,
+      SnakeBonusKind.trap => Icons.swap_horiz_rounded,
+    };
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+      decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(12), border: Border.all(color: col)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, color: col, size: 16),
+        const SizedBox(width: 4),
+        Text(_bonusLabel(k), style: TextStyle(color: col, fontSize: 12, fontWeight: FontWeight.w900)),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 44,
+          height: 5,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(value: _e.effectLeft, backgroundColor: Colors.white24, valueColor: AlwaysStoppedAnimation(col)),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _legendRow(Color c, String text) => Padding(
+        padding: const EdgeInsets.only(top: 3),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 9, height: 9, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+          const SizedBox(width: 6),
+          // Flexible, not a bare Text: the longest line ("Gold: giant dragon
+          // 10s, x2 points, smash pillars") overflowed a 540 px screen.
+          Flexible(
+              child: Text(text,
+                  style: const TextStyle(color: Colors.white70, fontSize: 11.5))),
+        ]),
+      );
+
+  Widget _overlay(String en, String zh, {bool legend = false}) => Positioned.fill(
         child: Container(
           // Dim the board only lightly and keep the text in the lower third:
           // the snake starts in the middle and must stay visible.
           color: Colors.black.withValues(alpha: 0.25),
           alignment: const Alignment(0, 0.72),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(en, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+            Text(en, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
             if (zh.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(zh, style: const TextStyle(color: kSnakeGold, fontSize: 14)),
+            ],
+            if (legend) ...[
+              const SizedBox(height: 8),
+              _legendRow(kSnakePowerColor, zt('金灯笼: 超级龙 10秒, 分数x2, 撞碎石柱', 'Gold: giant dragon 10s, x2 points, smash pillars')),
+              _legendRow(kSnakeSlowColor, zt('冰灯笼: 减速', 'Ice: slows the dragon')),
+              _legendRow(kSnakeTrapColor, zt('紫灯笼: 陷阱, 更快且方向反转', 'Purple: trap, faster and reversed')),
             ],
             const SizedBox(height: 10),
             Text('1 coin per ${HeroConfig.gamePointsPerCoin} points · daily limit ${HeroConfig.gameDailyCapCoins} coins',
@@ -244,35 +423,42 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
       maths = '$score points ÷ ${r.pointsPerCoin} = $raw coins${r.coins < raw ? ' (limit reached, ${r.coins} credited)' : ''}';
       note = 'Earned: +${r.coins} coins. Left today: ${r.remainingToday} of ${r.dailyCap}.';
     }
+    // Let the crash effects play for a moment, then fade the card in.
+    final op = ((_sinceOverMs - 450) / 300).clamp(0.0, 1.0);
     return Positioned.fill(
-      child: Container(
-        color: Colors.black.withValues(alpha: 0.7),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.all(22),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(zt('游戏结束', 'Game over'), style: TextStyle(color: kSnakeGold, fontSize: 22, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
-          Text('Score $score', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 10),
-          Text(maths, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4)),
-          if (note.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(note, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.4)),
-          ],
-          const SizedBox(height: 16),
-          FilledButton(
-            key: const Key('snake_play_again'),
-            style: FilledButton.styleFrom(backgroundColor: kSnakeGold, foregroundColor: Colors.black),
-            onPressed: _submitting ? null : _start,
-            child: Text(zt('再来一局', 'Play again')),
-          ),
-        ]),
+      child: Opacity(
+        opacity: op,
+        child: Container(
+          color: Colors.black.withValues(alpha: 0.7),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.all(22),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(zt('游戏结束', 'Game over'), style: TextStyle(color: kSnakeGold, fontSize: 22, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            Text('Score $score', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text('${zt('第', 'Level ')}${_e.level}${zt('关', '')}', style: const TextStyle(color: Colors.white70, fontSize: 13)),
+            const SizedBox(height: 10),
+            Text(maths, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4)),
+            if (note.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(note, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.4)),
+            ],
+            const SizedBox(height: 16),
+            FilledButton(
+              key: const Key('snake_play_again'),
+              style: FilledButton.styleFrom(backgroundColor: kSnakeGold, foregroundColor: Colors.black),
+              onPressed: _submitting ? null : _start,
+              child: Text(zt('再来一局', 'Play again')),
+            ),
+          ]),
+        ),
       ),
     );
   }
 
   Widget _roundBtn(IconData i, VoidCallback f) => Material(
-        color: const Color(0xFF2A0C10),
+        color: _panel(const Color(0xFF2A0C10), 0.85),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0x33FFFFFF))),
         child: InkWell(onTap: f, borderRadius: BorderRadius.circular(14), child: SizedBox(width: 46, height: 46, child: Icon(i, color: Colors.white))),
       );
@@ -280,7 +466,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
   Widget _stat(String l, String v, Color vc, {bool coin = false}) => Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         decoration: BoxDecoration(
-          color: const Color(0xFF21090D),
+          color: _panel(const Color(0xFF21090D), 0.88),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0x33FFFFFF)),
         ),
@@ -293,4 +479,111 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
           ]),
         ]),
       );
+}
+/// Analog "ball" joystick. The knob follows the thumb and snaps back on
+/// release; the snake turns to whichever axis the knob leans on most once it is
+/// pushed past a small dead zone. When controls are reversed (trap lantern)
+/// the base turns purple and its arrows swap, so the player sees it.
+class _Joystick extends StatefulWidget {
+  const _Joystick({super.key, required this.accent, required this.reversed, required this.onDir});
+  final Color accent;
+  final bool reversed;
+  final void Function(SnakeDir) onDir;
+
+  @override
+  State<_Joystick> createState() => _JoystickState();
+}
+
+class _JoystickState extends State<_Joystick> {
+  static const double _size = 112;
+  static const double _travel = 36;
+  Offset _k = Offset.zero; // knob offset in px, clamped to _travel
+
+  void _update(Offset local) {
+    final v = local - const Offset(_size / 2, _size / 2);
+    final len = v.distance;
+    final c = len > _travel ? v / len * _travel : v;
+    setState(() => _k = c);
+    if (len > _travel * 0.4) {
+      if (v.dx.abs() > v.dy.abs()) {
+        widget.onDir(v.dx > 0 ? SnakeDir.right : SnakeDir.left);
+      } else {
+        widget.onDir(v.dy > 0 ? SnakeDir.down : SnakeDir.up);
+      }
+    }
+  }
+
+  void _release() => setState(() => _k = Offset.zero);
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onPanDown: (d) => _update(d.localPosition),
+      onPanUpdate: (d) => _update(d.localPosition),
+      onPanEnd: (_) => _release(),
+      onPanCancel: _release,
+      child: SizedBox(
+        width: _size,
+        height: _size,
+        child: CustomPaint(painter: _JoystickPainter(_k, widget.reversed ? kSnakeTrapColor : widget.accent, widget.reversed)),
+      ),
+    );
+  }
+}
+
+class _JoystickPainter extends CustomPainter {
+  _JoystickPainter(this.k, this.color, this.reversed);
+  final Offset k;
+  final Color color;
+  final bool reversed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2 - 2;
+    canvas.drawCircle(c, r, Paint()..color = Colors.black.withValues(alpha: 0.45));
+    canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = color.withValues(alpha: 0.7));
+    canvas.drawCircle(c, r * 0.62, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = Colors.white12);
+    // arrows (swapped while reversed)
+    final ap = Paint()
+      ..color = Colors.white.withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    for (var i = 0; i < 4; i++) {
+      final a = i * math.pi / 2 + (reversed ? math.pi : 0);
+      final dir = Offset(math.cos(a), math.sin(a));
+      final tip = c + dir * (r * 0.86);
+      final perp = Offset(-dir.dy, dir.dx);
+      final p = Path()
+        ..moveTo((tip - dir * 8 + perp * 6).dx, (tip - dir * 8 + perp * 6).dy)
+        ..lineTo(tip.dx, tip.dy)
+        ..lineTo((tip - dir * 8 - perp * 6).dx, (tip - dir * 8 - perp * 6).dy);
+      canvas.drawPath(p, ap);
+    }
+    // knob
+    final ko = c + k;
+    canvas.drawCircle(ko.translate(0, 3), 22, Paint()..color = Colors.black.withValues(alpha: 0.5));
+    canvas.drawCircle(
+        ko,
+        22,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-0.35, -0.4),
+            colors: [Color.lerp(color, Colors.white, 0.55)!, color, Color.lerp(color, Colors.black, 0.45)!],
+            stops: const [0, 0.55, 1],
+          ).createShader(Rect.fromCircle(center: ko, radius: 22)));
+    canvas.drawCircle(ko, 22, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = kSnakeGold);
+  }
+
+  @override
+  bool shouldRepaint(covariant _JoystickPainter old) => old.k != k || old.color != color || old.reversed != reversed;
 }

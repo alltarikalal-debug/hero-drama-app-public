@@ -9,6 +9,7 @@ import '../../services/pack_characters.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 import '../../widgets/weather_layer.dart';
 import 'arena_match_screen.dart';
+import 'arena_motion.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
 
@@ -170,11 +171,12 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
                 ),
               ]),
               const SizedBox(height: 12),
-              _playerCard(),
+              ArenaReveal(delay: const Duration(milliseconds: 0), dy: 22, child: _playerCard()),
               const SizedBox(height: 10),
-              _roundsCard(),
+              ArenaReveal(delay: const Duration(milliseconds: 90), dy: 22, child: _roundsCard()),
               const SizedBox(height: 10),
-              if (HeroConfig.arenaPeakMultiplier > 1) _peakCard(),
+              if (HeroConfig.arenaPeakMultiplier > 1)
+                ArenaReveal(delay: const Duration(milliseconds: 160), dy: 22, child: _peakCard()),
               if (HeroConfig.arenaPeakMultiplier > 1) const SizedBox(height: 10),
               Text(zt('选择模式', 'Pick a mode'),
                   style: const TextStyle(
@@ -183,8 +185,11 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.6)),
               const SizedBox(height: 6),
-              for (final m in _modes()) ...[
-                _modeCard(m),
+              for (final mi in _modes().asMap().entries) ...[
+                ArenaReveal(
+                    delay: Duration(milliseconds: 240 + mi.key * 80),
+                    dy: 26,
+                    child: _modeCard(mi.value)),
                 const SizedBox(height: 8),
               ],
               const SizedBox(height: 6),
@@ -195,9 +200,14 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.6)),
               const SizedBox(height: 6),
-              for (final o in _opponents) _opponentRow(o),
+              for (final oe in _opponents.asMap().entries)
+                ArenaReveal(
+                    key: ValueKey('arena-opp-reveal-${oe.value.name}'),
+                    delay: Duration(milliseconds: 520 + math.min(oe.key, 8) * 60),
+                    dy: 20,
+                    child: _opponentRow(oe.value)),
               const SizedBox(height: 16),
-              _startButton(),
+              ArenaReveal(delay: const Duration(milliseconds: 1000), dy: 30, child: _startButton()),
               const SizedBox(height: 10),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Image.asset('assets/arena/icon_coin.png',
@@ -365,7 +375,9 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
         _pick = null;
       }),
       borderRadius: BorderRadius.circular(14),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
           color: on ? _cw(const Color(0xFF341210), AppTheme.cardDarkBlue) : _panel,
@@ -404,7 +416,9 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
         _pick = o;
         _mode ??= _modes().isEmpty ? null : _modes().first.mode;
       }),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
         decoration: BoxDecoration(
@@ -522,3 +536,4 @@ class _Opponent {
   final int wins;
   final int losses;
 }
+

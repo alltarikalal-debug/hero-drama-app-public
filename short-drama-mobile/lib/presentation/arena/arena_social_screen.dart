@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../core/zt.dart';
 import 'package:flutter/material.dart';
 
@@ -5,6 +7,7 @@ import '../../services/arena/arena_social.dart';
 import '../../services/character_expression.dart';
 import '../../services/character_service.dart';
 import '../../services/level_service.dart';
+import 'arena_motion.dart';
 import 'hof_frame.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
@@ -172,9 +175,13 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
     return ListView(padding: const EdgeInsets.all(12), children: [
       if (_note != null)
         Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_note!, style: TextStyle(color: _red))),
-      _duoCard(s, now),
+      ArenaReveal(dy: 20, child: _duoCard(s, now)),
       for (final p in _players)
-        Card(
+        ArenaReveal(
+          key: ValueKey('friend-reveal-${p.id}'),
+          delay: Duration(milliseconds: 100 + math.min(_players.indexOf(p), 8) * 60),
+          dy: 20,
+          child: Card(
           color: _panel,
           child: Padding(
             padding: const EdgeInsets.all(10),
@@ -223,7 +230,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
               ]),
             ]),
           ),
-        ),
+        )),
     ]);
   }
 
@@ -266,7 +273,10 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
     final opp = opponentPower(key);
     final win = _myPower >= opp;
     return ListView(padding: const EdgeInsets.all(16), children: [
-      ClipRRect(
+      ArenaReveal(
+        dy: 24,
+        scaleFrom: 0.94,
+        child: ClipRRect(
         borderRadius: BorderRadius.circular(14),
         child: SizedBox(
           key: const ValueKey('duel-stage'),
@@ -291,9 +301,12 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
             ),
           ]),
         ),
-      ),
+      )),
       const SizedBox(height: 10),
-      ClipRRect(
+      ArenaReveal(
+        delay: const Duration(milliseconds: 160),
+        dy: 24,
+        child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: SizedBox(
           height: 96,
@@ -305,7 +318,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
             Center(child: _art('seal_stamp.png', size: 52, key: const ValueKey('arena-seal'))),
           ]),
         ),
-      ),
+      )),
       const SizedBox(height: 10),
       Row(children: [
         _art('faction_emblem.png', size: 30, key: const ValueKey('arena-faction-emblem')),
@@ -343,7 +356,11 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
             },
             child: Text(zt('结算本轮', 'Settle this round')))
       else
-        Container(
+        ArenaReveal(
+          key: const ValueKey('arena-result-reveal'),
+          dy: 30,
+          scaleFrom: 0.8,
+          child: Container(
           key: const ValueKey('arena-result'),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -368,7 +385,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
               ]),
             ),
           ]),
-        ),
+        )),
       const SizedBox(height: 16),
       Row(children: [
         _art(_medalFor(s.seasonPoints), size: 34, key: const ValueKey('arena-season-medal')),
@@ -395,7 +412,11 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
           final eps = h.weeklyEpisodes + (joined ? _myPower ~/ 30 : 0);
           final members = h.members + (joined ? 1 : 0);
           final full = members >= TeaHouse.maxMembers && !joined;
-          return Card(
+          return ArenaReveal(
+            key: ValueKey('house-reveal-${h.id}'),
+            delay: Duration(milliseconds: 60 + kTeaHouses.indexOf(h) * 90),
+            dy: 24,
+            child: Card(
             color: _panel,
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -419,17 +440,20 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
                   ),
                 ]),
                 const SizedBox(height: 6),
-                LinearProgressIndicator(
-                    value: (eps / TeaHouse.goal).clamp(0.0, 1.0),
-                    color: _gold,
-                    backgroundColor: Colors.white12),
+                TweenAnimationBuilder<double>(
+                    tween: Tween<double>(
+                        begin: 0, end: (eps / TeaHouse.goal).clamp(0.0, 1.0)),
+                    duration: const Duration(milliseconds: 900),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, v, __) => LinearProgressIndicator(
+                        value: v, color: _gold, backgroundColor: Colors.white12)),
                 const SizedBox(height: 4),
                 Text(zt('本周 $eps / ${TeaHouse.goal} 集 · ${houseMilestone(eps)}', 'This week $eps / ${TeaHouse.goal} eps · ${houseMilestone(eps)}'),
                     style: TextStyle(fontSize: 12, color: _dim)),
                 if (joined) Text(zt('每看一集，点亮一盏灯笼 🏮', 'Every episode you watch lights a lantern 🏮'), style: TextStyle(fontSize: 12, color: _dim)),
               ]),
             ),
-          );
+          ));
         }),
     ]);
   }
@@ -450,21 +474,35 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
         key: const ValueKey('arena-hof-frame'),
         child: Column(children: [
           for (var i = 0; i < 5 && i < top.length; i++)
-            ListTile(
-              leading: _art(medals[i], size: i == 0 ? 44 : 34),
+            ArenaReveal(
+              key: ValueKey('fame-reveal-$i'),
+              delay: Duration(milliseconds: 80 + (4 - i) * 110),
+              dy: 26,
+              scaleFrom: i == 0 ? 0.88 : 1.0,
+              child: ListTile(
+              leading: i == 0
+                  ? ArenaGoldPulse(
+                      gold: _gold,
+                      accent: AppTheme.accentBlue,
+                      child: _art(medals[i], size: 44))
+                  : _art(medals[i], size: 34),
               title: Text(top[i].name, style: TextStyle(color: _gold, fontWeight: i == 0 ? FontWeight.w800 : FontWeight.w600, fontSize: i == 0 ? 18 : 15)),
               subtitle: Text('${_charName(top[i].charId)} · ${seasonTier(top[i].power * 6)}'),
               trailing: Text('${i + 1}', style: const TextStyle(fontSize: 20, color: _dim, fontWeight: FontWeight.w800)),
-            ),
+            )),
         ]),
       ),
       const SizedBox(height: 6),
       for (var i = 5; i < 10 && i < top.length; i++)
-        ListTile(
+        ArenaReveal(
+          key: ValueKey('fame-reveal-$i'),
+          delay: Duration(milliseconds: 520 + (i - 5) * 60),
+          dy: 18,
+          child: ListTile(
           leading: Text('${i + 1}', style: TextStyle(fontSize: 20, color: _red, fontWeight: FontWeight.w800)),
           title: Text(top[i].name, style: const TextStyle(color: _ink)),
           subtitle: Text('${_charName(top[i].charId)} · ${seasonTier(top[i].power * 6)}'),
-        ),
+        )),
       Center(
         child: Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -475,3 +513,4 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
     ]);
   }
 }
+

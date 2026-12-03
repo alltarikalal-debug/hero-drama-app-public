@@ -80,6 +80,22 @@ class AudioService extends ChangeNotifier with WidgetsBindingObserver {
     'wx_snow': 'assets/audio/sfx/wx_snow.ogg',
     'wx_petals': 'assets/audio/sfx/wx_petals.ogg',
     'wx_fire': 'assets/audio/sfx/wx_fire.ogg',
+    // Match-3 game SFX (synthesised in-house, no licence burden)
+    'm3_swap': 'assets/audio/sfx/m3_swap.wav',
+    'm3_reject': 'assets/audio/sfx/m3_reject.wav',
+    'm3_pop1': 'assets/audio/sfx/m3_pop1.wav',
+    'm3_pop2': 'assets/audio/sfx/m3_pop2.wav',
+    'm3_pop3': 'assets/audio/sfx/m3_pop3.wav',
+    'm3_cascade': 'assets/audio/sfx/m3_cascade.wav',
+    'm3_special': 'assets/audio/sfx/m3_special.wav',
+    'm3_line': 'assets/audio/sfx/m3_line.wav',
+    'm3_bomb': 'assets/audio/sfx/m3_bomb.wav',
+    'm3_rainbow': 'assets/audio/sfx/m3_rainbow.wav',
+    'm3_shuffle': 'assets/audio/sfx/m3_shuffle.wav',
+    'm3_warn': 'assets/audio/sfx/m3_warn.wav',
+    'm3_win': 'assets/audio/sfx/m3_win.wav',
+    'm3_over': 'assets/audio/sfx/m3_over.wav',
+    'm3_coin': 'assets/audio/sfx/m3_coin.wav',
   };
 
   /// Dashboard-controlled track URLs per world id (incl. 'classic'). Empty
