@@ -20,6 +20,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
 import '../../services/arena/arena_sound.dart';
 import 'arena_mute_button.dart';
+import '../../widgets/music_mute_button.dart';
 
 const _dim = Color(0xFFC4AC94);
 Color get _acc => AppTheme.accentBlue;
@@ -75,12 +76,17 @@ class _ArenaScreenState extends State<ArenaScreen>
     // buttons made them hard to read.
     WeatherLayer.hold();
     CharacterPeek.hold();
+    // The Arena screens carry their own sound switch, so the floating music
+    // button stays out of the Arena.
+    WidgetsBinding.instance.addPostFrameCallback(
+        (_) => MusicMuteButton.holdForScreen());
   }
 
   @override
   void dispose() {
     WeatherLayer.release();
     CharacterPeek.release();
+    MusicMuteButton.releaseForScreen();
     super.dispose();
   }
 

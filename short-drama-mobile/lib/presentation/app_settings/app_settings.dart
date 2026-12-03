@@ -74,7 +74,6 @@ class _AppSettingsState extends State<AppSettings>
 
   // Optimistic playback overrides (null = use the server profile value).
   bool? _autoplayOverride;
-  String? _qualityOverride;
 
   /// Round 5: whether an app-lock PIN exists in secure storage
   /// (refreshed after every app-lock flow).
@@ -310,39 +309,6 @@ class _AppSettingsState extends State<AppSettings>
                                         userProvider.user?.autoplayNext ??
                                         true,
                                     onChanged: _setAutoplay,
-                                  ),
-                                  _buildSettingsRow(
-                                    icon: Icons.high_quality_outlined,
-                                    title: 'Video quality',
-                                    isDark: isDark,
-                                    textColor: textColor,
-                                    secondaryTextColor: secondaryTextColor,
-                                    onTap: () => _showQualityPicker(
-                                      current: _qualityOverride ??
-                                          userProvider.user?.videoQuality ??
-                                          'auto',
-                                    ),
-                                    trailing: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          _qualityOverride ??
-                                              userProvider.user?.videoQuality ??
-                                              'auto',
-                                          style: GoogleFonts.inter(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w500,
-                                            color: secondaryTextColor,
-                                          ),
-                                        ),
-                                        SizedBox(width: 1.w),
-                                        Icon(
-                                          Icons.chevron_right_rounded,
-                                          color: secondaryTextColor,
-                                          size: 20,
-                                        ),
-                                      ],
-                                    ),
                                   ),
                                 ],
                               ),
@@ -1457,41 +1423,6 @@ class _AppSettingsState extends State<AppSettings>
       if (mounted) {
         setState(() => _autoplayOverride = null);
         showTopToastError(context, 'Could not save autoplay setting');
-      }
-    }
-  }
-
-  Future<void> _showQualityPicker({required String current}) async {
-    const qualities = ['auto', '1080p', '720p', '480p', '360p'];
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final q in qualities)
-              ListTile(
-                title: Text(q == 'auto' ? 'Auto' : q),
-                trailing: q == current
-                    ? const Icon(Icons.check_circle_rounded)
-                    : null,
-                onTap: () => Navigator.pop(sheetContext, q),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (picked == null || picked == current || !mounted) return;
-    setState(() => _qualityOverride = picked);
-    try {
-      await AccountService.instance.updateProfile(videoQuality: picked);
-      if (mounted) {
-        await Provider.of<UserProvider>(context, listen: false).refreshUser();
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _qualityOverride = null);
-        showTopToastError(context, 'Could not save quality setting');
       }
     }
   }

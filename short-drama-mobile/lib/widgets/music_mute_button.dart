@@ -15,6 +15,24 @@ class MusicMuteButton extends StatefulWidget {
   /// so the floating button never sits on its back arrow, field or icon.
   static final ValueNotifier<bool> hiddenByScreen = ValueNotifier<bool>(false);
 
+  /// Screens that carry their own sound switch hold the floating button out
+  /// with a count, so one closing cannot uncover the button on a screen that
+  /// is still open under it. The Arena uses this: it is pushed on the tab's
+  /// navigator (so `hiddenByRoute` covers the normal path), and a QA boot that
+  /// starts on an Arena screen has nothing above the tabs, where the floating
+  /// button used to land in the Arena header row.
+  static int _screenHolds = 0;
+
+  static void holdForScreen() {
+    _screenHolds++;
+    hiddenByScreen.value = true;
+  }
+
+  static void releaseForScreen() {
+    if (_screenHolds > 0) _screenHolds--;
+    if (_screenHolds == 0) hiddenByScreen.value = false;
+  }
+
   /// True while a full page is pushed above the main tabs (see
   /// MusicRouteObserver): such pages carry their own titles.
   static final ValueNotifier<bool> hiddenByRoute = ValueNotifier<bool>(false);

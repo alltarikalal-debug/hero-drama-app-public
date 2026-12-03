@@ -14,6 +14,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
 import '../../services/arena/arena_sound.dart';
 import 'arena_mute_button.dart';
+import '../../widgets/music_mute_button.dart';
 
 Color _cw(Color classic, Color world) =>
     WorldTheme.accent == null ? classic : world;
@@ -59,6 +60,10 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
     super.initState();
     WeatherLayer.hold();
     CharacterPeek.hold();
+    // The Arena screens carry their own sound switch, so the floating music
+    // button stays out of the Arena.
+    WidgetsBinding.instance.addPostFrameCallback(
+        (_) => MusicMuteButton.holdForScreen());
     // Nothing was pre-selected, so the round button sat dead with no obvious
     // reason. Today's first opponent and the first open mode are the default;
     // the viewer can still change either.
@@ -72,6 +77,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
   void dispose() {
     WeatherLayer.release();
     CharacterPeek.release();
+    MusicMuteButton.releaseForScreen();
     super.dispose();
   }
 
@@ -144,7 +150,10 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
         ),
         child: SafeArea(
           child: ListView(
-            padding: EdgeInsets.fromLTRB(pad + 12, 8, pad + 12, 28),
+            // 28 left the Start round button flush against the system bar on
+            // 1080x2400, its lower edge clipped (screen pass, 1.1.9g). The
+            // extra room keeps the button and its hint line clear of the bar.
+            padding: EdgeInsets.fromLTRB(pad + 12, 8, pad + 12, 56),
             children: [
               Row(children: [
                 const HeroLogoSafeZone(height: 44),

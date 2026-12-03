@@ -286,7 +286,11 @@ class _BubbleLayerState extends State<BubbleLayer>
     // comes to rest is verified; the fall is a short pass of about 1.8 s.
     final fall = (t * AppKnobs.bubbleRiseSeconds / BubbleLayer.kFallSeconds)
         .clamp(0.0, 1.0);
-    final top = -sizeFor0(size);
+    // Enter from just above the landing spot, not from the top of the screen:
+    // a bubble that fell across the whole screen crossed the tab row on
+    // Discover and covered the RANKING label while it passed (screen pass
+    // 1.1.9g). One bubble height of travel is all the drop needs.
+    final top = math.max(0.0, b.settledAt.dy - sizeFor0(size));
     final y = top + (b.settledAt.dy - top) * Curves.bounceOut.transform(fall);
     final x = b.settledAt.dx + math.sin(t * 9 + b.x * 7) * (fall < 1 ? 6 : 3);
     return Offset(x, y);

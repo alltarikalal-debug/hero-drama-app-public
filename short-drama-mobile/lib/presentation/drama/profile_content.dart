@@ -290,11 +290,10 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
             ],
           ),
         ),
-        // Reserved bubble home: the header band under the avatar. The rest of
-        // the page is keep-out, so this is the only place a bubble lands here.
-        // Sized to one bubble (max 86 px plus margin): the 164 px slot left a
-        // third of the screen empty above the VIP card.
-        const BubbleLandingSlot(child: SizedBox(height: 96, width: double.infinity)),
+        // No reserved bubble band: the empty slot read as a collapsed section
+        // (about 90 dp of nothing between the member chips and the Go VIP card,
+        // screen pass 1.1.9g). The bubble layer still lands here when the page
+        // has a clear spot, exactly as it does on the other tabs.
         SizedBox(height: 1.h),
 
         if (!isVip)
