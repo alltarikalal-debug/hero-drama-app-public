@@ -52,7 +52,7 @@ find "$WORK" -type f \( -name '*.jks' -o -name '*.keystore' -o -name 'key.proper
 # the pack tree holds only real .webp files. Decoding wins on purpose - the
 # .b64 is the newer encode and is smaller than the file it replaces.
 while IFS= read -r -d '' b64; do
-  webp="${b64%.b64}.webp"
+  webp="${b64%.b64}"   # foo.webp.b64 -> foo.webp
   if ! base64 -d "$b64" > "$webp" 2>/dev/null; then
     echo "sync-public-mirror: cannot decode $b64" >&2
     exit 1
