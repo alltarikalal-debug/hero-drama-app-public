@@ -107,19 +107,25 @@ class _PromoBannerState extends ConsumerState<PromoBanner> {
                     child: Padding(
                       padding: const EdgeInsets.all(8),
                       child: Row(children: [
+                        // Sponsor creatives are wide (2:1). A square box with
+                        // BoxFit.cover sliced half of each logo off, so the
+                        // box is 2:1 and the fit is contain: the whole logo,
+                        // never cropped, on a light backing so dark marks read.
                         ClipRRect(
                           borderRadius: BorderRadius.circular(8),
-                          child: SizedBox(
-                            width: 14.w,
+                          child: Container(
+                            width: 28.w,
                             height: 14.w,
+                            color: Colors.white.withValues(alpha: 0.92),
+                            padding: const EdgeInsets.all(4),
                             child: (p.logoUrl ?? '').isEmpty
                                 ? const Icon(Icons.campaign_rounded,
-                                    color: Colors.white70)
+                                    color: Colors.black54)
                                 : sponsorLogoImage(p.logoUrl!,
-                                    fit: BoxFit.cover,
+                                    fit: BoxFit.contain,
                                     errorBuilder: (_, __, ___) => const Icon(
                                         Icons.campaign_rounded,
-                                        color: Colors.white70)),
+                                        color: Colors.black54)),
                           ),
                         ),
                         SizedBox(width: 3.w),
