@@ -42,10 +42,11 @@ void main() {
     final k = GlobalKey();
     await t.pumpWidget(MaterialApp(home: Scaffold(body: RepaintBoundary(key: k, child: const SnakeScreen()))));
     await t.pump(const Duration(milliseconds: 100));
-    // A tap on the board starts the run; the snake then runs into a wall.
-    await t.tapAt(t.getCenter(find.byType(SnakeScreen)));
+    // A tap no longer starts a run (it waits for the first steer): swipe right
+    // on the board, then the snake runs into the wall.
+    await t.drag(find.byType(SnakeScreen), const Offset(80, 0));
     await t.pump(const Duration(milliseconds: 60));
-    expect(find.textContaining('Tap, swipe'), findsNothing, reason: 'the tap did not start the game');
+    expect(find.textContaining('Swipe or use'), findsNothing, reason: 'the swipe did not start the game');
     var over = false;
     for (var i = 0; i < 500 && !over; i++) {
       await t.pump(const Duration(milliseconds: 60));

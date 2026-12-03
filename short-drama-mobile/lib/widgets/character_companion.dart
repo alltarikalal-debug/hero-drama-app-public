@@ -952,7 +952,7 @@ Future<void> showOutfitSheet(BuildContext context) {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(8),
-                  child: Image.asset(acc.assetFor(ch.id, it.id),
+                  child: Image.asset(acc.iconFor(ch.id, it.id),
                       fit: BoxFit.contain,
                       errorBuilder: (_, __, ___) => const SizedBox()),
                 ),

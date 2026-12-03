@@ -167,7 +167,8 @@ class MockApi {
     if (type.startsWith('game')) return 'games';
     if (type.startsWith('mission')) return 'mission';
     if (type.startsWith('thief')) return 'thief';
-    if (type.startsWith('bubble')) return 'bubble';
+    if (type.startsWith('bubble') || type.startsWith('coin_bubble')) return 'bubble';
+    if (type.startsWith('lantern')) return 'games';
     return 'other';
   }
 

@@ -940,9 +940,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       _endHandled = true;
       _completedEpisodeIds.add(_current.id);
       HeroEvents.episodeComplete(widget.series.id.toString(), _current.id.toString(), _current.episodeNumber);
-      CoinBubbleService.instance.onEpisodeComplete(
+      unawaited(CoinBubbleService.instance.onEpisodeComplete(
           seriesId: widget.series.id,
-          episodeNumber: _current.episodeNumber);
+          episodeNumber: _current.episodeNumber));
       _record(completed: true);
       unawaited(ThiefRuntime.instance.episodeEnded(
         episodeId: _current.id.toString(),

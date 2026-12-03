@@ -125,6 +125,11 @@ class AccessoryService extends ChangeNotifier {
     'thunder': 'jinlei',
   };
 
+  /// Tight icon for shop and grid tiles. The `_full` art is a 1024x1536
+  /// overlay aligned to the body and renders as a speck in a tile.
+  String iconFor(String charId, String itemId) =>
+      'assets/accessories/${_artFolder[charId] ?? charId}/$itemId.webp';
+
   String assetFor(String charId, String itemId) {
     final folder = _artFolder[charId] ?? charId;
     return isFull(itemId)

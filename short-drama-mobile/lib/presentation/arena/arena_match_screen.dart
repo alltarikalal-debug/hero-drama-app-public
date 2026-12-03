@@ -464,7 +464,6 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
             ),
           ),
         ),
-        if (_over) _resultOverlay(),
         SafeArea(
           child: LayoutBuilder(
             builder: (context, cs) {
@@ -608,6 +607,8 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
             },
           ),
         ),
+        // Last child: the result card has to paint above the duel stage.
+        if (_over) _resultOverlay(),
       ]),
     );
   }
