@@ -11,28 +11,37 @@ final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 /// [routeTracker]. Null until the first route is pushed.
 String? currentRouteName;
 
+/// Name recorded for a route pushed without one (search, series detail, the
+/// player and the arena are all pushed unnamed). Without this the top route
+/// looked like null, which the bubble layer reads as "unknown, treat as
+/// browsing", so poster bubbles stayed up over the search results.
+const String unnamedRoute = '<unnamed>';
+
+String? _nameOf(Route<dynamic>? route) =>
+    route == null ? null : (route.settings.name ?? unnamedRoute);
+
 /// Records the top route so overlays that live above the navigator (the reward
 /// bubbles) can tell a browsing screen from onboarding, login, the player or a
 /// paywall.
 class RouteTracker extends NavigatorObserver {
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    currentRouteName = route.settings.name;
+    currentRouteName = _nameOf(route);
   }
 
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    currentRouteName = previousRoute?.settings.name;
+    currentRouteName = _nameOf(previousRoute);
   }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
-    currentRouteName = newRoute?.settings.name;
+    currentRouteName = _nameOf(newRoute);
   }
 
   @override
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    currentRouteName = previousRoute?.settings.name;
+    currentRouteName = _nameOf(previousRoute);
   }
 }
 

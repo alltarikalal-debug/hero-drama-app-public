@@ -304,12 +304,24 @@ class _MainTabsState extends State<MainTabs>
               Expanded(
                 child: NotificationListener<ScrollNotification>(
                   onNotification: _onHomeScroll,
-                  child: IndexedStack(
-                    index: _currentIndex,
-                    children: [
-                      for (var i = 0; i < _tabs.length; i++)
-                        BubbleTabScope(index: i, child: _tabs[i]),
-                    ],
+                  // While the companion is on screen the feed gives up
+                  // exactly the band the toast occupies, so the toast cannot
+                  // cover a sponsor chip or a quest line.
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: CharacterPeek.visible,
+                    builder: (_, peekUp, __) => AnimatedPadding(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOut,
+                      padding: EdgeInsets.only(
+                          bottom: peekUp ? CharacterPeek.reservedHeight : 0),
+                      child: IndexedStack(
+                        index: _currentIndex,
+                        children: [
+                          for (var i = 0; i < _tabs.length; i++)
+                            BubbleTabScope(index: i, child: _tabs[i]),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),

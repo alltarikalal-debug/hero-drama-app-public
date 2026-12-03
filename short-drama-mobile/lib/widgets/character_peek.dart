@@ -29,6 +29,13 @@ class CharacterPeek extends StatefulWidget {
   final Duration stay;
   final bool fromRight;
 
+  /// True while a peek is on screen. The tabs reserve this much bottom space
+  /// so the toast never covers the sponsor row or a quest line.
+  static final ValueNotifier<bool> visible = ValueNotifier<bool>(false);
+
+  /// Space the feed keeps clear while a peek is up: the toast plus the figure.
+  static const double reservedHeight = 108;
+
   @override
   State<CharacterPeek> createState() => _CharacterPeekState();
 }
@@ -55,9 +62,12 @@ class _CharacterPeekState extends State<CharacterPeek>
 
   void _play() {
     _t?.cancel();
+    CharacterPeek.visible.value = true;
     _c.forward(from: 0);
     _t = Timer(widget.stay + const Duration(milliseconds: 650), () {
-      if (mounted) _c.reverse();
+      if (!mounted) return;
+      _c.reverse();
+      CharacterPeek.visible.value = false;
     });
   }
 
@@ -65,6 +75,7 @@ class _CharacterPeekState extends State<CharacterPeek>
   void dispose() {
     _t?.cancel();
     _c.dispose();
+    CharacterPeek.visible.value = false;
     super.dispose();
   }
 
