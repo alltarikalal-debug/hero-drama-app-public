@@ -1,0 +1,267 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+
+import '../../services/arena/arena_sound.dart';
+import '../../services/pack_characters.dart';
+import '../../widgets/pack_character.dart';
+import 'arena_fx.dart';
+
+/// Lets the match screen tell the stage what happened (a cheer, the end of
+/// the round) without owning any of the effects.
+class ArenaDuelController {
+  _ArenaDuelStageState? _s;
+
+  /// A cheer for my fighter: confetti, a chime and a strike on the opponent.
+  void cheer() => _s?._cheer();
+
+  /// The round is over. [won] is true when my fighter won, [draw] on a tie.
+  void finish({required bool won, required bool draw}) =>
+      _s?._finish(won, draw);
+}
+
+/// The duel stage of the match screen: the two fighters with per-element
+/// effects (fire, ice, lightning, poison, moon), attacks, hits, cheers,
+/// win and lose, particles, shake and sound. Everything is drawn in code.
+///
+/// The fighters trade blows on their own while the round runs: the one with
+/// more power attacks more often, and the glow under each fighter follows its
+/// power bar.
+class ArenaDuelStage extends StatefulWidget {
+  const ArenaDuelStage({
+    super.key,
+    required this.controller,
+    required this.me,
+    required this.opp,
+    required this.myPower,
+    required this.opponentPower,
+    required this.ceiling,
+    this.height = 270,
+  });
+
+  /// Tests that pump the match screen with `pumpAndSettle` can switch the
+  /// ticker off (a running Ticker never settles).
+  static bool animate = true;
+
+  final ArenaDuelController controller;
+  final PackCharacter me;
+  final PackCharacter opp;
+  final int myPower;
+  final int opponentPower;
+  final int ceiling;
+  final double height;
+
+  @override
+  State<ArenaDuelStage> createState() => _ArenaDuelStageState();
+}
+
+class _ArenaDuelStageState extends State<ArenaDuelStage>
+    with SingleTickerProviderStateMixin {
+  late final ArenaFx _fx = ArenaFx();
+  Ticker? _ticker;
+  Duration _last = Duration.zero;
+  final math.Random _r = math.Random();
+  double _nextAttack = 1.2;
+  int _count = 0;
+  bool _over = false;
+
+  PackMoment _meMoment = PackMoment.guide;
+  PackMoment _oppMoment = PackMoment.idle;
+  Timer? _meTimer;
+  Timer? _oppTimer;
+  Timer? _endTimer;
+  Timer? _roundTimer;
+  Timer? _cheerTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller._s = this;
+    _syncFx();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ArenaSound.instance.versus();
+      _roundTimer = Timer(const Duration(milliseconds: 900), () {
+        if (mounted) ArenaSound.instance.roundStart();
+      });
+    });
+    _fx.onLaunch = (fromMe, el) {
+      ArenaSound.instance.attack(fromMe ? widget.me.id : widget.opp.id);
+      _mood(fromMe, PackMoment.angry, 700);
+    };
+    _fx.onImpact = (towardMe, el, big) {
+      ArenaSound.instance.hit(towardMe ? widget.me.id : widget.opp.id);
+      if (big) {
+        ArenaSound.instance.ultimate(towardMe ? widget.opp.id : widget.me.id);
+      }
+      _mood(towardMe, PackMoment.surprised, 650);
+      if (big) {
+        HapticFeedback.mediumImpact();
+      } else {
+        HapticFeedback.selectionClick();
+      }
+    };
+    if (ArenaDuelStage.animate) {
+      _ticker = createTicker(_onTick)..start();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ArenaDuelStage old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) widget.controller._s = this;
+    _syncFx();
+  }
+
+  void _syncFx() {
+    _fx.meEl = arenaElementOf(widget.me.id);
+    _fx.oppEl = arenaElementOf(widget.opp.id);
+    final c = widget.ceiling <= 0 ? 1 : widget.ceiling;
+    _fx.powerMe = (widget.myPower / c).clamp(0.0, 1.0);
+    _fx.powerOpp = (widget.opponentPower / c).clamp(0.0, 1.0);
+  }
+
+  void _mood(bool me, PackMoment m, int ms) {
+    if (_over || !mounted) return;
+    if (me) {
+      _meTimer?.cancel();
+      setState(() => _meMoment = m);
+      _meTimer = Timer(Duration(milliseconds: ms), () {
+        if (mounted && !_over) setState(() => _meMoment = PackMoment.guide);
+      });
+    } else {
+      _oppTimer?.cancel();
+      setState(() => _oppMoment = m);
+      _oppTimer = Timer(Duration(milliseconds: ms), () {
+        if (mounted && !_over) setState(() => _oppMoment = PackMoment.idle);
+      });
+    }
+  }
+
+  void _onTick(Duration d) {
+    var dt = (d - _last).inMicroseconds / 1e6;
+    _last = d;
+    if (dt < 0) dt = 0;
+    if (dt > 0.05) dt = 0.05;
+    _fx.tick(dt);
+    if (_over) return;
+    _nextAttack -= dt;
+    if (_nextAttack <= 0) {
+      _count++;
+      // The stronger fighter attacks more often, never less than a quarter.
+      final edge = _fx.powerMe - _fx.powerOpp;
+      final pMe = (0.5 + edge * 0.4).clamp(0.25, 0.75);
+      final fromMe = _r.nextDouble() < pMe;
+      _fx.attack(fromMe: fromMe, big: _count % 4 == 0);
+      _nextAttack = 1.7 + _r.nextDouble() * 1.0;
+    }
+  }
+
+  void _cheer() {
+    if (_over) return;
+    ArenaSound.instance.cheer();
+    ArenaSound.instance.power();
+    ArenaSound.instance.cast(widget.me.id);
+    _fx.cheer();
+    _mood(true, PackMoment.joyful, 900);
+    _cheerTimer?.cancel();
+    _cheerTimer = Timer(const Duration(milliseconds: 250), () {
+      if (mounted && !_over) _fx.attack(fromMe: true, big: true);
+    });
+  }
+
+  void _finish(bool won, bool draw) {
+    if (_over) return;
+    _over = true;
+    _meTimer?.cancel();
+    _oppTimer?.cancel();
+    _fx.finale(won: won, draw: draw);
+    ArenaSound.instance.roundEnd();
+    _endTimer = Timer(const Duration(milliseconds: 500), () {
+      if (draw) {
+        ArenaSound.instance.draw();
+      } else if (won) {
+        ArenaSound.instance.win();
+      } else {
+        ArenaSound.instance.lose();
+      }
+    });
+    if (won && !draw) HapticFeedback.heavyImpact();
+    setState(() {
+      if (draw) {
+        _meMoment = PackMoment.guide;
+        _oppMoment = PackMoment.idle;
+      } else {
+        _meMoment = won ? PackMoment.celebrate : PackMoment.sad;
+        _oppMoment = won ? PackMoment.sad : PackMoment.celebrate;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    if (widget.controller._s == this) widget.controller._s = null;
+    _ticker?.dispose();
+    _meTimer?.cancel();
+    _oppTimer?.cancel();
+    _endTimer?.cancel();
+    _roundTimer?.cancel();
+    _cheerTimer?.cancel();
+    _fx.dispose();
+    super.dispose();
+  }
+
+  Widget _fighter(PackCharacter c, PackMoment m, bool me) {
+    return Expanded(
+      child: AnimatedBuilder(
+        animation: _fx,
+        builder: (_, child) {
+          final lunge = me ? _fx.lungeMe : _fx.lungeOpp;
+          final recoil = me ? _fx.recoilMe : _fx.recoilOpp;
+          final dir = me ? 1.0 : -1.0;
+          final dx = dir * (math.sin(lunge * math.pi) * 30) - dir * recoil * 12;
+          final dy = -math.sin(lunge * math.pi) * 8;
+          return Transform.translate(offset: Offset(dx, dy), child: child);
+        },
+        child: PackCharacterView(
+            key: ValueKey('match-${me ? 'me' : 'opp'}-${c.id}'),
+            characterId: c.id,
+            moment: m,
+            height: widget.height - 30),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _fx.reduced = MediaQuery.of(context).disableAnimations;
+    return SizedBox(
+      height: widget.height,
+      child: LayoutBuilder(builder: (context, cs) {
+        _fx.size = Size(cs.maxWidth, cs.maxHeight);
+        return AnimatedBuilder(
+          animation: _fx,
+          builder: (_, child) =>
+              Transform.translate(offset: _fx.shakeOffset, child: child),
+          child: Stack(children: [
+            Positioned.fill(
+                child: IgnorePointer(
+                    child: CustomPaint(
+                        painter: ArenaFxPainter(_fx, under: true)))),
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              _fighter(widget.me, _meMoment, true),
+              _fighter(widget.opp, _oppMoment, false),
+            ]),
+            Positioned.fill(
+                child: IgnorePointer(
+                    child: CustomPaint(
+                        painter: ArenaFxPainter(_fx, under: false)))),
+          ]),
+        );
+      }),
+    );
+  }
+}

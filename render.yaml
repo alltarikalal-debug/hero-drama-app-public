@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: hero-drama-api
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: FIREBASE_PROJECT_ID
+        value: short-drama-c8029
+      - key: DB_PATH
+        value: /tmp/app.db
