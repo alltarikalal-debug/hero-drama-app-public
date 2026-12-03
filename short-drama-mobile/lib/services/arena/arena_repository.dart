@@ -101,10 +101,13 @@ class LocalArenaRepository implements ArenaRepository {
           id: 'p$i',
           name: _names[i % _names.length],
           charId: chars[r.nextInt(chars.length)].id,
-          level: 8 + r.nextInt(91),
-          bond: r.nextInt(101),
+          // Points, level and bond fall together with rank. Drawn
+          // independently, the board read as a bug: #1 at Lv 8 above #16 at
+          // Lv 93. The jitter never exceeds the step, so the order holds.
+          weeklyPoints: 900 - i * 14 - r.nextInt(6),
+          level: (95 - i).clamp(8, 99),
+          bond: (100 - i).clamp(0, 100),
           country: _countries[r.nextInt(_countries.length)],
-          weeklyPoints: r.nextInt(900),
         ),
     ];
   }

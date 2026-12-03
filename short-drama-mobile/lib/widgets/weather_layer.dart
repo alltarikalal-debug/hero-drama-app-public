@@ -23,6 +23,12 @@ import 'pack_weather_layer.dart';
 class WeatherLayer extends StatefulWidget {
   const WeatherLayer({super.key});
 
+  /// Screens that need a clean surface (the Arena rooms) hold the weather off
+  /// while they are up. A count, not a flag, so nested Arena screens stack.
+  static final ValueNotifier<int> held = ValueNotifier<int>(0);
+  static void hold() => held.value = held.value + 1;
+  static void release() => held.value = held.value > 0 ? held.value - 1 : 0;
+
   @override
   State<WeatherLayer> createState() => _WeatherLayerState();
 }
@@ -66,6 +72,7 @@ class _WeatherLayerState extends State<WeatherLayer>
     _w.remoteOn = AppConfigService.instance.feature('weather_events') && AppConfigService.instance.expWeather;
     _w.start();
     _w.addListener(_onChange);
+    WeatherLayer.held.addListener(_onHeld);
     SchedulerBinding.instance.addTimingsCallback(_timings);
   }
 
@@ -82,13 +89,21 @@ class _WeatherLayerState extends State<WeatherLayer>
   @override
   void dispose() {
     _w.removeListener(_onChange);
+    WeatherLayer.held.removeListener(_onHeld);
     SchedulerBinding.instance.removeTimingsCallback(_timings);
     _c.dispose();
     super.dispose();
   }
 
+  void _onHeld() {
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
+    // An Arena room asked for a clean surface: rain and lightning over a
+    // leaderboard, the lobby buttons and the rank rows made them unreadable.
+    if (WeatherLayer.held.value > 0) return const SizedBox.shrink();
     final e = _w.current;
     if (e == null || _w.calm) return const SizedBox.shrink();
     if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {

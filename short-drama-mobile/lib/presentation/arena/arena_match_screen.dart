@@ -8,6 +8,7 @@ import '../../services/arena/arena_social.dart';
 import '../../services/level_service.dart';
 import '../../services/pack_characters.dart';
 import '../../widgets/character_peek.dart';
+import '../../widgets/weather_layer.dart';
 import '../../widgets/pack_character.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
@@ -99,6 +100,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen> {
   @override
   void initState() {
     super.initState();
+    WeatherLayer.hold();
     _left = Duration(minutes: HeroConfig.arenaRoundMinutes);
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _over) return;
@@ -130,6 +132,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen> {
 
   @override
   void dispose() {
+    WeatherLayer.release();
     _tick?.cancel();
     _emoteTimer?.cancel();
     super.dispose();

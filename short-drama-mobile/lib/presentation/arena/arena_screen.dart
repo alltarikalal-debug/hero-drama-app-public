@@ -9,6 +9,7 @@ import '../../services/arena/arena_repository.dart';
 import '../../services/character_service.dart';
 import '../../services/pack_characters.dart';
 import '../../services/level_service.dart';
+import '../../widgets/weather_layer.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 import 'arena_lobby_screen.dart';
 import 'arena_social_screen.dart';
@@ -38,6 +39,7 @@ class ArenaScreen extends StatefulWidget {
 class _ArenaScreenState extends State<ArenaScreen> {
   ArenaTab _tab = ArenaTab.weekly;
   String _char = CharacterService.all.first.id;
+  String? _myCharId;
   Future<ArenaStanding>? _f;
   ArenaRepository? _repo;
 
@@ -48,9 +50,41 @@ class _ArenaScreenState extends State<ArenaScreen> {
     try {
       cid = context.read<CharacterService>().current?.id;
     } catch (_) {}
+    _myCharId = cid;
     _repo = widget.repository ??
         ApiArenaRepository(levels: LevelService(), characterId: cid);
     _f ??= _repo!.standing(_tab, charId: _char);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // The room wants a clean surface: weather over the rank rows and the
+    // buttons made them hard to read.
+    WeatherLayer.hold();
+  }
+
+  @override
+  void dispose() {
+    WeatherLayer.release();
+    super.dispose();
+  }
+
+  /// The viewer's own row can arrive without a character (an older cached
+  /// standing). In Worlds mode the app knows which companion the viewer has,
+  /// so the row shows her portrait and title instead of a bare letter and
+  /// "Viewer" while the other tabs show the portrait.
+  ArenaPlayer _withMyChar(ArenaPlayer p) {
+    if (!p.isMe || p.charId != null || _myCharId == null) return p;
+    return ArenaPlayer(
+        id: p.id,
+        name: p.name,
+        charId: _myCharId,
+        level: p.level,
+        bond: p.bond,
+        country: p.country,
+        weeklyPoints: p.weeklyPoints,
+        isMe: true);
   }
 
   void _reload() => setState(() => _f = _repo!.standing(_tab, charId: _char));
@@ -123,13 +157,13 @@ class _ArenaScreenState extends State<ArenaScreen> {
                       Text('Arena',
                           style: TextStyle(
                               fontFamily: 'serif',
-                              fontSize: 40,
+                              fontSize: 34,
                               color: _ink,
                               fontWeight: FontWeight.w700)),
                       const SizedBox(width: 8),
                       Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.all(5),
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                             color: _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark),
                             borderRadius: BorderRadius.circular(4)),
@@ -142,7 +176,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
                   Padding(
                     padding: EdgeInsets.fromLTRB(pad + 8, 10, pad + 8, 2),
                     child: SizedBox(
-                      height: 42,
+                      height: 38,
                       width: double.infinity,
                       child: FilledButton(
                         key: const ValueKey('arena-enter-lobby'),
@@ -406,7 +440,9 @@ class _ArenaScreenState extends State<ArenaScreen> {
         ),
       );
 
-  Widget _myRank(ArenaStanding s, double pad) => Container(
+  Widget _myRank(ArenaStanding s, double pad) {
+    final me = _withMyChar(s.me);
+    return Container(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         decoration: BoxDecoration(
           color: _panel,
@@ -422,28 +458,29 @@ class _ArenaScreenState extends State<ArenaScreen> {
                 style: const TextStyle(fontFamily: 'serif', fontSize: 28, color: _ink)),
           ]),
           const SizedBox(width: 14),
-          _avatar(s.me, 50),
+          _avatar(me, 50),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s.me.name,
+              Text(me.name,
                   style: const TextStyle(
                       color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
-              Text('${s.me.flag} ${s.me.countryName}',
+              Text('${me.flag} ${me.countryName}',
                   style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(s.me.title,
+            Text(me.title,
                 style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
-            Text('Lv. ${s.me.level}',
+            Text('Lv. ${me.level}',
                 style: const TextStyle(
                     color: _ink, fontWeight: FontWeight.w700, fontSize: 13)),
-            Text('Bond ${s.me.bond}',
+            Text('Bond ${me.bond}',
                 style: const TextStyle(color: _gold, fontSize: 10.5)),
           ]),
         ]),
       );
+  }
 
   void _profile(ArenaPlayer p, int rank) {
     showModalBottomSheet(

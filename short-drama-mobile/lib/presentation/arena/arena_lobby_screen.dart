@@ -7,6 +7,7 @@ import '../../core/zt.dart';
 import '../../widgets/character_peek.dart';
 import '../../services/pack_characters.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
+import '../../widgets/weather_layer.dart';
 import 'arena_match_screen.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
@@ -45,6 +46,25 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
   _Opponent? _pick;
 
   DateTime get _now => (widget.now ?? DateTime.now)();
+
+  @override
+  void initState() {
+    super.initState();
+    WeatherLayer.hold();
+    // Nothing was pre-selected, so the round button sat dead with no obvious
+    // reason. Today's first opponent and the first open mode are the default;
+    // the viewer can still change either.
+    final ops = _opponents;
+    if (ops.isNotEmpty) _pick = ops.first;
+    final modes = _modes();
+    if (modes.isNotEmpty) _mode = modes.first.mode;
+  }
+
+  @override
+  void dispose() {
+    WeatherLayer.release();
+    super.dispose();
+  }
 
   List<_Opponent> get _opponents {
     final names = HeroConfig.arenaFighterNames.values.toList();
@@ -394,17 +414,28 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
               color: on ? _gold : _line),
         ),
         child: Row(children: [
-          Container(
-            width: 26,
-            height: 26,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: _gold.withValues(alpha: 0.18)),
-            child: Text(o.name.substring(0, 1),
-                style: const TextStyle(
-                    color: _ink, fontSize: 13, fontWeight: FontWeight.w700)),
-          ),
+          Builder(builder: (_) {
+            final cid = _charIdFor(o.name);
+            return Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: on ? _gold : _line, width: 1.2),
+                  color: _gold.withValues(alpha: 0.18)),
+              child: Image.asset(
+                  PackCharacters.avatarOf(cid) ??
+                      'assets/characters/$cid/avatar.webp',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Text(o.name.substring(0, 1),
+                      style: const TextStyle(
+                          color: _ink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700))),
+            );
+          }),
           const SizedBox(width: 9),
           Expanded(
             child: Text(o.name,
@@ -414,7 +445,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
           Text(zt('战力 ${o.power}', 'power ${o.power}'),
               style: TextStyle(color: _dim, fontSize: 11.5)),
           const SizedBox(width: 8),
-          Text('${o.wins}-${o.losses}',
+          Text('${o.wins}W · ${o.losses}L',
               style: TextStyle(color: _dim, fontSize: 11)),
         ]),
       ),

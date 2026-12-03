@@ -8,6 +8,7 @@ import '../../services/level_service.dart';
 import 'hof_frame.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
+import '../../widgets/weather_layer.dart';
 
 Color _cw(Color classic, Color world) =>
     WorldTheme.accent == null ? classic : world;
@@ -105,7 +106,14 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
   @override
   void initState() {
     super.initState();
+    WeatherLayer.hold();
     _load();
+  }
+
+  @override
+  void dispose() {
+    WeatherLayer.release();
+    super.dispose();
   }
 
   Future<void> _load() async {

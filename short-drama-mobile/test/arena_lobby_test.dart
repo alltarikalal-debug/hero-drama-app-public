@@ -64,22 +64,36 @@ void main() {
     expect(powers.every((p) => p <= 170), isTrue);
   });
 
-  testWidgets('start stays disabled until a mode and an opponent are picked',
+  testWidgets('a round is ready to start on arrival, and the pick is changeable',
       (t) async {
     await tall(t);
     await t.pumpWidget(_app(const ArenaLobbyScreen()));
     await t.pumpAndSettle();
     FilledButton btn() => t.widget<FilledButton>(
         find.byKey(const ValueKey('arena-start-round')));
-    expect(btn().onPressed, isNull);
-    await t.tap(find.byKey(const ValueKey('arena-mode-challenge')));
-    await t.pumpAndSettle();
-    expect(btn().onPressed, isNull);
-    final first = t.widgetList(find.byType(InkWell)).firstWhere(
-        (w) => w.key.toString().contains('arena-opponent'));
-    await t.tap(find.byKey(first.key!));
+    // Nothing used to be pre-selected, so the round button sat dead with no
+    // hint what was missing. Today's first opponent and the first open mode
+    // are the default now.
+    expect(btn().onPressed, isNotNull);
+    expect(find.textContaining('Start round · vs'), findsOneWidget);
+    final second = t.widgetList(find.byType(InkWell)).where(
+        (w) => w.key.toString().contains('arena-opponent')).toList()[1];
+    await t.tap(find.byKey(second.key!));
     await t.pumpAndSettle();
     expect(btn().onPressed, isNotNull);
+    expect(find.textContaining('Start round · vs'), findsOneWidget);
+  });
+
+  testWidgets('opponents are portraits with a labelled record', (t) async {
+    await tall(t);
+    await t.pumpWidget(_app(const ArenaLobbyScreen()));
+    await t.pumpAndSettle();
+    final rows = t.widgetList(find.byType(InkWell)).where(
+        (w) => w.key.toString().contains('arena-opponent'));
+    expect(rows, isNotEmpty);
+    expect(find.textContaining('W ·'), findsWidgets,
+        reason: 'a bare 20-4 said nothing');
+    expect(find.byType(Image), findsWidgets);
   });
 
   testWidgets('start opens the real match screen', (t) async {
