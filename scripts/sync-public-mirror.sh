@@ -37,6 +37,7 @@ EXCLUDE=(
   "backend/data/app.db-shm"
   "short-drama-mobile/android/key.properties"        # signing passwords
   "short-drama-mobile/android/app/hero-release.jks"  # release keystore
+  "short-drama-mobile/art_transport"                 # art held out of the pack decode, not for the build; b64 text trips the scan
 )
 for path in "${EXCLUDE[@]}"; do
   rm -rf "${WORK:?}/$path"
