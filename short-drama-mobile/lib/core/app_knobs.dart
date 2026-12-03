@@ -42,9 +42,12 @@ class AppKnobs {
   /// layer also refuses to spawn one when no lane is clear of the keep-out
   /// zones, so three is a ceiling, not a target.
   static const int bubbleMaxAtOnce = 3;
-  static const int bubbleRiseSeconds = _qa ? 150 : 9; // time to float across the screen
-  /// QA recordings only: park the bubble mid-screen so the emulator script can tap it.
-  static const bool bubbleQaPinned = _qa;
+  static const int bubbleRiseSeconds = 9; // time to float across the screen
+  /// Park the bubble mid-screen for an emulator recording that has to tap it
+  /// blind. Off by default, including in QA builds: a pinned bubble ignores
+  /// keep-out, so its stills do not show where the bubble really lands.
+  static const bool bubbleQaPinned =
+      _qa && bool.fromEnvironment('QA_BUBBLE_PIN');
   static const int bubbleOfferSeconds = 5; // "Watch <title>" chip lifetime
   static const int bubbleCatalogueTtlSeconds = 120; // re-read posters this often
   static const bool _qa = bool.fromEnvironment('QA_CAPTURE');
