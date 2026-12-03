@@ -73,7 +73,7 @@ jobs:
         with:
           name: hero-drama-apk
           path: short-drama-mobile/build/app/outputs/flutter-apk/app-release.apk
-          retention-days: 3
+          retention-days: 1
   video:
     timeout-minutes: 25
     needs: build
@@ -125,3 +125,4 @@ jobs:
             run_log.txt
             shot_*.png
             ui_*.xml
+          retention-days: 1

@@ -101,4 +101,4 @@ jobs:
           path: |
             short-drama-mobile/build/app/outputs/bundle/release/app-release.aab
             short-drama-mobile/jarsigner.txt
-          retention-days: 14
+          retention-days: 1

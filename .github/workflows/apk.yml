@@ -70,3 +70,4 @@ jobs:
         with:
           name: hero-drama-apk
           path: short-drama-mobile/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 1
