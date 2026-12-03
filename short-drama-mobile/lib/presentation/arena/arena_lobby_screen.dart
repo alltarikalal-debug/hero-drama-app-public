@@ -78,7 +78,10 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
     final ceiling = HeroConfig.arenaPowerCeiling;
     final rnd = math.Random(20261202);
     final out = <_Opponent>[];
-    for (var i = 0; i < 6; i++) {
+    // One row per fighter name: with 6 rows and 5 names, #1 and #6 shared a
+    // name, a ValueKey and the selection highlight.
+    final count = names.isEmpty ? 6 : names.length;
+    for (var i = 0; i < count; i++) {
       final power = 150 + rnd.nextInt(90);
       out.add(_Opponent(
         name: names.isEmpty ? zt('对手 ${i + 1}', 'Rival ${i + 1}') : names[i % names.length],

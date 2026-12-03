@@ -159,7 +159,10 @@ class _ArenaScreenState extends State<ArenaScreen>
                     TextButton(
                       onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const ArenaSocialScreen())),
-                      child: Text(zt('好友 · 擂台 · 茶馆', 'Friends · Arena · Tea house'), style: TextStyle(color: _ink)),
+                      child: Text(zt('好友 · 擂台 · 茶馆', 'Friends · Arena · Tea house'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: _ink, fontSize: 12.5)),
                     ),
                     const ArenaMuteButton(color: _ink),
                     const SmartBackButton(color: _ink),

@@ -166,6 +166,9 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
           title: Text(zt('擂台 · Social', 'Arena · Social'), style: TextStyle(fontFamily: 'serif')),
           actions: const [ArenaMuteButton()],
           bottom: TabBar(
+            // Four labels do not fit a 360 px phone: the last one clipped.
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             labelColor: _ink,
             indicatorColor: _gold,
             tabs: [Tab(text: zt('好友', 'Friends')), Tab(text: zt('擂台赛', 'Arena')), Tab(text: zt('茶馆', 'Tea house')), Tab(text: zt('名人堂', 'Hall of fame'))],

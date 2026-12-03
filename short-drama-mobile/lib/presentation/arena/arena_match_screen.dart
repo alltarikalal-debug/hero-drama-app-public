@@ -432,10 +432,15 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
               key: const ValueKey('arena-versus-banner'), fit: BoxFit.cover),
           Positioned(left: 12, top: 10, child: face(me)),
           Positioned(right: 12, top: 10, child: face(opp)),
+          // Bounded widths: a long fighter name used to run under the other
+          // label in the 120 px banner.
           Positioned(
               left: 10,
               bottom: 8,
+              width: 150,
               child: Text('${me.name} · ${zt('我', 'You')}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                       color: _text,
                       fontSize: 14,
@@ -444,7 +449,11 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
           Positioned(
               right: 10,
               bottom: 8,
+              width: 120,
               child: Text(widget.opponentName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
                   style: const TextStyle(
                       color: _text,
                       fontSize: 14,
@@ -492,7 +501,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
               ClipRRect(
                 borderRadius: BorderRadius.circular(5),
                 child: LinearProgressIndicator(
-                    value: (v / ceiling).clamp(0.0, 1.0),
+                    value: (v / (ceiling <= 0 ? 1 : ceiling)).clamp(0.0, 1.0),
                     minHeight: 9,
                     color: c,
                     backgroundColor: Colors.white12),
