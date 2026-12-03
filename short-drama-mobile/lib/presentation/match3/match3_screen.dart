@@ -379,7 +379,9 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
         ),
         Positioned.fill(child: ColoredBox(color: const Color(0x1F000000))),
         Padding(
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
+        // The floating music button sits at left 120, top safe+4 and is ~40 px
+        // with its pulse ring: start below it so it never covers the MOVES card.
+        padding: EdgeInsets.fromLTRB(14, 6 + 40, 14, 8),
         child: Column(children: [
           Text(zt('消消乐', 'Match-3'), style: const TextStyle(color: kSnakeGold, fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
@@ -491,12 +493,16 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
           ),
           const SizedBox(height: 6),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('${zt('最高分', 'Best')} $_best', style: const TextStyle(color: Colors.white60, fontSize: 12)),
-            Text('${zt('今日', 'Today')} $_earnedToday / $cap', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+            Flexible(child: Text('${zt('最高分', 'Best')} $_best', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 12))),
+            const SizedBox(width: 8),
+            Flexible(child: Text('${zt('今日', 'Today')} $_earnedToday / $cap', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 12))),
           ]),
+          const SizedBox(height: 2),
           Text(
             'Tap a tile, then a neighbour · 4 in a row = rocket · corner = bomb · 5 = firecracker · swap a special to fire it',
             textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: Colors.white38, fontSize: 11),
           ),
         ]),
