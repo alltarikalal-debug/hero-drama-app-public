@@ -42,7 +42,7 @@ quiet minute or a blocked spawn. The log column below says which.
 | `02_arena_standings.png` | Arena standings | 47018389312 | `a0ad7ae` | no | `skip_blocked` ×10 |
 | `03_series_detail.png` | Series detail, episode list | 47021376559 | `0bd43e9` | no | `skip_blocked` ×10 |
 | `04_player_gestures.png` | Player, gesture sheet over a playing episode | 47023640528 | `5fae006` | no | `skip_blocked` ×13 |
-| `05_taste_quiz.png` | Taste quiz, first launch | 47025495696 | `5fae006` | no | `skip_blocked` ×10 |
+| `05_interest_picker.png` | Interest picker, first launch (not the taste quiz) | 47025495696 | `5fae006` | no | `skip_blocked` ×10 |
 | `06_settings.png` | Settings | 47029308675 | `5fae006` | no | `skip_blocked` ×10 |
 | `07_home_ad_up.png` | Home with an image ad up | 47033654111 | `5fae006` | no | `skip_ad` ×5, `skip_blocked` ×8 |
 | `08_shorts_trial_mode.png` | Shorts, trial mode | 47037648054 | `5fae006` | no | `skip_blocked` ×13 |
@@ -76,12 +76,17 @@ shipped bugs, and the app on a real phone does not take either path.
 
 ## Reading the stills
 
-- All interface text in the stills is Chinese. The English strings exist in the
-  same screens; the capture device was set to Chinese.
-- Run 47047918198 was asked for the simulated rain state (`qa_weather=rain`).
-  The rain layer is not visible in the frame that was kept, so
-  `11_home_bubbles.png` is filed for the bubbles, not as a weather still. A
-  weather still needs a run where the layer actually shows.
+- All interface text in the stills is English. The Chinese strings exist in the
+  same screens; the capture device was left on English.
+- There is no weather still in this set. Run 47047918198 was asked for the
+  simulated rain state (`qa_weather=rain`) and the rain layer never showed in
+  the frame, so `11_home_bubbles.png` is filed for the bubbles, not for
+  weather. A weather still needs a run where the layer actually shows.
+- `05_interest_picker.png` is the interest picker that a first launch opens, not
+  the taste quiz ("What do you like?"). The quiz itself still needs a still.
+- In `11_home_bubbles.png` the three bubbles spawn, but all three land on top
+  of something (two over cards, one over Play now). The spawn gate now works;
+  the placement does not, and it is on the defect list.
 - The Arena screens are the simulated arena: the badge in the lobby still says
   so.
 

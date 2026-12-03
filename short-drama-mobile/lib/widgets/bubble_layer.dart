@@ -55,6 +55,10 @@ class BubbleLayer extends StatefulWidget {
   static double sizeFor(Size screen) =>
       math.min(104.0, math.max(76.0, screen.width * 0.27));
 
+  /// How far a bubble lifts into its landing spot. It is part of the rectangle
+  /// spawn clears, so the whole flight stays inside verified empty space.
+  static const double kLift = 14;
+
   /// Title strip under the poster.
   static const double kLabelHeight = 22;
 
@@ -235,8 +239,18 @@ class _BubbleLayerState extends State<BubbleLayer>
         if (mounted && _bubbles.contains(b) && !b.popped) _remove(b);
       });
     });
+    // Log the landing and every rectangle it was cleared against, so a review
+    // still can be traced back to the keep-out that was in force. Without the
+    // rects a bad landing looks the same as a missing zone.
+    final zones = BubbleKeepOut.zones;
     _logSpawn(
-        'ok spot=${spot.dx.toStringAsFixed(0)},${spot.dy.toStringAsFixed(0)}');
+        'ok spot=${spot.dx.toStringAsFixed(0)},${spot.dy.toStringAsFixed(0)} '
+        'size=${BubbleLayer.sizeFor(MediaQuery.of(context).size).toStringAsFixed(0)} '
+        'zones=${zones.length}');
+    debugPrint('BUBBLE_ZONES '
+        '${zones.map((z) => '[${z.left.toStringAsFixed(0)},'
+            '${z.top.toStringAsFixed(0)},${z.right.toStringAsFixed(0)},'
+            '${z.bottom.toStringAsFixed(0)}]').join(';')}');
     setState(() => _bubbles.add(b));
     b.c.forward(from: 0);
     return true;
@@ -253,9 +267,12 @@ class _BubbleLayerState extends State<BubbleLayer>
       return Offset(size.width / 2 - s / 2, size.height * 0.45);
     }
     final t = b.c.value;
-    final startY = size.height + 20;
-    final y =
-        startY + (b.settledAt.dy - startY) * Curves.easeOutCubic.transform(t);
+    // The bubble used to rise from the bottom of the screen, which meant it
+    // crossed every card and button on the way up: a still caught it sitting
+    // on Play now even though its landing spot was clear. It now lifts the
+    // last kLift pixels into its spot, and kLift is part of the rectangle
+    // spawn verified, so its whole path stays on cleared ground.
+    final y = b.settledAt.dy + BubbleLayer.kLift * (1 - Curves.easeOutCubic.transform(t));
     final x = b.settledAt.dx + math.sin(t * 9 + b.x * 7) * 3;
     return Offset(x, y);
   }
@@ -267,7 +284,7 @@ class _BubbleLayerState extends State<BubbleLayer>
   /// fewer, so this refuses instead of yielding.
   Offset? _freeSpot(Size screen) {
     final s = BubbleLayer.sizeFor(screen);
-    final h = BubbleLayer.heightFor(screen);
+    final h = BubbleLayer.heightFor(screen) + BubbleLayer.kLift;
     final loX = BubbleLayer.kEdgeMargin;
     final hiX = screen.width - s - BubbleLayer.kEdgeMargin;
     if (hiX <= loX) return null;
@@ -378,7 +395,7 @@ class _BubbleLayerState extends State<BubbleLayer>
     final h = BubbleLayer.heightFor(screen);
     final label = s >= 88 ? 12.0 : 11.0;
     return Opacity(
-      opacity: b.settled ? 1.0 : 0.9,
+      opacity: b.settled ? 1.0 : (0.55 + 0.45 * b.c.value),
       child: SizedBox(
         width: s,
         height: h,

@@ -572,6 +572,15 @@ class _CharPainter extends CustomPainter {
 /// Home / episode-page / rewards banner. Renders nothing in Classic mode, so
 /// the original app is unchanged there. It only adds a card; no original
 /// feature is moved or hidden.
+
+/// `#RRGGBB` from the pack manifest, with the cast colour as the fallback.
+Color _packColor(String hex) {
+  final h = hex.replaceFirst('#', '');
+  final v = int.tryParse(h, radix: 16);
+  if (v == null || h.length != 6) return const Color(0xFF3B6FD4);
+  return Color(0xFF000000 | v);
+}
+
 class CharacterBanner extends StatelessWidget {
   const CharacterBanner({
     super.key,
@@ -594,6 +603,18 @@ class CharacterBanner extends StatelessWidget {
     final ch = svc.current;
     if (ch == null || svc.isClassic) return const SizedBox.shrink();
     if (!HomePrefs.instance.showCompanion.value) return const SizedBox.shrink();
+    // The pack draws the character, so the pack names it. The cast entry is
+    // the old roster: its name ("Huo Ling / Phoenix flame") belongs to a
+    // drawing the pack replaced, and a label that names a different character
+    // from the one on screen is worse than a plain one. With the pack off the
+    // cast entry is both the name and the art again, so nothing changes.
+    final pack = PackCharacters.active;
+    final packAccent = pack == null ? null : _packColor(pack.accent);
+    final name = title ?? pack?.name ?? ch.name;
+    final tagline = message ?? pack?.tagline ?? ch.tagline;
+    final accent = packAccent ?? ch.accent;
+    final accent2 =
+        packAccent == null ? ch.accent2 : Color.lerp(packAccent, Colors.white, 0.45)!;
     return GestureDetector(
         onTap: () => showOutfitSheet(context),
         child: Container(
@@ -605,14 +626,14 @@ class CharacterBanner extends StatelessWidget {
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
               colors: [
-                ch.accent.withValues(alpha: 0.95),
-                Color.lerp(ch.accent, Colors.black, 0.55)!,
+                accent.withValues(alpha: 0.95),
+                Color.lerp(accent, Colors.black, 0.55)!,
               ],
             ),
-            border: Border.all(color: ch.accent2.withValues(alpha: 0.55)),
+            border: Border.all(color: accent2.withValues(alpha: 0.55)),
             boxShadow: [
               BoxShadow(
-                  color: ch.accent.withValues(alpha: 0.35),
+                  color: accent.withValues(alpha: 0.35),
                   blurRadius: 18,
                   offset: const Offset(0, 6)),
             ],
@@ -651,7 +672,7 @@ class CharacterBanner extends StatelessWidget {
                               decoration: BoxDecoration(
                                   color: Colors.black.withValues(alpha: 0.45),
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: ch.accent2)),
+                                  border: Border.all(color: accent2)),
                               child: Text(zt('${snap.data!.level}级', 'Lv ${snap.data!.level}'),
                                   key: const ValueKey('banner-level'),
                                   style: const TextStyle(
@@ -661,7 +682,7 @@ class CharacterBanner extends StatelessWidget {
                             );
                       },
                     ),
-                    Text(title ?? ch.name,
+                    Text(name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -669,7 +690,7 @@ class CharacterBanner extends StatelessWidget {
                             fontSize: 18,
                             fontWeight: FontWeight.w800)),
                     const SizedBox(height: 4),
-                    Text(message ?? ch.tagline,
+                    Text(tagline,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -697,8 +718,8 @@ class CharacterBanner extends StatelessWidget {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: RadialGradient(colors: [
-                            ch.accent2.withValues(alpha: 0.15 + 0.35 * k),
-                            ch.accent2.withValues(alpha: 0),
+                            accent2.withValues(alpha: 0.15 + 0.35 * k),
+                            accent2.withValues(alpha: 0),
                           ]),
                         ),
                       );
@@ -727,6 +748,7 @@ class CharacterBanner extends StatelessWidget {
                         ? Padding(
                             padding: const EdgeInsets.only(right: 6, bottom: 4),
                             child: PackCharacterView(
+                              characterId: pack?.id,
                               moment: PackCharacters.momentForPose(pose),
                               // Size ratio 1.22x the card: the head rises a little above the
                               // card (top margin has room), feet stay on the card bottom.

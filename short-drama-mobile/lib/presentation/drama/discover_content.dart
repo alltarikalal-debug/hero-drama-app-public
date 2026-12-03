@@ -46,12 +46,17 @@ class DiscoverContent extends ConsumerWidget {
 
     return Column(
       children: [
-        _searchBar(context, isDark),
+        // The search bar and the feed tabs are the two controls a bubble must
+        // never land on: the bar opens search, the tabs switch the feed. They
+        // sit outside the scrolling list, so they need their own keep-out.
+        BubbleKeepOutZone(child: _searchBar(context, isDark)),
         SizedBox(height: 1.h),
-        DiscoverFilterTabs(
-          selected: filter,
-          onSelected: (f) =>
-              ref.read(discoverFilterProvider.notifier).state = f,
+        BubbleKeepOutZone(
+          child: DiscoverFilterTabs(
+            selected: filter,
+            onSelected: (f) =>
+                ref.read(discoverFilterProvider.notifier).state = f,
+          ),
         ),
         SizedBox(height: 1.h),
         Expanded(child: _body(context, ref, filter)),
