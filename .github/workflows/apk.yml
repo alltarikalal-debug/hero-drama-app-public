@@ -52,8 +52,14 @@ jobs:
         working-directory: short-drama-mobile
         run: |
           APK=build/app/outputs/flutter-apk/app-release.apk
-          keytool -printcert -jarfile "$APK" | sed -n '1,8p'
-          FP=$(keytool -printcert -jarfile "$APK" | grep 'SHA256:' | head -1 | sed 's/.*SHA256: //')
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          APKSIGNER="$(ls -d "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found under $SDK/build-tools; cannot verify the signature."
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          FP=$("$APKSIGNER" verify --print-certs "$APK" | grep -m1 'certificate SHA-256 digest' | sed 's/.*digest: //' | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
           echo "APK certificate SHA-256: $FP"
           EXPECTED="BC:B9:92:34:75:7F:F5:4C:E3:8B:B5:6C:D1:4C:BD:64:D6:C4:A3:69:78:2A:F9:A1:51:A8:DD:32:85:60:10:A8"
           if [ "$FP" != "$EXPECTED" ]; then
