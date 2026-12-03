@@ -165,8 +165,25 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
                           runSpacing: 1.h,
                           children: [
                             for (final g in f.genres)
+                              // Big two-column tiles: with only a few genres the
+                              // screen was a handful of small chips over an
+                              // empty page.
                               ChoiceChip(
-                                label: Text(g.name),
+                                padding: EdgeInsets.zero,
+                                labelPadding: EdgeInsets.zero,
+                                showCheckmark: false,
+                                label: SizedBox(
+                                  width: (100.w - 10.w - 2.w) / 2 - 2,
+                                  height: 14.h,
+                                  child: Center(
+                                    child: Text(g.name,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 15.sp,
+                                            fontWeight: FontWeight.w700)),
+                                  ),
+                                ),
                                 selected: _genres.contains(g.id),
                                 onSelected: (on) => setState(() {
                                   if (on) {
