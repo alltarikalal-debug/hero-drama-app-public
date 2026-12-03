@@ -1076,7 +1076,30 @@ class MockApi {
       case '/notifications':
         return ok(_raw['notifications']);
       case '/shorts':
-        return ok(_raw['shorts']);
+        {
+          final raw = _raw['shorts'];
+          final has = raw is Map && raw['items'] is List && (raw['items'] as List).isNotEmpty;
+          if (has) return ok(raw);
+          // Trial build: shorts.json ships empty, so Retry reloaded the same
+          // empty page forever. Serve the ten bundled trial episodes as the
+          // feed instead; playback still resolves through /playback.
+          final items = <Map<String, dynamic>>[];
+          for (final id in kTrialEpisodeAssets.keys) {
+            final m = RegExp(r'^(.*)-ep(\d+)$').firstMatch(id);
+            if (m == null) continue;
+            final sid = m.group(1)!;
+            final s = _byId[sid];
+            if (s == null) continue;
+            final ep = _episode(sid, int.parse(m.group(2)!));
+            items.add({
+              ...ep,
+              'seriesTitle': s['titleEn'] ?? s['title'],
+              'posterUrl': s['coverImageUrl'],
+              'videoUrl': kTrialEpisodeAssets[id],
+            });
+          }
+          return ok({'items': items, 'nextCursor': null});
+        }
       case '/home':
         return ok({
           'sections': [
