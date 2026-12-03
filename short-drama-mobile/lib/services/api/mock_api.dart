@@ -1138,7 +1138,7 @@ class MockApi {
         final ppc = HeroConfig.gamePointsPerCoin;
         final cap = HeroConfig.gameDailyCapCoins;
         // Plausibility: a lantern is 5 points and takes time to reach.
-        final maxScore = game == 'match3' ? (ms / 1000 * 10).floor() + 60 : (ms / 1000 * 2.5).floor() + 10;
+        final maxScore = game == 'match3' ? (ms / 1000 * 40).floor() + 200 : (ms / 1000 * 10).floor() + 10;
         final valid = score <= maxScore;
         final raw = valid ? score ~/ ppc : 0;
         final grant = valid ? math.min(raw, math.max(0, cap - _snakeToday)) : 0;

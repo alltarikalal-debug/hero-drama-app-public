@@ -5,6 +5,7 @@ import 'package:drama_now/models/drama/series_model.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  _scoreTests();
   test('offline library serves the trial set, home, detail, playback',
       () async {
     SharedPreferences.setMockInitialValues({});
@@ -72,5 +73,17 @@ void main() {
         (m.respond('GET', '/search', {'q': '福宝'})!['data']['series'] as List)
             .isNotEmpty,
         true);
+  });
+}
+
+void _scoreTests() {
+  test('a fast honest Match-3 run (700 points in 20 s) is accepted and pays', () async {
+    SharedPreferences.setMockInitialValues({});
+    final m = MockApi.instance;
+    await m.ensureLoaded();
+    final r = m.respond('POST', '/games/match3/score', {},
+        {'score': 700, 'durationMs': 20000})!['data'];
+    expect(r['success'], true);
+    expect(r['coins'], greaterThan(0));
   });
 }
