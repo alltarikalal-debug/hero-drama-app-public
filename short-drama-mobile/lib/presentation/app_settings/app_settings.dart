@@ -981,11 +981,17 @@ class _AppSettingsState extends State<AppSettings>
     );
   }
 
+  /// The interface is English only for now (owner decision, Dec 3 2026). The
+  /// row, the sheet and the zh locale all stay in the code for the Chinese
+  /// pass; flipping this to true brings the row back with no other change.
+  static const bool kShowLanguageSwitch = false;
+
   Widget _buildLanguageRow(
     bool isDark,
     Color textColor,
     Color secondaryTextColor,
   ) {
+    if (!kShowLanguageSwitch) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
 
     return Consumer<LocaleProvider>(
