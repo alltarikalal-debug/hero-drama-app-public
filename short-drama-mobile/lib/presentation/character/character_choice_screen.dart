@@ -219,12 +219,6 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                                 animation: Listenable.merge(
                                                     [_fx, _page]),
                                                 builder: (_, __) {
-                                                  final pg = _page.hasClients &&
-                                                          _page.position
-                                                              .haveDimensions
-                                                      ? (_page.page ??
-                                                          i.toDouble())
-                                                      : i.toDouble();
                                                   return ClipRRect(
                                                     borderRadius:
                                                         BorderRadius.circular(
