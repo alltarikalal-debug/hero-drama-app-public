@@ -1,0 +1,663 @@
+import '../core/zt.dart';
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:provider/provider.dart';
+
+import '../core/app_knobs.dart';
+import '../core/app_navigator.dart';
+import '../routes/app_routes.dart';
+import '../core/qa_autopilot.dart';
+import '../models/drama/series_model.dart';
+import '../presentation/drama/drama_navigation.dart';
+import '../presentation/drama/widgets/coin_balance_header.dart';
+import '../providers/drama/drama_providers.dart'
+    show rewardsProvider, coinBalanceProvider;
+import '../services/audio_service.dart';
+import '../services/drama/drama_service.dart';
+import '../services/level_service.dart';
+import '../services/user_provider.dart';
+import '../services/weather_service.dart';
+import 'app_header.dart';
+import 'bubble_keepout.dart';
+import 'character_peek.dart';
+import 'tile_image.dart';
+
+/// Floating poster bubbles (replaces the lantern).
+///
+/// Every bubble shows the poster of a REAL series, read live from the
+/// catalogue ([DramaService.fetchForYou] -> [SeriesModel.posterUrl]). Nothing
+/// is copied: change a series cover in the catalogue and the bubbles change
+/// on their next spawn (the list is re-read every [AppKnobs.bubbleCatalogueTtlSeconds]).
+///
+/// Two jobs per bubble:
+///  * coin source: tapping pops it and pays 1 coin (daily cap
+///    [AppKnobs.lanternCoinsPerDay], same ledger as every other earn path);
+///  * ad for the series: after the pop a "Watch <title>" chip stays for a few
+///    seconds; tapping it opens that series' page. When the daily coin cap is
+///    reached the bubble still pops and still offers the series.
+/// Never over the player, dialogs or the paywall, never in calm mode (see
+/// [WeatherService.blocked]).
+class BubbleLayer extends StatefulWidget {
+  const BubbleLayer({super.key, this.checkEvery, this.spawnPercent});
+  final Duration? checkEvery;
+  final int? spawnPercent;
+
+  /// Test hooks.
+  static Future<({int coins, int balance})?> Function()? claimOverride;
+  static Future<List<SeriesModel>> Function()? catalogueOverride;
+  static void Function(SeriesModel)? openOverride;
+
+  /// Bubble width: 27% of the screen at 320 (86), capped at 104. The old 70px
+  /// circle left the poster and its line unreadable; a bigger squarer bubble
+  /// holds both.
+  static double sizeFor(Size screen) =>
+      math.min(104.0, math.max(76.0, screen.width * 0.27));
+
+  /// How far a bubble lifts into its landing spot. It is part of the rectangle
+  /// spawn clears, so the whole flight stays inside verified empty space.
+  static const double kLift = 14;
+
+  /// Seconds the fall from the top of the screen takes.
+  static const double kFallSeconds = 1.8;
+
+  /// Title strip under the poster.
+  static const double kLabelHeight = 22;
+
+  /// Full bubble height: the poster square plus the title strip.
+  static double heightFor(Size screen) => sizeFor(screen) + kLabelHeight;
+
+  /// Edge margin, so a bubble floats instead of hugging the screen border.
+  static const double kEdgeMargin = 10;
+
+  /// Room kept for the sideways sway when a lane is checked against the
+  /// keep-out zones, so a bubble that passed the check stays clear while it
+  /// drifts.
+  static const double kSway = 8;
+
+  @override
+  State<BubbleLayer> createState() => _BubbleLayerState();
+}
+
+class _B {
+  _B(this.series, this.x, TickerProvider v, int ms)
+      : c = AnimationController(vsync: v, duration: Duration(milliseconds: ms));
+  final SeriesModel series;
+  final double x;
+  final AnimationController c;
+  bool popped = false;
+  bool coin = false;
+  bool offer = false; // show the "Watch" chip
+  bool settled = false; // stopped drifting: drawn fully opaque
+  Offset at = Offset.zero; // where it was popped (offer chip anchor)
+  Offset settledAt = Offset.zero; // the clean spot it lands on
+}
+
+class _BubbleLayerState extends State<BubbleLayer>
+    with TickerProviderStateMixin {
+  Timer? _timer;
+  final _rand = math.Random();
+  final List<_B> _bubbles = [];
+  List<SeriesModel> _cat = const [];
+  DateTime _catAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  late final AnimationController _fly = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 750));
+  bool _flying = false;
+  Offset _from = Offset.zero, _to = Offset.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    BubbleKeepOut.adShowing.addListener(_onAdChanged);
+    CharacterPeek.visible.addListener(_onAdChanged);
+    // The layer draws above the navigator, so a pushed full-screen route (the
+    // first-run picker, series detail, a dialog) does not cover the bubbles -
+    // they would float over it. Leave the moment the top route stops being a
+    // browsing tab instead of waiting for the next spawn tick's skip_route.
+    currentRoute.addListener(_onRouteChanged);
+    QaAutopilot.start();
+    _timer = Timer.periodic(
+        widget.checkEvery ??
+            const Duration(seconds: AppKnobs.bubbleCheckSeconds),
+        (_) => spawn());
+  }
+
+  void _onRouteChanged() {
+    if (!mounted || _onBrowsingRoute()) return;
+    // The navigator observer fires mid-build; mutating the list there throws.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_onBrowsingRoute()) _clearBubbles();
+    });
+  }
+
+  void _onAdChanged() {
+    // The ad overlay raises and lowers this flag from its own initState and
+    // dispose, which run during a build: setState there throws "called during
+    // build" and leaves the bubble drawn over the ad. Defer one frame.
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @visibleForTesting
+  void debugForgetCatalogue() =>
+      _catAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  Future<List<SeriesModel>> _catalogue() async {
+    final fresh = DateTime.now().difference(_catAt).inSeconds <
+        AppKnobs.bubbleCatalogueTtlSeconds;
+    if (_cat.isNotEmpty && fresh) return _cat;
+    final list = await (BubbleLayer.catalogueOverride ??
+        () => DramaService.instance.fetchForYou(limit: 30))();
+    _cat = [
+      for (final s in list)
+        if ((s.posterUrl ?? '').isNotEmpty) s
+    ];
+    _catAt = DateTime.now();
+    return _cat;
+  }
+
+  /// Routes where the floating reward bubbles belong: the browsing tabs.
+  /// Everywhere else (onboarding, login, companion choice, player, paywall,
+  /// legal pages) a 72px poster circle landing on top of a card covered text
+  /// and looked like a stray avatar.
+  static const browsingRoutes = <String>{'/', '/home', '/main-tabs'};
+
+  bool _onBrowsingRoute() {
+    final route = currentRouteName;
+    if (route == null) return true; // unknown yet: behave as before
+    if (route == AppRoutes.qaScreen) {
+      // A QA boot lands on /qa-screen, which stands in for the tab screen named
+      // in QA_START_SCREEN. Treat the browsing tabs as browsing, so a QA run
+      // answers the bubble question instead of always saying skip_route.
+      return _qaTabScreens.contains(qaStartScreenName);
+    }
+    return browsingRoutes.contains(route);
+  }
+
+  static const _qaTabScreens = <String>{
+    'discover',
+    'shorts',
+    'rewards',
+    'my_list',
+    'profile',
+    'games',
+  };
+
+  /// Drops any bubble still rising when the viewer leaves a browsing screen.
+  void _clearBubbles() {
+    if (_bubbles.isEmpty) return;
+    for (final b in List<_B>.from(_bubbles)) {
+      b.c.dispose();
+    }
+    if (mounted) setState(() => _bubbles.clear());
+  }
+
+  /// Starts a bubble if allowed. Returns whether one started.
+  /// Every spawn attempt logs one line, so a QA run can answer "why is there
+  /// no bubble" from the log instead of from pixels.
+  void _logSpawn(String reason) {
+    debugPrint('BUBBLE_SPAWN $reason active=${_bubbles.length}');
+  }
+
+  Future<bool> spawn({bool force = false}) async {
+    if (BubbleKeepOut.adShowing.value) {
+      _logSpawn('skip_ad');
+      return false;
+    }
+    // One bubble at a time: while the companion is on screen saying its line,
+    // a poster bubble beside it read as two characters talking at once.
+    if (CharacterPeek.visible.value) {
+      _logSpawn('skip_peek');
+      return false;
+    }
+    final w = WeatherService.instance;
+    if (w.blocked || w.calm || !mounted) {
+      _logSpawn(w.calm
+          ? 'skip_calm'
+          : (w.blocked ? 'skip_blocked' : 'skip_unmounted'));
+      return false;
+    }
+    if (!_onBrowsingRoute()) {
+      _clearBubbles();
+      _logSpawn('skip_route');
+      return false;
+    }
+    if (_bubbles.length >= AppKnobs.bubbleMaxAtOnce) {
+      _logSpawn('skip_max_at_once');
+      return false;
+    }
+    final pct = widget.spawnPercent ?? AppKnobs.bubbleSpawnPercent;
+    if (!force && _rand.nextInt(100) >= pct) {
+      _logSpawn('skip_roll_$pct');
+      return false;
+    }
+    final cat = await _catalogue();
+    if (cat.isEmpty || !mounted || w.blocked) {
+      _logSpawn(cat.isEmpty ? 'skip_no_catalogue' : 'skip_after_await');
+      return false;
+    }
+    // Re-check after the await: two rolls can overlap while the catalogue loads.
+    if (_bubbles.length >= AppKnobs.bubbleMaxAtOnce) {
+      _logSpawn('skip_max_at_once_after_await');
+      return false;
+    }
+    final spot = _freeSpot(MediaQuery.of(context).size);
+    if (spot == null) {
+      _logSpawn('skip_no_free_spot');
+      return false;
+    }
+    final s = cat[_rand.nextInt(cat.length)];
+    final b = _B(s, _rand.nextDouble(), this, AppKnobs.bubbleRiseSeconds * 1000)
+      ..settledAt = spot;
+    b.c.addStatusListener((st) {
+      if (st != AnimationStatus.completed || b.popped || b.settled) return;
+      // Settle: the bubble stops at the top of its drift, becomes fully
+      // opaque, and stays that way for the offer window before it leaves.
+      setState(() => b.settled = true);
+      Timer(const Duration(seconds: AppKnobs.bubbleOfferSeconds), () {
+        if (mounted && _bubbles.contains(b) && !b.popped) _remove(b);
+      });
+    });
+    // Log the landing and every rectangle it was cleared against, so a review
+    // still can be traced back to the keep-out that was in force. Without the
+    // rects a bad landing looks the same as a missing zone.
+    final zones = BubbleKeepOut.zones;
+    _logSpawn(
+        'ok spot=${spot.dx.toStringAsFixed(0)},${spot.dy.toStringAsFixed(0)} '
+        'size=${BubbleLayer.sizeFor(MediaQuery.of(context).size).toStringAsFixed(0)} '
+        'zones=${zones.length}');
+    debugPrint('BUBBLE_ZONES '
+        '${zones.map((z) => '[${z.left.toStringAsFixed(0)},'
+            '${z.top.toStringAsFixed(0)},${z.right.toStringAsFixed(0)},'
+            '${z.bottom.toStringAsFixed(0)}]').join(';')}');
+    setState(() => _bubbles.add(b));
+    b.c.forward(from: 0);
+    return true;
+  }
+
+  void _remove(_B b) {
+    b.c.dispose();
+    if (mounted) setState(() => _bubbles.remove(b));
+  }
+
+  double sizeFor0(Size s) => BubbleLayer.heightFor(s);
+
+  Offset _pos(_B b, Size size) {
+    final s = BubbleLayer.sizeFor(size);
+    if (AppKnobs.bubbleQaPinned) {
+      return Offset(size.width / 2 - s / 2, size.height * 0.45);
+    }
+    final t = b.c.value;
+    // The bubble falls in from the top of the screen and eases onto its
+    // landing spot (a soft bounce at the end), then sways in place. The spot
+    // itself was cleared against the keep-out zones at spawn, so where it
+    // comes to rest is verified; the fall is a short pass of about 1.8 s.
+    final fall = (t * AppKnobs.bubbleRiseSeconds / BubbleLayer.kFallSeconds)
+        .clamp(0.0, 1.0);
+    // Enter from just above the landing spot, not from the top of the screen:
+    // a bubble that fell across the whole screen crossed the tab row on
+    // Discover and covered the RANKING label while it passed (screen pass
+    // 1.1.9g). One bubble height of travel is all the drop needs.
+    final top = math.max(0.0, b.settledAt.dy - sizeFor0(size));
+    final y = top + (b.settledAt.dy - top) * Curves.bounceOut.transform(fall);
+    final x = b.settledAt.dx + math.sin(t * 9 + b.x * 7) * (fall < 1 ? 6 : 3);
+    return Offset(x, y);
+  }
+
+  /// Finds a spot where the whole bubble rests on empty screen: no CTA, no
+  /// line of text, no card under it. Returns null when there is no such spot
+  /// right now, in which case the bubble waits for the next tick. Covering the
+  /// Play button or a line the viewer is reading is worse than one bubble
+  /// fewer, so this refuses instead of yielding.
+  Offset? _freeSpot(Size screen) {
+    final s = BubbleLayer.sizeFor(screen);
+    final h = BubbleLayer.heightFor(screen) + BubbleLayer.kLift;
+    final loX = BubbleLayer.kEdgeMargin;
+    final hiX = screen.width - s - BubbleLayer.kEdgeMargin;
+    if (hiX <= loX) return null;
+    // The header and the tab bar are never a landing area.
+    final loY = 56.0;
+    final hiY = math.max(loY, screen.height * 0.62);
+    bool freeOfBubbles(Rect r) {
+      for (final b in _bubbles) {
+        if (r.overlaps(Rect.fromLTWH(
+            b.settledAt.dx - 8, b.settledAt.dy - 8, s + 16, h + 16))) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    // A screen can reserve a home for the bubble (Profile's header). Take the
+    // first reserved slot whose bubble sits clear of every keep-out.
+    for (final slot in BubbleKeepOut.slots) {
+      final cand = Rect.fromLTWH(
+          (slot.left + slot.width / 2 - s / 2).clamp(loX, math.max(loX, hiX)),
+          (slot.top + slot.height / 2 - h / 2).clamp(loY, math.max(loY, hiY)),
+          s,
+          h);
+      // A reserved slot is the screen saying "the bubble lives here", so it
+      // wins over keep-out; only another bubble can veto it.
+      // A slot smaller than the bubble would push it onto the content around
+      // it (the chip above, the banner below), so it only counts when the
+      // whole bubble fits inside.
+      if (slot.height < h || slot.width < s) continue;
+      // A slot that has scrolled under the header, or down behind the tab bar,
+      // is not a home any more: the bubble would sit on the header or divider.
+      if (!_slotOnScreen(slot, screen)) continue;
+      if (freeOfBubbles(cand)) return cand.topLeft;
+    }
+    // No slot, no bubble. A random "clean" spot only looks clean for the
+    // frame it is measured on: the moment the page scrolls, the poster bubble
+    // sits on a title, a card line or a list row, which is what the pass kept
+    // finding. A screen that wants bubbles reserves a home for them
+    // (BubbleLandingSlot); every other screen gets none.
+    return null;
+  }
+
+  /// A reserved slot counts only while all of it is on screen between the
+  /// header band and the tab bar.
+  bool _slotOnScreen(Rect slot, Size screen) =>
+      slot.top >= 56.0 && slot.bottom <= screen.height * 0.82;
+
+  /// A bubble was verified clear when it landed, but the page can scroll
+  /// under it afterwards. One that now sits on a keep-out (and is not resting
+  /// in its reserved slot) leaves instead of covering what the viewer reads.
+  void _sweepCovering(Size screen) {
+    final s = BubbleLayer.sizeFor(screen);
+    final h = BubbleLayer.heightFor(screen);
+    final slots = BubbleKeepOut.slots;
+    final bad = <_B>[];
+    for (final b in _bubbles) {
+      if (b.popped || AppKnobs.bubbleQaPinned) continue;
+      final r = Rect.fromLTWH(b.settledAt.dx, b.settledAt.dy, s, h);
+      final inSlot = slots.any(
+          (z) => _slotOnScreen(z, screen) && z.inflate(4).contains(r.center));
+      // No slot, no bubble - also after landing. Every bubble was placed in
+      // a reserved slot; that home only exists on its own tab. Switching to
+      // CATEGORIES dropped the slot's rect (BubbleTabScope) but not the
+      // bubble, which then hung dead centre over the genre grid (browsing
+      // pass, shot_73). The landing rect stands for the falling bubble too,
+      // so a tab switch mid-fall is caught in the same frame.
+      if (!inSlot) {
+        bad.add(b);
+        continue;
+      }
+      if (BubbleKeepOut.hits(r, pad: 0)) bad.add(b);
+      // A bubble that rests below the header band must stay on screen clear
+      // of it: one pushed up under the header by a scroll leaves.
+      if (r.top < 56.0) bad.add(b);
+    }
+    if (bad.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final b in bad) {
+        if (mounted && _bubbles.contains(b) && !b.popped) _remove(b);
+      }
+    });
+  }
+
+  Future<void> _pop(_B b) async {
+    if (b.popped) return;
+    final size = MediaQuery.of(context).size;
+    final p = _pos(b, size);
+    b.c.stop();
+    UserProvider? up;
+    try {
+      up = context.read<UserProvider>();
+    } catch (_) {}
+    setState(() {
+      b.popped = true;
+      b.offer = true;
+      b.at = p;
+    });
+    final coin = await (BubbleLayer.claimOverride ??
+        DramaService.instance.claimLanternCoin)();
+    await LevelService().recordBonusXp(8);
+    AudioService.instance?.sfx('success');
+    if (!mounted) return;
+    setState(() => b.coin = coin != null);
+    if (coin != null) {
+      final bs = BubbleLayer.sizeFor(size);
+      _from = Offset(p.dx + bs / 2, p.dy + bs / 2);
+      _to = CoinTarget.rect()?.center ?? Offset(size.width - 60, 50);
+      setState(() => _flying = true);
+      await _fly.forward(from: 0);
+      up?.applyCoinBalance(coin.balance);
+      try {
+        final c = ProviderScope.containerOf(context, listen: false);
+        c.invalidate(rewardsProvider);
+        c.invalidate(coinBalanceProvider);
+      } catch (_) {}
+      if (mounted) setState(() => _flying = false);
+    }
+    Timer(const Duration(seconds: AppKnobs.bubbleOfferSeconds), () {
+      if (mounted && _bubbles.contains(b)) _remove(b);
+    });
+  }
+
+  void _open(_B b) {
+    final s = b.series;
+    _remove(b);
+    final open = BubbleLayer.openOverride;
+    if (open != null) return open(s);
+    final ctx = appNavigatorKey.currentContext;
+    if (ctx != null) DramaNav.openSeries(ctx, s);
+  }
+
+  @override
+  void dispose() {
+    BubbleKeepOut.adShowing.removeListener(_onAdChanged);
+    CharacterPeek.visible.removeListener(_onAdChanged);
+    currentRoute.removeListener(_onRouteChanged);
+    _timer?.cancel();
+    for (final b in _bubbles) {
+      b.c.dispose();
+    }
+    _fly.dispose();
+    super.dispose();
+  }
+
+  Widget _bubble(_B b, Size screen) {
+    final s = BubbleLayer.sizeFor(screen);
+    final h = BubbleLayer.heightFor(screen);
+    final label = s >= 88 ? 12.0 : 11.0;
+    return Opacity(
+      // Nearly opaque only once settled: during the 1.8s fall the bubble
+      // crosses content it was not cleared against, so it reads as a ghost
+      // passing through instead of a card parked on the words (item 15).
+      opacity: b.settled ? 1.0 : 0.55,
+      child: SizedBox(
+        width: s,
+        height: h,
+        child: Column(
+          children: [
+            // The bubble: a round ball holding the series poster.
+            Container(
+              width: s,
+              height: s,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF160F1D),
+                border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.85), width: 2),
+                boxShadow: [
+                  BoxShadow(
+                      color: const Color(0xFF8FD8FF).withValues(alpha: 0.5),
+                      blurRadius: 14,
+                      spreadRadius: 1),
+                ],
+              ),
+              child: ClipOval(
+                child: Stack(fit: StackFit.expand, children: [
+                  TileImage(
+                    imageUrl: b.series.posterUrl,
+                    style: TileImageStyle.cover,
+                    borderRadius: 0,
+                    fallbackIcon: Icons.movie_rounded,
+                    isDark: true,
+                  ),
+                  // a soft glass highlight so it reads as a bubble
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment(-0.4, -0.5),
+                        radius: 0.9,
+                        colors: [Color(0x55FFFFFF), Color(0x00FFFFFF)],
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+            // one legible line of the title under it
+            SizedBox(
+              height: BubbleLayer.kLabelHeight,
+              child: Center(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(
+                      color: const Color(0xE6160F1D),
+                      borderRadius: BorderRadius.circular(10)),
+                  // The bubble lives in an overlay with no Material above it, so a
+                  // bare Text falls back to the monospace, underlined debug
+                  // style. A transparent Material gives it the app font.
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Text(
+                      b.series.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: label,
+                          fontWeight: FontWeight.w800,
+                          height: 1.1,
+                          decoration: TextDecoration.none),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_bubbles.isEmpty ||
+        WeatherService.instance.blocked ||
+        BubbleKeepOut.adShowing.value ||
+        CharacterPeek.visible.value) {
+      return const SizedBox.shrink();
+    }
+    // Route changes are honoured on the frame they happen, not on the next
+    // spawn tick: a bubble already rising when the chooser pushes or an ad
+    // opens must not sit over it.
+    if (!_onBrowsingRoute()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _clearBubbles();
+      });
+      return const SizedBox.shrink();
+    }
+    final size = MediaQuery.of(context).size;
+    return Positioned.fill(
+      child: AnimatedBuilder(
+        animation: Listenable.merge([..._bubbles.map((b) => b.c), _fly]),
+        builder: (_, __) {
+          final kids = <Widget>[];
+          _sweepCovering(size);
+          for (final b in _bubbles) {
+            final p = b.popped ? b.at : _pos(b, size);
+            if (!b.popped) {
+              kids.add(Positioned(
+                left: p.dx,
+                top: p.dy,
+                child: Semantics(
+                  button: true,
+                  label: 'Bubble ${b.series.title}',
+                  child: GestureDetector(
+                    key: ValueKey('bubble-${b.series.id}'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _pop(b),
+                    child: _bubble(b, size),
+                  ),
+                ),
+              ));
+            } else if (b.offer) {
+              final left = (p.dx - 40).clamp(8.0, size.width - 188.0);
+              final top = (p.dy + BubbleLayer.heightFor(size) + 4)
+                  .clamp(80.0, size.height - 120.0);
+              kids.add(Positioned(
+                left: left,
+                top: top,
+                child: GestureDetector(
+                  key: ValueKey('bubble-offer-${b.series.id}'),
+                  onTap: () => _open(b),
+                  child: Container(
+                    width: 180,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xEE1B1020),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFFFD36B)),
+                    ),
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            b.coin
+                                ? zt('+1 金币', '+1 coin')
+                                : zt('今日金币已满', 'Daily bubble coins used'),
+                            style: const TextStyle(
+                                color: Color(0xFFFFD36B),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                decoration: TextDecoration.none),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Watch ${b.series.title} \u203A',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                decoration: TextDecoration.none),
+                          ),
+                        ]),
+                  ),
+                ),
+              ));
+            }
+          }
+          if (_flying) {
+            final t = Curves.easeInCubic.transform(_fly.value);
+            final x = _from.dx + (_to.dx - _from.dx) * t;
+            final y =
+                _from.dy + (_to.dy - _from.dy) * t - math.sin(t * math.pi) * 60;
+            kids.add(Positioned(
+              left: x - 14,
+              top: y - 14,
+              child: IgnorePointer(
+                  child: Transform.scale(
+                      scale: 1.3 - 0.5 * t, child: const CoinGlyph(size: 28))),
+            ));
+          }
+          return Stack(children: kids);
+        },
+      ),
+    );
+  }
+}

@@ -1,0 +1,53 @@
+[
+ {
+  "id": "sec-hero",
+  "slug": "featured-hero",
+  "title": "试看试播集 / Trial set",
+  "subtitle": "四部剧集 · 十集本地视频 / Four series, ten local episodes",
+  "sectionType": "featured_hero",
+  "sortOrder": 1,
+  "ids": [
+   "trial-wolf-king-twins",
+   "trial-war-god",
+   "trial-xiaofubao-fujia",
+   "trial-cthulhu-abyss"
+  ]
+ },
+ {
+  "id": "sec-foryou",
+  "slug": "for-you",
+  "title": "为你推荐 / For you",
+  "subtitle": "为你挑选 / Picked for you",
+  "sectionType": "for_you",
+  "sortOrder": 2,
+  "ids": [
+   "trial-wolf-king-twins",
+   "trial-war-god",
+   "trial-xiaofubao-fujia",
+   "trial-cthulhu-abyss"
+  ]
+ },
+ {
+  "id": "sec-all",
+  "slug": "all-dramas",
+  "title": "全部剧集 / All series",
+  "subtitle": "免费试看 / Free to try",
+  "sectionType": "vertical_grid",
+  "sortOrder": 3,
+  "ids": [
+   "trial-wolf-king-twins",
+   "trial-war-god",
+   "trial-xiaofubao-fujia",
+   "trial-cthulhu-abyss"
+  ]
+ },
+ {
+  "id": "sec-genres",
+  "slug": "browse-genres",
+  "title": "按类型浏览 / Browse by genre",
+  "subtitle": null,
+  "sectionType": "genre_grid",
+  "sortOrder": 4,
+  "ids": []
+ }
+]

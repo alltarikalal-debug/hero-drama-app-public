@@ -1,0 +1,26 @@
+{
+  "name": "hero-drama-server",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "node test/run-tests.mjs",
+    "dev": "wrangler dev --port 8787",
+    "deploy": "./deploy.sh",
+    "seed": "node scripts/seed-catalogue.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "schema": "node scripts/gen-schema.mjs",
+    "verify": "./verify.sh"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "private": "true",
+  "type": "commonjs",
+  "dependencies": {
+    "wrangler": "^4.170.0"
+  }
+}

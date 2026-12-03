@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AdMob serves video creatives through a local HTTP proxy on 127.0.0.1.
+     Android's default policy refuses cleartext, which kills the creative with
+     "Cleartext HTTP traffic to 127.0.0.1 not permitted". Permit cleartext for
+     the loopback address only; every other host keeps the default (https). -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

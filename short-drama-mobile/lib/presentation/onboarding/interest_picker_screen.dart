@@ -1,0 +1,258 @@
+import 'package:flutter/material.dart';
+import '../../widgets/weather_layer.dart';
+import 'package:sizer/sizer.dart';
+
+import '../../models/drama/catalogue_facets.dart';
+import '../../services/drama/drama_service.dart';
+import '../../services/interest_prefs.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
+
+Color _cw(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
+
+/// First-run interests: what a new viewer likes, so Discover is not generic on
+/// day one. Always skippable, and it never blocks the catalogue: skipping or
+/// closing it marks it done and lands straight on Discover.
+///
+/// The country step only appears when the catalogue really holds more than one
+/// country; a single-value list would be decoration, not a choice.
+class InterestPickerScreen extends StatefulWidget {
+  static const routeName = 'interest_picker';
+  const InterestPickerScreen({super.key, this.facetsOverride});
+
+  /// Test seam: when given, the screen skips the catalogue call.
+  final CatalogueFacets? facetsOverride;
+
+  @override
+  State<InterestPickerScreen> createState() => _InterestPickerScreenState();
+}
+
+class _InterestPickerScreenState extends State<InterestPickerScreen> {
+  CatalogueFacets? _facets;
+  final Set<String> _genres = {};
+  String? _country;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // A second picker pushed while the first is still up closes itself as soon
+    // as the answer is saved, instead of surfacing empty under the first.
+    InterestPrefs.isDone().then((done) {
+      if (done && mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    });
+    // A form with a bottom CTA: the lightning crossed the subtitle and Skip,
+    // and the weather companion stood on the Continue button (owner report,
+    // 19:53).
+    WeatherLayer.hold();
+    final o = widget.facetsOverride;
+    if (o != null) {
+      _facets = o;
+    } else {
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final f = await DramaService.instance.fetchCatalogueFacets();
+    if (!mounted) return;
+    setState(() => _facets = f);
+  }
+
+  Future<void> _finish({bool skip = false}) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      if (skip) {
+        await InterestPrefs.skip();
+      } else {
+        await InterestPrefs.save(
+            genres: _genres.toList(), country: _country);
+      }
+    } catch (_) {
+      // A failed write must not trap the viewer on this screen: the picker is
+      // skippable, so leaving is always allowed (it will simply ask again).
+    }
+    if (!mounted) return;
+    // Pop every picker route above the first screen, not just this one: a
+    // second copy stacked underneath would otherwise appear as "the picker did
+    // not close and my selection cleared".
+    final nav = Navigator.of(context);
+    var closed = false;
+    // Never pop the first route: if only picker routes are left, popping them
+    // all would leave an empty Navigator, which is a black screen.
+    nav.popUntil((r) {
+      final isPicker = r.settings.name == InterestPickerScreen.routeName;
+      if (!isPicker || r.isFirst) closed = !isPicker;
+      return !isPicker || r.isFirst;
+    });
+    if (!closed) {
+      // Nothing real is below the picker (the shell was replaced): go home
+      // directly instead of leaving the viewer on a blank screen.
+      // `nav` was captured before the pops; this State may already be gone.
+      nav.pushNamedAndRemoveUntil('/home', (route) => false);
+    }
+  }
+
+  @override
+  void dispose() {
+    WeatherLayer.release();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f = _facets;
+    return Theme(
+      data: Theme.of(context).copyWith(
+        // D4: the chips' dark fill sat on the dark background; the border and
+        // the selected fill carry the contrast now.
+        chipTheme: ChipThemeData(
+          backgroundColor: const Color(0xFF2A1218),
+          selectedColor: const Color(0xFFE8C65A).withValues(alpha: 0.30),
+          disabledColor: const Color(0xFF2A1218),
+          side: const BorderSide(color: Color(0x66E8C65A)),
+          labelStyle: const TextStyle(color: Colors.white, fontSize: 13),
+          secondaryLabelStyle: const TextStyle(color: Colors.white, fontSize: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        ),
+      ),
+      child: Scaffold(
+      backgroundColor: _cw(const Color(0xFF12060A), AppTheme.backgroundDarkBlue),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(5.w, 2.h, 3.w, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text('What do you like?',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.w800)),
+                  ),
+                  TextButton(
+                    key: const Key('interests_skip'),
+                    onPressed: () => _finish(skip: true),
+                    child: const Text('Skip', style: TextStyle(color: Colors.white70)),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.h),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Pick a few genres and your shows come first on Discover.',
+                    style: TextStyle(color: Colors.white60, fontSize: 11.sp)),
+              ),
+            ),
+            Expanded(
+              child: f == null
+                  ? const Center(
+                      child: CircularProgressIndicator(color: Color(0xFFE8C65A)))
+                  : Center(child: ListView(
+                      shrinkWrap: true,
+                      padding: EdgeInsets.symmetric(horizontal: 5.w),
+                      children: [
+                        SizedBox(height: 1.h),
+                        Text('Genres',
+                            style: TextStyle(
+                                color: const Color(0xFFE8C65A),
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w700)),
+                        SizedBox(height: 1.h),
+                        Wrap(
+                          key: const Key('interest_genres'),
+                          spacing: 2.w,
+                          runSpacing: 1.h,
+                          children: [
+                            for (final g in f.genres)
+                              // Big two-column tiles: with only a few genres the
+                              // screen was a handful of small chips over an
+                              // empty page.
+                              ChoiceChip(
+                                padding: EdgeInsets.zero,
+                                labelPadding: EdgeInsets.zero,
+                                showCheckmark: false,
+                                label: SizedBox(
+                                  width: (100.w - 10.w - 2.w) / 2 - 2,
+                                  height: 14.h,
+                                  child: Center(
+                                    child: Text(g.name,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 15.sp,
+                                            fontWeight: FontWeight.w700)),
+                                  ),
+                                ),
+                                selected: _genres.contains(g.id),
+                                onSelected: (on) => setState(() {
+                                  if (on) {
+                                    _genres.add(g.id);
+                                  } else {
+                                    _genres.remove(g.id);
+                                  }
+                                }),
+                              ),
+                          ],
+                        ),
+                        if (f.countries.length > 1) ...[
+                          SizedBox(height: 2.h),
+                          Text('Country',
+                              style: TextStyle(
+                                  color: const Color(0xFFE8C65A),
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w700)),
+                          SizedBox(height: 1.h),
+                          Wrap(
+                            key: const Key('interest_countries'),
+                            spacing: 2.w,
+                            runSpacing: 1.h,
+                            children: [
+                              for (final c in f.countries)
+                                ChoiceChip(
+                                  label: Text(c.toUpperCase()),
+                                  selected: _country == c,
+                                  onSelected: (on) => setState(
+                                      () => _country = on ? c : null),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    )),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 2.h),
+              child: SizedBox(
+                width: double.infinity,
+                height: 6.5.h,
+                child: ElevatedButton(
+                  key: const Key('interests_continue'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFE8C65A),
+                    foregroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: _saving ? null : () => _finish(),
+                  child: Text(
+                      _genres.isEmpty ? 'Continue' : 'Continue with ${_genres.length}',
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,279 @@
+import 'package:flutter/material.dart';
+
+import '../services/pack_characters.dart';
+
+/// One pack character on screen, animated.
+///
+/// Only one clip animates at a time: the first view mounted claims the
+/// animation, and any other view mounted while it lives draws the static
+/// portrait instead. That keeps a low-end phone (Redmi 10C class) decoding a
+/// single 240x360 WebP animation rather than several, which is what makes the
+/// difference between smooth and stuttering.
+class PackCharacterView extends StatefulWidget {
+  const PackCharacterView({
+    super.key,
+    required this.moment,
+    this.characterId,
+    this.height = 180,
+    this.showCaption = false,
+    this.alignment = Alignment.bottomCenter,
+    this.priority = false,
+    this.stillFit,
+    this.parallelAnimation = false,
+  });
+
+  /// A view that must be the one animating (the centred card of a chooser).
+  /// It takes the single animation slot from whichever view held it.
+  final bool priority;
+
+  /// How the still portrait fills the box when this view is not animating.
+  /// The portrait is a wide head-and-shoulders crop, so [BoxFit.contain]
+  /// leaves it tiny at the bottom of a tall card; a chooser passes
+  /// [BoxFit.cover] so the still fills the card.
+  final BoxFit? stillFit;
+
+  /// Animate even when another view already holds the single animation slot.
+  /// The duel stage shows two fighters that must both play their idle art; the
+  /// second one used to fall back to the still portrait, which is a wide
+  /// head-and-shoulders crop drawn in a tall box (cropped face, hard fringe).
+  final bool parallelAnimation;
+
+  final PackMoment moment;
+  final String? characterId;
+  final double height;
+  final bool showCaption;
+  final Alignment alignment;
+
+  @override
+  State<PackCharacterView> createState() => _PackCharacterViewState();
+}
+
+class _PackCharacterViewState extends State<PackCharacterView> {
+  /// The one view allowed to animate. Others draw the still portrait.
+  static Object? _owner;
+  static final ValueNotifier<int> _claims = ValueNotifier<int>(0);
+
+  static void _bump() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _claims.value++);
+  }
+
+  String? _clip;
+  bool _animating = false;
+  bool _ready = false;
+
+  /// Where the view is in its fallback chain: the moment's clip, then the
+  /// still portrait. A missing clip file must never leave a hole on screen.
+  int _fallback = 0;
+  late List<String> _chain = _buildChain();
+
+  List<String> _buildChain() {
+    final character = PackCharacters.enabled
+        ? PackCharacters.byId(widget.characterId ?? PackCharacters.activeId)
+        : null;
+    if (character == null) return const [];
+    return character.fallbackChain(widget.moment);
+  }
+
+  int _retries = 0;
+
+  void _advanceFallback() {
+    if (!mounted || _fallback >= _chain.length - 1) return;
+    // Log which clip failed so a QA run on a real phone can name it.
+    debugPrint('PackCharacterView: clip failed id='
+        '${widget.characterId ?? PackCharacters.activeId} '
+        'clip=${_chain[_fallback]}');
+    // Show the fallback straight away: _ready is only re-armed by
+    // didChangeDependencies, which does not run again here, so resetting it
+    // to false left the figure invisible for good (opacity 0) whenever a clip
+    // failed to decode. The card must never sit empty.
+    setState(() {
+      _fallback++;
+      _ready = true;
+    });
+    _scheduleRetry();
+  }
+
+  /// A transient decode failure (memory pressure on a low-end phone) should
+  /// still end with the real animation: retry the moment's clip a couple of
+  /// times in the background and swap it in when it decodes.
+  void _scheduleRetry() {
+    final clip = _clip;
+    if (clip == null || _retries >= 2) return;
+    _retries++;
+    Future<void>.delayed(Duration(seconds: 2 * _retries), () async {
+      if (!mounted || _fallback == 0) return;
+      try {
+        await AssetImage(clip).evict();
+        await precacheImage(AssetImage(clip), context);
+        if (mounted) setState(() => _fallback = 0);
+      } catch (_) {
+        if (mounted) _scheduleRetry();
+      }
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final character = PackCharacters.enabled
+        ? PackCharacters.byId(widget.characterId ?? PackCharacters.activeId)
+        : null;
+    if (character == null || !PackCharacters.momentEnabled(widget.moment)) {
+      return;
+    }
+    final clip = character.clip(widget.moment);
+    _clip = clip;
+    if (_owner == null || widget.priority) {
+      _owner = this;
+      _animating = true;
+      if (widget.priority) _bump();
+    }
+    // A view allowed to animate beside the slot holder does so from the start;
+    // otherwise it draws the still portrait.
+    if (widget.parallelAnimation) _animating = true;
+    _claims.addListener(_onClaims);
+  }
+
+  void _onClaims() {
+    if (!mounted || _clip == null) return;
+    // The owner left and nobody holds the slot: take it.
+    if (_owner == null) _owner = this;
+    final now = widget.parallelAnimation || _owner == this;
+    if (now != _animating) setState(() => _animating = now);
+  }
+
+  /// Re-derives the clip after the widget is handed a different character or
+  /// moment. Both used to be read only in initState, so a view whose moment
+  /// changed kept playing the old clip - live in the Arena peek (moment comes
+  /// from widget.pose) and in the companion banner.
+  void _resetClip() {
+    _fallback = 0;
+    _retries = 0;
+    _ready = false;
+    _chain = _buildChain();
+    final character = PackCharacters.enabled
+        ? PackCharacters.byId(widget.characterId ?? PackCharacters.activeId)
+        : null;
+    _clip = (character == null || !PackCharacters.momentEnabled(widget.moment))
+        ? null
+        : character.clip(widget.moment);
+    final clip = _clip;
+    if (clip == null) return;
+    precacheImage(AssetImage(clip), context).then((_) {
+      if (mounted) setState(() => _ready = true);
+    }).catchError((Object _) {
+      if (mounted) _advanceFallback();
+    });
+  }
+
+  @override
+  void didUpdateWidget(PackCharacterView old) {
+    super.didUpdateWidget(old);
+    if (widget.characterId != old.characterId || widget.moment != old.moment) {
+      _resetClip();
+    }
+    if (widget.priority && !old.priority && _clip != null && _owner != this) {
+      _owner = this;
+      _animating = true;
+      _bump();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final clip = _clip;
+    if (clip == null || _ready) return;
+    // Warm the decoder before the first paint so the character never pops in
+    // half a second late on a slow device.
+    precacheImage(AssetImage(clip), context).then((_) {
+      if (mounted) setState(() => _ready = true);
+    }).catchError((Object _) {
+      // Missing art falls back rather than leaving the slot empty.
+      if (mounted) _advanceFallback();
+    });
+  }
+
+  @override
+  void dispose() {
+    _claims.removeListener(_onClaims);
+    if (_owner == this) {
+      _owner = null;
+      _bump();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final clip = _clip;
+    if (clip == null) return const SizedBox.shrink();
+
+    final character =
+        PackCharacters.byId(widget.characterId ?? PackCharacters.activeId);
+    // A second view while another clip is playing draws the still instead of
+    // a second animation: same character, no extra decoder.
+    final asset = _fallback > 0
+        ? _chain[_fallback]
+        : (_animating ? clip : character.still);
+    final height = widget.height;
+    // The clips are 240x360, so the box keeps that ratio and the character is
+    // never stretched or cropped by whatever space the screen gives it.
+    final width = height * 240 / 360;
+
+    final isStill = asset == character.still;
+    final image = Image.asset(
+      asset,
+      height: height,
+      width: width,
+      fit: isStill ? (widget.stillFit ?? BoxFit.contain) : BoxFit.contain,
+      alignment: widget.alignment,
+      gaplessPlayback: true,
+      // low shimmered on the alpha edges at avatar size.
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: true,
+      // Until the animated clip has decoded its first frame (slow on a low-end
+      // phone or an emulator) draw the still portrait, so the card is never
+      // an empty spotlight.
+      frameBuilder: (context, child, frame, wasSync) {
+        if (frame != null || isStill) return child;
+        return Image.asset(
+          character.still,
+          height: height,
+          width: width,
+          fit: widget.stillFit ?? BoxFit.contain,
+          alignment: widget.alignment,
+          filterQuality: FilterQuality.medium,
+          excludeFromSemantics: true,
+          errorBuilder: (_, __, ___) => SizedBox(height: height, width: width),
+        );
+      },
+      errorBuilder: (_, __, ___) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _advanceFallback());
+        return SizedBox(height: height, width: width);
+      },
+    );
+
+    return Semantics(
+      label: character.name,
+      image: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          image,
+          if (widget.showCaption) ...[
+            const SizedBox(height: 6),
+            Text(
+              character.name,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
