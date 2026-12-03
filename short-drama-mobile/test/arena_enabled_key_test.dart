@@ -29,7 +29,7 @@ void main() {
     });
     await t.pumpWidget(const MaterialApp(home: ArenaScreen()));
     await t.pump();
-    expect(find.text('擂台暂未开放'), findsOneWidget);
+    expect(find.text('The arena is not open yet'), findsOneWidget);
     expect(find.text('The arena is not open right now.'), findsOneWidget);
   });
 
