@@ -110,6 +110,47 @@ void main() {
     // screens still on screen.
     expect(ArenaSound.instance.ambientRefs, greaterThanOrEqualTo(before),
         reason: 'the failed path took the ambient bed away');
+    expect(ArenaSound.instance.playerSilence, 0,
+        reason: 'the failed path left the player silence layer on');
+    await t.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('the arena bed is silenced while the player is open',
+      (t) async {
+    ArenaDuelStage.animate = false;
+    addTearDown(() => ArenaDuelStage.animate = true);
+    t.view.physicalSize = const Size(1080, 2600);
+    t.view.devicePixelRatio = 2.5;
+    addTearDown(t.view.reset);
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    // The normal path: hub, lobby and match each hold one ambient ref, so the
+    // bed would keep playing under the video if the player only left one.
+    ArenaSound.instance.ambientEnter('thunder');
+    ArenaSound.instance.ambientEnter('thunder');
+    final gate = Completer<bool>();
+    int silenceWhileOpen = -1;
+    await t.pumpWidget(MaterialApp(
+        home: ArenaMatchScreen(
+            opponentName: 'Frost',
+            opponentPower: 5,
+            watchOpener: (ctx) {
+              silenceWhileOpen = ArenaSound.instance.playerSilence;
+              return gate.future;
+            })));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.byKey(const ValueKey('arena-match-watch')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(silenceWhileOpen, 1,
+        reason: 'the player opened with the arena bed still playing');
+    expect(ArenaSound.instance.ambientRefs, greaterThanOrEqualTo(2),
+        reason: 'the hub and lobby refs are still held while the player runs');
+    gate.complete(true);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(ArenaSound.instance.playerSilence, 0,
+        reason: 'the bed never came back after the player closed');
     await t.pump(const Duration(seconds: 2));
   });
 }

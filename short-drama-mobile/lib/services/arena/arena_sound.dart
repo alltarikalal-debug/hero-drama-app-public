@@ -261,6 +261,29 @@ class ArenaSound extends ChangeNotifier with WidgetsBindingObserver {
   @visibleForTesting
   int get ambientRefs => _ambRefs;
 
+  /// Set while the episode player is open. A layer over the ref count: the hub,
+  /// the lobby and the match each hold a ref, so a single leave cannot silence
+  /// the bed.
+  int _playerSilence = 0;
+
+  /// Test seam: is the bed silenced for the player?
+  @visibleForTesting
+  int get playerSilence => _playerSilence;
+
+  /// The episode player is opening: stop the bed now and keep it off until
+  /// [playerSilenceLeave].
+  void playerSilenceEnter() {
+    _playerSilence++;
+    _ambStop?.cancel();
+    _ambWanted = null;
+    unawaited(_haltAmbient());
+  }
+
+  void playerSilenceLeave() {
+    if (_playerSilence > 0) _playerSilence--;
+    if (_playerSilence == 0) unawaited(_syncAmbient());
+  }
+
   void ambientLeave() {
     if (_ambRefs > 0) _ambRefs--;
     if (_ambRefs > 0) return;
@@ -284,7 +307,9 @@ class ArenaSound extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _doSyncAmbient() async {
-    final want = _ambWanted;
+    // The episode player owns the audio while it is open: no bed at all,
+    // whatever the screen ref count says.
+    final want = _playerSilence > 0 ? null : _ambWanted;
     if (want == null || !_enabled) {
       if (_ambPlaying != null) await _stopAmb();
       return;
