@@ -13,9 +13,12 @@ import '../../widgets/hero_logo_safe_zone.dart';
 import 'arena_lobby_screen.dart';
 import 'arena_social_screen.dart';
 
-const _ink = Color(0xFF2B2118);
-const _gold = Color(0xFFB8893A);
-const _paper = Color(0xFFF4EBDD);
+// Dark Arena room (design sheet palette): text is cream, rewards gold.
+const _ink = Color(0xFFF6EEE2);
+const _gold = Color(0xFFF5C451);
+const _paper = Color(0xFF0B0205);
+const _panel = Color(0xFF1E0A0F);
+const _line = Color(0xFF785428);
 
 /// Arena: ink-wash parchment leaderboard. Logo alone top-left, title on its
 /// own row below it. Local seeded data until the backend phase.
@@ -83,12 +86,17 @@ class _ArenaScreenState extends State<ArenaScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFE9DCC6), _paper, Color(0xFFE6D8BF)],
+            colors: [Color(0xFF0B0205), Color(0xFF2A060B)],
           ),
         ),
         child: SafeArea(
           child: Stack(children: [
-            const Positioned.fill(child: _InkWash()),
+            Positioned.fill(
+                child: Opacity(
+                    opacity: 0.28,
+                    child: Image.asset('assets/arena/duel_stage.webp',
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink()))),
             FutureBuilder<ArenaStanding>(
               future: _f,
               builder: (context, snap) {
@@ -118,7 +126,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
-                            color: const Color(0xFFB3261E),
+                            color: const Color(0xFFC1121F),
                             borderRadius: BorderRadius.circular(4)),
                         child: Text(zt(zt('竞技', 'Compete'), 'Compete'),
                             style: TextStyle(color: Colors.white, fontSize: 11)),
@@ -137,9 +145,10 @@ class _ArenaScreenState extends State<ArenaScreen> {
                             MaterialPageRoute(
                                 builder: (_) => const ArenaLobbyScreen())),
                         style: FilledButton.styleFrom(
-                          backgroundColor: _ink,
+                          backgroundColor: const Color(0xFFC1121F),
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(11)),
+                              borderRadius: BorderRadius.circular(11),
+                              side: const BorderSide(color: _gold)),
                         ),
                         child: Text(zt(zt('进入擂台', 'Enter the arena'), 'Enter the arena'),
                             style: const TextStyle(
@@ -203,14 +212,14 @@ class _ArenaScreenState extends State<ArenaScreen> {
             decoration: BoxDecoration(
                 border: Border(
                     bottom: BorderSide(
-                        color: on ? _gold : _ink.withValues(alpha: 0.2),
+                        color: on ? _gold : _line,
                         width: on ? 2.5 : 1))),
             child: Text(label,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     fontFamily: 'serif',
                     fontSize: 15,
-                    color: on ? _ink : _ink.withValues(alpha: 0.55),
+                    color: on ? _ink : const Color(0xFF8C7660),
                     fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
           ),
         ),
@@ -286,7 +295,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(color: _gold, width: 2),
-        color: const Color(0xFFE9DCC6),
+        color: _panel,
       ),
       clipBehavior: Clip.antiAlias,
       child: id == null
@@ -317,7 +326,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
               gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [_ink.withValues(alpha: 0.78), _ink.withValues(alpha: 0.3)]),
+                  colors: [Color(0xFF341210), _panel]),
             ),
             alignment: Alignment.topCenter,
             padding: const EdgeInsets.only(top: 8),
@@ -345,9 +354,9 @@ class _ArenaScreenState extends State<ArenaScreen> {
               style: const TextStyle(
                   color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
           Text(p.title,
-              style: TextStyle(color: _ink.withValues(alpha: 0.65), fontSize: 11)),
+              style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
           Text('Lv. ${p.level}',
-              style: TextStyle(color: _ink.withValues(alpha: 0.65), fontSize: 11)),
+              style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
           Text('${p.flag} ${p.countryName}',
               style: const TextStyle(color: _ink, fontSize: 11)),
           Text('Bond ${p.bond}',
@@ -360,7 +369,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: _ink.withValues(alpha: 0.18)))),
+              border: Border(bottom: BorderSide(color: _line))),
           child: Row(children: [
             SizedBox(
                 width: 36,
@@ -376,12 +385,12 @@ class _ArenaScreenState extends State<ArenaScreen> {
                     style: const TextStyle(
                         color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
                 Text('${p.flag} ${p.countryName}',
-                    style: TextStyle(color: _ink.withValues(alpha: 0.65), fontSize: 11)),
+                    style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
               ]),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text(p.title,
-                  style: TextStyle(color: _ink.withValues(alpha: 0.65), fontSize: 11)),
+                  style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
               Text('Lv. ${p.level}',
                   style: const TextStyle(
                       color: _ink, fontWeight: FontWeight.w700, fontSize: 13)),
@@ -395,10 +404,10 @@ class _ArenaScreenState extends State<ArenaScreen> {
   Widget _myRank(ArenaStanding s, double pad) => Container(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         decoration: BoxDecoration(
-          color: _paper,
+          color: _panel,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: _gold, width: 1.5),
-          boxShadow: [BoxShadow(color: _ink.withValues(alpha: 0.2), blurRadius: 12)],
+          boxShadow: [BoxShadow(color: _line, blurRadius: 12)],
         ),
         child: Row(children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -416,12 +425,12 @@ class _ArenaScreenState extends State<ArenaScreen> {
                   style: const TextStyle(
                       color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
               Text('${s.me.flag} ${s.me.countryName}',
-                  style: TextStyle(color: _ink.withValues(alpha: 0.65), fontSize: 11)),
+                  style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(s.me.title,
-                style: TextStyle(color: _ink.withValues(alpha: 0.65), fontSize: 11)),
+                style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
             Text('Lv. ${s.me.level}',
                 style: const TextStyle(
                     color: _ink, fontWeight: FontWeight.w700, fontSize: 13)),
@@ -438,7 +447,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
       builder: (_) => Container(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
         decoration: const BoxDecoration(
-            color: _paper,
+            color: _panel,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           _avatar(p, 92),
@@ -446,7 +455,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
           Text(p.name,
               style: const TextStyle(
                   fontFamily: 'serif', fontSize: 24, color: _ink, fontWeight: FontWeight.w700)),
-          Text(p.title, style: TextStyle(color: _ink.withValues(alpha: 0.65))),
+          Text(p.title, style: TextStyle(color: const Color(0xFFC4AC94))),
           const SizedBox(height: 10),
           Text('${p.flag} ${p.countryName}', style: const TextStyle(color: _ink)),
           const SizedBox(height: 12),
@@ -464,45 +473,6 @@ class _ArenaScreenState extends State<ArenaScreen> {
         Text(v,
             style: const TextStyle(
                 fontFamily: 'serif', fontSize: 24, color: _ink, fontWeight: FontWeight.w700)),
-        Text(l, style: TextStyle(color: _ink.withValues(alpha: 0.6), fontSize: 11)),
+        Text(l, style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
       ]);
-}
-
-/// Painted ink-wash mountains and mist drawn with gradients and shapes only.
-class _InkWash extends StatelessWidget {
-  const _InkWash();
-  @override
-  Widget build(BuildContext context) => IgnorePointer(child: CustomPaint(painter: _InkPainter()));
-}
-
-class _InkPainter extends CustomPainter {
-  const _InkPainter();
-  @override
-  void paint(Canvas c, Size s) {
-    Path mount(double base, double h, double seed) {
-      final p = Path()..moveTo(0, base);
-      for (var i = 0; i <= 8; i++) {
-        final x = s.width * i / 8;
-        final y = base - h * (0.4 + 0.6 * ((i * seed) % 1.0));
-        p.lineTo(x, y);
-      }
-      p.lineTo(s.width, base);
-      p.close();
-      return p;
-    }
-
-    c.drawPath(mount(s.height * 0.12, 70, 0.37),
-        Paint()..color = const Color(0xFF2B2118).withValues(alpha: 0.10));
-    c.drawPath(mount(s.height * 0.10, 50, 0.61),
-        Paint()..color = const Color(0xFF2B2118).withValues(alpha: 0.07));
-    c.drawPath(mount(s.height, 90, 0.43),
-        Paint()..color = const Color(0xFF2B2118).withValues(alpha: 0.09));
-    final blossom = Paint()..color = const Color(0xFFB3261E).withValues(alpha: 0.5);
-    for (var i = 0; i < 9; i++) {
-      c.drawCircle(Offset(s.width * (0.62 + 0.04 * (i % 5)), 20.0 + 14 * (i ~/ 3)), 3.5, blossom);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
 }

@@ -173,7 +173,12 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
               const SizedBox(height: 16),
               _startButton(),
               const SizedBox(height: 10),
-              Text(
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Image.asset('assets/arena/icon_coin.png',
+                    key: const ValueKey('arena-icon-coin'), width: 20, height: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
                 zt(
                     '得分来自观看：每分钟 ${HeroConfig.arenaPointsPerWatchMinute} 分，'
                         '每集 ${HeroConfig.arenaPointsPerEpisode} 分，'
@@ -185,6 +190,9 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
                 style: TextStyle(
                     color: _dim, fontSize: 11.5),
               ),
+                ),
+              ]),
+
             ],
           ),
         ),

@@ -5,11 +5,48 @@ import '../../services/arena/arena_social.dart';
 import '../../services/character_expression.dart';
 import '../../services/character_service.dart';
 import '../../services/level_service.dart';
+import 'hof_frame.dart';
 
-const _ink = Color(0xFF2B2118);
-const _gold = Color(0xFFB8893A);
-const _paper = Color(0xFFF4EBDD);
-const _red = Color(0xFFB3261E);
+// Dark Arena room (design sheet palette).
+const _ink = Color(0xFFF6EEE2);
+const _gold = Color(0xFFF5C451);
+const _paper = Color(0xFF0B0205);
+const _panel = Color(0xFF1E0A0F);
+const _line = Color(0xFF785428);
+const _dim = Color(0xFFC4AC94);
+const _red = Color(0xFFC1121F);
+
+Widget _art(String file, {double size = 22, Key? key}) => Image.asset(
+    'assets/arena/$file',
+    key: key,
+    width: size,
+    height: size,
+    errorBuilder: (_, __, ___) => SizedBox(width: size, height: size));
+
+String _medalFor(int points) => points >= 1500
+    ? 'medal_jade.png'
+    : points >= 800
+        ? 'medal_gold.png'
+        : points >= 300
+            ? 'medal_silver.png'
+            : 'medal_bronze.png';
+
+ThemeData _arenaTheme(BuildContext c) => Theme.of(c).copyWith(
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: _paper,
+      textTheme: Theme.of(c).textTheme.apply(bodyColor: _ink, displayColor: _ink),
+      listTileTheme: const ListTileThemeData(
+          textColor: _ink, iconColor: _gold, subtitleTextStyle: TextStyle(color: _dim)),
+      cardTheme: CardThemeData(
+          color: _panel,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: _line))),
+      textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+              foregroundColor: _gold, disabledForegroundColor: _dim)),
+    );
 
 Color _accent(String charId) {
   for (final c in CharacterService.all) {
@@ -93,7 +130,9 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
   @override
   Widget build(BuildContext context) {
     final s = _s;
-    return DefaultTabController(
+    return Theme(
+      data: _arenaTheme(context),
+      child: DefaultTabController(
       length: 4,
       child: Scaffold(
         backgroundColor: _paper,
@@ -112,7 +151,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
             ? const Center(child: CircularProgressIndicator(color: _gold))
             : TabBarView(children: [_friends(s), _challenge(s), _houses(s), _fame(s)]),
       ),
-    );
+    ));
   }
 
   Widget _friends(ArenaSocialStore s) {
@@ -123,7 +162,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
       _duoCard(s, now),
       for (final p in _players)
         Card(
-          color: Colors.white.withValues(alpha: 0.7),
+          color: _panel,
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -134,34 +173,38 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(p.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _ink)),
                     Text(zt('${_charName(p.charId)} · 连续 ${p.streak} 天 · 战力 ${p.power}', '${_charName(p.charId)} · ${p.streak}-day streak · power ${p.power}'),
-                        style: TextStyle(fontSize: 12, color: _ink.withValues(alpha: 0.6))),
+                        style: TextStyle(fontSize: 12, color: _dim)),
                   ]),
                 ),
                 if (s.isFriend(p))
                   Text(zt('好友', 'Friends'), style: TextStyle(color: _red, fontWeight: FontWeight.w700)),
               ]),
               Wrap(spacing: 6, children: [
-                TextButton(
+                TextButton.icon(
                   onPressed: () => _do(() => s.toggleFollow(p.id)),
-                  child: Text(s.follows.contains(p.id) ? zt('已关注', 'Following') : zt('关注', 'Follow')),
+                  icon: _art('icon_follow.png'),
+                  label: Text(s.follows.contains(p.id) ? zt('已关注', 'Following') : zt('关注', 'Follow')),
                 ),
-                TextButton(
+                TextButton.icon(
                   onPressed: s.likes.contains(p.id) ? null : () => _do(() => s.like(p.id)),
-                  child: Text(s.likes.contains(p.id) ? zt('已赞', 'Liked') : zt('点赞', 'Like')),
+                  icon: _art('icon_like.png'),
+                  label: Text(s.likes.contains(p.id) ? zt('已赞', 'Liked') : zt('点赞', 'Like')),
                 ),
                 if (s.isFriend(p)) ...[
-                  TextButton(
+                  TextButton.icon(
                     onPressed: s.canEmote(p.id, now)
                         ? () => _do(() => s.sendEmote(p.id, now), zt('已发送：${kEmotes.first}', 'Sent: ${kEmotes.first}'))
                         : null,
-                    child: Text(s.canEmote(p.id, now) ? kEmotes.first : zt('今日已发', 'Sent today')),
+                    icon: _art('icon_cheer.png'),
+                    label: Text(s.canEmote(p.id, now) ? kEmotes.first : zt('今日已发', 'Sent today')),
                   ),
                   for (final g in kGifts)
-                    TextButton(
+                    TextButton.icon(
                       onPressed: s.canGift(p.id, now)
                           ? () => _do(() => s.sendGift(p.id, now), zt('已送出${g.$2}', 'Gift sent: ${g.$2}'))
                           : null,
-                      child: Text(s.canGift(p.id, now) ? zt('送${g.$2}', 'Send ${g.$2}') : zt('今日已送', 'Sent today')),
+                      icon: _art(g.$1 == 'star' ? 'icon_gift_star.png' : 'icon_gift_lantern.png'),
+                      label: Text(s.canGift(p.id, now) ? zt('送${g.$2}', 'Send ${g.$2}') : zt('今日已送', 'Sent today')),
                     ),
                 ],
               ]),
@@ -177,7 +220,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
     final claimed = s.duoClaimed(now);
     return Card(
       key: const Key('duo_card'),
-      color: const Color(0xFFFBE9C6),
+      color: const Color(0xFF341210),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(children: [
@@ -237,10 +280,30 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
         ),
       ),
       const SizedBox(height: 10),
-      Text(zt('第 ${roundIndex(now) + 1} 轮 / 每日 3 轮', 'Round ${roundIndex(now) + 1} of 3 today'), style: const TextStyle(fontSize: 18, color: _ink, fontFamily: 'serif')),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          height: 96,
+          child: Stack(fit: StackFit.expand, children: [
+            Image.asset('assets/arena/versus_banner.webp',
+                key: const ValueKey('arena-versus-banner'),
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+            Center(child: _art('seal_stamp.png', size: 52, key: const ValueKey('arena-seal'))),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 10),
+      Row(children: [
+        _art('faction_emblem.png', size: 30, key: const ValueKey('arena-faction-emblem')),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(zt('第 ${roundIndex(now) + 1} 轮 / 每日 3 轮', 'Round ${roundIndex(now) + 1} of 3 today'), style: const TextStyle(fontSize: 18, color: _ink, fontFamily: 'serif')),
+        ),
+      ]),
       const SizedBox(height: 8),
       Text(zt('战力 = 观看分钟 + 完成集数 + 连续天数加成，每日有上限。当前连续 $_streak 天。', 'Power = minutes watched + episodes finished + streak bonus, capped daily. Current streak: $_streak days.'),
-          style: TextStyle(color: _ink.withValues(alpha: 0.7))),
+          style: TextStyle(color: _dim)),
       const SizedBox(height: 16),
       Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
         _power(zt('你', 'You'), _myPower),
@@ -267,9 +330,40 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
             },
             child: Text(zt('结算本轮', 'Settle this round')))
       else
-        Text(win ? zt('本轮获胜', 'You won this round') : zt('本轮告负，下一轮再来', 'You lost this round, try the next one'), style: const TextStyle(color: _red, fontSize: 16)),
+        Container(
+          key: const ValueKey('arena-result'),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+              color: _panel,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: win ? _gold : _line)),
+          child: Row(children: [
+            _art(win ? 'seal_stamp.png' : 'title_badge.png', size: 56),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(win ? zt('胜利', 'Victory') : zt('惜败', 'Defeat'),
+                    style: TextStyle(
+                        color: win ? _gold : _dim,
+                        fontFamily: 'serif',
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800)),
+                Text(win ? zt('本轮获胜', 'You won this round') : zt('本轮告负，下一轮再来', 'You lost this round, try the next one'),
+                    style: const TextStyle(color: _ink, fontSize: 14)),
+                Text(zt('战力 $_myPower : $opp', 'Power $_myPower : $opp'),
+                    style: const TextStyle(color: _dim, fontSize: 12)),
+              ]),
+            ),
+          ]),
+        ),
       const SizedBox(height: 16),
-      Text(zt('赛季段位：${seasonTier(s.seasonPoints)}（${s.seasonPoints} 分）', 'Season rank: ${seasonTier(s.seasonPoints)} (${s.seasonPoints} pts)'), style: const TextStyle(color: _ink)),
+      Row(children: [
+        _art(_medalFor(s.seasonPoints), size: 34, key: const ValueKey('arena-season-medal')),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(zt('赛季段位：${seasonTier(s.seasonPoints)}（${s.seasonPoints} 分）', 'Season rank: ${seasonTier(s.seasonPoints)} (${s.seasonPoints} pts)'), style: const TextStyle(color: _ink)),
+        ),
+      ]),
       if (_note != null) Text(_note!, style: const TextStyle(color: _red)),
     ]);
   }
@@ -289,7 +383,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
           final members = h.members + (joined ? 1 : 0);
           final full = members >= TeaHouse.maxMembers && !joined;
           return Card(
-            color: Colors.white.withValues(alpha: 0.7),
+            color: _panel,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -315,11 +409,11 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
                 LinearProgressIndicator(
                     value: (eps / TeaHouse.goal).clamp(0.0, 1.0),
                     color: _gold,
-                    backgroundColor: _ink.withValues(alpha: 0.1)),
+                    backgroundColor: Colors.white12),
                 const SizedBox(height: 4),
                 Text(zt('本周 $eps / ${TeaHouse.goal} 集 · ${houseMilestone(eps)}', 'This week $eps / ${TeaHouse.goal} eps · ${houseMilestone(eps)}'),
-                    style: TextStyle(fontSize: 12, color: _ink.withValues(alpha: 0.6))),
-                if (joined) Text(zt('每看一集，点亮一盏灯笼 🏮', 'Every episode you watch lights a lantern 🏮'), style: TextStyle(fontSize: 12, color: _ink.withValues(alpha: 0.6))),
+                    style: TextStyle(fontSize: 12, color: _dim)),
+                if (joined) Text(zt('每看一集，点亮一盏灯笼 🏮', 'Every episode you watch lights a lantern 🏮'), style: TextStyle(fontSize: 12, color: _dim)),
               ]),
             ),
           );
@@ -329,16 +423,42 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
 
   Widget _fame(ArenaSocialStore s) {
     final top = [..._players]..sort((a, b) => b.power.compareTo(a.power));
+    const medals = ['medal_champion.png', 'medal_gold.png', 'medal_silver.png', 'medal_bronze.png', 'medal_bronze.png'];
     return ListView(padding: const EdgeInsets.all(12), children: [
-      Text(zt('名人堂 · 仅显示名字，奖励为外观', 'Hall of fame · names only, rewards are cosmetic'), style: TextStyle(color: _ink, fontFamily: 'serif', fontSize: 16)),
+      Row(children: [
+        _art('title_badge.png', size: 34, key: const ValueKey('arena-title-badge')),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(zt('名人堂 · 仅显示名字，奖励为外观', 'Hall of fame · names only, rewards are cosmetic'), style: const TextStyle(color: _ink, fontFamily: 'serif', fontSize: 16)),
+        ),
+      ]),
       const SizedBox(height: 8),
-      for (var i = 0; i < 10 && i < top.length; i++)
+      HofFrame(
+        key: const ValueKey('arena-hof-frame'),
+        child: Column(children: [
+          for (var i = 0; i < 5 && i < top.length; i++)
+            ListTile(
+              leading: _art(medals[i], size: i == 0 ? 44 : 34),
+              title: Text(top[i].name, style: TextStyle(color: _gold, fontWeight: i == 0 ? FontWeight.w800 : FontWeight.w600, fontSize: i == 0 ? 18 : 15)),
+              subtitle: Text('${_charName(top[i].charId)} · ${seasonTier(top[i].power * 6)}'),
+              trailing: Text('${i + 1}', style: const TextStyle(fontSize: 20, color: _dim, fontWeight: FontWeight.w800)),
+            ),
+        ]),
+      ),
+      const SizedBox(height: 6),
+      for (var i = 5; i < 10 && i < top.length; i++)
         ListTile(
           leading: Text('${i + 1}', style: const TextStyle(fontSize: 20, color: _red, fontWeight: FontWeight.w800)),
           title: Text(top[i].name, style: const TextStyle(color: _ink)),
           subtitle: Text('${_charName(top[i].charId)} · ${seasonTier(top[i].power * 6)}'),
-          trailing: i < 3 ? const Text('🏆') : null,
         ),
+      Center(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(zt('每周重置 · 仅展示名字与荣誉', 'Resets weekly · names and honours only'),
+              style: const TextStyle(color: _dim, fontSize: 11.5)),
+        ),
+      ),
     ]);
   }
 }
