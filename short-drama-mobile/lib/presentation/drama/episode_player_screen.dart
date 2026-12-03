@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../../core/hero_config.dart';
 import '../../services/hero/share_service.dart';
 import '../../services/hero/hero_events.dart';
@@ -7,6 +8,7 @@ import '../../services/engagement.dart';
 import 'daily_hub.dart';
 import 'drama_navigation.dart';
 import '../../widgets/danmaku_layer.dart';
+import '../../services/episode_social.dart';
 import 'package:drama_now/services/api/video_controller_factory.dart';
 import 'dart:async';
 
@@ -150,7 +152,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   // --- Phase 2 player state -------------------------------------------------
   EpisodePlayback? _playback;
   double _speed = 1.0;
-  String _qualityLabel = 'Auto';
+  String _qualityLabel = 'Original';
   bool _bingeOn = false;
   bool _bgAudioOn = false;
   bool _controlsLocked = false;
@@ -256,6 +258,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   @override
   void initState() {
     super.initState();
+    EpisodeSocial.instance.load();
     CinemaModeService.instance.load().then((_) {
       if (mounted && CinemaModeService.instance.enabled)
         setState(() => _controlsVisible = false);
@@ -510,7 +513,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       }
     }
     if (!mounted || gen != _loadGen) return;
-    if (_qualityLabel != 'Auto' && playback != null) {
+    if (_qualityLabel != 'Original' && playback != null) {
       url = playback.urlForLabel(_qualityLabel) ?? url;
     }
     if (url == null || url.isEmpty) {
@@ -641,7 +644,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         url = res.url;
       }
       if (url == null || url.isEmpty) return;
-      if (_qualityLabel != 'Auto' && playback != null) {
+      if (_qualityLabel != 'Original' && playback != null) {
         url = playback.urlForLabel(_qualityLabel) ?? url;
       }
       if (!mounted || _index + 1 != nextIndex) return;
@@ -760,7 +763,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     final playback = _playback;
     if (playback == null) return;
     final url =
-        label == 'Auto' ? playback.videoUrl : playback.urlForLabel(label);
+        label == 'Original' ? playback.videoUrl : playback.urlForLabel(label);
     if (url == null || url.isEmpty) return;
     final c = _controller;
     final pos = c?.value.position ?? Duration.zero;
@@ -1468,15 +1471,102 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   }
 
   // --- Gestures -----------------------------------------------------------------
+  Offset _doubleTapPos = Offset.zero;
+  final List<({int id, Offset pos})> _hearts = [];
+  int _heartSeq = 0;
+
+  Future<void> _toggleLike() async {
+    _haptic();
+    await EpisodeSocial.instance
+        .setLiked(_current.id, !EpisodeSocial.instance.isLiked(_current.id));
+  }
+
+  /// Heart burst where the viewer double-tapped, and the like is set.
+  void _burstHeart(Offset at) {
+    EpisodeSocial.instance.setLiked(_current.id, true);
+    final id = _heartSeq++;
+    setState(() => _hearts.add((id: id, pos: at)));
+    Future.delayed(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _hearts.removeWhere((h) => h.id == id));
+    });
+  }
+
+  void _showCommentSheet() {
+    final ctl = TextEditingController();
+    final episodeId = _current.id;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.backgroundDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        Future<void> send() async {
+          final c = await EpisodeSocial.instance.addComment(episodeId, ctl.text);
+          if (c != null && ctx.mounted) Navigator.of(ctx).pop();
+        }
+
+        return Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+          child: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 2.h),
+              child: Row(children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('comment_field'),
+                    controller: ctl,
+                    autofocus: true,
+                    maxLength: EpisodeSocial.maxCommentLength,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => send(),
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      hintText: 'Write a comment',
+                      hintStyle: const TextStyle(color: Colors.white54),
+                      counterText: '',
+                      filled: true,
+                      fillColor: Colors.white12,
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide.none),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 2.w),
+                IconButton(
+                  key: const Key('comment_send'),
+                  onPressed: send,
+                  icon: const Icon(Icons.send_rounded,
+                      color: Color(0xFFFFC247)),
+                ),
+              ]),
+            ),
+          ),
+        );
+      },
+    ).whenComplete(ctl.dispose);
+  }
+
   void _onDoubleTapDown(TapDownDetails d, Size size) {
+    _doubleTapPos = d.globalPosition;
     _doubleTapFraction =
         size.width == 0 ? 0.5 : (d.globalPosition.dx / size.width);
   }
 
   void _onDoubleTap() {
-    if (!_cfg.feature('double_tap_seek') || _controlsLocked) return;
+    if (_controlsLocked) return;
     final c = _controller;
     if (c == null || !c.value.isInitialized) return;
+    // Middle third of the screen: like with a heart burst. Sides keep the
+    // 10 second seek.
+    if (_doubleTapFraction > 0.33 && _doubleTapFraction < 0.67) {
+      _haptic();
+      _burstHeart(_doubleTapPos);
+      return;
+    }
+    if (!_cfg.feature('double_tap_seek')) return;
     final forward = _doubleTapFraction >= 0.5;
     final delta = Duration(seconds: forward ? 10 : -10);
     var target = c.value.position + delta;
@@ -1706,6 +1796,31 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
 
               if (!_locked && (_loadFailed || _needsSignIn))
                 _loadErrorOverlay(),
+
+              for (final h in _hearts)
+                Positioned(
+                  left: h.pos.dx - 40,
+                  top: h.pos.dy - 40,
+                  child: IgnorePointer(
+                    child: TweenAnimationBuilder<double>(
+                      key: ValueKey('heart-${h.id}'),
+                      tween: Tween(begin: 0, end: 1),
+                      duration: const Duration(milliseconds: 850),
+                      curve: Curves.easeOut,
+                      builder: (_, t, __) => Opacity(
+                        opacity: (1 - t).clamp(0.0, 1.0),
+                        child: Transform.translate(
+                          offset: Offset(0, -90 * t),
+                          child: Transform.scale(
+                            scale: 0.6 + 0.9 * math.sin(t * math.pi / 1.6),
+                            child: const Icon(Icons.favorite_rounded,
+                                color: Color(0xFFFF4D6D), size: 80),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
 
               // Double-tap seek ripple
               if (_showRipple && _cfg.feature('double_tap_seek'))
@@ -2241,14 +2356,40 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                         : _selectedLang!.toUpperCase(),
                     onTap: _showLanguageSheet,
                   ),
-                  SizedBox(height: 2.h),
+                  SizedBox(height: 1.1.h),
                 ],
+                ListenableBuilder(
+                  listenable: EpisodeSocial.instance,
+                  builder: (_, __) {
+                    final liked = EpisodeSocial.instance.isLiked(_current.id);
+                    return _RailButton(
+                      key: const Key('rail_like'),
+                      icon: liked
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      color: liked ? const Color(0xFFFF4D6D) : Colors.white,
+                      label: '${EpisodeSocial.instance.likeCount(_current.id)}',
+                      onTap: _toggleLike,
+                    );
+                  },
+                ),
+                SizedBox(height: 1.1.h),
+                ListenableBuilder(
+                  listenable: EpisodeSocial.instance,
+                  builder: (_, __) => _RailButton(
+                    key: const Key('rail_comment'),
+                    icon: Icons.chat_bubble_outline_rounded,
+                    label: '${EpisodeSocial.instance.commentCount(_current.id)}',
+                    onTap: _showCommentSheet,
+                  ),
+                ),
+                SizedBox(height: 1.1.h),
                 _RailButton(
                   icon: Icons.list_rounded,
                   label: 'Episodes',
                   onTap: _showEpisodeSheet,
                 ),
-                SizedBox(height: 2.h),
+                SizedBox(height: 1.1.h),
                 if (_cfg.captionsEnabled) ...[
                   _RailButton(
                     icon: Icons.closed_caption_rounded,
@@ -2257,20 +2398,20 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                         : _captionLang.toUpperCase(),
                     onTap: _showCaptionSheet,
                   ),
-                  SizedBox(height: 2.h),
+                  SizedBox(height: 1.1.h),
                 ],
                 _RailButton(
                   icon: Icons.share_rounded,
                   label: 'Share',
                   onTap: _shareEpisode,
                 ),
-                SizedBox(height: 2.h),
+                SizedBox(height: 1.1.h),
                 _RailButton(
                   icon: Icons.settings_rounded,
                   label: 'Settings',
                   onTap: _showSettingsSheet,
                 ),
-                SizedBox(height: 2.h),
+                SizedBox(height: 1.1.h),
                 _RailButton(
                   icon: _index < _episodes.length - 1
                       ? Icons.skip_next_rounded
@@ -2320,6 +2461,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
               child: DanmakuLayer(
                 key: ValueKey('dm-${_current.id}'),
                 seed: _current.id.hashCode,
+                episodeId: _current.id,
                 playing: () => c.value.isPlaying,
               ),
             ),
@@ -2461,12 +2603,12 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                         fontWeight: FontWeight.w800)),
                 SizedBox(height: 2.h),
                 _LangRow(
-                  label: 'Auto',
+                  label: 'Original',
                   flag: '',
-                  selected: _qualityLabel == 'Auto',
+                  selected: _qualityLabel == 'Original',
                   onTap: () {
                     Navigator.of(ctx).pop();
-                    _switchQuality('Auto');
+                    _switchQuality('Original');
                   },
                 ),
                 for (final q in playback.qualities)
@@ -3186,7 +3328,13 @@ class _LangRow extends StatelessWidget {
 }
 
 class _RailButton extends StatelessWidget {
-  const _RailButton({required this.icon, required this.label, this.onTap});
+  const _RailButton(
+      {super.key,
+      required this.icon,
+      required this.label,
+      this.onTap,
+      this.color = Colors.white});
+  final Color color;
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
@@ -3200,17 +3348,17 @@ class _RailButton extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(2),
         child: Column(
         children: [
           Container(
-            width: 12.w,
-            height: 12.w,
+            width: 10.w,
+            height: 10.w,
             decoration: BoxDecoration(
               color: Colors.black.withValues(alpha: 0.35),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: Colors.white, size: 24),
+            child: Icon(icon, color: color, size: 22),
           ),
           SizedBox(height: 0.5.h),
           Text(label, style: const TextStyle(color: Colors.white, fontSize: 9)),

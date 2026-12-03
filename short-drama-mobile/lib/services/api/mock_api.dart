@@ -1194,11 +1194,8 @@ class MockApi {
           {'label': '720p', 'url': local}
         ],
         'captionLanguages': ['ar', 'en'],
-        // Demo blur segments (dashboard: Episodes > Blur segments).
-        'blurSegments': [
-          {'from': 3, 'to': 6, 'x': 0.1, 'y': 0.35, 'w': 0.8, 'h': 0.2, 'sigma': 14},
-          {'from': 8, 'to': 10, 'sigma': 18},
-        ],
+        // No demo blur segments: a blurred square at the start looked like
+        // a bug. The dashboard's blurSegments feature still works for real data.
       });
     }
     if (p.startsWith('/genres/')) {

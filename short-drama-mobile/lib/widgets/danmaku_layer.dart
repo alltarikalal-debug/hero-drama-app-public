@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/app_config_service.dart';
 import '../services/engagement.dart';
+import '../services/episode_social.dart';
 
 /// User setting for the flying preset comments (danmaku). ON by default.
 class DanmakuService extends ChangeNotifier {
@@ -31,108 +32,190 @@ class DanmakuService extends ChangeNotifier {
   }
 }
 
-/// Sparse flying comments over the playing video. Preset only (emoji and
-/// canned phrases), never free text, at most 2 alive at once. One of the three
-/// things allowed over video (with the sponsor and Hero H watermarks).
+/// Comment stack at the bottom left of the video, like live-stream comments:
+/// new lines appear at the bottom and push older ones up, then each fades out.
+/// Two sources: sparse preset comments (emoji and canned phrases, at most 2
+/// alive) and the viewer's own comments, which show at once.
 class DanmakuLayer extends StatefulWidget {
-  const DanmakuLayer({super.key, required this.playing, this.seed = 0, this.gap});
+  const DanmakuLayer(
+      {super.key,
+      required this.playing,
+      this.seed = 0,
+      this.gap,
+      this.episodeId});
   final bool Function() playing;
   final int seed;
   final Duration? gap;
+  final String? episodeId;
 
   @override
   State<DanmakuLayer> createState() => _DanmakuLayerState();
 }
 
-class _Bubble {
-  _Bubble(this.text, this.lane, this.c);
+class _Line {
+  _Line(this.text, {this.mine = false});
   final String text;
-  final int lane;
-  final AnimationController c;
+  final bool mine;
+
+  /// Age in seconds, advanced once a second by the layer's timer.
+  int age = 0;
 }
 
-class _DanmakuLayerState extends State<DanmakuLayer> with TickerProviderStateMixin {
-  final List<_Bubble> _alive = [];
+class _DanmakuLayerState extends State<DanmakuLayer> {
+  static const _lifeSeconds = 7;
+  static const _maxShown = 4;
+  final List<_Line> _lines = [];
   late final math.Random _rnd = math.Random(widget.seed);
   Timer? _t;
   int _sinceLast = 0;
+  int _seenMine = 0;
 
   @override
   void initState() {
     super.initState();
     DanmakuService.instance.load();
     DanmakuService.instance.addListener(_onSetting);
+    final id = widget.episodeId;
+    if (id != null) {
+      _seenMine = EpisodeSocial.instance.commentCount(id);
+      EpisodeSocial.instance.addListener(_onSocial);
+    }
     _t = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }
 
   void _onSetting() {
-    if (!DanmakuService.instance.enabled) {
-      for (final b in _alive) {
-        b.c.dispose();
-      }
-      _alive.clear();
-    }
+    if (!DanmakuService.instance.enabled) _lines.removeWhere((l) => !l.mine);
     if (mounted) setState(() {});
   }
 
-  void _tick() {
-    if (!mounted || !DanmakuService.instance.enabled || !AppConfigService.instance.expDanmaku || !widget.playing()) return;
-    _sinceLast++;
-    final every = widget.gap != null ? widget.gap!.inSeconds : AppConfigService.instance.expDanmakuGapSeconds;
-    if (_sinceLast < every + _rnd.nextInt(5)) return;
-    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return;
-    if (!canShowDanmaku(_alive.length)) return;
-    _sinceLast = 0;
-    final lane = _alive.any((b) => b.lane == 0) ? 1 : 0;
-    final c = AnimationController(vsync: this, duration: const Duration(seconds: 7));
-    final b = _Bubble(kDanmakuPresets[_rnd.nextInt(kDanmakuPresets.length)], lane, c);
-    _alive.add(b);
-    c.addStatusListener((s) {
-      if (s == AnimationStatus.completed && mounted) {
-        setState(() => _alive.remove(b));
-        c.dispose();
-      }
-    });
-    c.forward();
+  /// A new comment from the viewer appears straight away, even when the
+  /// preset comments are switched off.
+  void _onSocial() {
+    final id = widget.episodeId;
+    if (id == null || !mounted) return;
+    final all = EpisodeSocial.instance.commentsOf(id);
+    while (_seenMine < all.length) {
+      _lines.add(_Line(all[_seenMine].text, mine: true));
+      _seenMine++;
+    }
+    while (_lines.length > _maxShown) {
+      _lines.removeAt(0);
+    }
     setState(() {});
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    for (final l in _lines) {
+      l.age++;
+    }
+    final before = _lines.length;
+    _lines.removeWhere((l) => l.age > _lifeSeconds);
+    var changed = before != _lines.length || _lines.isNotEmpty;
+    if (DanmakuService.instance.enabled &&
+        AppConfigService.instance.expDanmaku &&
+        widget.playing()) {
+      _sinceLast++;
+      final every = widget.gap != null
+          ? widget.gap!.inSeconds
+          : AppConfigService.instance.expDanmakuGapSeconds;
+      if (_sinceLast >= every + _rnd.nextInt(5) &&
+          !(MediaQuery.maybeOf(context)?.disableAnimations ?? false) &&
+          canShowDanmaku(_lines.where((l) => !l.mine).length) &&
+          _lines.length < _maxShown) {
+        _sinceLast = 0;
+        _lines.add(_Line(kDanmakuPresets[_rnd.nextInt(kDanmakuPresets.length)]));
+        changed = true;
+      }
+    }
+    if (changed) setState(() {});
   }
 
   @override
   void dispose() {
     _t?.cancel();
     DanmakuService.instance.removeListener(_onSetting);
-    for (final b in _alive) {
-      b.c.dispose();
+    if (widget.episodeId != null) {
+      EpisodeSocial.instance.removeListener(_onSocial);
     }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!DanmakuService.instance.enabled || _alive.isEmpty) return const SizedBox.shrink();
-    final w = MediaQuery.of(context).size.width;
-    final h = MediaQuery.of(context).size.height;
+    if (_lines.isEmpty) return const SizedBox.shrink();
+    final size = MediaQuery.of(context).size;
     return IgnorePointer(
-      child: Stack(children: [
-        for (final b in _alive)
-          AnimatedBuilder(
-            animation: b.c,
-            builder: (_, __) => Positioned(
-              left: w - (w + 220) * b.c.value,
-              top: h * (0.24 + 0.07 * b.lane),
-              child: Text(
-                b.text,
-                key: const Key('danmaku_bubble'),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  shadows: [Shadow(blurRadius: 4, color: Colors.black87)],
-                ),
+      child: Align(
+        alignment: Alignment.bottomLeft,
+        child: Padding(
+          // Above the caption line and the scrubber, left of the side rail.
+          padding: EdgeInsets.only(left: 12, bottom: size.height * 0.22),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: size.width * 0.62),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final l in _lines)
+                  _CommentPill(
+                      key: ObjectKey(l),
+                      line: l,
+                      fading: l.age >= _lifeSeconds),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CommentPill extends StatelessWidget {
+  const _CommentPill({super.key, required this.line, required this.fading});
+  final _Line line;
+  final bool fading;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      builder: (_, t, child) => Opacity(
+        opacity: t * (fading ? 0.0 : 1.0),
+        child: Transform.translate(offset: Offset(0, 14 * (1 - t)), child: child),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.38),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            child: Text.rich(
+              TextSpan(children: [
+                if (line.mine)
+                  const TextSpan(
+                      text: 'You  ',
+                      style: TextStyle(
+                          color: Color(0xFFFFC247), fontWeight: FontWeight.w800)),
+                TextSpan(text: line.text),
+              ]),
+              key: const Key('danmaku_bubble'),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                decoration: TextDecoration.none,
+                shadows: [Shadow(blurRadius: 3, color: Colors.black87)],
               ),
             ),
           ),
-      ]),
+        ),
+      ),
     );
   }
 }
