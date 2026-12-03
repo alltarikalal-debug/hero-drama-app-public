@@ -253,8 +253,9 @@ class ArenaFx extends ChangeNotifier {
     onLaunch?.call(fromMe, el);
   }
 
-  /// A cheer for my fighter: gold confetti and a "+3".
-  void cheer() {
+  /// A cheer for my fighter: gold confetti and a "+gain", the same number the
+  /// bar gains, so the popup cannot promise 3 while the bar moves by 10.
+  void cheer({int gain = 3}) {
     if (size.isEmpty) return;
     final at = chest(true);
     const gold = [Color(0xFFF5C451), Color(0xFFFFE9A8), Color(0xFFFF9F43)];
@@ -269,7 +270,7 @@ class ArenaFx extends ChangeNotifier {
           vr: _rnd(-5, 5));
     }
     _rings.add(_Ring(at, gold.first, 90, 0.7, 3));
-    _pops.add(_Pop(at.translate(0, -70), '+3', gold.first, 1.1));
+    _pops.add(_Pop(at.translate(0, -70), '+$gain', gold.first, 1.1));
   }
 
   /// End of the round: fireworks over the winner, smoke over the loser.

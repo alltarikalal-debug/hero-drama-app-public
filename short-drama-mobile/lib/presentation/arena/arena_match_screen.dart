@@ -207,14 +207,19 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
     }
   }
 
+  /// What one cheer is worth: a twentieth of the ceiling, so a cheer is a
+  /// visible slice of the bar rather than 3 points out of 205.
+  int get _cheerGain => (HeroConfig.arenaPowerCeiling ~/ 20).clamp(3, 999);
+
   void _cheer(String e) {
     if (_over || _cheers >= 3) return;
+    final gain = _cheerGain;
     setState(() {
       _cheers++;
-      _cheerPower += (HeroConfig.arenaPowerCeiling ~/ 20).clamp(3, 999);
+      _cheerPower += gain;
       _emote = e;
     });
-    _duel.cheer();
+    _duel.cheer(gain: gain);
     _emoteTimer?.cancel();
     _emoteTimer = Timer(const Duration(milliseconds: 1200), () {
       if (mounted) setState(() => _emote = null);

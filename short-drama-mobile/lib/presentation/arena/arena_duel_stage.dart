@@ -16,7 +16,7 @@ class ArenaDuelController {
   _ArenaDuelStageState? _s;
 
   /// A cheer for my fighter: confetti, a chime and a strike on the opponent.
-  void cheer() => _s?._cheer();
+  void cheer({int gain = 3}) => _s?._cheer(gain);
 
   /// The round is over. [won] is true when my fighter won, [draw] on a tie.
   void finish({required bool won, required bool draw}) =>
@@ -160,12 +160,12 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
     }
   }
 
-  void _cheer() {
+  void _cheer(int gain) {
     if (_over) return;
     ArenaSound.instance.cheer();
     ArenaSound.instance.power();
     ArenaSound.instance.cast(widget.me.id);
-    _fx.cheer();
+    _fx.cheer(gain: gain);
     _mood(true, PackMoment.joyful, 900);
     _cheerTimer?.cancel();
     _cheerTimer = Timer(const Duration(milliseconds: 250), () {
