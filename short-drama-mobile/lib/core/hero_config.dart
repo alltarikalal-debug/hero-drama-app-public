@@ -1,0 +1,532 @@
+import 'zt.dart';
+import 'dart:math' as math;
+
+/// Dashboard-tunable settings added in build 1.1.0. They arrive inside
+/// `GET /config` under the key `hero` (server setting `hero_json`, edited in
+/// the admin dashboard, tab "Hero settings"). Every value has a documented
+/// default here, used when the API is down or a key is missing, so nothing
+/// breaks offline. The offline mock serves the same `hero` block from
+/// assets/mock/config.json, so offline and remote look identical to the app.
+class HeroConfig {
+  HeroConfig._();
+
+  static Map<String, dynamic> _m = const {};
+
+  static void apply(Object? hero) {
+    _m = hero is Map ? Map<String, dynamic>.from(hero) : const {};
+  }
+
+  static Map<String, dynamic> _sec(String k) {
+    final v = _m[k];
+    return v is Map ? Map<String, dynamic>.from(v) : const {};
+  }
+
+  static int _int(Map<String, dynamic> s, String k, int d,
+      {int min = 0, int max = 1000000000}) {
+    final v = s[k];
+    final n = v is num ? v.toInt() : int.tryParse('${v ?? ''}');
+    return (n ?? d).clamp(min, max);
+  }
+
+  /// Like [_int], but an out-of-range value falls back to the default instead
+  /// of being clamped. The server does the same for the economy settings
+  /// (`Number.isInteger(v) && v >= lo && v <= hi ? v : d`), so the app and the
+  /// server must not disagree: a dashboard typo has to land on the default,
+  /// not on a different number in each place.
+  static int _intOr(Map<String, dynamic> s, String k, int d,
+      {int min = 0, int max = 1000000000}) {
+    final v = s[k];
+    final n = v is num ? v.toInt() : int.tryParse('${v ?? ''}');
+    if (n == null) return d;
+    return (n < min || n > max) ? d : n;
+  }
+
+  static bool _bool(Map<String, dynamic> s, String k, bool d) {
+    final v = s[k];
+    return v is bool ? v : d;
+  }
+
+  static String _str(Map<String, dynamic> s, String k, String d) {
+    final v = '${s[k] ?? ''}'.trim();
+    return v.isEmpty ? d : v;
+  }
+
+  // ---- Social (default: the owner's pages) ----
+  static const String defaultFacebook =
+      'https://www.facebook.com/profile.php?id=1340333599167943';
+  static const String defaultInstagram =
+      'https://www.instagram.com/heroapp2026/';
+  static String get facebookUrl =>
+      _str(_sec('social'), 'facebook', defaultFacebook);
+  static String get instagramUrl =>
+      _str(_sec('social'), 'instagram', defaultInstagram);
+  static const String instagramHandle = '@heroapp2026';
+
+  // ---- Login providers (dashboard: enable/disable; keys live on the server) ----
+  // First release ships guest, email and Google. Apple and the Chinese
+  // providers stay in the code and in the dashboard, switched off until the
+  // owner can enable them; a provider that is off is not drawn at all.
+  static const Map<String, bool> loginDefaults = {
+    'guest': true,
+    'email': true,
+    'google': true,
+    'apple': false,
+    'wechat': false,
+    'qq': false,
+    'weibo': false,
+    'douyin': false,
+  };
+  static const providers = [
+    'guest',
+    'email',
+    'google',
+    'apple',
+    'wechat',
+    'qq',
+    'weibo',
+    'douyin',
+  ];
+  static bool loginEnabled(String p) =>
+      _bool(_sec('login'), '${p}Enabled', loginDefaults[p] ?? false);
+
+  /// Public app id/client key for [p]. Empty = not configured, the button then
+  /// says so honestly instead of pretending to sign in.
+  static String loginKey(String p) => _str(_sec('login'), '${p}AppId', '');
+
+  // ---- Search (dashboard: Hero settings > search) ----
+  static const List<String> allSearchSorts = [
+    'relevance',
+    'newest',
+    'rating',
+    'views'
+  ];
+
+  /// Sort buttons the search screen shows, in order. Default: all four.
+  static List<String> get searchSorts {
+    final v = _sec('search')['enabledSorts'];
+    final raw = v is List ? v.map((e) => '$e') : '${v ?? ''}'.split(',');
+    final list = raw
+        .map((e) => e.trim().toLowerCase())
+        .where(allSearchSorts.contains)
+        .toList();
+    return list.isEmpty ? List<String>.from(allSearchSorts) : list;
+  }
+
+  /// Sort used when the viewer opens search. Falls back to relevance.
+  static String get searchDefaultSort {
+    final v = _str(_sec('search'), 'defaultSort', 'relevance');
+    return allSearchSorts.contains(v) && searchSorts.contains(v)
+        ? v
+        : 'relevance';
+  }
+
+  static bool get searchSuggestionsEnabled =>
+      _bool(_sec('search'), 'suggestionsEnabled', true);
+  static int get searchMaxSuggestions =>
+      _int(_sec('search'), 'maxSuggestions', 6, min: 0, max: 20);
+
+  /// Label for a sort key, shown on the chips.
+  static String searchSortLabel(String key) => switch (key) {
+        'newest' => 'Newest',
+        'rating' => 'Top rated',
+        'views' => 'Most watched',
+        _ => 'Best match',
+      };
+
+  // ---- Network states (dashboard: Hero settings > network) ----
+  /// Shown instead of an empty screen when the phone has no connection.
+  static String get networkOfflineTitle =>
+      _str(_sec('network'), 'offlineTitle', 'No internet connection');
+  static String get networkOfflineBody => _str(_sec('network'), 'offlineBody',
+      'Check your connection, then tap Retry. Your coins and progress are safe.');
+
+  /// Shown when a request keeps timing out (slow mobile data, weak Wi-Fi).
+  static String get networkSlowTitle =>
+      _str(_sec('network'), 'slowTitle', 'Slow connection');
+  static String get networkSlowBody => _str(_sec('network'), 'slowBody',
+      'This is taking too long. Try again where the signal is better.');
+
+  /// Shown when the server itself answered with an error.
+  static String get networkServerTitle =>
+      _str(_sec('network'), 'serverTitle', 'We could not load this');
+  static String get networkServerBody => _str(_sec('network'), 'serverBody',
+      'Something went wrong on our side. Try again in a moment.');
+  static String get networkRetryLabel =>
+      _str(_sec('network'), 'retryLabel', 'Retry');
+
+  /// A request still running after this many seconds is reported as slow.
+  static int get networkSlowSeconds =>
+      _int(_sec('network'), 'slowSeconds', 8, min: 3, max: 120);
+
+  // ---- Paywall honesty (dashboard: Hero settings > paywall) ----
+  /// Real end of a running promotion (ISO-8601, e.g. 2026-12-05T23:59:00Z).
+  /// Empty or already past = the paywall shows no countdown at all: urgency is
+  /// only ever shown when the owner actually set a deadline.
+  static DateTime? get paywallOfferEndsAt {
+    final raw = _str(_sec('paywall'), 'offerEndsAt', '');
+    if (raw.isEmpty) return null;
+    return DateTime.tryParse(raw);
+  }
+
+  /// Time left on [paywallOfferEndsAt], or null when there is none left.
+  static Duration? get paywallOfferRemaining {
+    final ends = paywallOfferEndsAt;
+    if (ends == null) return null;
+    final left = ends.difference(DateTime.now());
+    return left.inSeconds <= 0 ? null : left;
+  }
+
+  /// Optional social-proof line. Empty by default: no statistic is printed on
+  /// the paywall until the owner supplies a real one in the dashboard.
+  static String get paywallSocialProof =>
+      _str(_sec('paywall'), 'socialProof', '');
+
+  // ---- Episode price ladder + unlocking ----
+  /// Ladder steps: episode position as % of the series -> price. Default is
+  /// 30 early, 45 mid, 60 at the peak, back to 45 for the finale.
+  static const List<Map<String, int>> defaultLadder = [
+    {'upToPct': 33, 'price': 30},
+    {'upToPct': 66, 'price': 45},
+    {'upToPct': 90, 'price': 60},
+    {'upToPct': 100, 'price': 45},
+  ];
+
+  static List<Map<String, int>> get ladder {
+    final v = _sec('unlock')['ladder'];
+    if (v is List && v.isNotEmpty) {
+      final out = <Map<String, int>>[];
+      for (final e in v) {
+        if (e is Map && e['upToPct'] is num && e['price'] is num) {
+          out.add({
+            'upToPct': (e['upToPct'] as num).toInt(),
+            'price': (e['price'] as num).toInt()
+          });
+        }
+      }
+      if (out.isNotEmpty) {
+        out.sort((a, b) => a['upToPct']!.compareTo(b['upToPct']!));
+        return out;
+      }
+    }
+    return defaultLadder;
+  }
+
+  static int get freeEpisodes =>
+      _int(_sec('unlock'), 'freeEpisodes', 3, max: 1000);
+  static bool get sequentialUnlock => _bool(_sec('unlock'), 'sequential', true);
+
+  /// Price in coins of episode [n] of [total]. 0 for free episodes.
+  static int episodePrice(int n, int total,
+      {List<Map<String, int>>? ladderOverride, int? free}) {
+    if (n <= (free ?? freeEpisodes)) return 0;
+    final steps = ladderOverride ?? ladder;
+    final t = math.max(1, total);
+    final pct = (n * 100 / t);
+    for (final s in steps) {
+      if (pct <= s['upToPct']!) return s['price']!;
+    }
+    return steps.last['price']!;
+  }
+
+  // ---- Ads ----
+  /// First episode that may show an interstitial (default 3).
+  static int get adsFromEpisode =>
+      _int(_sec('ads'), 'fromEpisode', 3, min: 1, max: 1000);
+
+  /// 'mid' (default) = once at a random moment inside the
+  /// episode; 'break' = at the end of the episode. At most one per episode.
+  static String get adPlacement => _str(_sec('ads'), 'placement', 'mid');
+
+  /// AdMob units from the dashboard (`hero.ads.interstitialUnit` /
+  /// `rewardedUnit`, Android). Empty = fall back to the server app config,
+  /// then to Google's public TEST units. The AdMob *app id* lives in the
+  /// Android manifest (`admob_app_id` string) and must be set at build time.
+  static String get interstitialUnit =>
+      _str(_sec('ads'), 'interstitialUnit', '');
+  static String get rewardedUnit => _str(_sec('ads'), 'rewardedUnit', '');
+  static int get rewardedCoins =>
+      _int(_sec('ads'), 'rewardedCoins', 20, max: 1000);
+
+  /// Rewarded ads per day. One source: the server applies hero.ads.* first, then its older Economy settings.
+  static int get rewardedDailyAds =>
+      _int(_sec('ads'), 'rewardedDailyAds', 5, max: 1000);
+
+  /// How many browsing image ads (the picture ad on Home) may show in one
+  /// app session. Default 1: the five-second repeat that made the app look
+  /// cheap is a defect, not a setting anyone should ship.
+  static int get imageAdMaxPerSession =>
+      _intOr(_sec('ads'), 'imageMaxPerSession', 1, min: 1, max: 5);
+
+  /// Minutes between two browsing image ads. Default 10.
+  static int get imageAdMinGapMinutes =>
+      _intOr(_sec('ads'), 'imageMinGapMinutes', 10, min: 1, max: 1440);
+
+  // ---- Subscription split ----
+  static bool get subNoAds => _bool(_sec('subscription'), 'noAds', true);
+  static bool get subUnlockAll =>
+      _bool(_sec('subscription'), 'unlockAll', true);
+  static bool get subHdQuality =>
+      _bool(_sec('subscription'), 'hdQuality', true);
+  static bool get subBonusCoins =>
+      _bool(_sec('subscription'), 'bonusCoinsMultiplier', true);
+
+  // ---- Games economy (Snake, Match-3, and Arena when it awards) ----
+  // One shared pot: one points-per-coin rate and one daily cap, both set from
+  // the dashboard (`hero.snake.pointsPerCoin` / `hero.snake.dailyCapCoins`).
+  // The section keeps its historical name so existing saved config keeps
+  // working; `game*` below is the name new code should use.
+  static int get snakePointsPerCoin =>
+      _intOr(_sec('snake'), 'pointsPerCoin', 15, min: 1, max: 100000);
+  static int get snakeDailyCapCoins =>
+      _intOr(_sec('snake'), 'dailyCapCoins', 120, min: 0, max: 100000);
+
+  /// Hour (0-23, device-local) at which the daily games cap resets.
+  static int get snakeResetHour =>
+      _intOr(_sec('snake'), 'resetHour', 0, max: 23);
+  static bool get snakeEnabled => _bool(_sec('snake'), 'enabled', true);
+
+  /// Points needed for one coin. Default 15, dashboard-controlled.
+  static int get gamePointsPerCoin => snakePointsPerCoin;
+
+  /// Coins a player can earn from games (Snake, Match-3, Arena) per day.
+  /// Default 120, dashboard-controlled, shared by every game.
+  static int get gameDailyCapCoins => snakeDailyCapCoins;
+
+  /// Local hour at which the shared daily cap resets. Default 0.
+  static int get gameResetHour => snakeResetHour;
+
+  /// Coins for a round of [score] points (pure; shared by UI, mock and tests).
+  static int snakeCoinsFor(int score, {int? pointsPerCoin}) =>
+      score ~/ (pointsPerCoin ?? snakePointsPerCoin);
+
+  /// Same maths under the shared name, for code that is not about Snake.
+  static int gameCoinsFor(int score, {int? pointsPerCoin}) =>
+      snakeCoinsFor(score, pointsPerCoin: pointsPerCoin);
+
+  // ---- World picker ----
+  /// Classic shown as one large card above the character worlds (default true).
+  static bool get classicOnTop => _bool(_sec('worlds'), 'classicOnTop', true);
+
+  // ---- Share ----
+  static String get shareBase =>
+      _str(_sec('share'), 'baseUrl', 'https://www.herodramaapp.com');
+  static String get shareText =>
+      _str(_sec('share'), 'text', 'Watch this on HERO Drama');
+
+  // ---- Notifications (types switchable from the dashboard) ----
+  /// OneSignal app id from the dashboard (`hero.push.appId`); used when the app config and remote config have none.
+  // ---- Weather art ----
+  // weather.art  'pack' = Muse's lightning layered over the drawn storm
+  // (default, the one effect the owner approved), 'drawn' = drawn weather only.
+  // Every other kind is drawn in code either way.
+  static String get weatherArt {
+    final v = _str(_sec('weather'), 'art', 'pack').toLowerCase();
+    return v == 'drawn' ? 'drawn' : 'pack';
+  }
+
+  static Map<String, dynamic> get _cloudsSec {
+    final v = _sec('weather')['clouds'];
+    return v is Map ? Map<String, dynamic>.from(v) : const {};
+  }
+
+  // weather.clouds.art  'pack' = the owner's drifting cloud (default),
+  // 'drawn' = the code-painted clouds. Anything else falls back to 'pack'.
+  // 'muse' = Muse's four cloud variants (opt-in, owner's cloud stays default).
+  static String get cloudArt {
+    final v = _str(_cloudsSec, 'art', 'pack').toLowerCase();
+    if (v == 'drawn') return 'drawn';
+    if (v == 'muse') return 'muse';
+    return 'pack';
+  }
+
+  // weather.fog.enabled  Muse's fog layer under the clouds (default off).
+  static bool get fogEnabled {
+    final v = _sec('weather')['fog'];
+    return v is Map && _bool(Map<String, dynamic>.from(v), 'enabled', false);
+  }
+
+  // weather.clouds.count  how many clouds drift at once (default 3, 1-4).
+  // Out of range falls back to 3, the same way the economy settings do.
+  static int get cloudCount => _intOr(_cloudsSec, 'count', 3, min: 1, max: 4);
+
+  // weather.force  a kind name (rain, storm, clouds, snow, petals, sparks) to
+  // force the next event, for testing and screenshots. Empty = random by world.
+  static String get weatherForce =>
+      _str(_sec('weather'), 'force', '').toLowerCase();
+
+  // ---- Companion pack (the five animated characters) ----
+  // characters.pack.enabled      false hides every pack character (default on)
+  // characters.pack.character    which character is shown (default thunder)
+  // characters.pack.moments.<m>  false stops that moment drawing (default on)
+  static Map<String, dynamic> get _pack {
+    final v = _sec('characters')['pack'];
+    return v is Map ? Map<String, dynamic>.from(v) : const {};
+  }
+
+  static bool get packEnabled => _bool(_pack, 'enabled', true);
+
+  static String get packCharacter => _str(_pack, 'character', 'thunder');
+
+  // companions.bust   false hides the bust portraits (default on). They are
+  // stills, so they degrade to the pack portrait rather than to nothing.
+  static bool get bustEnabled {
+    final v = _sec('companions')['bust'];
+    return v is bool ? v : true;
+  }
+
+  static bool packMomentEnabled(String moment) {
+    final v = _pack['moments'];
+    return v is Map ? _bool(Map<String, dynamic>.from(v), moment, true) : true;
+  }
+
+  // ---- Arena (九州擂台) ----
+  // Every value below has a documented default and falls back to it when the
+  // dashboard is down, the key is missing, or the value is out of range. The
+  // Arena is additive: `arena.enabled` false removes its entry point and its
+  // screens from the app without a rebuild.
+  //
+  // Coins: the Arena does not have its own pot. It pays through the shared
+  // games pot (gamePointsPerCoin / gameDailyCapCoins above), so no Arena key
+  // here can raise a player's daily earnings past the one cap.
+  static Map<String, dynamic> get _arena => _sec('arena');
+
+  /// Whole feature switch. Default on. Off = no Arena row on Discover and
+  /// every Arena route falls back to Discover.
+  static bool get arenaEnabled => _bool(_arena, 'enabled', true);
+
+  /// v1 opponents are seeded snapshots only: no live player is involved and
+  /// nothing in the UI may imply live player-versus-player. This is a constant
+  /// on purpose, not a dashboard key, so no config value can switch on live
+  /// PvP before the backend that would serve it exists.
+  static const String arenaOpponents = 'seeded';
+
+  /// Challenge rounds a player gets per day. Default 3, dashboard-tunable.
+  static int get arenaRoundsPerDay =>
+      _intOr(_arena, 'roundsPerDay', 3, min: 0, max: 50);
+
+  /// Minutes a round stays open once started. Default 30.
+  static int get arenaRoundMinutes =>
+      _intOr(_arena, 'roundMinutes', 30, min: 5, max: 1440);
+
+  /// Daily power ceiling per player. Default 205, dashboard-tunable.
+  static int get arenaPowerCeiling =>
+      _intOr(_arena, 'powerCeiling', 205, min: 0, max: 100000);
+
+  /// Points a watch minute is worth. Default 1 point per minute.
+  static int get arenaPointsPerWatchMinute =>
+      _intOr(_arena, 'pointsPerWatchMinute', 1, min: 0, max: 1000);
+
+  /// Points a finished episode is worth. Default 10.
+  static int get arenaPointsPerEpisode =>
+      _intOr(_arena, 'pointsPerEpisode', 10, min: 0, max: 10000);
+
+  /// Points a streak day is worth. Default 5.
+  static int get arenaPointsPerStreakDay =>
+      _intOr(_arena, 'pointsPerStreakDay', 5, min: 0, max: 10000);
+
+  /// Start hour (device-local) of the x2 power window. Default 19.
+  static int get arenaPeakHourStart =>
+      _intOr(_arena, 'peakHourStart', 19, max: 23);
+
+  /// End hour of the x2 power window. Default 22. Equal start and end means
+  /// no peak window at all, which is the safe reading of a dashboard mistake.
+  static int get arenaPeakHourEnd => _intOr(_arena, 'peakHourEnd', 22, max: 24);
+
+  /// Multiplier inside the peak window. Default 2.
+  static int get arenaPeakMultiplier =>
+      _intOr(_arena, 'peakMultiplier', 2, min: 1, max: 10);
+
+  /// The three modes, each switchable on its own. All default on.
+  static Map<String, dynamic> get _arenaModes {
+    final v = _arena['modes'];
+    return v is Map ? Map<String, dynamic>.from(v) : const {};
+  }
+
+  static bool get arenaChallengeEnabled => _bool(_arenaModes, 'challenge', true);
+  static bool get arenaLadderEnabled => _bool(_arenaModes, 'ladder', true);
+  static bool get arenaGroupsEnabled => _bool(_arenaModes, 'groups', true);
+
+  /// Where the school standings live: 'ranks' (default, the Ranks character
+  /// tab) or 'lobby' (a strip on the lobby).
+  static String get arenaSchoolStandings {
+    final v = _str(_arena, 'schoolStandings', 'ranks').toLowerCase();
+    return v == 'lobby' ? 'lobby' : 'ranks';
+  }
+
+  /// Length of a season in weeks. Default 4.
+  static int get arenaSeasonWeeks =>
+      _intOr(_arena, 'seasonWeeks', 4, min: 1, max: 52);
+
+  /// Weekday the season and the weekly board reset, 1 = Monday. Default 1.
+  static int get arenaResetWeekday =>
+      _intOr(_arena, 'resetWeekday', 1, min: 1, max: 7);
+
+  /// Group memberships one player may have. Default 1 for v1.
+  static int get arenaGroupsMax =>
+      _intOr(_arena, 'groupsMax', 1, min: 0, max: 10);
+
+  /// Weekly group goal in episodes. Default 500.
+  static int get arenaGroupGoalEpisodes =>
+      _intOr(_arena, 'groupGoalEpisodes', 500, min: 1, max: 100000);
+
+  /// Seeded demo players used offline and for the snapshot opponents.
+  /// Default 60, the number the GDD's demo data set was sized at.
+  static int get arenaDemoPlayers =>
+      _intOr(_arena, 'demoPlayers', 60, min: 1, max: 500);
+
+  /// The taste quiz on Arena first run. Default on.
+  static bool get arenaTasteQuiz => _bool(_arena, 'tasteQuiz', true);
+
+  /// The emote strip. One phrase set shared with the player's preset danmaku.
+  static List<String> get defaultArenaEmotes =>
+      [zt('加油', 'Go!'), zt('好看', 'Great'), zt('佩服', 'Respect')];
+  static List<String> get arenaEmotes {
+    final v = _arena['emotes'];
+    if (v is! List) return defaultArenaEmotes;
+    final out = v
+        .map((e) => '$e'.trim())
+        .where((e) => e.isNotEmpty)
+        .take(6)
+        .toList(growable: false);
+    return out.isEmpty ? defaultArenaEmotes : out;
+  }
+
+  /// Fighter display names by pack slug. The dashboard can rename any of them;
+  /// an empty or missing name falls back to the built-in one, never to the
+  /// slug, so a player card is never blank.
+  static const Map<String, String> defaultArenaFighterNames = {
+    'thunder': 'Thunder',
+    'viper': 'Viper',
+    'frost': 'Frost',
+    'blaze': 'Blaze',
+    'luna': 'Luna',
+  };
+
+  static Map<String, dynamic> get _arenaFighters {
+    final v = _arena['fighters'];
+    return v is Map ? Map<String, dynamic>.from(v) : const {};
+  }
+
+  static String arenaFighterName(String slug) {
+    final dflt = defaultArenaFighterNames[slug] ?? slug;
+    final v = _str(_arenaFighters, slug, dflt);
+    // A Chinese-only dashboard name must not reach an English UI.
+    if (ZT.code != 'zh' && RegExp(r'[\u3400-\u9fff]').hasMatch(v)) return dflt;
+    return v;
+  }
+
+  /// Full fighter name map for the five pack characters, dashboard overrides
+  /// applied on top of the defaults.
+  static Map<String, String> get arenaFighterNames {
+    final out = Map<String, String>.from(defaultArenaFighterNames);
+    for (final k in defaultArenaFighterNames.keys) {
+      out[k] = arenaFighterName(k);
+    }
+    return out;
+  }
+
+  static String get pushAppId => _str(_sec('push'), 'appId', '');
+  static bool get pushNewEpisode => _bool(_sec('push'), 'newEpisode', true);
+  static bool get pushStreak => _bool(_sec('push'), 'streakReminder', true);
+  static bool get pushCoinsReady => _bool(_sec('push'), 'coinsReady', true);
+}
