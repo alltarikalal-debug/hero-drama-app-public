@@ -6,6 +6,8 @@ import '../../../services/marketing/marketing_event_names.dart';
 import '../../../services/paywall_preload_service.dart';
 import '../../../services/user_provider.dart';
 import '../../../widgets/discount_offer.dart';
+import '../../../theme/app_theme.dart';
+import '../../../theme/world_theme.dart';
 import '../../pricing/shared/paywall_packages.dart';
 
 /// "Premium Member" upsell card at the bottom of the Rewards tab. The yearly
@@ -42,10 +44,12 @@ class RewardsPremiumBanner extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF2A1512), Color(0xFF4A241A)],
+            colors: WorldTheme.accent == null
+                ? const [Color(0xFF2A1512), Color(0xFF4A241A)]
+                : [AppTheme.surfaceDark, AppTheme.cardDarkBlue],
           ),
           border: Border.all(
             color: const Color(0xFFFFB300).withValues(alpha: 0.35),

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../models/user/user_model.dart';
 import '../../services/guest_profile_store.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
 
 /// The bundled avatars offered in the avatar picker, from the set that is
 /// drawing the companions right now.
@@ -57,9 +59,11 @@ Widget accountAvatar({
     width: size,
     height: size,
     clipBehavior: Clip.antiAlias,
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: Color(0x332196F3),
+      color: WorldTheme.accent == null
+          ? const Color(0x332196F3)
+          : AppTheme.accentBlue.withValues(alpha: 0.2),
     ),
     child: inner,
   );
@@ -71,8 +75,8 @@ Widget _initials(String displayName) {
   return Center(
     child: Text(
       letter,
-      style: const TextStyle(
-        color: Color(0xFF2196F3),
+      style: TextStyle(
+        color: WorldTheme.accent ?? const Color(0xFF2196F3),
         fontSize: 22,
         fontWeight: FontWeight.w800,
       ),

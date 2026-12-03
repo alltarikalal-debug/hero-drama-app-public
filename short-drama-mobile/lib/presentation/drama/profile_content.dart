@@ -16,6 +16,7 @@ import 'package:provider/provider.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
+import '../../theme/world_theme.dart';
 import '../../models/user/user_model.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/legal_url_launcher.dart';
@@ -562,8 +563,10 @@ class _UpgradeBanner extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          gradient: const LinearGradient(
-            colors: [Color(0xFF2A1512), Color(0xFF4A241A)],
+          gradient: LinearGradient(
+            colors: WorldTheme.accent == null
+                ? const [Color(0xFF2A1512), Color(0xFF4A241A)]
+                : [AppTheme.surfaceDark, AppTheme.cardDarkBlue],
           ),
           border:
               Border.all(color: const Color(0xFFFFB300).withValues(alpha: 0.4)),

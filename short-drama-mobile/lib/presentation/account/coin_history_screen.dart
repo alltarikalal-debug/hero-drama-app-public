@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 
 import '../../models/user/coin_transaction.dart';
 import '../../services/account_service.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
 
 /// Coin balance header + paginated transaction history
 /// (`GET /me/transactions?limit=50&offset=0`).
@@ -85,8 +87,10 @@ class _CoinHistoryScreenState extends State<CoinHistoryScreen> {
             padding: const EdgeInsets.symmetric(vertical: 20),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF2A1512), Color(0xFF4A241A)],
+              gradient: LinearGradient(
+                colors: WorldTheme.accent == null
+                    ? const [Color(0xFF2A1512), Color(0xFF4A241A)]
+                    : [AppTheme.surfaceDark, AppTheme.cardDarkBlue],
               ),
             ),
             child: Column(
