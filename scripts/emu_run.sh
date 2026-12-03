@@ -11,10 +11,12 @@ timeout 170 adb install -r "$APK"
 shot shot_00_home_before_app.png
 timeout 30 adb shell dumpsys power | grep -a -E 'mWakefulness|Display Power' || true
 timeout 30 adb shell wm size || true
+(timeout 200 adb shell screenrecord --time-limit "${REC_SECONDS:-60}" --bit-rate 8000000 /sdcard/rec.mp4 >/dev/null 2>&1 </dev/null &)
+sleep 2
 timeout 90 adb shell am start -n com.shortdrama.watch/.MainActivity --ez enable-impeller false
-sleep 5
-(timeout 200 adb shell screenrecord --time-limit "${REC_SECONDS:-60}" --bit-rate 4000000 /sdcard/rec.mp4 >/dev/null 2>&1 </dev/null &)
-sleep 8
+sleep 2
+shot shot_01a_splash_2s.png
+sleep 9
 timeout 30 adb shell dumpsys window | grep -a -E 'mCurrentFocus|mFocusedApp' || true
 shot shot_01_launch.png
 timeout 90 adb shell uiautomator dump /sdcard/ui.xml || true
@@ -68,7 +70,9 @@ for c in "${CMDS[@]}"; do
       done; quiet=1 ;;
     q:tapt:*) xy=$(findnode "${c#q:tapt:}"); echo "FOUND ${c#q:tapt:} -> $xy"; [ -n "$xy" ] && timeout 60 adb shell input tap $xy; quiet=1; sleep 1 ;;
     tapt:*) xy=$(findnode "${c#tapt:}"); echo "FOUND ${c#tapt:} -> $xy"; [ -n "$xy" ] && timeout 60 adb shell input tap $xy ;;
-    q:snap) shot "shot_$(printf %02d $i)_snap.png"; quiet=1 ;;
+    q:snap) shot "shot_$(printf %02d $i)_snap.png"; timeout 60 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; timeout 60 adb pull /sdcard/u.xml "ui_$(printf %02d $i).xml" >/dev/null 2>&1; quiet=1 ;;
+    q:dump) timeout 60 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; timeout 60 adb pull /sdcard/u.xml "ui_$(printf %02d $i).xml" >/dev/null 2>&1; quiet=1 ;;
+    q:shot) shot "shot_$(printf %02d $i)_snap.png"; quiet=1 ;;
     q:tap:*) timeout 90 adb shell input tap $(echo "${c#q:tap:}" | tr ',' ' '); quiet=1 ;;
     q:*) timeout 90 adb shell ${c#q:}; quiet=1 ;;
     *) timeout 90 adb shell $c ;;
