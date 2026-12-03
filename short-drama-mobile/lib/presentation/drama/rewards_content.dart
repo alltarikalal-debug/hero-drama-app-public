@@ -108,7 +108,7 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                   state.tasks.where((t) => !t.isMilestone).toList();
               final event = state.activeEvent;
               return ListView(
-                padding: EdgeInsets.only(top: 1.h, bottom: 4.h),
+                padding: EdgeInsets.only(top: 1.h, bottom: 4.h + 32),
                 children: [
                   BubbleKeepOutZone(
                       child: CoinBalanceHeader(balance: state.coinBalance)),

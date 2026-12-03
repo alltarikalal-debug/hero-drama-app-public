@@ -234,7 +234,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
       child: Padding(
         padding: const EdgeInsets.only(top: 6),
         child: ListView(
-      padding: EdgeInsets.only(top: 2.h, bottom: 4.h),
+      padding: EdgeInsets.only(top: 2.h, bottom: 4.h + 32),
       children: [
         // ── Identity header ──────────────────────────────────────────────
         Padding(

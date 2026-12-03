@@ -120,7 +120,7 @@ class DiscoverContent extends ConsumerWidget {
       onRefresh: () => ref.refresh(homeFeedProvider.future),
       builder: (context, sections) {
         return ListView(
-          padding: EdgeInsets.only(bottom: 3.h),
+          padding: EdgeInsets.only(bottom: 3.h + 32),
           children: [
             // Every CTA, text block and card on this screen is a keep-out
             // zone. Only the decorative character banner stays free, so a
