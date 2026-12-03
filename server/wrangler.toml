@@ -1,0 +1,32 @@
+# HERO DRAMA API — Cloudflare Workers + Durable Object SQLite.
+# One Worker, one Durable Object instance ("main") that owns the database.
+name = "hero-drama-api"
+main = "src/worker.mjs"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Non-secret configuration. Secrets (JWT_SECRET, ADMIN_TOKEN, ONESIGNAL_API_KEY,
+# PLAYBACK_SIGNING_SECRET, FIREBASE_PROJECT_ID) are set with `wrangler secret put`
+# or pasted by deploy.sh from .dev.vars — never committed.
+[vars]
+TZ = "Africa/Cairo"
+WELCOME_COIN_BONUS = "30"
+EPISODE_UNLOCK_COIN_COST = "30"
+AD_DAILY_CAP = "5"
+AD_REWARD_AMOUNT = "20"
+RATE_LIMIT_AUTH_MAX = "60"
+RATE_LIMIT_API_MAX = "600"
+
+[[durable_objects.bindings]]
+name = "API"
+class_name = "ApiObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ApiObject"]
+
+# Optional: static admin panel / posters. Create public/admin/index.html to use it.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "none"
