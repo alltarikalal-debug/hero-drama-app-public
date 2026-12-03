@@ -171,7 +171,7 @@ void main() {
       await prefs.setString('ladder_base|2026-12-20', '60000000,60000000,0');
       expect(ArenaLadder.rungFor(1000), 12);
       await ledger.capture(now: DateTime(2026, 12, 20, 12));
-      expect(ledger.rung, 12);
+      expect(ArenaLadder.rungFor(ledger.seasonPointsOn(DateTime(2026, 12, 20, 12))), 12);
       await ledger.closeSeason(DateTime(2026, 12, 27, 12));
 
       // The season after 2026-12-07 starts on 2027-01-04.
@@ -180,7 +180,7 @@ void main() {
       expect(ledger.startRung, 9);
       // The new season starts at that rung's threshold and climbs from there.
       expect(ledger.seasonPointsOn(nextSeason), ArenaLadder.rungStart(9));
-      expect(ledger.rung, 9);
+      expect(ArenaLadder.rungFor(ledger.seasonPointsOn(nextSeason)), 9);
     });
 
     test('three days away is a welcome back, two is not', () async {

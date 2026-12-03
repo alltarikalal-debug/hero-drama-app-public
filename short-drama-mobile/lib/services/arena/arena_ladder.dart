@@ -141,9 +141,14 @@ class ArenaLadderLedger {
     await _rollSeason(t);
     final points = seasonPointsOn(t);
     final rung = ArenaLadder.rungFor(points);
-    if (rung > (_p.getInt(_kBestRung) ?? 0)) {
+    final best = _p.getInt(_kBestRung) ?? 0;
+    if (rung > best) {
       await _p.setInt(_kBestRung, rung);
-      await _p.setString(_kPromoted, dayKey(t));
+      // Landing on rung 1 for the first time is where everyone starts, not a
+      // promotion; only a real climb past the best rung so far is one.
+      if (best > 0 || rung > 1) {
+        await _p.setString(_kPromoted, dayKey(t));
+      }
     }
   }
 

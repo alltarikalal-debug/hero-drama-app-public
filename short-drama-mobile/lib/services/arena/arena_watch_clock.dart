@@ -163,7 +163,7 @@ class ArenaWatchClock {
     if (episodeId != _lastEp) {
       // A new episode (or the first tick): start the delta here.
       _lastEp = episodeId;
-      _lastPosMs = -1;
+      _lastPosMs = positionMs;
       _lastAtMs = nowMs;
       return;
     }
