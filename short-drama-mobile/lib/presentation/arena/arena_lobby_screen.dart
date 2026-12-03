@@ -151,7 +151,14 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
   }
 
   List<_Opponent> get _opponents {
-    final names = HeroConfig.arenaFighterNames.values.toList();
+    final all = HeroConfig.arenaFighterNames.values.toList();
+    // Never offer the player's own fighter as the opponent (two identical
+    // figures facing each other). Falls back to the full list only if that
+    // would leave nobody.
+    final others = all
+        .where((n) => _charIdFor(n) != PackCharacters.activeId)
+        .toList();
+    final names = others.isEmpty ? all : others;
     final rnd = math.Random(20261202);
     final out = <_Opponent>[];
     // One row per fighter name: with 6 rows and 5 names, #1 and #6 shared a

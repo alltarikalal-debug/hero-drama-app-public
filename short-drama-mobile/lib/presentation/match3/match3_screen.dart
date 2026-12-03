@@ -384,7 +384,7 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
         Padding(
         // The floating music button sits at left 120, top safe+4 and is ~40 px
         // with its pulse ring: start below it so it never covers the MOVES card.
-        padding: EdgeInsets.fromLTRB(14, 6 + 40, 14, 8),
+        padding: EdgeInsets.fromLTRB(14, 6 + 40 + MediaQuery.paddingOf(context).top, 14, 8),
         child: Column(children: [
           Text(zt('消消乐', 'Match-3'), style: const TextStyle(color: kSnakeGold, fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),

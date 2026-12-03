@@ -17,8 +17,8 @@ class ImageAdOverlay extends StatefulWidget {
 
   static Future<void> show(BuildContext context, ImageAd ad) {
     // An overlay entry, not a dialog route: a route's barrier swallows every
-    // touch, which made the tab bar unreachable while an ad was up. The scrim
-    // here is an IgnorePointer, so taps outside the panel reach the app.
+    // touch. The scrim here absorbs touches itself (see _ImageAdHost); the ad
+    // closes on its own after a bounded time.
     final overlay = Overlay.of(context, rootOverlay: true);
     final done = Completer<void>();
     late OverlayEntry entry;
@@ -67,9 +67,15 @@ class _ImageAdHostState extends State<_ImageAdHost> {
     final size = MediaQuery.of(context).size;
     return Stack(
       children: [
-        const Positioned.fill(
-          child: IgnorePointer(
-            child: ColoredBox(color: Color(0x59000000)),
+        // The scrim absorbs every touch: nothing reaches the app under an ad
+        // (no stray Play again / Claim taps, no accidental browser launch).
+        // The ad always closes on its own, so this can never trap.
+        Positioned.fill(
+          child: GestureDetector(
+            key: const Key('image_ad_scrim'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () {},
+            child: const ColoredBox(color: Color(0x59000000)),
           ),
         ),
         // An exact rectangle, so no full-screen widget exists that could
@@ -98,7 +104,7 @@ class _ImageAdOverlayState extends State<ImageAdOverlay> {
   @override
   void initState() {
     super.initState();
-    _auto = Timer(Duration(seconds: widget.ad.skipSeconds + _autoCloseAfter), () {
+    _auto = Timer(Duration(seconds: (widget.ad.skipSeconds > 20 ? 20 : widget.ad.skipSeconds) + _autoCloseAfter), () {
       if (!mounted) return;
       widget.onClosed != null ? widget.onClosed!() : Navigator.of(context).pop();
     });

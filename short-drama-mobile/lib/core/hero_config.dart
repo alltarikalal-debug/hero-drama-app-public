@@ -267,7 +267,7 @@ class HeroConfig {
 
   /// Minutes between two browsing image ads. Default 10.
   static int get imageAdMinGapMinutes =>
-      _intOr(_sec('ads'), 'imageMinGapMinutes', 10, min: 1, max: 1440);
+      _intOr(_sec('ads'), 'imageMinGapMinutes', 10, min: 10, max: 1440);
 
   // ---- Subscription split ----
   static bool get subNoAds => _bool(_sec('subscription'), 'noAds', true);

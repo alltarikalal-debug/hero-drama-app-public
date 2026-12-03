@@ -568,12 +568,8 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
           dy: 18,
           child: ListTile(
           leading: SizedBox(
-            width: 58,
+            width: 34,
             child: Row(children: [
-              SizedBox(
-                  width: 22,
-                  child: Text('${i + 1}',
-                      style: TextStyle(fontSize: 16, color: _red, fontWeight: FontWeight.w800))),
               Container(
                 width: 30,
                 height: 30,
@@ -594,6 +590,8 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
           ),
           title: Text(top[i].name, style: const TextStyle(color: _ink)),
           subtitle: Text('${_charName(top[i].charId)} · ${seasonTier(top[i].power * 6)}'),
+          // Same slot and style as ranks 1-5 (right-aligned, 20 pt).
+          trailing: Text('${i + 1}', style: const TextStyle(fontSize: 20, color: _dim, fontWeight: FontWeight.w800)),
         )),
       Center(
         child: Padding(

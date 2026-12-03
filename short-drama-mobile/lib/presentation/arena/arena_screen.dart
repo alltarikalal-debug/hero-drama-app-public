@@ -219,19 +219,27 @@ class _ArenaScreenState extends State<ArenaScreen>
             _reload();
           },
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
+            // Equal fixed height, label on one line: the underline sits at
+            // the row bottom for all three tabs, even at 360 dp.
+            height: 44,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
                 border: Border(
                     bottom: BorderSide(
                         color: on ? _acc : _line,
                         width: on ? 2.5 : 1))),
-            child: Text(label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontFamily: 'Cinzel',
-                    fontSize: 15,
-                    color: on ? _ink : const Color(0xFF8C7660),
-                    fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label,
+                  maxLines: 1,
+                  softWrap: false,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontFamily: 'Cinzel',
+                      fontSize: 15,
+                      color: on ? _ink : const Color(0xFF8C7660),
+                      fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
+            ),
           ),
         ),
       );
