@@ -596,7 +596,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   Widget _buildAppLogo() {
     return Image.asset(
-      'assets/images/app_icon.png',
+      'assets/images/hero_logo.png',
       width: 25.w,
       height: 25.w,
       fit: BoxFit.contain,
