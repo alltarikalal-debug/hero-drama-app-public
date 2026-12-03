@@ -115,7 +115,8 @@ class _BubbleLayerState extends State<BubbleLayer>
   }
 
   @visibleForTesting
-  void debugForgetCatalogue() => _catAt = DateTime.fromMillisecondsSinceEpoch(0);
+  void debugForgetCatalogue() =>
+      _catAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   Future<List<SeriesModel>> _catalogue() async {
     final fresh = DateTime.now().difference(_catAt).inSeconds <
@@ -166,7 +167,9 @@ class _BubbleLayerState extends State<BubbleLayer>
     }
     final w = WeatherService.instance;
     if (w.blocked || w.calm || !mounted) {
-      _logSpawn(w.calm ? 'skip_calm' : (w.blocked ? 'skip_blocked' : 'skip_unmounted'));
+      _logSpawn(w.calm
+          ? 'skip_calm'
+          : (w.blocked ? 'skip_blocked' : 'skip_unmounted'));
       return false;
     }
     if (!_onBrowsingRoute()) {
@@ -210,7 +213,8 @@ class _BubbleLayerState extends State<BubbleLayer>
         if (mounted && _bubbles.contains(b) && !b.popped) _remove(b);
       });
     });
-    _logSpawn('ok spot=${spot.dx.toStringAsFixed(0)},${spot.dy.toStringAsFixed(0)}');
+    _logSpawn(
+        'ok spot=${spot.dx.toStringAsFixed(0)},${spot.dy.toStringAsFixed(0)}');
     setState(() => _bubbles.add(b));
     b.c.forward(from: 0);
     return true;
@@ -228,8 +232,8 @@ class _BubbleLayerState extends State<BubbleLayer>
     }
     final t = b.c.value;
     final startY = size.height + 20;
-    final y = startY +
-        (b.settledAt.dy - startY) * Curves.easeOutCubic.transform(t);
+    final y =
+        startY + (b.settledAt.dy - startY) * Curves.easeOutCubic.transform(t);
     final x = b.settledAt.dx + math.sin(t * 9 + b.x * 7) * 3;
     return Offset(x, y);
   }
@@ -249,8 +253,7 @@ class _BubbleLayerState extends State<BubbleLayer>
     final loY = 56.0;
     final hiY = math.max(loY, screen.height * 0.62);
     Rect rect(double x, double y) => Rect.fromLTWH(x, y, s, h);
-    bool clear(Rect r) {
-      if (BubbleKeepOut.hits(r, pad: 6)) return false;
+    bool freeOfBubbles(Rect r) {
       for (final b in _bubbles) {
         if (r.overlaps(Rect.fromLTWH(
             b.settledAt.dx - 8, b.settledAt.dy - 8, s + 16, h + 16))) {
@@ -260,6 +263,20 @@ class _BubbleLayerState extends State<BubbleLayer>
       return true;
     }
 
+    bool clear(Rect r) => freeOfBubbles(r) && !BubbleKeepOut.hits(r, pad: 6);
+
+    // A screen can reserve a home for the bubble (Profile's header). Take the
+    // first reserved slot whose bubble sits clear of every keep-out.
+    for (final slot in BubbleKeepOut.slots) {
+      final cand = Rect.fromLTWH(
+          (slot.left + slot.width / 2 - s / 2).clamp(loX, math.max(loX, hiX)),
+          (slot.top + slot.height / 2 - h / 2).clamp(loY, math.max(loY, hiY)),
+          s,
+          h);
+      // A reserved slot is the screen saying "the bubble lives here", so it
+      // wins over keep-out; only another bubble can veto it.
+      if (freeOfBubbles(cand)) return cand.topLeft;
+    }
     for (var i = 0; i < 120; i++) {
       final r = rect(loX + _rand.nextDouble() * (hiX - loX),
           loY + _rand.nextDouble() * (hiY - loY));
@@ -289,8 +306,8 @@ class _BubbleLayerState extends State<BubbleLayer>
       b.offer = true;
       b.at = p;
     });
-    final coin =
-        await (BubbleLayer.claimOverride ?? DramaService.instance.claimLanternCoin)();
+    final coin = await (BubbleLayer.claimOverride ??
+        DramaService.instance.claimLanternCoin)();
     await LevelService().recordBonusXp(8);
     AudioService.instance?.sfx('success');
     if (!mounted) return;
@@ -441,8 +458,8 @@ class _BubbleLayerState extends State<BubbleLayer>
                   onTap: () => _open(b),
                   child: Container(
                     width: 180,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
                       color: const Color(0xEE1B1020),
                       borderRadius: BorderRadius.circular(14),
@@ -482,9 +499,8 @@ class _BubbleLayerState extends State<BubbleLayer>
           if (_flying) {
             final t = Curves.easeInCubic.transform(_fly.value);
             final x = _from.dx + (_to.dx - _from.dx) * t;
-            final y = _from.dy +
-                (_to.dy - _from.dy) * t -
-                math.sin(t * math.pi) * 60;
+            final y =
+                _from.dy + (_to.dy - _from.dy) * t - math.sin(t * math.pi) * 60;
             kids.add(Positioned(
               left: x - 14,
               top: y - 14,

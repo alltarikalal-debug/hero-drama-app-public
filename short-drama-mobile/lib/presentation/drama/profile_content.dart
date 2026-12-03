@@ -272,6 +272,9 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
             ],
           ),
         ),
+        // Reserved bubble home: the header band under the avatar. The rest of
+        // the page is keep-out, so this is the only place a bubble lands here.
+        const BubbleLandingSlot(child: SizedBox(height: 112, width: double.infinity)),
         SizedBox(height: 2.h),
 
         if (!isVip)

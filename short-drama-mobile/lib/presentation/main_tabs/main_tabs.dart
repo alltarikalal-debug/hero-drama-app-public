@@ -30,6 +30,7 @@ import '../drama/profile_content.dart';
 import '../games/games_hub.dart';
 import '../drama/drama_navigation.dart';
 import '../../services/weather_service.dart';
+import '../../widgets/bubble_keepout.dart';
 
 /// Main 5-tab shell: Discover, Shorts, Rewards, My List, Profile.
 ///
@@ -125,7 +126,8 @@ class _MainTabsState extends State<MainTabs>
     // Repeating Home ad (dashboard: "Repeat every N seconds"): checked every 5 s
     // while Home is the visible screen.
     _adTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted || _currentIndex != 0 || !_isTopRoute() || _appOpenPending) return;
+      if (!mounted || _currentIndex != 0 || !_isTopRoute() || _appOpenPending)
+        return;
       ImageAdService.instance.triggerRepeat(context);
     });
   }
@@ -159,9 +161,9 @@ class _MainTabsState extends State<MainTabs>
       return;
     }
     await Navigator.of(context).push(MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => const CharacterChoiceScreen()));
-    if (mounted && svc.choice == null) await svc.choose(CharacterService.classicId);
+        fullscreenDialog: true, builder: (_) => const CharacterChoiceScreen()));
+    if (mounted && svc.choice == null)
+      await svc.choose(CharacterService.classicId);
     if (mounted) await CharacterSplash.maybeShow(context);
   }
 
@@ -279,6 +281,8 @@ class _MainTabsState extends State<MainTabs>
 
   @override
   Widget build(BuildContext context) {
+    // Keep-out zones read this: only the visible tab's zones count.
+    BubbleKeepOut.currentTab = _currentIndex;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return PopScope(
@@ -289,56 +293,59 @@ class _MainTabsState extends State<MainTabs>
       child: Scaffold(
         backgroundColor: AppTheme.pageBackground(isDark),
         body: Stack(children: [
-         Column(
-          children: [
-            if (_currentIndex != 5)
-            _CollapsingHeader(
-              controller: _headerController,
-              title: _tabTitles[_currentIndex],
-              progress: _cwProgress,
-            ),
-            Expanded(
-              child: NotificationListener<ScrollNotification>(
-                onNotification: _onHomeScroll,
-                child: IndexedStack(
-                  index: _currentIndex,
-                  children: _tabs,
+          Column(
+            children: [
+              if (_currentIndex != 5)
+                _CollapsingHeader(
+                  controller: _headerController,
+                  title: _tabTitles[_currentIndex],
+                  progress: _cwProgress,
+                ),
+              Expanded(
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: _onHomeScroll,
+                  child: IndexedStack(
+                    index: _currentIndex,
+                    children: [
+                      for (var i = 0; i < _tabs.length; i++)
+                        BubbleTabScope(index: i, child: _tabs[i]),
+                    ],
+                  ),
+                ),
+              ),
+              MainTabBar(
+                currentIndex: _currentIndex,
+                onTap: _onTabTapped,
+                isDark: isDark,
+              ),
+            ],
+          ),
+          // The companion walks in on each tab (not over Shorts video) and
+          // walks out again. Nothing in Classic.
+          if (_currentIndex != 1 && _currentIndex != 5)
+            Positioned(
+              left: 0,
+              bottom: 64,
+              child: IgnorePointer(
+                ignoring: false,
+                child: GestureDetector(
+                  onTap: _offerResume
+                      ? () {
+                          _resumeShown = true;
+                          DramaNav.openSeriesById(context, _resumeSeriesId!);
+                        }
+                      : null,
+                  child: CharacterPeek(
+                    key: ValueKey(_offerResume ? 'resume-peek' : 'tab-peek'),
+                    line: _offerResume
+                        ? CharacterLines.of('continue', salt: 0)
+                        : _peekLines[_currentIndex],
+                    pose: _currentIndex == 2 ? 'celebrate' : 'greeting',
+                    height: 150,
+                  ),
                 ),
               ),
             ),
-            MainTabBar(
-              currentIndex: _currentIndex,
-              onTap: _onTabTapped,
-              isDark: isDark,
-            ),
-          ],
-         ),
-         // The companion walks in on each tab (not over Shorts video) and
-         // walks out again. Nothing in Classic.
-         if (_currentIndex != 1 && _currentIndex != 5)
-           Positioned(
-             left: 0,
-             bottom: 64,
-             child: IgnorePointer(
-               ignoring: false,
-               child: GestureDetector(
-                 onTap: _offerResume
-                     ? () {
-                         _resumeShown = true;
-                         DramaNav.openSeriesById(context, _resumeSeriesId!);
-                       }
-                     : null,
-                 child: CharacterPeek(
-                   key: ValueKey(_offerResume ? 'resume-peek' : 'tab-peek'),
-                   line: _offerResume
-                       ? CharacterLines.of('continue', salt: 0)
-                       : _peekLines[_currentIndex],
-                   pose: _currentIndex == 2 ? 'celebrate' : 'greeting',
-                   height: 150,
-                 ),
-               ),
-             ),
-           ),
         ]),
       ),
     );

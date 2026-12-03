@@ -10,14 +10,41 @@ import 'package:flutter/widgets.dart';
 class BubbleKeepOut {
   BubbleKeepOut._();
 
-  static final Map<Object, Rect? Function()> _zones = <Object, Rect? Function()>{};
+  static final Map<Object, Rect? Function()> _zones =
+      <Object, Rect? Function()>{};
 
   /// True while a full-screen ad is up (the dashboard image ad, which covers
   /// most of the screen). No bubble is drawn or spawned then: the ad is paid
   /// inventory and a poster bubble sat on its headline.
   static final ValueNotifier<bool> adShowing = ValueNotifier<bool>(false);
 
+  /// Places a screen reserves for a bubble (Profile's header under the
+  /// avatar). A reserved slot is not a keep-out: a bubble lands there first.
+  static final Map<Object, Rect? Function()> _slots =
+      <Object, Rect? Function()>{};
+
   static void register(Object key, Rect? Function() rect) => _zones[key] = rect;
+
+  static void registerSlot(Object key, Rect? Function() rect) =>
+      _slots[key] = rect;
+
+  static void unregisterSlot(Object key) => _slots.remove(key);
+
+  /// The tab the viewer is on, set by the tab bar. Zones and slots inside a
+  /// [BubbleTabScope] only count while their own tab is the visible one: an
+  /// IndexedStack keeps every tab mounted, and without this the hidden tabs'
+  /// zones would cover the visible tab and no bubble could ever land.
+  static int currentTab = 0;
+
+  /// Reserved landing rects that are on screen right now.
+  static List<Rect> get slots {
+    final out = <Rect>[];
+    for (final f in _slots.values) {
+      final r = f();
+      if (r != null && !r.isEmpty) out.add(r);
+    }
+    return out;
+  }
 
   static void unregister(Object key) => _zones.remove(key);
 
@@ -43,7 +70,10 @@ class BubbleKeepOut {
   }
 
   @visibleForTesting
-  static void clear() => _zones.clear();
+  static void clear() {
+    _zones.clear();
+    _slots.clear();
+  }
 }
 
 /// Marks a piece of UI a bubble must not cover. Reports its rectangle lazily,
@@ -72,10 +102,64 @@ class _BubbleKeepOutZoneState extends State<BubbleKeepOutZone> {
 
   Rect? _rect() {
     if (!mounted) return null;
+    final tab = BubbleTabScope.of(context);
+    if (tab != null && tab != BubbleKeepOut.currentTab) return null;
     final ro = context.findRenderObject();
     if (ro is! RenderBox || !ro.hasSize || !ro.attached) return null;
     final origin = ro.localToGlobal(Offset.zero);
     return origin & ro.size;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// Tags everything under one tab so its keep-out zones and landing slots only
+/// count while that tab is the visible one.
+class BubbleTabScope extends InheritedWidget {
+  const BubbleTabScope({super.key, required this.index, required super.child});
+
+  final int index;
+
+  static int? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<BubbleTabScope>()?.index;
+
+  @override
+  bool updateShouldNotify(BubbleTabScope old) => old.index != index;
+}
+
+/// A place a screen deliberately leaves free for a bubble. The bubble layer
+/// lands here before it looks for a random clean spot, so a screen can give
+/// the bubble a home (Profile's header) instead of losing it entirely.
+class BubbleLandingSlot extends StatefulWidget {
+  const BubbleLandingSlot({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<BubbleLandingSlot> createState() => _BubbleLandingSlotState();
+}
+
+class _BubbleLandingSlotState extends State<BubbleLandingSlot> {
+  @override
+  void initState() {
+    super.initState();
+    BubbleKeepOut.registerSlot(this, _rect);
+  }
+
+  @override
+  void dispose() {
+    BubbleKeepOut.unregisterSlot(this);
+    super.dispose();
+  }
+
+  Rect? _rect() {
+    if (!mounted) return null;
+    final tab = BubbleTabScope.of(context);
+    if (tab != null && tab != BubbleKeepOut.currentTab) return null;
+    final ro = context.findRenderObject();
+    if (ro is! RenderBox || !ro.hasSize || !ro.attached) return null;
+    return ro.localToGlobal(Offset.zero) & ro.size;
   }
 
   @override
