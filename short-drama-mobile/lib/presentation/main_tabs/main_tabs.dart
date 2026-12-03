@@ -146,6 +146,10 @@ class _MainTabsState extends State<MainTabs>
       await _maybeShowCharacterChoice();
       await _maybeShowInterests();
     });
+    // No image ad opens unless Home is the visible tab with nothing above it:
+    // never over Games or a running Snake/Match-3 board.
+    ImageAdService.instance.gate =
+        () => mounted && _currentIndex == 0 && _isTopRoute();
     _appOpenAd();
     // Repeating Home ad (dashboard: "Repeat every N seconds"): checked every 5 s
     // while Home is the visible screen.
@@ -305,6 +309,7 @@ class _MainTabsState extends State<MainTabs>
 
   @override
   void dispose() {
+    ImageAdService.instance.gate = null;
     WeatherService.instance.shortsActive = false;
     _activeTab.dispose();
     TabRouter.unregister(_onTabTapped);

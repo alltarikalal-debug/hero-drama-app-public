@@ -124,6 +124,13 @@ class ImageAdService {
   void noteHomeVisit() => _homeVisits++;
 
   /// True when another image ad may be shown right now.
+  /// Set by the tab shell: true only while Home is the visible tab with no
+  /// route above it. Asked again right before an ad opens, after every await,
+  /// so a tab switch during the fetch (to Games, to a Snake run) cancels the ad.
+  bool Function()? gate;
+
+  bool get _gateOpen => gate?.call() ?? true;
+
   bool get mayShowNow {
     if (_shownThisSession >= _maxPerSessionNow) return false;
     final last = _lastShownAt;
@@ -171,6 +178,7 @@ class ImageAdService {
       final key = 'image_ad_${_dayKey()}_${ad.id}';
       final shownToday = p.getInt(key) ?? 0;
       if (shownToday >= ad.maxPerDay) return;
+      if (!_gateOpen || !context.mounted) return;
       _showing = true;
       _countShown();
       await p.setInt(key, shownToday + 1);
@@ -208,6 +216,7 @@ class ImageAdService {
           showing: _showing || EpisodeAds.instance.isShowing)) {
         return;
       }
+      if (!_gateOpen || !context.mounted) return;
       _showing = true;
       pause?.call();
       if (!context.mounted) return;
