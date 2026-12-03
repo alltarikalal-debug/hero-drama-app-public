@@ -64,6 +64,7 @@ class _ImageAdHostState extends State<_ImageAdHost> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
     return Stack(
       children: [
         const Positioned.fill(
@@ -71,7 +72,13 @@ class _ImageAdHostState extends State<_ImageAdHost> {
             child: ColoredBox(color: Color(0x59000000)),
           ),
         ),
-        Center(
+        // An exact rectangle, so no full-screen widget exists that could
+        // catch a touch outside the panel (tab bar, header, search stay live).
+        Positioned(
+          left: (size.width - size.width * 0.86) / 2,
+          top: (size.height - size.height * 0.72) / 2,
+          width: size.width * 0.86,
+          height: size.height * 0.72,
           child: ImageAdOverlay(ad: widget.ad, onClosed: widget.onClose),
         ),
       ],
@@ -116,6 +123,8 @@ class _ImageAdOverlayState extends State<ImageAdOverlay> {
     final canClose = _left == 0;
     return PopScope(
       canPop: canClose,
+      // Material wraps only the panel: a full-screen Material absorbs every
+      // touch over its whole area, which made the nav bar unreachable.
       child: Material(
         type: MaterialType.transparency,
         child: Center(

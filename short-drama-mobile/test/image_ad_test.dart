@@ -98,4 +98,35 @@ void repeatTests() {
     expect(HeroConfig.imageAdMaxPerSession, 1);
     expect(HeroConfig.imageAdMinGapMinutes, 10);
   });
+
+  testWidgets('taps outside the ad panel reach the app behind it', (t) async {
+    var taps = 0;
+    await t.pumpWidget(MaterialApp(
+        home: Builder(
+            builder: (c) => Scaffold(
+                body: Stack(children: [
+                  Align(
+                      alignment: Alignment.bottomCenter,
+                      child: TextButton(
+                          key: const Key('nav_probe'),
+                          onPressed: () => taps++,
+                          child: const Text('nav'))),
+                  Align(
+                      alignment: Alignment.topLeft,
+                      child: TextButton(
+                          onPressed: () => ImageAdOverlay.show(
+                              c,
+                              ImageAd(
+                                  id: 'a',
+                                  imageUrl: 'asset:assets/posters/p0001.jpg',
+                                  skipSeconds: 0)),
+                          child: const Text('go'))),
+                ])))));
+    await t.tap(find.text('go'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('image_ad_close')), findsOneWidget);
+    await t.tap(find.byKey(const Key('nav_probe')));
+    expect(taps, 1, reason: 'the ad must not swallow taps outside its panel');
+  });
 }

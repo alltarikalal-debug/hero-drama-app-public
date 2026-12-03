@@ -7,7 +7,7 @@ import '../../core/media_url.dart';
 /// stable pseudo-random flag (seeded by its id, so it never reshuffles) so the
 /// badge can be judged visually. Flags are NOT real nationalities. Set to
 /// false once real `country` data exists; explicit data always wins.
-const bool kDemoRandomFlags = true;
+const bool kDemoRandomFlags = false;
 
 const List<String> kDemoCountries = [
   'CN', 'IN', 'KR', 'JP', 'BR', 'MX', 'AR', 'CO', 'NG', 'ZA',

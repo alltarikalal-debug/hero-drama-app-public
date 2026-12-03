@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../core/zt.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/hero_config.dart';
@@ -113,18 +114,18 @@ class _Match3ScreenState extends State<Match3Screen> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
         child: Column(children: [
-          const Text('Match-3 消消乐', style: TextStyle(color: kSnakeGold, fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(zt('消消乐', 'Match-3'), style: TextStyle(color: kSnakeGold, fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           Row(children: [
-            Expanded(child: _chip('SCORE 得分', '${_e.score}', Colors.white)),
+            Expanded(child: _chip(zt('得分', 'SCORE'), '${_e.score}', Colors.white)),
             const SizedBox(width: 8),
-            Expanded(child: _chip('MOVES 步数', '${_e.moves}', kSnakeGold)),
+            Expanded(child: _chip(zt('步数', 'MOVES'), '${_e.moves}', kSnakeGold)),
             const SizedBox(width: 8),
-            Expanded(child: _chip('COINS 金币', '${_e.score ~/ ppc}', Colors.white, coin: true)),
+            Expanded(child: _chip(zt('金币', 'COINS'), '${_e.score ~/ ppc}', Colors.white, coin: true)),
           ]),
           const SizedBox(height: 8),
           Row(children: [
-            const Text('Goal 目标', style: TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(zt('目标', 'Goal'), style: TextStyle(color: Colors.white70, fontSize: 12)),
             const SizedBox(width: 8),
             Expanded(
               child: ClipRRect(
@@ -170,8 +171,8 @@ class _Match3ScreenState extends State<Match3Screen> {
           ),
           const SizedBox(height: 6),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('Best 最高分 $_best', style: const TextStyle(color: Colors.white60, fontSize: 12)),
-            Text('Today 今日 $_earnedToday / $cap', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+            Text('${zt('最高分', 'Best')} $_best', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+            Text('${zt('今日', 'Today')} $_earnedToday / $cap', style: const TextStyle(color: Colors.white60, fontSize: 12)),
           ]),
           Text('Tap a tile, then a neighbour to swap · 1 coin per ${HeroConfig.gamePointsPerCoin} points', style: const TextStyle(color: Colors.white38, fontSize: 11)),
         ]),
@@ -202,7 +203,7 @@ class _Match3ScreenState extends State<Match3Screen> {
         alignment: Alignment.center,
         padding: const EdgeInsets.all(22),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Out of moves 步数用完', style: TextStyle(color: kSnakeGold, fontSize: 22, fontWeight: FontWeight.w800)),
+          Text(zt('步数用完', 'Out of moves'), style: TextStyle(color: kSnakeGold, fontSize: 22, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           Text('Score $score', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
           const SizedBox(height: 10),
@@ -216,7 +217,7 @@ class _Match3ScreenState extends State<Match3Screen> {
             key: const Key('match3_play_again'),
             style: FilledButton.styleFrom(backgroundColor: kSnakeGold, foregroundColor: Colors.black),
             onPressed: _submitting ? null : _restart,
-            child: const Text('Play again 再来一局'),
+            child: Text(zt('再来一局', 'Play again')),
           ),
         ]),
       ),

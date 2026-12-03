@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../core/zt.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
@@ -138,10 +139,10 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
           child: Column(children: [
             Row(children: [
               _roundBtn(Icons.close_rounded, widget.onClose ?? () {}),
-              const Expanded(
+              Expanded(
                 child: Column(children: [
-                  Text('Snake 贪吃蛇', style: TextStyle(color: kSnakeGold, fontSize: 20, fontWeight: FontWeight.w800)),
-                  Text('龙年 · FESTIVE 福', style: TextStyle(color: Colors.white54, fontSize: 11, letterSpacing: 1.2)),
+                  Text(zt('贪吃蛇', 'Snake'), style: TextStyle(color: kSnakeGold, fontSize: 20, fontWeight: FontWeight.w800)),
+                  Text(zt('龙年 · 福', 'FESTIVE'), style: TextStyle(color: Colors.white54, fontSize: 11, letterSpacing: 1.2)),
                 ]),
               ),
               _roundBtn(_phase == _Phase.paused ? Icons.play_arrow_rounded : Icons.pause_rounded, () {
@@ -151,11 +152,11 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
             ]),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: _stat('SCORE 得分', '${_e.score}', Colors.white)),
+              Expanded(child: _stat(zt('得分', 'SCORE'), '${_e.score}', Colors.white)),
               const SizedBox(width: 8),
-              Expanded(child: _stat('BEST 最高分', '$_best', kSnakeGold)),
+              Expanded(child: _stat(zt('最高分', 'BEST'), '$_best', kSnakeGold)),
               const SizedBox(width: 8),
-              Expanded(child: _stat('COINS 金币', '$coinsNow', Colors.white, coin: true)),
+              Expanded(child: _stat(zt('金币', 'COINS'), '$coinsNow', Colors.white, coin: true)),
             ]),
             const SizedBox(height: 10),
             Expanded(
@@ -185,8 +186,8 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                     },
                     child: Stack(children: [
                       Positioned.fill(child: CustomPaint(painter: SnakePainter(engine: _e, t: _t, pulse: _pulse))),
-                      if (_phase == _Phase.ready) _overlay('Tap or swipe to start', '点击或滑动开始'),
-                      if (_phase == _Phase.paused) _overlay('Paused', '已暂停 · tap to resume'),
+                      if (_phase == _Phase.ready) _overlay(zt('点击或滑动开始', 'Tap or swipe to start'), zt('滑动控制方向', 'Swipe to steer')),
+                      if (_phase == _Phase.paused) _overlay(zt('已暂停', 'Paused'), zt('点击继续', 'Tap to resume')),
                       if (_phase == _Phase.over) _rewardCard(ppc, cap),
                     ]),
                   );
@@ -195,8 +196,8 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
             ),
             const SizedBox(height: 8),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              const Text('Swipe to steer · 滑动控制方向', style: TextStyle(color: Colors.white60, fontSize: 12)),
-              Text('Today 今日 $_earnedToday / $cap', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+              Text(zt('滑动控制方向', 'Swipe to steer'), style: TextStyle(color: Colors.white60, fontSize: 12)),
+              Text('${zt('今日', 'Today')} $_earnedToday / $cap', style: const TextStyle(color: Colors.white60, fontSize: 12)),
             ]),
             const SizedBox(height: 4),
           ]),
@@ -245,7 +246,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
         alignment: Alignment.center,
         padding: const EdgeInsets.all(22),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Game over 游戏结束', style: TextStyle(color: kSnakeGold, fontSize: 22, fontWeight: FontWeight.w800)),
+          Text(zt('游戏结束', 'Game over'), style: TextStyle(color: kSnakeGold, fontSize: 22, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           Text('Score $score', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
           const SizedBox(height: 10),
@@ -259,7 +260,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
             key: const Key('snake_play_again'),
             style: FilledButton.styleFrom(backgroundColor: kSnakeGold, foregroundColor: Colors.black),
             onPressed: _submitting ? null : _start,
-            child: const Text('Play again 再来一局'),
+            child: Text(zt('再来一局', 'Play again')),
           ),
         ]),
       ),

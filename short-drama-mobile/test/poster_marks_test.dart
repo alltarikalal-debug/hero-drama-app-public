@@ -31,11 +31,10 @@ void main() {
   });
 
   test('model reads country only when the data has it', () {
-    // Preview mode: every series gets a stable demo flag; explicit data wins.
-    expect(_s('a').country, isNotNull);
-    expect(_s('a').country, _s('a').country);
+    // No invented flags: a series without country data has no flag.
+    expect(kDemoRandomFlags, isFalse);
+    expect(_s('a').country, isNull);
     expect(demoCountryFor('series-lib-1'), demoCountryFor('series-lib-1'));
-    expect(kDemoCountries, contains(_s('a').country));
     expect(_s('b', extra: {'country': 'kr'}).country, 'KR');
   });
 
@@ -59,7 +58,7 @@ void main() {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const ValueKey('poster-logo')), findsNWidgets(3));
-    expect(find.byKey(const ValueKey('country-flag')), findsNWidgets(3));
+    expect(find.byKey(const ValueKey('country-flag')), findsNWidgets(2));
     expect(find.byKey(const ValueKey('episode-count')), findsNWidgets(3));
     expect(find.descendant(of: find.byKey(const ValueKey('episode-count')), matching: find.text('10 EP')), findsNWidgets(3));
     await t.runAsync(() async {

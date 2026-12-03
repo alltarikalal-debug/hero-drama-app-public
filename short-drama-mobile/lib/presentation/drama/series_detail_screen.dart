@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/zt.dart';
 import '../../services/hero/share_service.dart';
 import '../../widgets/character_companion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,6 +52,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
   /// extraction fails).
   Color? _posterTint;
   String? _paletteRequestedFor;
+  final ScrollController _scroll = ScrollController();
 
   void _loadPalette(SeriesModel s) {
     final url = s.posterUrl ?? s.bannerUrl;
@@ -67,6 +69,12 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
   void initState() {
     super.initState();
     DramaService.instance.incrementView('series', widget.seriesId);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   @override
@@ -160,6 +168,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
           onRefresh: () =>
               ref.refresh(seriesDetailProvider(widget.seriesId).future),
           child: ListView(
+            controller: _scroll,
             padding: EdgeInsets.zero,
             children: [
               _hero(s, episodes, isDark, resumeEp, resumeId),
@@ -201,6 +210,27 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                 _relatedSkeleton(isDark),
               SizedBox(height: 4.h),
             ],
+          ),
+        ),
+        // Content scrolls under the status bar: once it has moved, an opaque
+        // strip behind the clock and battery keeps the text from riding
+        // through them. Fades in over the first 60 px of scroll.
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: MediaQuery.of(context).padding.top,
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _scroll,
+              builder: (_, __) {
+                final off = _scroll.hasClients ? _scroll.offset : 0.0;
+                return Opacity(
+                  opacity: (off / 60).clamp(0.0, 1.0),
+                  child: ColoredBox(color: AppTheme.pageBackground(isDark)),
+                );
+              },
+            ),
           ),
         ),
         SafeArea(child: _topBar()),
@@ -337,8 +367,10 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                     padding: EdgeInsets.symmetric(
                         horizontal: 1.5.w, vertical: 0.3.h),
                     child: Text(
-                      '试看 · 本地试播集 / Trial set: ${s.totalEpisodes} bundled '
-                      'episode${s.totalEpisodes == 1 ? '' : 's'}, plays offline',
+                      zt(
+                          '试看 · 本地试播集：${s.totalEpisodes} 集，离线可播',
+                          'Trial set: ${s.totalEpisodes} bundled '
+                              'episode${s.totalEpisodes == 1 ? '' : 's'}, plays offline'),
                       style: TextStyle(
                         color: const Color(0xFFF5F0FF),
                         fontSize: 9.sp,

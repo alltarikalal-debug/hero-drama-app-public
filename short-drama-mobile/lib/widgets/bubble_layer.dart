@@ -325,6 +325,9 @@ class _BubbleLayerState extends State<BubbleLayer>
       // it (the chip above, the banner below), so it only counts when the
       // whole bubble fits inside.
       if (slot.height < h || slot.width < s) continue;
+      // A slot that has scrolled under the header, or down behind the tab bar,
+      // is not a home any more: the bubble would sit on the header or divider.
+      if (!_slotOnScreen(slot, screen)) continue;
       if (freeOfBubbles(cand)) return cand.topLeft;
     }
     for (var i = 0; i < 120; i++) {
@@ -342,6 +345,11 @@ class _BubbleLayerState extends State<BubbleLayer>
     return null;
   }
 
+  /// A reserved slot counts only while all of it is on screen between the
+  /// header band and the tab bar.
+  bool _slotOnScreen(Rect slot, Size screen) =>
+      slot.top >= 56.0 && slot.bottom <= screen.height * 0.82;
+
   /// A bubble was verified clear when it landed, but the page can scroll
   /// under it afterwards. One that now sits on a keep-out (and is not resting
   /// in its reserved slot) leaves instead of covering what the viewer reads.
@@ -355,8 +363,12 @@ class _BubbleLayerState extends State<BubbleLayer>
       final fall = (b.c.value * AppKnobs.bubbleRiseSeconds / BubbleLayer.kFallSeconds);
       if (fall < 1) continue; // still falling in; the landing was verified
       final r = Rect.fromLTWH(b.settledAt.dx, b.settledAt.dy, s, h);
-      final inSlot = slots.any((z) => z.inflate(4).contains(r.center));
+      final inSlot = slots.any(
+          (z) => _slotOnScreen(z, screen) && z.inflate(4).contains(r.center));
       if (!inSlot && BubbleKeepOut.hits(r, pad: 0)) bad.add(b);
+      // A bubble that rests below the header band must stay on screen clear
+      // of it: one pushed up under the header by a scroll leaves.
+      if (r.top < 56.0) bad.add(b);
     }
     if (bad.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {

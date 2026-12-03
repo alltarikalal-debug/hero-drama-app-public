@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../core/zt.dart';
 
+import '../../widgets/bubble_keepout.dart';
 import '../match3/match3_screen.dart';
 import '../snake/snake_screen.dart';
 
@@ -17,7 +19,10 @@ class _GamesHubState extends State<GamesHub> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(children: [
+    // The whole Games page is a keep-out: the board is played with taps and
+    // swipes, so a poster bubble must never rest on it.
+    return BubbleKeepOutZone(
+        child: Stack(children: [
       IndexedStack(index: _i, children: [
         SnakeScreen(isTabActive: widget.isTabActive && _i == 0, onClose: widget.onClose),
         Padding(padding: const EdgeInsets.only(top: 56), child: const Match3Screen()),
@@ -40,15 +45,15 @@ class _GamesHubState extends State<GamesHub> {
           bottom: 56,
           child: Center(child: _toggle()),
         ),
-    ]);
+    ]));
   }
 
   Widget _toggle() => SegmentedButton<int>(
         key: const Key('games_toggle'),
         showSelectedIcon: false,
-        segments: const [
-          ButtonSegment(value: 0, label: Text('Snake 贪吃蛇')),
-          ButtonSegment(value: 1, label: Text('Match-3 消消乐')),
+        segments: [
+          ButtonSegment(value: 0, label: Text(zt('贪吃蛇', 'Snake'))),
+          ButtonSegment(value: 1, label: Text(zt('消消乐', 'Match-3'))),
         ],
         selected: {_i},
         onSelectionChanged: (s) => setState(() => _i = s.first),

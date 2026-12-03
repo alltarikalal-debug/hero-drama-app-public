@@ -11,6 +11,10 @@ import '../services/audio_service.dart';
 class MusicMuteButton extends StatefulWidget {
   const MusicMuteButton({super.key});
 
+  /// A screen with its own top-left field (Search) sets this while it is open,
+  /// so the floating button never sits on its back arrow, field or icon.
+  static final ValueNotifier<bool> hiddenByScreen = ValueNotifier<bool>(false);
+
   @override
   State<MusicMuteButton> createState() => _MusicMuteButtonState();
 }
@@ -31,9 +35,13 @@ class _MusicMuteButtonState extends State<MusicMuteButton>
     final a = AudioService.instance;
     if (a == null) return const SizedBox.shrink();
     return ListenableBuilder(
-      listenable: a,
+      listenable: Listenable.merge([a, MusicMuteButton.hiddenByScreen]),
       builder: (context, _) {
-        if (a.inPlayer || a.splashHolding) return const SizedBox.shrink();
+        if (a.inPlayer ||
+            a.splashHolding ||
+            MusicMuteButton.hiddenByScreen.value) {
+          return const SizedBox.shrink();
+        }
         final muted = a.musicMuted;
         final still =
             muted || (MediaQuery.maybeOf(context)?.disableAnimations ?? false);

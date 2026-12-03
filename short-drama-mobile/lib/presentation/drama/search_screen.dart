@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import '../../widgets/music_mute_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
@@ -30,6 +31,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void initState() {
     super.initState();
     _controller.text = ref.read(searchQueryProvider);
+    WidgetsBinding.instance.addPostFrameCallback(
+        (_) => MusicMuteButton.hiddenByScreen.value = true);
     _loadRecent();
   }
 
@@ -162,6 +165,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   void dispose() {
+    // After the tree unlocks: the button listens to this notifier.
+    Future.microtask(() => MusicMuteButton.hiddenByScreen.value = false);
     _debounce?.cancel();
     _controller.dispose();
     super.dispose();

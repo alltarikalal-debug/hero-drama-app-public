@@ -49,7 +49,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
     for (var i = 0; i < 6; i++) {
       final power = 150 + rnd.nextInt(90);
       out.add(_Opponent(
-        name: names.isEmpty ? '对手 ${i + 1}' : names[i % names.length],
+        name: names.isEmpty ? zt('对手 ${i + 1}', 'Rival ${i + 1}') : names[i % names.length],
         power: power,
         wins: rnd.nextInt(30),
         losses: rnd.nextInt(20),
@@ -78,16 +78,16 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text('擂台暂未开放',
+                Text(zt('擂台暂未开放', 'Arena closed'),
                     style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                        const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
                 const Text('The arena is not open right now.',
                     textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 TextButton(
                     onPressed: () => Navigator.of(context).maybePop(),
-                    child: const Text('返回 / Back')),
+                    child: Text(zt('返回', 'Back'))),
               ]),
             ),
           ),

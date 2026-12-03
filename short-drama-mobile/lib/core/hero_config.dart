@@ -1,3 +1,4 @@
+import 'zt.dart';
 import 'dart:math' as math;
 
 /// Dashboard-tunable settings added in build 1.1.0. They arrive inside
@@ -477,7 +478,8 @@ class HeroConfig {
   static bool get arenaTasteQuiz => _bool(_arena, 'tasteQuiz', true);
 
   /// The emote strip. One phrase set shared with the player's preset danmaku.
-  static const List<String> defaultArenaEmotes = ['加油', '好看', '佩服'];
+  static List<String> get defaultArenaEmotes =>
+      [zt('加油', 'Go!'), zt('好看', 'Great'), zt('佩服', 'Respect')];
   static List<String> get arenaEmotes {
     final v = _arena['emotes'];
     if (v is! List) return defaultArenaEmotes;

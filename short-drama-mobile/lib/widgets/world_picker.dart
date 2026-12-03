@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/zt.dart';
 import '../core/hero_config.dart';
 import '../services/audio_service.dart';
 import '../services/character_service.dart';
@@ -182,7 +183,7 @@ class WorldPicker extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text('Classic 经典', style: TextStyle(color: Colors.white, fontSize: compact ? 16 : 18, fontWeight: FontWeight.w800)),
+                Text(zt('经典', 'Classic'), style: TextStyle(color: Colors.white, fontSize: compact ? 16 : 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
                 Text(compact ? 'Just watch.' : 'The pure watching experience. Just watch.',
                     maxLines: 1,
