@@ -1,6 +1,7 @@
 import '../../core/zt.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../services/pack_characters.dart';
 
 import '../../services/character_service.dart';
 import '../../services/scrapbook_store.dart';
@@ -212,7 +213,7 @@ class _ScrapbookScreenState extends State<ScrapbookScreen> {
     // A frame is a photo: crop the figure to its head and torso so it fills
     // the wide ink frame instead of shrinking to a sliver.
     return Image.asset(
-      ch.asset(pose),
+      PackCharacters.byIdOrNull(ch.id) != null ? ch.avatarAsset : ch.asset(pose),
       key: ValueKey('frame-memory-$pose'),
       fit: BoxFit.cover,
       alignment: Alignment.topCenter,

@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../../services/character_service.dart';
 import '../../services/engagement.dart';
+import '../../services/pack_characters.dart';
+import '../../widgets/pack_character.dart';
 
 /// 5-question taste quiz. Each answer votes for a character; the winner is
 /// offered as the user's world. Stored only on the device.
@@ -59,6 +61,14 @@ class _TasteQuizScreenState extends State<TasteQuizScreen> {
     final id = CharacterService.migrate(quizResult(_votes)) ?? '';
     final c = CharacterService.all.where((x) => x.id == id).firstOrNull;
     return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      if (PackCharacters.byIdOrNull(id) != null) ...[
+        PackCharacterView(
+            key: ValueKey('quiz-char-$id'),
+            characterId: id,
+            moment: PackMoment.greeting,
+            height: 220),
+        const SizedBox(height: 10),
+      ],
       Text(zt('你的世界', 'Your world'), style: TextStyle(color: c?.accent2 ?? Colors.white70)),
       const SizedBox(height: 8),
       Text(c?.name ?? id,

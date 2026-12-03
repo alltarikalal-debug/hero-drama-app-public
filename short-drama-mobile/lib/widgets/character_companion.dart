@@ -33,12 +33,92 @@ Future<ui.Image> _loadImage(String asset) {
   });
 }
 
+/// A companion character on screen. The five pack characters (thunder, viper,
+/// frost, blaze, luna) are drawn by [PackCharacterView], the animated clips,
+/// everywhere this widget is used (chooser, quiz, welcome, world picker,
+/// entry, weather, watch party). The old 600x900 cast art is only a fallback
+/// for an id the pack does not own.
+class AnimatedCharacter extends StatelessWidget {
+  const AnimatedCharacter({
+    super.key,
+    required this.character,
+    this.pose = 'greeting',
+    this.height = 260,
+    this.glow = true,
+    this.particles = true,
+    this.assetOverride,
+    this.accessories = true,
+    this.talking = false,
+  });
+
+  final String? assetOverride;
+  final HeroCharacter character;
+  final String pose;
+  final double height;
+  final bool glow;
+  final bool particles;
+  final bool accessories;
+  final bool talking;
+
+  static PackMoment momentFor(String pose, {bool talking = false}) {
+    if (talking) return PackMoment.talk;
+    switch (pose) {
+      case 'greeting':
+        return PackMoment.greeting;
+      case 'celebrate':
+      case 'chest':
+      case 'present':
+        return PackMoment.celebrate;
+      case 'crying':
+        return PackMoment.sad;
+      case 'angry':
+        return PackMoment.angry;
+      case 'joyful':
+      case 'touched':
+        return PackMoment.joyful;
+      case 'surprised':
+        return PackMoment.surprised;
+      case 'sleepy':
+        return PackMoment.sleepy;
+      default:
+        return PackMoment.idle;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (PackCharacters.enabled && PackCharacters.byIdOrNull(character.id) != null) {
+      // Scales down (never crops or overflows) when the space given is
+      // shorter than [height].
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.bottomCenter,
+        child: PackCharacterView(
+          key: ValueKey('pack-${character.id}-$pose'),
+          characterId: character.id,
+          moment: momentFor(pose, talking: talking),
+          height: height,
+        ),
+      );
+    }
+    return _LegacyAnimatedCharacter(
+      character: character,
+      pose: pose,
+      height: height,
+      glow: glow,
+      particles: particles,
+      assetOverride: assetOverride,
+      accessories: accessories,
+      talking: talking,
+    );
+  }
+}
+
 /// Free in-app idle animation for a transparent character PNG:
 /// breathing, float, strip-warp hair/cloth sway, glow pulse and embers.
 /// Pure Flutter canvas, no paid services. Never place this over the player.
-class AnimatedCharacter extends StatefulWidget {
-  const AnimatedCharacter({
-    super.key,
+class _LegacyAnimatedCharacter extends StatefulWidget {
+  const _LegacyAnimatedCharacter({
     required this.character,
     this.pose = 'greeting',
     this.height = 260,
@@ -61,10 +141,10 @@ class AnimatedCharacter extends StatefulWidget {
   final bool talking;
 
   @override
-  State<AnimatedCharacter> createState() => _AnimatedCharacterState();
+  State<_LegacyAnimatedCharacter> createState() => _AnimatedCharacterState();
 }
 
-class _AnimatedCharacterState extends State<AnimatedCharacter>
+class _AnimatedCharacterState extends State<_LegacyAnimatedCharacter>
     // Two controllers share this state: the idle breath (_c) and the gesture
     // cycle (_gesture). SingleTickerProviderStateMixin allows only one, and the
     // second one threw in debug/test builds.
@@ -107,7 +187,7 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
   }
 
   @override
-  void didUpdateWidget(covariant AnimatedCharacter old) {
+  void didUpdateWidget(covariant _LegacyAnimatedCharacter old) {
     super.didUpdateWidget(old);
     if (old.character.id != widget.character.id ||
         old.pose != widget.pose ||
