@@ -128,6 +128,8 @@ class _MainTabsState extends State<MainTabs>
     _appOpenAd();
     // Repeating Home ad (dashboard: "Repeat every N seconds"): checked every 5 s
     // while Home is the visible screen.
+    // The repeat ad is rate-limited inside the service (one per session, ten
+    // minutes apart, never twice on one Home visit), so this tick only asks.
     _adTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted || _currentIndex != 0 || !_isTopRoute() || _appOpenPending)
         return;
@@ -228,6 +230,9 @@ class _MainTabsState extends State<MainTabs>
       _exitGuard.reset();
       if (index == 0) {
         _loadContinueWatching();
+        // A return to Home is a new visit, but the service still allows only
+        // one ad per session and never twice on the same visit.
+        ImageAdService.instance.noteHomeVisit();
         ImageAdService.instance.trigger(context, 'home');
       }
     }

@@ -25,10 +25,12 @@ class ImageAd {
   factory ImageAd.fromJson(Map<String, dynamic> j) {
     var img = '${j['imageUrl'] ?? ''}';
     if (img.startsWith('/')) {
-      final base = RemoteConfigService.instance.apiBaseUrl.replaceAll(RegExp(r'/$'), '');
+      final base =
+          RemoteConfigService.instance.apiBaseUrl.replaceAll(RegExp(r'/$'), '');
       img = '$base$img';
     }
-    int n(dynamic v, int d) => (v is num) ? v.toInt() : (int.tryParse('$v') ?? d);
+    int n(dynamic v, int d) =>
+        (v is num) ? v.toInt() : (int.tryParse('$v') ?? d);
     return ImageAd(
       id: '${j['id']}',
       imageUrl: img,
@@ -65,7 +67,8 @@ class ImageAdService {
 
   Future<List<ImageAd>> _fetch(String placement) async {
     try {
-      final d = await ApiClient.instance.get('/image-ads', query: {'placement': placement});
+      final d = await ApiClient.instance
+          .get('/image-ads', query: {'placement': placement});
       final raw = d['ads'];
       if (raw is! List) return const [];
       return raw
@@ -85,30 +88,79 @@ class ImageAdService {
 
   final Map<String, DateTime> _lastClosed = {};
 
+  /// Frequency gate. An image ad on Home every few seconds made the app look
+  /// cheap: one per session, never sooner than [minGap] after the last one,
+  /// and never twice on the same Home visit. The slot, the creative and the
+  /// fit are unchanged; this is frequency and placement only.
+  static const Duration minGap = Duration(minutes: 10);
+  static const int maxPerSession = 1;
+
+  int _shownThisSession = 0;
+  DateTime? _lastShownAt;
+  int _homeVisits = 0;
+
+  @visibleForTesting
+  void debugCountShown() => _countShown();
+
+  @visibleForTesting
+  void debugResetFrequency() {
+    _shownThisSession = 0;
+    _lastShownAt = null;
+    _homeVisits = 0;
+  }
+
+  /// Called when the viewer arrives on Home (tab tap or app open), so the
+  /// "never twice in a row on the same visit" rule has a visit to count.
+  void noteHomeVisit() => _homeVisits++;
+
+  /// True when another image ad may be shown right now.
+  bool get mayShowNow {
+    if (_shownThisSession >= maxPerSession) return false;
+    final last = _lastShownAt;
+    if (last != null && DateTime.now().difference(last) < minGap) return false;
+    return true;
+  }
+
+  void _countShown() {
+    _shownThisSession++;
+    _lastShownAt = DateTime.now();
+  }
+
   /// True when [ad] repeats and enough time passed since it was last closed.
-  static bool repeatDue({required int repeatSeconds, DateTime? lastClosed, required DateTime now}) {
+  static bool repeatDue(
+      {required int repeatSeconds,
+      DateTime? lastClosed,
+      required DateTime now}) {
     if (repeatSeconds <= 0) return false;
-    return lastClosed == null || now.difference(lastClosed).inSeconds >= repeatSeconds;
+    return lastClosed == null ||
+        now.difference(lastClosed).inSeconds >= repeatSeconds;
   }
 
   /// Called every few seconds while Home is on screen. Shows the first Home ad
   /// that has a repeat interval, respecting the daily cap.
-  Future<void> triggerRepeat(BuildContext context, {VoidCallback? pause, VoidCallback? resume}) async {
+  Future<void> triggerRepeat(BuildContext context,
+      {VoidCallback? pause, VoidCallback? resume}) async {
     if (_showing || EpisodeAds.instance.isShowing) return;
+    if (!mayShowNow) return;
     try {
-      final ads = (await _fetch('home')).where((a) => a.repeatSeconds > 0).toList();
+      final ads =
+          (await _fetch('home')).where((a) => a.repeatSeconds > 0).toList();
       if (ads.isEmpty || !context.mounted) return;
       final ad = ads.first;
       final now = DateTime.now();
       // First sighting starts the clock: the first repeat comes N seconds after
       // Home is reached, never straight after the app-open ad.
       _lastClosed.putIfAbsent(ad.id, () => now);
-      if (!repeatDue(repeatSeconds: ad.repeatSeconds, lastClosed: _lastClosed[ad.id], now: now)) return;
+      if (!repeatDue(
+          repeatSeconds: ad.repeatSeconds,
+          lastClosed: _lastClosed[ad.id],
+          now: now)) return;
       final p = await SharedPreferences.getInstance();
       final key = 'image_ad_${_dayKey()}_${ad.id}';
       final shownToday = p.getInt(key) ?? 0;
       if (shownToday >= ad.maxPerDay) return;
       _showing = true;
+      _countShown();
       await p.setInt(key, shownToday + 1);
       pause?.call();
       if (!context.mounted) return;
@@ -125,6 +177,7 @@ class ImageAdService {
   Future<void> trigger(BuildContext context, String placement,
       {VoidCallback? pause, VoidCallback? resume}) async {
     if (_showing) return;
+    if (!mayShowNow) return;
     try {
       final ads = await _fetch(placement);
       if (ads.isEmpty || !context.mounted) return;
@@ -148,6 +201,7 @@ class ImageAdService {
       if (!context.mounted) return;
       // Count the show only once the overlay is really on screen, so a failed
       // or pre-empted attempt never burns the daily cap.
+      _countShown();
       final shown = ImageAdOverlay.show(context, ad);
       await p.setInt(key, shownToday + 1);
       await shown;

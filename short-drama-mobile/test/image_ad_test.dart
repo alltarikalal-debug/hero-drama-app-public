@@ -68,4 +68,15 @@ void repeatTests() {
     expect(ImageAdService.repeatDue(repeatSeconds: 15, lastClosed: DateTime(2026, 1, 1, 12, 0, 20), now: now), false);
     expect(ImageAdService.repeatDue(repeatSeconds: 15, lastClosed: DateTime(2026, 1, 1, 12, 0, 10), now: now), true);
   });
+
+  test('frequency gate: one image ad per session, ten minutes apart', () {
+    final s = ImageAdService.instance;
+    s.debugResetFrequency();
+    expect(s.mayShowNow, isTrue);
+    s.debugCountShown();
+    expect(s.mayShowNow, isFalse, reason: 'one per session');
+    expect(ImageAdService.maxPerSession, 1);
+    expect(ImageAdService.minGap, const Duration(minutes: 10));
+    s.debugResetFrequency();
+  });
 }
