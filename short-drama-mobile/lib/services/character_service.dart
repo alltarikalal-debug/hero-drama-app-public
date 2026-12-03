@@ -33,13 +33,36 @@ class HeroCharacter {
     'chest': 'greeting',
     'present': 'greeting',
   };
-  String asset(String pose) =>
-      'assets/characters/$id/${_fallback[pose] ?? pose}.webp';
-  String blinkAsset(String pose) =>
-      'assets/characters/$id/${_fallback[pose] ?? pose}_blink.webp';
-  String talkAsset(String pose) =>
-      'assets/characters/$id/${_fallback[pose] ?? pose}_talk.webp';
-  String get headAsset => 'assets/characters/$id/head.webp';
+  /// Files the pack really has. Anything else a caller asks for (crying,
+  /// watching, touched...) maps to the nearest one, never to a missing file.
+  static const Set<String> _packFiles = {
+    'angry', 'celebrate', 'greeting', 'guide', 'idle', 'joyful', 'portrait',
+    'sad', 'sleepy', 'still', 'surprised', 'talk',
+  };
+  static const Map<String, String> _packPose = {
+    'crying': 'sad',
+    'touched': 'joyful',
+    'watching': 'idle',
+    'nextepisode': 'idle',
+    'chest': 'greeting',
+    'present': 'greeting',
+  };
+  bool get _isPack => PackCharacters.byIdOrNull(id) != null;
+  String get _base => _isPack ? 'assets/characters/pack/$id' : 'assets/characters/$id';
+  String _poseFile(String pose) {
+    if (_isPack) {
+      final m = _packPose[pose] ?? pose;
+      return _packFiles.contains(m) ? m : 'idle';
+    }
+    return _fallback[pose] ?? pose;
+  }
+
+  String asset(String pose) => '$_base/${_poseFile(pose)}.webp';
+  // The pack has no blink or talk frames; callers load these with a
+  // try-load, so a missing file is skipped, not drawn.
+  String blinkAsset(String pose) => '$_base/${_poseFile(pose)}_blink.webp';
+  String talkAsset(String pose) => '$_base/${_poseFile(pose)}_talk.webp';
+  String get headAsset => _isPack ? '$_base/portrait.webp' : 'assets/characters/$id/head.webp';
   /// The avatar for this character: the pack portrait when the pack owns the
   /// id, otherwise the cast art. One rule for every surface, so a face and a
   /// name cannot come from different sets.
@@ -117,6 +140,9 @@ class CharacterService extends ChangeNotifier {
   /// Level 5 and 10 evolution looks are the permanent look from that level on.
   /// Poses do not change them (sway and breathing only).
   String? levelLook(HeroCharacter c) {
+    // Only the old cast has lv5/lv10 art. The pack characters do not, so they
+    // keep their normal pose art at every level instead of a missing file.
+    if (PackCharacters.byIdOrNull(c.id) != null) return null;
     if (_level >= 10) return 'assets/characters/${c.id}/lv10.webp';
     if (_level >= 5) return 'assets/characters/${c.id}/lv5.webp';
     return null;

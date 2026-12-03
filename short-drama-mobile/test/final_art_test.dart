@@ -79,8 +79,9 @@ void main() {
       await svc.ready;
       await svc.choose('huoling');
       svc.setLevel(lv);
-      expect(svc.levelLook(CharacterService.all.first),
-          lv >= 10 ? endsWith('lv10.webp') : lv >= 5 ? endsWith('lv5.webp') : isNull);
+      // The companions are the pack characters, which have no lv5/lv10 art:
+      // they keep their normal pose art (no pointer to a file that is not there).
+      expect(svc.levelLook(CharacterService.all.first), isNull);
       await shot(
           t,
           ColoredBox(
