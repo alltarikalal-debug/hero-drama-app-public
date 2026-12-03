@@ -97,8 +97,14 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
                   // Decorative elements
                   ..._buildDecorativeElements(),
 
-                  // Main photo collage illustration
-                  _buildPhotoCollage(),
+                  // The app's own mark. The photo-collage illustration this screen
+                  // was generated with is not shown.
+                  Image.asset(
+                    'assets/images/hero_logo.png',
+                    width: 62.w,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
                 ],
               ),
             ),
@@ -129,7 +135,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
 
                                 // Headline
                                 Text(
-                                  'Take your photos to\nnew heights',
+                                  'Short dramas,\nwatched your way',
                                   style: AppType.display(
                                     fontSize: 32,
                                     fontWeight: FontWeight.w700,
@@ -331,6 +337,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
     ];
   }
 
+  // ignore: unused_element
   Widget _buildPhotoCollage() {
     return SizedBox(
       width: 100.w,
