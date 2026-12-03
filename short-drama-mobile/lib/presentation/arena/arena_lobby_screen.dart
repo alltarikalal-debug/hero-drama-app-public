@@ -439,6 +439,16 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
     );
   }
 
+  /// The fighter behind an opponent name: the name itself when it is a
+  /// character, otherwise a stable pick for that name.
+  String _charIdFor(String name) {
+    final byName = PackCharacters.byIdOrNull(name.toLowerCase());
+    if (byName != null) return byName.id;
+    final others = PackCharacters.all.toList();
+    if (others.isEmpty) return name;
+    return others[name.hashCode.abs() % others.length].id;
+  }
+
   void _start() {
     final modes = _modes();
     final info = modes.firstWhere((m) => m.mode == _mode,
@@ -447,7 +457,10 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
         builder: (_) => ArenaMatchScreen(
             opponentName: _pick!.name,
             opponentPower: _pick!.power,
-            modeTitle: info.title)));
+            modeTitle: info.title,
+            // The figure the lobby picked for this opponent, so the match
+            // cannot show a different fighter under the same name.
+            opponentCharId: _charIdFor(_pick!.name))));
   }
 }
 

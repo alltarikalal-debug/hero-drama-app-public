@@ -1,0 +1,39 @@
+import 'package:drama_now/core/hero_config.dart';
+import 'package:drama_now/presentation/arena/arena_match_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  testWidgets('the round has a clock, cheers add power, and it ends in a result',
+      (t) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await t.pumpWidget(const MaterialApp(
+        home: ArenaMatchScreen(
+            opponentName: 'Frost',
+            opponentPower: 5,
+            modeTitle: 'Groups')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+
+    // The header names the mode that started, and the round has a clock.
+    expect(find.textContaining('Groups · Round 1 of'), findsOneWidget);
+    expect(find.byKey(const ValueKey('arena-round-clock')), findsOneWidget);
+
+    // Three cheers, then no more.
+    final cheer = HeroConfig.arenaEmotes.first;
+    for (var i = 0; i < 4; i++) {
+      final b = find.byKey(ValueKey('arena-cheer-$cheer'));
+      if (b.evaluate().isNotEmpty) await t.tap(b);
+      await t.pump();
+    }
+    expect(find.textContaining('cheers 3/3'), findsOneWidget);
+
+    // The clock runs out: a result, not a dead screen.
+    await t.pump(const Duration(minutes: 31));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const ValueKey('arena-result')), findsOneWidget);
+    expect(find.text('You won'), findsOneWidget);
+    await t.pump(const Duration(seconds: 2));
+  });
+}
