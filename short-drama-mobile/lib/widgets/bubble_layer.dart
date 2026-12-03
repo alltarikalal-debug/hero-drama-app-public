@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_knobs.dart';
 import '../core/app_navigator.dart';
+import '../routes/app_routes.dart';
 import '../core/qa_autopilot.dart';
 import '../models/drama/series_model.dart';
 import '../presentation/drama/drama_navigation.dart';
@@ -147,8 +148,23 @@ class _BubbleLayerState extends State<BubbleLayer>
   bool _onBrowsingRoute() {
     final route = currentRouteName;
     if (route == null) return true; // unknown yet: behave as before
+    if (route == AppRoutes.qaScreen) {
+      // A QA boot lands on /qa-screen, which stands in for the tab screen named
+      // in QA_START_SCREEN. Treat the browsing tabs as browsing, so a QA run
+      // answers the bubble question instead of always saying skip_route.
+      return _qaTabScreens.contains(qaStartScreenName);
+    }
     return browsingRoutes.contains(route);
   }
+
+  static const _qaTabScreens = <String>{
+    'discover',
+    'shorts',
+    'rewards',
+    'my_list',
+    'profile',
+    'games',
+  };
 
   /// Drops any bubble still rising when the viewer leaves a browsing screen.
   void _clearBubbles() {
