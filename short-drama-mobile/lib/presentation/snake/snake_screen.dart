@@ -323,7 +323,14 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
               ),
             ),
             const SizedBox(height: 6),
-            SizedBox(
+            // While the result card is up the controls are inert and dimmed, so
+            // nothing behind it looks tappable.
+            IgnorePointer(
+              ignoring: _phase == _Phase.over,
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 200),
+                opacity: _phase == _Phase.over ? 0.3 : 1,
+                child: SizedBox(
               height: 118,
               child: Row(children: [
                 Expanded(
@@ -341,6 +348,8 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                   ),
                 ),
               ]),
+            ),
+              ),
             ),
             const SizedBox(height: 2),
           ]),
@@ -417,7 +426,8 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                     // A dimmed backing: the text used to sit straight on the
                     // dragon and lantern art (screen pass, 20:10).
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.55),
+                      // Opaque: the dragon art must not read through the text.
+                      color: const Color(0xF20B0205),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     padding: const EdgeInsets.symmetric(
