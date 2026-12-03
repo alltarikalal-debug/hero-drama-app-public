@@ -7,6 +7,7 @@ import '../presentation/qa/qa_weather.dart';
 import '../presentation/qa/qa_characters.dart';
 import '../presentation/qa/qa_effects.dart';
 import '../presentation/qa/qa_posters.dart';
+import '../presentation/qa/qa_start_screen.dart';
 import '../presentation/legal/legal_screens.dart';
 import '../presentation/legal/legal_extra.dart';
 import '../presentation/maintenance/maintenance_screen.dart';
@@ -17,6 +18,9 @@ import '../presentation/splash_screen/splash_screen.dart';
 import '../presentation/main_tabs/main_tabs.dart';
 import '../presentation/trial/trial_screen.dart';
 import '../presentation/watchparty/watchparty_lobby_screen.dart';
+
+/// QA ONLY: which screen `QA_START_SCREEN` asked for. Empty in shipping builds.
+const String qaStartScreenName = String.fromEnvironment('QA_START_SCREEN');
 
 class AppRoutes {
   static const String initial = '/';
@@ -38,6 +42,7 @@ class AppRoutes {
   static const String qaCharacters = '/qa-characters';
   static const String qaEffects = '/qa-effects';
   static const String qaPosters = '/qa-posters';
+  static const String qaScreen = '/qa-screen';
 
   static Map<String, WidgetBuilder> routes = {
     qaPlacements: (context) => const QaPlacements(),
@@ -45,6 +50,7 @@ class AppRoutes {
     qaCharacters: (context) => const QaCharacters(),
     qaEffects: (context) => const QaEffects(),
     qaPosters: (context) => const QaPosters(),
+    qaScreen: (context) => QaStartScreen(screen: qaStartScreenName),
     initial: (context) => const SplashScreen(),
     splash: (context) => const SplashScreen(),
     home: (context) => const MainTabs(),

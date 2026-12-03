@@ -37,7 +37,10 @@ import '../../widgets/bubble_keepout.dart';
 /// Uses [IndexedStack] so tab widgets stay mounted and Riverpod caches survive
 /// tab switches without refetching.
 class MainTabs extends StatefulWidget {
-  const MainTabs({super.key});
+  const MainTabs({super.key, this.initialIndex = 0});
+
+  /// QA only: open on this tab (a review still should not need a tap chain).
+  final int initialIndex;
 
   @override
   State<MainTabs> createState() => _MainTabsState();
@@ -45,7 +48,7 @@ class MainTabs extends StatefulWidget {
 
 class _MainTabsState extends State<MainTabs>
     with SingleTickerProviderStateMixin {
-  int _currentIndex = 0;
+  late int _currentIndex = widget.initialIndex.clamp(0, 5);
 
   /// Double-back-to-exit window logic (round 5, item 5b).
   final DoubleBackGuard _exitGuard = DoubleBackGuard();

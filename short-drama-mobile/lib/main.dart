@@ -31,6 +31,16 @@ import 'l10n/app_localizations.dart';
 /// the entry point.
 const String _qaStartRoute = String.fromEnvironment('QA_START_ROUTE');
 
+/// QA-only screen entry (`--dart-define=QA_START_SCREEN=arena_lobby`): boots
+/// straight onto that screen. Empty in every shipping build.
+const String _qaStartScreen = String.fromEnvironment('QA_START_SCREEN');
+
+/// The route the app should open on: an explicit QA_START_ROUTE wins, then a
+/// QA_START_SCREEN, then the normal splash entry.
+String get _qaEntry => _qaStartRoute.isNotEmpty
+    ? _qaStartRoute
+    : (_qaStartScreen.isNotEmpty ? AppRoutes.qaScreen : '');
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -98,7 +108,8 @@ void _listenForShareLinks() {
     links.getInitialLink().then((u) {
       if (u != null) HeroShareLinks.handle(u);
     }).catchError((_) {});
-    links.uriLinkStream.listen((u) => HeroShareLinks.handle(u), onError: (_) {});
+    links.uriLinkStream
+        .listen((u) => HeroShareLinks.handle(u), onError: (_) {});
   } catch (_) {}
 }
 
@@ -112,8 +123,10 @@ class MyApp extends StatelessWidget {
             navigatorKey: appNavigatorKey,
             navigatorObservers: [WeatherNavObserver(), routeTracker],
             title: 'HERO DRAMA',
-            theme: AppTheme.lightTheme.copyWith(pageTransitionsTheme: kInkPageTransitions),
-            darkTheme: AppTheme.darkTheme.copyWith(pageTransitionsTheme: kInkPageTransitions),
+            theme: AppTheme.lightTheme
+                .copyWith(pageTransitionsTheme: kInkPageTransitions),
+            darkTheme: AppTheme.darkTheme
+                .copyWith(pageTransitionsTheme: kInkPageTransitions),
             themeMode: themeProvider.themeMode,
             locale: localeProvider.locale,
             localizationsDelegates: const [
@@ -154,19 +167,18 @@ class MyApp extends StatelessWidget {
             // 🚨 END CRITICAL SECTION
             debugShowCheckedModeBanner: false,
             routes: AppRoutes.routes,
-            initialRoute:
-                _qaStartRoute.isEmpty ? AppRoutes.initial : _qaStartRoute,
+            initialRoute: _qaEntry.isEmpty ? AppRoutes.initial : _qaEntry,
             // Flutter builds the default stack for a non-'/' initialRoute as
             // ['/', '/login'], so the splash screen would still mount first and
             // push the world picker over the screen we asked for. For QA runs
             // the stack is exactly the one route.
-            onGenerateInitialRoutes: _qaStartRoute.isEmpty
+            onGenerateInitialRoutes: _qaEntry.isEmpty
                 ? null
                 : (initial) {
-                    final builder = AppRoutes.routes[_qaStartRoute];
+                    final builder = AppRoutes.routes[_qaEntry];
                     return [
                       MaterialPageRoute(
-                        settings: RouteSettings(name: _qaStartRoute),
+                        settings: RouteSettings(name: _qaEntry),
                         builder: builder ?? AppRoutes.routes[AppRoutes.splash]!,
                       ),
                     ];

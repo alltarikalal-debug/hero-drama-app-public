@@ -45,6 +45,8 @@ class DramaNav {
 
   static Future<void> openSearch(BuildContext context) {
     return Navigator.of(context).push(MaterialPageRoute(
+      // Named, so the bubble layer knows this is not a browsing screen.
+      settings: const RouteSettings(name: '/search'),
       builder: (_) => const SearchScreen(),
     ));
   }

@@ -40,6 +40,10 @@ on:
         description: 'QA only: named route to open at launch, e.g. /login (empty = normal splash entry)'
         required: false
         default: ''
+      start_screen:
+        description: 'QA only: boot straight onto one screen (discover, shorts, rewards, my_list, profile, games, arena, arena_lobby, series_detail, player). Empty = normal entry.'
+        required: false
+        default: ''
 permissions:
   contents: read
   actions: read
@@ -59,7 +63,7 @@ jobs:
           HD_ABIS: x86_64
         run: |
           flutter pub get
-          flutter build apk --release --target-platform android-x64 --dart-define=API_BASE_URL=${{ github.event.inputs.api_url }} --dart-define=QA_CAPTURE=true --dart-define=QA_AUTOPILOT=${{ github.event.inputs.autopilot }} --dart-define=QA_SERIES_ID=${{ github.event.inputs.series_id }} --dart-define=QA_START_ROUTE=${{ github.event.inputs.start_route }} --dart-define=QA_COMPANION=${{ github.event.inputs.companion }} --dart-define=QA_WEATHER=${{ github.event.inputs.qa_weather }}
+          flutter build apk --release --target-platform android-x64 --dart-define=API_BASE_URL=${{ github.event.inputs.api_url }} --dart-define=QA_CAPTURE=true --dart-define=QA_AUTOPILOT=${{ github.event.inputs.autopilot }} --dart-define=QA_SERIES_ID=${{ github.event.inputs.series_id }} --dart-define=QA_START_ROUTE=${{ github.event.inputs.start_route }} --dart-define=QA_START_SCREEN=${{ github.event.inputs.start_screen }} --dart-define=QA_COMPANION=${{ github.event.inputs.companion }} --dart-define=QA_WEATHER=${{ github.event.inputs.qa_weather }}
           ls -la build/app/outputs/flutter-apk/
       - uses: actions/upload-artifact@v4
         with:
