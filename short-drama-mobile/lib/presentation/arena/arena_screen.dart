@@ -317,12 +317,24 @@ class _ArenaScreenState extends State<ArenaScreen> {
             ),
             alignment: Alignment.topCenter,
             padding: const EdgeInsets.only(top: 8),
-            child: Text('$rank',
-                style: const TextStyle(
-                    fontFamily: 'serif',
-                    fontSize: 34,
-                    color: Color(0xFFE8C77B),
-                    fontWeight: FontWeight.w700)),
+            child: rank >= 1 && rank <= 3
+                ? Image.asset(
+                    'assets/arena/medal_${const ['gold', 'silver', 'bronze'][rank - 1]}.png',
+                    key: ValueKey('podium-medal-$rank'),
+                    width: 44,
+                    height: 44,
+                    errorBuilder: (_, __, ___) => Text('$rank',
+                        style: const TextStyle(
+                            fontFamily: 'serif',
+                            fontSize: 34,
+                            color: Color(0xFFE8C77B),
+                            fontWeight: FontWeight.w700)))
+                : Text('$rank',
+                    style: const TextStyle(
+                        fontFamily: 'serif',
+                        fontSize: 34,
+                        color: Color(0xFFE8C77B),
+                        fontWeight: FontWeight.w700)),
           ),
           const SizedBox(height: 6),
           Text(p.name,

@@ -106,6 +106,11 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
                 const SmartBackButton(color: _ink),
               ]),
               const SizedBox(height: 6),
+              Image.asset('assets/arena/arena_mark.png',
+                  key: const ValueKey('arena-mark'),
+                  height: 56,
+                  alignment: Alignment.centerLeft,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink()),
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Flexible(
                   child: Text(zt('擂台大厅', 'Arena lobby'),

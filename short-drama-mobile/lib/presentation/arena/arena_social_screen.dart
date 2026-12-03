@@ -34,6 +34,15 @@ Widget _avatar(SocialPlayer p, {double size = 44}) => Container(
 
 /// Friends, challenge rounds, tea houses and hall of fame. Offline demo data,
 /// preset-only interactions, no free text.
+/// Muse's preset group emblems for the tea houses that have one.
+String? _emblemAsset(String id) => switch (id) {
+      't1' => 'assets/arena/group_emblem_lantern.png',
+      't2' => 'assets/arena/group_emblem_moon.png',
+      't3' => 'assets/arena/group_emblem_bamboo.png',
+      't4' => 'assets/arena/group_emblem_cloud.png',
+      _ => null,
+    };
+
 class ArenaSocialScreen extends StatefulWidget {
   const ArenaSocialScreen({super.key, this.now});
   final DateTime? now;
@@ -207,7 +216,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
           key: const ValueKey('duel-stage'),
           height: 170,
           child: Stack(fit: StackFit.expand, children: [
-            Image.asset('assets/art/duel_stage.webp',
+            Image.asset('assets/arena/duel_stage.webp',
                 fit: BoxFit.cover,
                 alignment: const Alignment(0, 0.15),
                 errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF1B2238))),
@@ -285,7 +294,14 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen> {
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Text(h.emblem, style: const TextStyle(fontSize: 28)),
+                  SizedBox(
+                      width: 36,
+                      height: 36,
+                      child: _emblemAsset(h.id) == null
+                          ? Text(h.emblem, style: const TextStyle(fontSize: 28))
+                          : Image.asset(_emblemAsset(h.id)!,
+                              errorBuilder: (_, __, ___) => Text(h.emblem,
+                                  style: const TextStyle(fontSize: 28)))),
                   const SizedBox(width: 10),
                   Expanded(
                       child: Text('${h.name}  $members/${TeaHouse.maxMembers}',
