@@ -363,7 +363,12 @@ class _SplashScreenState extends State<SplashScreen>
               trigger: PaywallTrigger.splashReturning,
             );
             if (!mounted) return;
-            Navigator.pushReplacementNamed(context, '/pricing');
+            // Fail open: a paywall that cannot load packages (server parked,
+            // offline, store not ready) must never hold the app.
+            final hasContent = await _paywallHasPackages();
+            if (!mounted) return;
+            Navigator.pushReplacementNamed(
+                context, hasContent ? '/pricing' : '/home');
           } else {
             Navigator.pushReplacementNamed(context, '/home');
           }
@@ -374,8 +379,24 @@ class _SplashScreenState extends State<SplashScreen>
       } catch (e) {
         // If check fails, show paywall anyway
         debugPrint('⚠️ Error checking pro status: $e');
-        Navigator.pushReplacementNamed(context, '/pricing');
+        // Fail open: an error here is no reason to hold the user on a paywall.
+        if (mounted) Navigator.pushReplacementNamed(context, '/home');
       }
+    }
+  }
+
+  /// True only when the paywall has real packages to show. Any failure, an
+  /// empty offering or a slow store answers false, and the launch continues
+  /// into the app.
+  Future<bool> _paywallHasPackages() async {
+    try {
+      await PaywallPreloadService.instance
+          .preload()
+          .timeout(const Duration(seconds: 5));
+      final o = PaywallPreloadService.instance.cachedOffering;
+      return o != null && o.availablePackages.isNotEmpty;
+    } catch (_) {
+      return false;
     }
   }
 

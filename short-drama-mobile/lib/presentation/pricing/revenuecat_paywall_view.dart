@@ -143,9 +143,9 @@ class _RevenueCatPaywallViewState extends State<RevenueCatPaywallView> {
       );
     }
 
-    if (_loadError != null || _offering == null) {
+    if (_loadError != null || _offering == null || _offering!.availablePackages.isEmpty) {
       final l10n = AppLocalizations.of(context);
-      final message = _loadError ?? l10n?.paywallNoPackages ?? '';
+      final message = l10n?.paywallNoPackages ?? 'Subscriptions are not available right now.';
       return Theme(
         data: AppTheme.darkTheme,
         child: Scaffold(
@@ -165,6 +165,20 @@ class _RevenueCatPaywallViewState extends State<RevenueCatPaywallView> {
                     ),
                   ),
                   const SizedBox(height: 20),
+                  // The way out comes first and is a real button: a paywall
+                  // that cannot load must never be a dead end.
+                  FilledButton(
+                    key: const Key('paywall_continue'),
+                    onPressed: () {
+                      if (widget.onDismiss != null) {
+                        widget.onDismiss!();
+                      } else if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+                    child: const Text('Continue to the app'),
+                  ),
+                  const SizedBox(height: 8),
                   Wrap(
                     alignment: WrapAlignment.center,
                     spacing: 8,
