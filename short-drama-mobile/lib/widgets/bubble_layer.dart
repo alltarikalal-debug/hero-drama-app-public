@@ -111,7 +111,13 @@ class _BubbleLayerState extends State<BubbleLayer>
   }
 
   void _onAdChanged() {
-    if (mounted) setState(() {});
+    // The ad overlay raises and lowers this flag from its own initState and
+    // dispose, which run during a build: setState there throws "called during
+    // build" and leaves the bubble drawn over the ad. Defer one frame.
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @visibleForTesting
