@@ -12,6 +12,11 @@ class BubbleKeepOut {
 
   static final Map<Object, Rect? Function()> _zones = <Object, Rect? Function()>{};
 
+  /// True while a full-screen ad is up (the dashboard image ad, which covers
+  /// most of the screen). No bubble is drawn or spawned then: the ad is paid
+  /// inventory and a poster bubble sat on its headline.
+  static final ValueNotifier<bool> adShowing = ValueNotifier<bool>(false);
+
   static void register(Object key, Rect? Function() rect) => _zones[key] = rect;
 
   static void unregister(Object key) => _zones.remove(key);

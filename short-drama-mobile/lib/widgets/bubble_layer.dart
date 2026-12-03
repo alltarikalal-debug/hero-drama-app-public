@@ -48,10 +48,17 @@ class BubbleLayer extends StatefulWidget {
   static Future<List<SeriesModel>> Function()? catalogueOverride;
   static void Function(SeriesModel)? openOverride;
 
-  /// Poster bubbles never get bigger than this, whatever the screen: 22% of
-  /// the width at 320, so a bubble can never swallow a card or a button.
+  /// Bubble width: 27% of the screen at 320 (86), capped at 104. The old 70px
+  /// circle left the poster and its line unreadable; a bigger squarer bubble
+  /// holds both.
   static double sizeFor(Size screen) =>
-      math.min(80.0, math.max(56.0, screen.width * 0.22));
+      math.min(104.0, math.max(76.0, screen.width * 0.27));
+
+  /// Title strip under the poster.
+  static const double kLabelHeight = 22;
+
+  /// Full bubble height: the poster square plus the title strip.
+  static double heightFor(Size screen) => sizeFor(screen) + kLabelHeight;
 
   /// Edge margin, so a bubble floats instead of hugging the screen border.
   static const double kEdgeMargin = 10;
@@ -75,7 +82,8 @@ class _B {
   bool coin = false;
   bool offer = false; // show the "Watch" chip
   bool settled = false; // stopped drifting: drawn fully opaque
-  Offset at = Offset.zero;
+  Offset at = Offset.zero; // where it was popped (offer chip anchor)
+  Offset settledAt = Offset.zero; // the clean spot it lands on
 }
 
 class _BubbleLayerState extends State<BubbleLayer>
@@ -94,11 +102,16 @@ class _BubbleLayerState extends State<BubbleLayer>
   @override
   void initState() {
     super.initState();
+    BubbleKeepOut.adShowing.addListener(_onAdChanged);
     QaAutopilot.start();
     _timer = Timer.periodic(
         widget.checkEvery ??
             const Duration(seconds: AppKnobs.bubbleCheckSeconds),
         (_) => spawn());
+  }
+
+  void _onAdChanged() {
+    if (mounted) setState(() {});
   }
 
   @visibleForTesting
@@ -147,6 +160,10 @@ class _BubbleLayerState extends State<BubbleLayer>
   }
 
   Future<bool> spawn({bool force = false}) async {
+    if (BubbleKeepOut.adShowing.value) {
+      _logSpawn('skip_ad');
+      return false;
+    }
     final w = WeatherService.instance;
     if (w.blocked || w.calm || !mounted) {
       _logSpawn(w.calm ? 'skip_calm' : (w.blocked ? 'skip_blocked' : 'skip_unmounted'));
@@ -176,13 +193,14 @@ class _BubbleLayerState extends State<BubbleLayer>
       _logSpawn('skip_max_at_once_after_await');
       return false;
     }
-    final lane = _freeLane(MediaQuery.of(context).size);
-    if (lane == null) {
-      _logSpawn('skip_no_free_lane');
+    final spot = _freeSpot(MediaQuery.of(context).size);
+    if (spot == null) {
+      _logSpawn('skip_no_free_spot');
       return false;
     }
     final s = cat[_rand.nextInt(cat.length)];
-    final b = _B(s, lane, this, AppKnobs.bubbleRiseSeconds * 1000);
+    final b = _B(s, _rand.nextDouble(), this, AppKnobs.bubbleRiseSeconds * 1000)
+      ..settledAt = spot;
     b.c.addStatusListener((st) {
       if (st != AnimationStatus.completed || b.popped || b.settled) return;
       // Settle: the bubble stops at the top of its drift, becomes fully
@@ -192,10 +210,7 @@ class _BubbleLayerState extends State<BubbleLayer>
         if (mounted && _bubbles.contains(b) && !b.popped) _remove(b);
       });
     });
-    _logSpawn(_yieldedLane
-        ? 'ok_yielded lane=${lane.toStringAsFixed(3)}'
-        : 'ok lane=${lane.toStringAsFixed(3)}');
-    _yieldedLane = false;
+    _logSpawn('ok spot=${spot.dx.toStringAsFixed(0)},${spot.dy.toStringAsFixed(0)}');
     setState(() => _bubbles.add(b));
     b.c.forward(from: 0);
     return true;
@@ -212,70 +227,53 @@ class _BubbleLayerState extends State<BubbleLayer>
       return Offset(size.width / 2 - s / 2, size.height * 0.45);
     }
     final t = b.c.value;
-    final y = size.height + 20 - t * (size.height * 0.95);
-    final x = _laneX(b, size) + math.sin(t * 11 + b.x * 7) * 6;
+    final startY = size.height + 20;
+    final y = startY +
+        (b.settledAt.dy - startY) * Curves.easeOutCubic.transform(t);
+    final x = b.settledAt.dx + math.sin(t * 9 + b.x * 7) * 3;
     return Offset(x, y);
   }
 
-  /// Resting x for a bubble. [b.x] is 0..1 inside the band the safe margins
-  /// leave free, so a bubble never touches an edge.
-  double _laneX(_B b, Size size) {
-    final s = BubbleLayer.sizeFor(size);
-    final lo = BubbleLayer.kEdgeMargin;
-    final hi = size.width - s - BubbleLayer.kEdgeMargin;
-    if (hi <= lo) return lo;
-    return lo + b.x * (hi - lo);
-  }
-
-  /// Picks a horizontal lane whose whole vertical path is clear of every
-  /// keep-out zone. Returns null when the screen has no free lane right now,
-  /// in which case no bubble spawns: covering the Play button is worse than
-  /// showing one bubble fewer.
-  double? _freeLane(Size screen) {
+  /// Finds a spot where the whole bubble rests on empty screen: no CTA, no
+  /// line of text, no card under it. Returns null when there is no such spot
+  /// right now, in which case the bubble waits for the next tick. Covering the
+  /// Play button or a line the viewer is reading is worse than one bubble
+  /// fewer, so this refuses instead of yielding.
+  Offset? _freeSpot(Size screen) {
     final s = BubbleLayer.sizeFor(screen);
-    final span = screen.width - s - BubbleLayer.kEdgeMargin * 2;
-    if (span <= 0) return null;
-    Rect corridorFor(double cand) {
-      final x = BubbleLayer.kEdgeMargin + cand * span;
-      return Rect.fromLTRB(
-          x - BubbleLayer.kSway, 0, x + s + BubbleLayer.kSway, screen.height);
+    final h = BubbleLayer.heightFor(screen);
+    final loX = BubbleLayer.kEdgeMargin;
+    final hiX = screen.width - s - BubbleLayer.kEdgeMargin;
+    if (hiX <= loX) return null;
+    // The header and the tab bar are never a landing area.
+    final loY = 56.0;
+    final hiY = math.max(loY, screen.height * 0.62);
+    Rect rect(double x, double y) => Rect.fromLTWH(x, y, s, h);
+    bool clear(Rect r) {
+      if (BubbleKeepOut.hits(r, pad: 6)) return false;
+      for (final b in _bubbles) {
+        if (r.overlaps(Rect.fromLTWH(
+            b.settledAt.dx - 8, b.settledAt.dy - 8, s + 16, h + 16))) {
+          return false;
+        }
+      }
+      return true;
     }
 
-    for (var i = 0; i < 24; i++) {
-      final cand = _rand.nextDouble();
-      if (!BubbleKeepOut.hits(corridorFor(cand))) return cand;
+    for (var i = 0; i < 120; i++) {
+      final r = rect(loX + _rand.nextDouble() * (hiX - loX),
+          loY + _rand.nextDouble() * (hiY - loY));
+      if (clear(r)) return r.topLeft;
     }
-    // A random sweep can miss a narrow gap, so walk the band deterministically
-    // before giving up on the screen.
-    for (var i = 0; i <= 48; i++) {
-      final cand = i / 48;
-      if (!BubbleKeepOut.hits(corridorFor(cand))) return cand;
-    }
-    // Nothing is clear: some zone spans the full width (a wide banner, a
-    // shelf's text row, a weather overlay). Refusing forever means the feature
-    // never fires at all, which is worse than a bubble grazing one control, so
-    // take the lane that covers the least. Logged as yielded so QA can see it.
-    var best = 0.5;
-    var bestArea = double.infinity;
-    for (var i = 0; i <= 48; i++) {
-      final cand = i / 48;
-      var area = 0.0;
-      for (final z in BubbleKeepOut.zones) {
-        final overlap = corridorFor(cand).intersect(z.inflate(8));
-        if (!overlap.isEmpty) area += overlap.width * overlap.height;
-      }
-      if (area < bestArea) {
-        bestArea = area;
-        best = cand;
+    // Random sampling can step over a narrow gap; sweep before giving up.
+    for (var y = loY; y <= hiY; y += 6) {
+      for (var x = loX; x <= hiX; x += 6) {
+        final r = rect(x, y);
+        if (clear(r)) return r.topLeft;
       }
     }
-    _yieldedLane = true;
-    return best;
+    return null;
   }
-
-  /// Set when [_freeLane] had to take the least-covered lane because every
-  /// lane was blocked. The next spawn log reports it.
-  bool _yieldedLane = false;
 
   Future<void> _pop(_B b) async {
     if (b.popped) return;
@@ -327,6 +325,7 @@ class _BubbleLayerState extends State<BubbleLayer>
 
   @override
   void dispose() {
+    BubbleKeepOut.adShowing.removeListener(_onAdChanged);
     _timer?.cancel();
     for (final b in _bubbles) {
       b.c.dispose();
@@ -337,63 +336,74 @@ class _BubbleLayerState extends State<BubbleLayer>
 
   Widget _bubble(_B b, Size screen) {
     final s = BubbleLayer.sizeFor(screen);
+    final h = BubbleLayer.heightFor(screen);
+    final label = s >= 88 ? 12.0 : 11.0;
     return Opacity(
-      opacity: b.settled ? 1.0 : 0.82,
+      opacity: b.settled ? 1.0 : 0.9,
       child: SizedBox(
-      width: s,
-      height: s,
-      child: Stack(alignment: Alignment.center, children: [
-        // soft glow
-        Container(
-          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
-            BoxShadow(
-                color: const Color(0xFF8FD8FF).withValues(alpha: 0.45),
-                blurRadius: 16,
-                spreadRadius: 1),
-          ]),
-        ),
-        // the poster, from the live catalogue
-        ClipOval(
-          child: SizedBox(
-            width: s - 6,
-            height: s - 6,
-            child: TileImage(
-              imageUrl: b.series.posterUrl,
-              style: TileImageStyle.cover,
-              borderRadius: 0,
-              fallbackIcon: Icons.movie_rounded,
-              isDark: true,
+        width: s,
+        height: h,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            color: const Color(0xFF160F1D),
+            border: Border.all(
+                color: Colors.white.withValues(alpha: 0.8), width: 1.4),
+            boxShadow: [
+              BoxShadow(
+                  color: const Color(0xFF8FD8FF).withValues(alpha: 0.45),
+                  blurRadius: 14,
+                  spreadRadius: 1),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // the poster, from the live catalogue
+                SizedBox(
+                  height: s,
+                  child: TileImage(
+                    imageUrl: b.series.posterUrl,
+                    style: TileImageStyle.cover,
+                    borderRadius: 0,
+                    fallbackIcon: Icons.movie_rounded,
+                    isDark: true,
+                  ),
+                ),
+                // one legible line of the title under it
+                Container(
+                  height: BubbleLayer.kLabelHeight,
+                  color: const Color(0xF2160F1D),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    b.series.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: label,
+                        fontWeight: FontWeight.w800,
+                        height: 1.1,
+                        decoration: TextDecoration.none),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-        // glass film + rim + highlight
-        IgnorePointer(
-          child: Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                center: const Alignment(-0.35, -0.4),
-                radius: 1.0,
-                colors: [
-                  Colors.white.withValues(alpha: 0.38),
-                  Colors.white.withValues(alpha: 0.04),
-                  const Color(0xFF9AD8FF).withValues(alpha: 0.28),
-                ],
-                stops: const [0.0, 0.55, 1.0],
-              ),
-              border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.75), width: 1.6),
-            ),
-          ),
-        ),
-      ]),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_bubbles.isEmpty || WeatherService.instance.blocked) {
+    if (_bubbles.isEmpty ||
+        WeatherService.instance.blocked ||
+        BubbleKeepOut.adShowing.value) {
       return const SizedBox.shrink();
     }
     final size = MediaQuery.of(context).size;
@@ -421,9 +431,11 @@ class _BubbleLayerState extends State<BubbleLayer>
               ));
             } else if (b.offer) {
               final left = (p.dx - 40).clamp(8.0, size.width - 188.0);
+              final top = (p.dy + BubbleLayer.heightFor(size) + 4)
+                  .clamp(80.0, size.height - 120.0);
               kids.add(Positioned(
                 left: left,
-                top: p.dy.clamp(80.0, size.height - 120.0),
+                top: top,
                 child: GestureDetector(
                   key: ValueKey('bubble-offer-${b.series.id}'),
                   onTap: () => _open(b),

@@ -94,20 +94,22 @@ class _MyListContentState extends ConsumerState<MyListContent> {
         }
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 3.h),
-          child: SizedBox(
-            width: double.infinity,
-            child: Wrap(
-              alignment: WrapAlignment.start,
-              spacing: 3.w,
-              runSpacing: 2.h,
-              children: [
-                for (final e in entries)
-                  ContinueWatchingCard(
-                    entry: e,
-                    width: 44.w,
-                    onTap: () => DramaNav.openSeries(context, e.series),
-                  ),
-              ],
+          child: BubbleKeepOutZone(
+            child: SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.start,
+                spacing: 3.w,
+                runSpacing: 2.h,
+                children: [
+                  for (final e in entries)
+                    ContinueWatchingCard(
+                      entry: e,
+                      width: 44.w,
+                      onTap: () => DramaNav.openSeries(context, e.series),
+                    ),
+                ],
+              ),
             ),
           ),
         );
@@ -127,20 +129,22 @@ class _MyListContentState extends ConsumerState<MyListContent> {
         }
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 3.h),
-          child: SizedBox(
-            width: double.infinity,
-            child: Wrap(
-              alignment: WrapAlignment.start,
-              spacing: 2.w,
-              runSpacing: 2.h,
-              children: [
-                for (final s in series)
-                  SeriesPosterCard(
-                    series: s,
-                    width: 28.5.w,
-                    onTap: () => DramaNav.openSeries(context, s),
-                  ),
-              ],
+          child: BubbleKeepOutZone(
+            child: SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.start,
+                spacing: 2.w,
+                runSpacing: 2.h,
+                children: [
+                  for (final s in series)
+                    SeriesPosterCard(
+                      series: s,
+                      width: 28.5.w,
+                      onTap: () => DramaNav.openSeries(context, s),
+                    ),
+                ],
+              ),
             ),
           ),
         );

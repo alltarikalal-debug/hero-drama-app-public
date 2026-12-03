@@ -110,19 +110,25 @@ class DiscoverContent extends ConsumerWidget {
         return ListView(
           padding: EdgeInsets.only(bottom: 3.h),
           children: [
-            const ContinueWatchingCard(),
-            const _PickedForYou(),
+            // Every CTA, text block and card on this screen is a keep-out
+            // zone. Only the decorative character banner stays free, so a
+            // bubble has somewhere clean to land instead of sitting on words.
+            const BubbleKeepOutZone(child: ContinueWatchingCard()),
+            const BubbleKeepOutZone(child: _PickedForYou()),
             const CharacterBanner(pose: 'greeting', height: 140),
             const BubbleKeepOutZone(child: _PlayNow()),
-            const _ArenaEntry(),
-            const _GenreChips(),
-            const SponsorStrip(),
+            const BubbleKeepOutZone(child: _ArenaEntry()),
+            const BubbleKeepOutZone(child: _GenreChips()),
+            const BubbleKeepOutZone(child: SponsorStrip()),
             if (ref.watch(discoverGenreChipProvider) != null)
-              _GenreResults(genreId: ref.watch(discoverGenreChipProvider)!)
+              BubbleKeepOutZone(
+                  child: _GenreResults(
+                      genreId: ref.watch(discoverGenreChipProvider)!))
             else ...[
               for (var i = 0; i < sections.length; i++) ...[
-                _section(context, ref, sections[i]),
-                if (i == 0) const _BecauseYouWatched(),
+                BubbleKeepOutZone(child: _section(context, ref, sections[i])),
+                if (i == 0)
+                  const BubbleKeepOutZone(child: _BecauseYouWatched()),
               ],
             ],
           ],
@@ -451,7 +457,6 @@ class _PagedSeriesListState extends State<_PagedSeriesList> {
   }
 }
 
-
 /// Compact horizontal tile used inside the "What's Hot" 3-row grid.
 class _HotTile extends StatelessWidget {
   const _HotTile({required this.rank, required this.series, this.onTap});
@@ -663,7 +668,8 @@ class _GenreResults extends ConsumerWidget {
     );
   }
 
-  Widget _results(BuildContext context, WidgetRef ref, AsyncValue<List<SeriesModel>> async) {
+  Widget _results(BuildContext context, WidgetRef ref,
+      AsyncValue<List<SeriesModel>> async) {
     return async.when(
       loading: () => Padding(
         padding: EdgeInsets.all(8.w),
@@ -672,8 +678,7 @@ class _GenreResults extends ConsumerWidget {
       error: (e, __) => NetworkStateView(
         error: e,
         compact: true,
-        onRetry: () =>
-            ref.invalidate(categorySeriesSortedProvider),
+        onRetry: () => ref.invalidate(categorySeriesSortedProvider),
       ),
       data: (items) => items.isEmpty
           ? Padding(
@@ -1005,7 +1010,8 @@ class _ContinueWatchingCardState extends State<ContinueWatchingCard> {
     final e = _entry;
     if (e == null) return const SizedBox.shrink();
     final left = e.durationSeconds > 0
-        ? Duration(seconds: (e.durationSeconds - e.positionSeconds).clamp(0, 1 << 30))
+        ? Duration(
+            seconds: (e.durationSeconds - e.positionSeconds).clamp(0, 1 << 30))
         : null;
     final leftLabel = left == null
         ? ''
@@ -1123,10 +1129,11 @@ class _PickedForYouState extends ConsumerState<_PickedForYou> {
   void initState() {
     super.initState();
     InterestPrefs.genres().then((g) {
-      if (mounted) setState(() {
-        _genres = g;
-        _loaded = true;
-      });
+      if (mounted)
+        setState(() {
+          _genres = g;
+          _loaded = true;
+        });
     });
   }
 

@@ -11,6 +11,7 @@ import '../../services/wakelock_service.dart';
 import '../../widgets/tile_image.dart';
 import '../../widgets/top_toast.dart';
 import 'drama_navigation.dart';
+import '../../widgets/bubble_keepout.dart';
 
 /// Round 4: the Shorts tab is a real vertical feed — full-screen clips
 /// (one per episode) from GET /shorts with cursor pagination, replacing
@@ -272,7 +273,9 @@ class _ShortPageState extends State<_ShortPage> {
     final item = widget.item;
     final c = _controller;
     final videoReady = c != null && c.value.isInitialized && !_failed;
-    return Stack(
+    // Full-bleed video: no clean landing area, so bubbles wait here.
+    return BubbleKeepOutZone(
+        child: Stack(
       fit: StackFit.expand,
       children: [
         if (videoReady)
@@ -329,7 +332,7 @@ class _ShortPageState extends State<_ShortPage> {
           ),
         ),
       ],
-    );
+    ));
   }
 }
 

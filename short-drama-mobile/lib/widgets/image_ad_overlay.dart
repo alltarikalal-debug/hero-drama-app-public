@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/image_ads.dart';
+import 'bubble_keepout.dart';
 import 'custom_image_widget.dart';
 
 /// IMAGE ad covering about 3/4 of the screen with the content behind it still
@@ -50,6 +51,18 @@ class _ImageAdHost extends StatefulWidget {
 }
 
 class _ImageAdHostState extends State<_ImageAdHost> {
+  @override
+  void initState() {
+    super.initState();
+    BubbleKeepOut.adShowing.value = true;
+  }
+
+  @override
+  void dispose() {
+    BubbleKeepOut.adShowing.value = false;
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Stack(

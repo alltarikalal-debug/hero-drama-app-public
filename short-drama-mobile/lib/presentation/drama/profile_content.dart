@@ -29,6 +29,7 @@ import '../app_settings/widgets/email_auth_bottom_sheet.dart';
 import '../app_settings/widgets/sign_in_options_bottom_sheet.dart';
 import 'widgets/coin_balance_header.dart';
 import 'widgets/viewer_badges_card.dart';
+import '../../widgets/bubble_keepout.dart';
 
 /// Profile tab — the account hub.
 class ProfileContent extends ConsumerStatefulWidget {
@@ -209,7 +210,11 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
       }
     }
 
-    return ListView(
+    // The whole profile page is a keep-out zone: it is dense rows of text and
+    // taps with no clean landing area, so a poster bubble waits instead of
+    // sitting on a setting.
+    return BubbleKeepOutZone(
+        child: ListView(
       padding: EdgeInsets.only(top: 2.h, bottom: 4.h),
       children: [
         // ── Identity header ──────────────────────────────────────────────
@@ -415,7 +420,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
             ),
           ),
       ],
-    );
+    ));
   }
 
   Widget _chip(

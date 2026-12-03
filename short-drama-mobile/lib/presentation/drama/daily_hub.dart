@@ -158,7 +158,12 @@ class _DailyHubCardState extends State<DailyHubCard> {
         TextButton(
           key: const Key('char_rec_open'),
           onPressed: () => showCharacterRecommendation(context),
-          child: Text(zt('角色推荐  Pick for me', 'Pick for me')),
+          child: Text(
+            zt('角色推荐  Pick for me', 'Pick for me'),
+            textAlign: TextAlign.center,
+            softWrap: true,
+            maxLines: 2,
+          ),
         ),
         if (_featured != null) ...[
           const Divider(height: 22),
@@ -179,6 +184,7 @@ class _DailyHubCardState extends State<DailyHubCard> {
           const SizedBox(height: 6),
           Text('Finish 3 series in "$qg" this week  ($_qn/3)  +60 XP',
               key: const Key('quest_text'),
+              softWrap: true,
               style: const TextStyle(color: Colors.white, fontSize: 13)),
           const SizedBox(height: 6),
           LinearProgressIndicator(

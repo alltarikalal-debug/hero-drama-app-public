@@ -105,7 +105,8 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
             return ListView(
               padding: EdgeInsets.only(top: 1.h, bottom: 4.h),
               children: [
-                CoinBalanceHeader(balance: state.coinBalance),
+                BubbleKeepOutZone(
+                    child: CoinBalanceHeader(balance: state.coinBalance)),
                 const CharacterBanner(
                     pose: 'celebrate',
                     height: 140,
@@ -119,10 +120,10 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                     nextLevelXp: state.nextLevelXp,
                   ),
                 ),
-                const DailyHubCard(),
+                const BubbleKeepOutZone(child: DailyHubCard()),
                 if (event != null) ...[
                   SizedBox(height: 1.4.h),
-                  _EventBanner(event: event),
+                  BubbleKeepOutZone(child: _EventBanner(event: event)),
                 ],
                 // Round 2 wiring: the backend's streak-grace fields (round 1
                 // item 5) were never parsed by the app, so this warning could
@@ -130,10 +131,11 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                 // check-in today.
                 if (state.streakAtRisk && !state.claimedToday) ...[
                   SizedBox(height: 1.4.h),
-                  const _StreakRiskBanner(),
+                  const BubbleKeepOutZone(child: _StreakRiskBanner()),
                 ],
                 SizedBox(height: 2.h),
-                DailyCheckinStrip(
+                BubbleKeepOutZone(
+                    child: DailyCheckinStrip(
                   days: state.days,
                   bonusCoins: RemoteConfigService.instance.rewardAdCoins,
                   onBonus: () async {
@@ -157,13 +159,13 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                     }
                     await refresh();
                   },
-                ),
+                )),
                 SizedBox(height: 1.h),
                 if (!isPro) ...[
                   Center(
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4.w),
-                      child: const AdBannerWidget(),
+                      child: const BubbleKeepOutZone(child: AdBannerWidget()),
                     ),
                   ),
                   SizedBox(height: 1.h),
