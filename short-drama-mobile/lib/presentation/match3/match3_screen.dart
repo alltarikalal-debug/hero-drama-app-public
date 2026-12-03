@@ -460,10 +460,7 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
     );
   }
 
-  Widget _rewardCard(int ppc) => SingleChildScrollView(
-        padding: const EdgeInsets.all(14),
-        child: _rewardBody(ppc),
-      );
+  Widget _rewardCard(int ppc) => _rewardBody(ppc);
 
   Widget _rewardBody(int ppc) {
     final r = _reward;

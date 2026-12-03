@@ -78,6 +78,8 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
   @override
   void didUpdateWidget(covariant SnakeScreen old) {
     super.didUpdateWidget(old);
+    // A hidden tab must not keep repainting.
+    _ticker.muted = !widget.isTabActive;
     if (!widget.isTabActive && _phase == _Phase.playing) setState(() => _phase = _Phase.paused);
   }
 
@@ -410,10 +412,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
         ),
       );
 
-  Widget _rewardCard(int ppc, int cap) => SingleChildScrollView(
-        padding: const EdgeInsets.all(14),
-        child: _rewardBody(ppc, cap),
-      );
+  Widget _rewardCard(int ppc, int cap) => _rewardBody(ppc, cap);
 
   Widget _rewardBody(int ppc, int cap) {
     final r = _reward;
