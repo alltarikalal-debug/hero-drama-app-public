@@ -5,6 +5,7 @@ import '../../widgets/character_peek.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/arena/arena_social.dart';
+import '../../services/arena/arena_ladder.dart';
 import '../../services/character_expression.dart';
 import '../../services/character_service.dart';
 import '../../services/level_service.dart';
@@ -117,6 +118,9 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
   final _players = seedSocialPlayers();
   int _myPower = 0;
   int _epsToday = 0;
+
+  /// The ladder's season score, from the ledger: it pays for watching.
+  int _season = 0;
   int _streak = 0;
   String? _note;
 
@@ -146,11 +150,18 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
       streak = await LevelService().streak();
       eps = await LevelService().episodesToday(_now);
     } catch (_) {}
+    var season = 0;
+    try {
+      final ledger = await ArenaLadderLedger.open();
+      await ledger.capture();
+      season = ledger.seasonPoints;
+    } catch (_) {}
     if (!mounted) return;
     setState(() {
       _s = s;
       _streak = streak;
       _epsToday = eps;
+      _season = season;
       _myPower = challengePower(minutes: watching ~/ 2, episodes: watching ~/ 10, streak: streak);
     });
   }
@@ -388,8 +399,9 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
             onPressed: () async {
               await s.markRoundPaid(key);
               if (win) {
+                // XP only. The Arena score is the ladder ledger's, and it
+                // pays for watching: a tap must not add to it.
                 await LevelService().recordBonusXp(20, dailyCap: 60);
-                await s.addSeason(20);
                 CharacterExpression.instance.trigger(CharacterMood.surprised);
               }
               if (mounted) setState(() => _note = win ? zt('获胜！经验 +20', 'You win! XP +20') : zt('再接再厉', 'Keep going'));
@@ -430,10 +442,10 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
         )),
       const SizedBox(height: 16),
       Row(children: [
-        _art(_medalFor(s.seasonPoints), size: 34, key: const ValueKey('arena-season-medal')),
+        _art(_medalFor(_season), size: 34, key: const ValueKey('arena-season-medal')),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(zt('赛季段位：${seasonTier(s.seasonPoints)}（${s.seasonPoints} 分）', 'Season rank: ${seasonTier(s.seasonPoints)} (${s.seasonPoints} pts)'), style: const TextStyle(color: _ink)),
+          child: Text(zt('赛季段位：${seasonTier(_season)}（$_season 分）', 'Season rank: ${seasonTier(_season)} ($_season pts)'), style: const TextStyle(color: _ink)),
         ),
       ]),
       if (_note != null) Text(_note!, style: TextStyle(color: _red)),

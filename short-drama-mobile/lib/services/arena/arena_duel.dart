@@ -118,3 +118,12 @@ bool comebackActive({required int mine, required int theirs}) {
   if (deficit <= 0) return false;
   return deficit * 100 >= theirs * HeroConfig.arenaComebackThresholdPct;
 }
+
+/// The Arena's multiplier for a settled round. Winning makes the same
+/// watching worth more; it is never the only way to score, because the ladder
+/// pays for the watching itself.
+double arenaRoundFactor(DuelOutcome outcome) => switch (outcome) {
+      DuelOutcome.win => 1.5,
+      DuelOutcome.draw => 1.25,
+      DuelOutcome.loss => 1.0,
+    };

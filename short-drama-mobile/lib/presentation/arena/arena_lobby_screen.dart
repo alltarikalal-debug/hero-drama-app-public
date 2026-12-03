@@ -16,6 +16,9 @@ import '../../theme/world_theme.dart';
 import '../../services/arena/arena_sound.dart';
 import '../../services/arena/arena_duel.dart';
 import '../../services/arena/arena_social.dart';
+import '../../services/arena/arena_ladder.dart';
+import '../../services/arena/arena_modes.dart';
+import '../../services/level_service.dart';
 import '../../services/arena/arena_watch_clock.dart';
 import 'arena_mute_button.dart';
 import '../../widgets/music_mute_button.dart';
@@ -31,6 +34,7 @@ Color get _panel => _cw(const Color(0xFF1E0A0F), AppTheme.backgroundDarkBlueSeco
 const _ink = Color(0xFFF6EEE2); // primary text
 const _dim = Color(0xFFC4AC94);
 const _gold = Color(0xFFF5C451);
+const _goldDeep = Color(0xFFD4902A); // the value on a bar, one step down from _gold
 Color get _line => _cw(const Color(0xFF785428), AppTheme.accentBlueDark.withValues(alpha: 0.7));
 Color get _red => _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark);
 Color get _paper => _bg;
@@ -57,6 +61,21 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
   bool _musicHeld = false;
 
   ArenaMode? _mode;
+
+  // The ladder's standing, computed by the ledger from verified watching.
+  int _seasonPoints = 0;
+  int _rung = 1;
+  int _toNextRung = 0;
+  int _bestRung = 0;
+  bool _promotedToday = false;
+  int _roundsLeft = 0;
+  int _mineToday = 0;
+
+  /// The house the player belongs to. Assigned from the active character, so
+  /// there is never an empty group and never a join flow.
+  TeaHouse get _house => kTeaHouses.isEmpty
+      ? const TeaHouse('t0', '🏮', 'House', 0, 0)
+      : kTeaHouses[PackCharacters.activeId.hashCode.abs() % kTeaHouses.length];
   _Opponent? _pick;
 
   DateTime get _now => (widget.now ?? DateTime.now)();
@@ -87,6 +106,40 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
     if (ops.isNotEmpty) _pick = ops.first;
     final modes = _modes();
     if (modes.isNotEmpty) _mode = modes.first.mode;
+    _loadStandings();
+  }
+
+  /// Reads the ladder ledger and the round count for the mode tiles. Nothing
+  /// here writes a score: the ledger computes points at read, and the tile
+  /// only shows what it finds.
+  Future<void> _loadStandings() async {
+    try {
+      ArenaLadderLedger.attach();
+      final ledger = await ArenaLadderLedger.open();
+      await ledger.capture();
+      final now = DateTime.now();
+      await ledger.markVisit(now: now);
+      final store = await ArenaSocialStore.open();
+      var left = 0;
+      for (var i = 0; i < HeroConfig.arenaRoundsPerDay; i++) {
+        final slot = DateTime(now.year, now.month, now.day, (i * 8) % 24);
+        if (!store.roundPaid(roundKey(slot))) left += 1;
+      }
+      final mine = await LevelService().episodesToday(now);
+      if (!mounted) return;
+      setState(() {
+        _seasonPoints = ledger.seasonPoints;
+        _rung = ledger.rung;
+        _toNextRung = ledger.episodesToNextRung;
+        _bestRung = ledger.bestRung;
+        _promotedToday = ledger.promotedOn(now);
+        _roundsLeft = left;
+        _mineToday = mine;
+      });
+    } catch (_) {
+      // The tiles still work with their defaults; a read failure must not
+      // block the lobby.
+    }
   }
 
   @override
@@ -240,35 +293,13 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
               if (HeroConfig.arenaPeakMultiplier > 1)
                 ArenaReveal(delay: const Duration(milliseconds: 160), dy: 22, child: _peakCard()),
               if (HeroConfig.arenaPeakMultiplier > 1) const SizedBox(height: 10),
-              Text(zt('选择模式', 'Pick a mode'),
-                  style: const TextStyle(
-                      color: _ink,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6)),
-              const SizedBox(height: 6),
-              for (final mi in _modes().asMap().entries) ...[
-                ArenaReveal(
-                    delay: Duration(milliseconds: 240 + mi.key * 80),
-                    dy: 26,
-                    child: _modeCard(mi.value)),
-                const SizedBox(height: 8),
-              ],
-              const SizedBox(height: 6),
-              Text(zt('今日对手', 'Opponents today'),
-                  style: const TextStyle(
-                      color: _ink,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6)),
-              const SizedBox(height: 6),
-              for (final oe in _opponents.asMap().entries)
-                ArenaReveal(
-                    key: ValueKey('arena-opp-reveal-${oe.value.name}'),
-                    delay: Duration(milliseconds: 520 + math.min(oe.key, 8) * 60),
-                    dy: 20,
-                    child: _opponentRow(oe.value)),
-              const SizedBox(height: 16),
+              _modeRow(),
+              const SizedBox(height: 10),
+              ArenaReveal(
+                  delay: const Duration(milliseconds: 300),
+                  dy: 26,
+                  child: _modePanel()),
+              const SizedBox(height: 14),
               ArenaReveal(delay: const Duration(milliseconds: 1000), dy: 30, child: _startButton()),
               const SizedBox(height: 10),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -428,23 +459,18 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
       _ModeInfo(
         ArenaMode.challenge,
         zt('挑战赛', 'Challenge'),
-        zt('挑一个对手，一回合定胜负', 'Pick one opponent, one round decides it'),
         Icons.sports_kabaddi,
         HeroConfig.arenaChallengeEnabled,
       ),
       _ModeInfo(
         ArenaMode.ladder,
         zt('天梯', 'Ladder'),
-        zt('按分数升段，赛季 ${HeroConfig.arenaSeasonWeeks} 周',
-            'Climb by points, ${HeroConfig.arenaSeasonWeeks}-week season'),
         Icons.stairs,
         HeroConfig.arenaLadderEnabled,
       ),
       _ModeInfo(
         ArenaMode.groups,
         zt('小组赛', 'Groups'),
-        zt('小组目标 ${HeroConfig.arenaGroupGoalEpisodes} 集',
-            'Group goal ${HeroConfig.arenaGroupGoalEpisodes} episodes'),
         Icons.groups,
         HeroConfig.arenaGroupsEnabled,
       ),
@@ -452,45 +478,217 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
     return all.where((m) => m.enabled).toList();
   }
 
-  Widget _modeCard(_ModeInfo m) {
+  /// Three tiles in one row, one line of status each: the entry screen stays
+  /// one screen, and the detail lives in the panel below.
+  Widget _modeRow() {
+    final modes = _modes();
+    if (modes.isEmpty) return const SizedBox.shrink();
+    return Row(children: [
+      for (var i = 0; i < modes.length; i++) ...[
+        if (i > 0) const SizedBox(width: 8),
+        _modeTile(modes[i]),
+      ],
+    ]);
+  }
+
+  Widget _modeTile(_ModeInfo m) {
     final on = _mode == m.mode;
-    return InkWell(
-      key: ValueKey('arena-mode-${m.mode.name}'),
-      onTap: () => setState(() {
-        _mode = m.mode;
-        _pick = null;
-      }),
-      borderRadius: BorderRadius.circular(14),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        decoration: BoxDecoration(
-          color: on ? _cw(const Color(0xFF341210), AppTheme.cardDarkBlue) : _panel,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-              color: on ? _gold : _line, width: on ? 1.6 : 1),
-        ),
-        child: Row(children: [
-          Icon(m.icon, size: 20, color: on ? _gold : _dim),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(m.title,
-                  style: TextStyle(
-                      color: _ink,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700)),
-              const SizedBox(height: 1),
-              Text(m.sub,
-                  style: TextStyle(
-                      color: _dim,
-                      fontSize: 11.5)),
-            ]),
+    return Expanded(
+      child: InkWell(
+        key: ValueKey('arena-mode-${m.mode.name}'),
+        onTap: () {
+          ArenaSound.instance.select();
+          setState(() => _mode = m.mode);
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+          decoration: BoxDecoration(
+            color: on ? _cw(const Color(0xFF341210), AppTheme.cardDarkBlue) : _panel,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: on ? _gold : _line, width: on ? 1.5 : 1),
           ),
-          if (on) const Icon(Icons.check_circle, size: 18, color: _gold),
-        ]),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(m.icon, size: 15, color: on ? _gold : _dim),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(m.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: _ink,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700)),
+              ),
+            ]),
+            const SizedBox(height: 3),
+            Text(_statusLine(m),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    color: on ? _gold : _dim,
+                    fontSize: 10.5,
+                    fontWeight: on ? FontWeight.w700 : FontWeight.w500)),
+          ]),
+        ),
       ),
+    );
+  }
+
+  /// The one line that makes a tile worth tapping: what the mode would give
+  /// the player today.
+  String _statusLine(_ModeInfo m) {
+    switch (m.mode) {
+      case ArenaMode.challenge:
+        return _roundsLeft > 0
+            ? zt('剩 $_roundsLeft 回合', '$_roundsLeft rounds left')
+            : zt('今日已打完', 'No rounds left');
+      case ArenaMode.ladder:
+        if (_promotedToday) return zt('第 $_rung 级 · 晋级', 'Rung $_rung · promoted');
+        return _toNextRung > 0
+            ? zt('第 $_rung 级 · 差 $_toNextRung 集', 'Rung $_rung · $_toNextRung eps')
+            : zt('第 $_rung 级 · 最高', 'Rung $_rung · top');
+      case ArenaMode.groups:
+        final done = groupEpisodesTowardGoal(
+            houseEpisodes: _house.weeklyEpisodes, mine: _mineToday);
+        return zt('$done/${TeaHouse.goal} 集', '$done/${TeaHouse.goal} eps');
+    }
+  }
+
+  /// One panel, the selected mode's detail. Only one is ever on screen.
+  Widget _modePanel() {
+    if (_mode == ArenaMode.ladder) return _ladderPanel();
+    if (_mode == ArenaMode.groups) return _groupPanel();
+    return _opponentPanel();
+  }
+
+  Widget _opponentPanel() {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(zt('今日对手', 'Opponents today'),
+          style: const TextStyle(
+              color: _ink,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6)),
+      const SizedBox(height: 6),
+      for (final oe in _opponents.asMap().entries)
+        ArenaReveal(
+            key: ValueKey('arena-opp-reveal-${oe.value.name}'),
+            delay: Duration(milliseconds: math.min(oe.key, 8) * 60),
+            dy: 20,
+            child: _opponentRow(oe.value)),
+    ]);
+  }
+
+  /// The climb, in episodes. The number that matters is always the next rung,
+  /// never the total: a rung is 2 to 15 episodes away by construction.
+  Widget _ladderPanel() {
+    final days = ladderDaysLeft(DateTime.now());
+    final tier = seasonTier(_seasonPoints);
+    final cur = ArenaLadder.rungStart(_rung);
+    final next = _rung >= ArenaLadder.rungs ? cur : ArenaLadder.rungStart(_rung + 1);
+    final frac = next > cur
+        ? ((_seasonPoints - cur) / (next - cur)).clamp(0.0, 1.0)
+        : 1.0;
+    return Container(
+      key: const ValueKey('arena-ladder-card'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _panel,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.stairs, color: _gold, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(zt('第 $_rung 级 · $tier', 'Rung $_rung · $tier'),
+                key: const ValueKey('arena-ladder-points'),
+                style: const TextStyle(
+                    color: _ink, fontSize: 14, fontWeight: FontWeight.w800)),
+          ),
+          Text(zt('$_seasonPoints 分', '$_seasonPoints pts'),
+              style: TextStyle(color: _goldDeep, fontSize: 12)),
+        ]),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: LinearProgressIndicator(
+            key: const ValueKey('arena-ladder-bar'),
+            value: frac,
+            minHeight: 7,
+            backgroundColor: _line,
+            valueColor: const AlwaysStoppedAnimation<Color>(_gold),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+            _toNextRung > 0
+                ? zt('还差 $_toNextRung 集到第 ${_rung + 1} 级 · 赛季还剩 $days 天',
+                    '$_toNextRung episodes to rung ${_rung + 1} · season ends in $days days')
+                : zt('已到最高级 · 赛季还剩 $days 天',
+                    'Top rung · season ends in $days days'),
+            key: const ValueKey('arena-ladder-days'),
+            style: TextStyle(color: _dim, fontSize: 11.5)),
+        if (_bestRung > _rung) ...[
+          const SizedBox(height: 2),
+          Text(zt('最高到过第 $_bestRung 级', 'Best rung so far: $_bestRung'),
+              style: TextStyle(color: _dim, fontSize: 11)),
+        ],
+      ]),
+    );
+  }
+
+  /// The house's week. The members are the app's own cast, labelled as such:
+  /// no invented strangers and no fake presence.
+  Widget _groupPanel() {
+    final house = _house;
+    final done = groupEpisodesTowardGoal(
+        houseEpisodes: house.weeklyEpisodes, mine: _mineToday);
+    return Container(
+      key: const ValueKey('arena-group-card'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _panel,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+            child: Text('${house.emblem} ${house.name}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    color: _ink, fontSize: 14, fontWeight: FontWeight.w800)),
+          ),
+          Text(zt('$done/${TeaHouse.goal} 集', '$done/${TeaHouse.goal} episodes'),
+              key: const ValueKey('arena-group-count'),
+              style: TextStyle(color: _goldDeep, fontSize: 12)),
+        ]),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: LinearProgressIndicator(
+            key: const ValueKey('arena-group-bar'),
+            value: groupGoalFraction(done),
+            minHeight: 7,
+            backgroundColor: _line,
+            valueColor: const AlwaysStoppedAnimation<Color>(_gold),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(zt('本周 ${house.weeklyEpisodes} 集来自茶馆，你贡献 $_mineToday 集',
+                '${house.weeklyEpisodes} of this week is the house · you added $_mineToday'),
+            style: TextStyle(color: _dim, fontSize: 11.5)),
+        const SizedBox(height: 2),
+        Text(zt('茶馆成员是角色阵容，不是真人', 'House members are the app cast, not strangers'),
+            style: TextStyle(color: _dim, fontSize: 10.5)),
+      ]),
     );
   }
 
@@ -609,10 +807,9 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
 enum ArenaMode { challenge, ladder, groups }
 
 class _ModeInfo {
-  const _ModeInfo(this.mode, this.title, this.sub, this.icon, this.enabled);
+  const _ModeInfo(this.mode, this.title, this.icon, this.enabled);
   final ArenaMode mode;
   final String title;
-  final String sub;
   final IconData icon;
   final bool enabled;
 }

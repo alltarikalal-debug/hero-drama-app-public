@@ -1,6 +1,7 @@
 import 'package:drama_now/presentation/arena/arena_match_screen.dart';
 import 'package:drama_now/presentation/arena/arena_duel_stage.dart';
 import 'package:drama_now/services/arena/arena_modes.dart';
+import 'package:drama_now/services/checkin_streak.dart';
 import 'package:drama_now/services/arena/arena_social.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,7 +42,11 @@ void main() {
     t.view.physicalSize = const Size(1080, 2600);
     t.view.devicePixelRatio = 2.5;
     addTearDown(t.view.reset);
-    SharedPreferences.setMockInitialValues(<String, Object>{'soc_season': 320});
+    // The ladder pays for watching now, so the card reads the ledger: seed a
+    // day of verified watching (100 minutes) rather than a stored score.
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'ladder_base|${dayKey(DateTime.now())}': '6000000,6000000,0',
+    });
     await t.pumpWidget(const MaterialApp(
         home: ArenaMatchScreen(
             opponentName: 'Frost',
@@ -51,7 +56,8 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
     expect(find.byKey(const ValueKey('arena-ladder-card')), findsOneWidget);
-    expect(find.textContaining('320 pts'), findsOneWidget);
+    expect(find.textContaining('100 pts'), findsOneWidget);
+    expect(find.textContaining('Rung 3'), findsOneWidget);
     expect(find.byKey(const ValueKey('arena-ladder-days')), findsOneWidget);
     expect(find.byKey(const ValueKey('arena-group-card')), findsNothing);
     await t.pump(const Duration(seconds: 2));

@@ -14,6 +14,7 @@ import '../../widgets/character_peek.dart';
 import '../../widgets/weather_layer.dart';
 import '../../services/arena/arena_modes.dart';
 import '../../services/arena/arena_duel.dart';
+import '../../services/arena/arena_ladder.dart';
 import '../../services/arena/arena_watch_clock.dart';
 import '../../services/arena/arena_sound.dart';
 import '../../widgets/top_toast.dart';
@@ -108,8 +109,11 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   /// Episodes the viewer has finished, for the group goal.
   int _episodes = 0;
 
-  /// Ladder season points, read from the offline store.
+  /// The ladder's standing, computed from verified watching by the ledger.
+  /// Nothing here is a stored point total: the ledger derives it at read.
   int _seasonPoints = 0;
+  int _rung = 1;
+  int _toNextRung = 0;
 
   /// Which mode this round belongs to: 'challenge', 'ladder' or 'groups'.
   late final String _modeId = widget.modeId;
@@ -214,9 +218,14 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
 
   Future<void> _loadSeason() async {
     try {
-      final store = await ArenaSocialStore.open();
+      final ledger = await ArenaLadderLedger.open();
+      await ledger.capture();
       if (!mounted) return;
-      setState(() => _seasonPoints = store.seasonPoints);
+      setState(() {
+        _seasonPoints = ledger.seasonPoints;
+        _rung = ledger.rung;
+        _toNextRung = ledger.episodesToNextRung;
+      });
     } catch (_) {}
   }
 
@@ -269,7 +278,11 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
       final now = DateTime.now();
       final key = roundKey(now);
       if (!store.roundPaid(key)) {
-        await store.addSeason(_points);
+        // The ladder pays for watching, not for a win. A settled round
+        // multiplies the day's watching at read; it never writes points.
+        final ladder = await ArenaLadderLedger.open();
+        await ladder.capture(now: now);
+        await ladder.noteRoundFactor(now, arenaRoundFactor(_outcome));
         await store.markRoundPaid(key);
       }
       // Coins ride the one balance and the one wallet history. The pay is the
@@ -575,7 +588,8 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                                       fontWeight: FontWeight.w800)),
                               Text(
                                   _over
-                                      ? zt('+$_points 赛季积分', '+$_points season points')
+                                      ? zt('本回合 $_points 分 · 观看加成 ×${arenaRoundFactor(_outcome).toStringAsFixed(2)}',
+                                      'Round $_points · watching ×${arenaRoundFactor(_outcome).toStringAsFixed(2)} today')
                                       : zt('看得越多，战力越高',
                                           'More watching, more power'),
                                   style: const TextStyle(
@@ -822,8 +836,9 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
     );
   }
 
-  /// Ladder: the season the round counts toward. Points are added on settle
-  /// (see [_settle]), so this card is the standing the player can see.
+  /// Ladder: the climb the round counts toward. The rung comes from the
+  /// ledger, which pays for watching and never for a win, so a player who
+  /// duels rarely still finds this card moving.
   Widget _ladderCard() {
     final tier = seasonTier(_seasonPoints);
     final days = ladderDaysLeft(DateTime.now());
@@ -842,13 +857,18 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
           child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(zt('赛季 $tier · $_seasonPoints 分', 'Season $tier · $_seasonPoints pts'),
+                Text(zt('第 $_rung 级 · $tier · $_seasonPoints 分',
+                        'Rung $_rung · $tier · $_seasonPoints pts'),
                     key: const ValueKey('arena-ladder-points'),
                     style: const TextStyle(
                         color: _text,
                         fontSize: 13,
                         fontWeight: FontWeight.w700)),
-                Text(zt('赛季还剩 $days 天', 'Season ends in $days days'),
+                Text(
+                    _toNextRung > 0
+                        ? zt('还差 $_toNextRung 集升级 · 赛季还剩 $days 天',
+                            '$_toNextRung episodes to the next rung · season ends in $days days')
+                        : zt('最高级 · 赛季还剩 $days 天', 'Top rung · season ends in $days days'),
                     key: const ValueKey('arena-ladder-days'),
                     style: const TextStyle(color: _dim, fontSize: 11)),
               ]),
