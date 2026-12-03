@@ -270,12 +270,16 @@ class ArenaSound extends ChangeNotifier with WidgetsBindingObserver {
   @visibleForTesting
   int get playerSilence => _playerSilence;
 
+  /// Test seam: the bed the screens still want while the layer is up.
+  @visibleForTesting
+  String? get ambientWanted => _ambWanted;
+
   /// The episode player is opening: stop the bed now and keep it off until
-  /// [playerSilenceLeave].
+  /// [playerSilenceLeave]. The screens' wanted bed is left alone, so it comes
+  /// back when the player closes.
   void playerSilenceEnter() {
     _playerSilence++;
     _ambStop?.cancel();
-    _ambWanted = null;
     unawaited(_haltAmbient());
   }
 
@@ -317,7 +321,7 @@ class ArenaSound extends ChangeNotifier with WidgetsBindingObserver {
     try {
       if (_ambPlaying == want && (_amb?.playing ?? false)) return;
       final bytes = await _get(want);
-      if (_ambWanted != want || !_enabled) return;
+      if (_ambWanted != want || _playerSilence > 0 || !_enabled) return;
       _amb ??= AudioPlayer();
       await _amb!.setAudioSource(_WavSource(bytes));
       await _amb!.setLoopMode(LoopMode.one);

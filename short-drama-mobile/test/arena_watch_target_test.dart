@@ -146,11 +146,15 @@ void main() {
         reason: 'the player opened with the arena bed still playing');
     expect(ArenaSound.instance.ambientRefs, greaterThanOrEqualTo(2),
         reason: 'the hub and lobby refs are still held while the player runs');
+    expect(ArenaSound.instance.ambientWanted, isNotNull,
+        reason: 'silencing the bed threw away the bed the screens still want');
     gate.complete(true);
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
     expect(ArenaSound.instance.playerSilence, 0,
         reason: 'the bed never came back after the player closed');
+    expect(ArenaSound.instance.ambientWanted, isNotNull,
+        reason: 'no bed is wanted after the player closed');
     await t.pump(const Duration(seconds: 2));
   });
 }
