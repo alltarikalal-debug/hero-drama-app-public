@@ -89,10 +89,19 @@ class _ImageAdHostState extends State<_ImageAdHost> {
 class _ImageAdOverlayState extends State<ImageAdOverlay> {
   late int _left = widget.ad.skipSeconds;
   Timer? _t;
+  Timer? _auto;
+
+  /// An ad can never hold the screen: it closes itself this long after the
+  /// close button becomes available.
+  static const int _autoCloseAfter = 8;
 
   @override
   void initState() {
     super.initState();
+    _auto = Timer(Duration(seconds: widget.ad.skipSeconds + _autoCloseAfter), () {
+      if (!mounted) return;
+      widget.onClosed != null ? widget.onClosed!() : Navigator.of(context).pop();
+    });
     if (_left > 0) {
       _t = Timer.periodic(const Duration(seconds: 1), (t) {
         if (!mounted) return;
@@ -105,6 +114,7 @@ class _ImageAdOverlayState extends State<ImageAdOverlay> {
   @override
   void dispose() {
     _t?.cancel();
+    _auto?.cancel();
     super.dispose();
   }
 
@@ -138,7 +148,7 @@ class _ImageAdOverlayState extends State<ImageAdOverlay> {
                   onTapUp: (d) {
                     // The close target owns a 56dp square in the top-right
                     // corner; a tap there must never open the ad's link.
-                    final close = Rect.fromLTWH(w - 56, 0, 56, 56);
+                    final close = Rect.fromLTWH(w - 124, 0, 124, 60);
                     if (close.contains(d.localPosition)) return;
                     _open();
                   },
@@ -168,21 +178,22 @@ class _ImageAdOverlayState extends State<ImageAdOverlay> {
                     // 52dp touch target, above the body in the Stack, so a
                     // thumb that lands near the X closes the ad instead of
                     // opening its link and leaving the app.
-                    ? SizedBox(
-                        width: 52,
-                        height: 52,
-                        child: IconButton.filled(
-                          key: const Key('image_ad_close'),
-                          style: IconButton.styleFrom(
-                              backgroundColor: Colors.black54,
-                              minimumSize: const Size(52, 52)),
-                          onPressed: () => widget.onClosed != null
-                              ? widget.onClosed!()
-                              : Navigator.of(context).pop(),
-                          icon: const Icon(Icons.close_rounded,
-                              color: Colors.white, size: 26),
-                          tooltip: 'Close',
-                        ),
+                    ? TextButton.icon(
+                        key: const Key('image_ad_close'),
+                        style: TextButton.styleFrom(
+                            backgroundColor: Colors.black87,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(112, 48),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24))),
+                        onPressed: () => widget.onClosed != null
+                            ? widget.onClosed!()
+                            : Navigator.of(context).pop(),
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                        // A word, not just an icon: nobody has to recognise it.
+                        label: const Text('Close',
+                            style: TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.w700)),
                       )
                     : Container(
                         key: const Key('image_ad_countdown'),

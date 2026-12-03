@@ -129,4 +129,12 @@ void repeatTests() {
     await t.tap(find.byKey(const Key('nav_probe')));
     expect(taps, 1, reason: 'the ad must not swallow taps outside its panel');
   });
+
+  testWidgets('an ad closes itself and carries a labelled Close', (t) async {
+    await _open(t, 0);
+    expect(find.text('Close'), findsOneWidget);
+    await t.pump(const Duration(seconds: 9));
+    expect(find.byKey(const Key('image_ad_close')), findsNothing);
+    expect(find.byKey(const Key('image_ad_body')), findsNothing);
+  });
 }
