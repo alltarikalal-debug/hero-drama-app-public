@@ -26,7 +26,7 @@ import 'widgets/coin_balance_header.dart';
 import '../thief/thief_card.dart';
 import 'widgets/daily_checkin_strip.dart';
 import 'widgets/drama_section.dart';
-import 'widgets/missions_section.dart';
+import '../missions/missions_entry_card.dart';
 import 'widgets/reward_task_tile.dart';
 import 'widgets/rewards_premium_banner.dart';
 import 'widgets/series_reward_tile.dart';
@@ -313,31 +313,13 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                       },
                     ),
                   ],
-                  if (config.feature('missions') &&
-                      state.missions.isNotEmpty) ...[
+                  // One missions list in the app: the watch board on Home.
+                  // This tab used to render a second one from GET /rewards
+                  // that paid for the same watching again. No header here -
+                  // the card says "Missions" itself.
+                  if (config.feature('missions')) ...[
                     SizedBox(height: 1.h),
-                    const DramaSectionHeader(
-                        title: 'Daily Missions',
-                        subtitle: 'Finish missions, claim coins'),
-                    MissionsSection(
-                      missions: state.missions,
-                      onClaim: (mission) async {
-                        final coins = await DramaService.instance
-                            .claimMission(mission.slug);
-                        if (!context.mounted) return;
-                        if (coins != null) {
-                          _celebrate();
-                          showTopToastSuccess(context, '+$coins coins!');
-                          context
-                              .read<UserProvider>()
-                              .refreshUserInBackground();
-                        } else {
-                          showTopToastInfo(
-                              context, 'Mission not completed yet');
-                        }
-                        await refresh();
-                      },
-                    ),
+                    const BubbleKeepOutZone(child: MissionsEntryCard()),
                   ],
                   if (config.feature('referrals')) ...[
                     SizedBox(height: 1.h),

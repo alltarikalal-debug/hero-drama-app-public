@@ -1033,6 +1033,54 @@ class MockApi {
           'balance': _balance
         });
       }
+      // Watch missions (lib/services/missions). The client decides a mission is
+      // finished from verified playback; this route owns the once-per-period
+      // guard and the payment. The payment is creditCoins, the one door, so
+      // the caps, the daily ceiling, the wallet history and the header balance
+      // all see it. sourceId is `slug|period`: the day for dailies (cleared
+      // with the coin day), the week for weeklies and `all` for lifetime
+      // (kept in _paidEver). _missionClaims is a second lock for the case where
+      // _paidEver evicts an old id.
+      if (p == '/missions/claim') {
+        _rollDay();
+        final key = '${data['key'] ?? ''}';
+        final slug = '${data['slug'] ?? ''}';
+        final period = '${data['period'] ?? ''}';
+        final coins = (data['coins'] as num?)?.toInt() ?? 0;
+        final daily = data['daily'] == true;
+        // 60 is the largest single mission reward; anything above is not a
+        // claim this build could have earned.
+        if (key.isEmpty ||
+            slug.isEmpty ||
+            period.isEmpty ||
+            coins <= 0 ||
+            coins > 60 ||
+            _missionClaims.containsKey(key)) {
+          return ok({
+            'success': false,
+            'coins': 0,
+            'balance': _balance,
+            'reason': 'duplicate'
+          });
+        }
+        final grant = creditCoins(
+          source: 'mission',
+          sourceId: '$slug|$period',
+          points: coins,
+          daily: daily,
+          type: 'mission_$slug',
+        );
+        if (grant.granted > 0) {
+          _missionClaims[key] = dayKey(clock());
+          _save();
+        }
+        return ok({
+          'success': grant.granted > 0,
+          'coins': grant.granted,
+          'balance': grant.balance,
+          'reason': grant.reason
+        });
+      }
       if (p == '/auth/referral') {
         final code = '${data['code'] ?? ''}'.trim().toUpperCase();
         final mine = '${_rewardsRaw['referralCode'] ?? ''}'.toUpperCase();

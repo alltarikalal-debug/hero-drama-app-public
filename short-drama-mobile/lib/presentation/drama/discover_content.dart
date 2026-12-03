@@ -33,6 +33,7 @@ import 'widgets/series_poster_card.dart';
 import 'widgets/promo_banner.dart';
 import 'widgets/sponsor_strip.dart';
 import '../../widgets/bubble_keepout.dart';
+import '../missions/missions_entry_card.dart';
 import 'package:provider/provider.dart' as prov;
 import '../../services/character_service.dart';
 
@@ -132,6 +133,7 @@ class DiscoverContent extends ConsumerWidget {
                 child: CharacterBanner(pose: 'greeting', height: 140)),
             const BubbleKeepOutZone(child: _PlayNow()),
             const BubbleKeepOutZone(child: _ArenaEntry()),
+            const BubbleKeepOutZone(child: MissionsEntryCard()),
             const BubbleKeepOutZone(child: _GenreChips()),
             const BubbleKeepOutZone(child: SponsorStrip()),
             if (ref.watch(discoverGenreChipProvider) != null)

@@ -65,6 +65,8 @@ import 'widgets/sponsor_watermark.dart';
 import '../../services/episode_ads.dart';
 import 'widgets/player_tutorial_overlay.dart';
 import '../../theme/world_theme.dart';
+import '../../services/character_service.dart';
+import '../../services/missions/watch_log.dart';
 
 /// Worlds mode (a character is active): [world]. Classic: the fixed [classic]
 /// colour exactly as before. No new colour source: [world] is always an
@@ -213,6 +215,13 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   // seek to the end cannot count as watching the episode.
   double _thiefPlayedSec = 0;
   int _thiefLastTickMs = 0;
+
+  // Missions watch seam. _watchMs counts only time that really played (see
+  // _onTick); it is never the player's position, which a seek can move. Its
+  // own counters, no shared state with the thief's above or the Arena clock.
+  int _watchMs = 0;
+  int _watchFlushedMs = 0;
+  int _watchTickAtMs = 0;
 
   // Tick-rebuild gate (round 2, S1): the last values the per-tick setState
   // actually feeds. The progress bars listen to the controller themselves,
@@ -477,6 +486,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     _endHandled = false;
     _thiefPlayedSec = 0;
     _thiefLastTickMs = 0;
+    _watchMs = 0;
+    _watchFlushedMs = 0;
+    _watchTickAtMs = 0;
     _watcherFired.clear();
     _watcherPending = false;
     _watcherPausedSince = false;
@@ -862,6 +874,29 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     } else {
       _thiefLastTickMs = 0;
     }
+    // Missions: same rule, its own counter. A pause, a stall or a backgrounded
+    // app leaves a gap in the ticks, and a gap earns nothing; a seek moves the
+    // position without touching this.
+    final watchNowMs = DateTime.now().millisecondsSinceEpoch;
+    if (playingNow && !c.value.isBuffering) {
+      if (_watchTickAtMs > 0) {
+        final gap = watchNowMs - _watchTickAtMs;
+        if (gap > 0 && gap < 2000) {
+          final speed = c.value.playbackSpeed;
+          _watchMs += (gap * (speed > 0 ? speed : 1.0)).round();
+        }
+      }
+      _watchTickAtMs = watchNowMs;
+    } else {
+      _watchTickAtMs = 0;
+    }
+    // Flush every 15 s so today's minutes survive the app being killed, and so
+    // the minutes mission moves while the player is still open.
+    if (_watchMs - _watchFlushedMs >= 15000) {
+      final delta = (_watchMs - _watchFlushedMs) ~/ 1000;
+      _watchFlushedMs += delta * 1000;
+      if (delta > 0) unawaited(WatchLog.instance.addPlayingSeconds(delta));
+    }
 
     // Arena: one line per playback tick. The clock keeps its own delta and
     // credits only real playback, so this stays cheap and needs no timer.
@@ -910,6 +945,15 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         playedSeconds: _thiefPlayedSec,
         runtimeSeconds: dur.toDouble(),
       ));
+      // Missions: one credit per episode per day, and only when 85% of the
+      // runtime really played. Seek-to-the-end earns nothing.
+      unawaited(WatchLog.instance.episodeFinished(
+        episodeId: _current.id,
+        seriesId: widget.series.id.toString(),
+        worldId: _watchWorldId(),
+        playedSeconds: _watchMs ~/ 1000,
+        runtimeSeconds: dur > 0 ? dur : (_current.durationSeconds ?? 0),
+      ));
 
       ArenaWatchClock.instance.onEpisodeComplete(
         episodeId: _current.id,
@@ -945,6 +989,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
 
   /// Last episode finished: one gold seal per series, with sound.
   Future<void> _onSeriesFinished() async {
+    unawaited(WatchLog.instance.seriesFinished(widget.series.id.toString()));
     final fresh = await SealBook.award(widget.series.id.toString());
     if (!fresh || !mounted) return;
     await LevelService().recordSeriesFinished();
@@ -1241,6 +1286,18 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     }
     if (paused && mounted) {
       showTopToastInfo(context, 'Sleep timer: playback paused');
+    }
+  }
+
+  /// The world this playback belongs to. Classic is a world too, so Classic
+  /// viewers earn the same missions; a screen with no character service counts
+  /// as Classic rather than crashing the player.
+  String _watchWorldId() {
+    try {
+      return context.read<CharacterService>().current?.id ??
+          CharacterService.classicId;
+    } catch (_) {
+      return CharacterService.classicId;
     }
   }
 
