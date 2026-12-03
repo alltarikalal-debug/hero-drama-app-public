@@ -48,7 +48,10 @@ class _MyListContentState extends ConsumerState<MyListContent> {
     // series detail after this page was built).
     ref.listen(myListProvider, (_, __) => _pickStartTab());
     ref.listen(watchHistoryProvider, (_, __) => _pickStartTab());
-    return Column(
+    // The whole page is a keep-out: a bubble cannot land on the tabs or float
+    // in the empty space under the grid, where it read as debris.
+    return BubbleKeepOutZone(
+        child: Column(
       children: [
         SizedBox(height: 1.h),
         _tabs(isDark),
@@ -59,7 +62,7 @@ class _MyListContentState extends ConsumerState<MyListContent> {
               : _collection(),
         ),
       ],
-    );
+    ));
   }
 
   Widget _tabs(bool isDark) {

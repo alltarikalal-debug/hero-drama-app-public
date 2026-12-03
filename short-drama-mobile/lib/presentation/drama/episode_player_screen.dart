@@ -1919,10 +1919,14 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   c.value.isInitialized &&
                   c.value.position.inSeconds <= _cfg.skipIntroWindowSeconds &&
                   c.value.position.inSeconds < _cfg.skipIntroToSeconds)
+                // Centred, clear of the right-hand rail (Share, Settings and
+                // the sponsor badge live there) and of the comment stack.
                 Positioned(
-                  right: 4.w,
+                  left: 0,
+                  right: 0,
                   bottom: 26.h,
-                  child: FilledButton(
+                  child: Center(
+                    child: FilledButton(
                     onPressed: () =>
                         c.seekTo(Duration(seconds: _cfg.skipIntroToSeconds)),
                     style: FilledButton.styleFrom(
@@ -1933,6 +1937,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                     ),
                     child: const Text('Skip Intro',
                         style: TextStyle(fontWeight: FontWeight.w800)),
+                  ),
                   ),
                 ),
 
