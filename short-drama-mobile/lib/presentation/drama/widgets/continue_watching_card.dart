@@ -4,6 +4,7 @@ import 'poster_marks.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../theme/world_theme.dart';
 import '../../../models/drama/watch_history_model.dart';
 import '../../../widgets/tile_image.dart';
 import 'drama_section.dart';
@@ -112,7 +113,8 @@ class ContinueWatchingCard extends StatelessWidget {
                         minHeight: 3,
                         backgroundColor: Colors.white.withValues(alpha: 0.25),
                         valueColor:
-                            const AlwaysStoppedAnimation(Color(0xFFFF5252)),
+                            AlwaysStoppedAnimation(
+                                WorldTheme.accent ?? const Color(0xFFFF5252)),
                       ),
                     ),
                   ],

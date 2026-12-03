@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
+import '../../../theme/world_theme.dart';
 
 import '../../../models/drama/sponsor_model.dart';
 import '../../../providers/drama/drama_providers.dart';
@@ -98,7 +99,9 @@ class _PromoBannerState extends ConsumerState<PromoBanner> {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(3.w, 0.6.h, 3.w, 0.8.h),
                 child: Material(
-                  color: const Color(0xFF2A0A0F),
+                  color: WorldTheme.accent == null
+                      ? const Color(0xFF2A0A0F)
+                      : Color.lerp(WorldTheme.accent!, Colors.black, 0.85)!,
                   borderRadius: BorderRadius.circular(14),
                   child: InkWell(
                     key: ValueKey('promo-${p.id}'),
