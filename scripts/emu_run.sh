@@ -22,7 +22,9 @@ timeout 90 adb pull /sdcard/ui.xml ui_01.xml || true
 i=2
 # Find a node by label in the live UI tree and print its centre "x y".
 findnode() {
-  timeout 60 adb shell uiautomator dump /sdcard/q.xml >/dev/null 2>&1 || true
+  rm -f q.xml
+  timeout 60 adb shell uiautomator dump --compressed /sdcard/q.xml >/dev/null 2>&1 \
+    || timeout 60 adb shell uiautomator dump /sdcard/q.xml >/dev/null 2>&1 || true
   timeout 60 adb pull /sdcard/q.xml q.xml >/dev/null 2>&1 || true
   python3 - "$1" <<'PYX'
 import re,sys,html
@@ -66,6 +68,8 @@ for c in "${CMDS[@]}"; do
       done; quiet=1 ;;
     q:tapt:*) xy=$(findnode "${c#q:tapt:}"); echo "FOUND ${c#q:tapt:} -> $xy"; [ -n "$xy" ] && timeout 60 adb shell input tap $xy; quiet=1; sleep 1 ;;
     tapt:*) xy=$(findnode "${c#tapt:}"); echo "FOUND ${c#tapt:} -> $xy"; [ -n "$xy" ] && timeout 60 adb shell input tap $xy ;;
+    q:snap) shot "shot_$(printf %02d $i)_snap.png"; quiet=1 ;;
+    q:tap:*) timeout 90 adb shell input tap $(echo "${c#q:tap:}" | tr ',' ' '); quiet=1 ;;
     q:*) timeout 90 adb shell ${c#q:}; quiet=1 ;;
     *) timeout 90 adb shell $c ;;
   esac
