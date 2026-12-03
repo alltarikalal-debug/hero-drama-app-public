@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:drama_now/widgets/pack_character.dart';
+import 'package:drama_now/services/pack_characters.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -127,69 +129,34 @@ void main() {
     expect(saved.stickers.length, 1);
   });
 
-  testWidgets('a triggered mood swaps the companion pose and then releases it',
+  testWidgets('a pack companion is drawn by the animated pack clip, with the pose mapped to a moment',
       (t) async {
     _phone(t);
     final svc = await _svc();
     await t.pumpWidget(_wrap(
         Scaffold(
             backgroundColor: Colors.black,
-            body: Center(
-                child: AnimatedCharacter(
-                    character: svc.current!, pose: 'greeting', height: 220))),
+            body: Column(children: [
+              AnimatedCharacter(
+                  key: const ValueKey('a'),
+                  character: svc.current!,
+                  pose: 'greeting',
+                  height: 200),
+              AnimatedCharacter(
+                  key: const ValueKey('b'),
+                  character: svc.current!,
+                  pose: 'crying',
+                  height: 100,
+                  talking: true),
+            ])),
         svc));
     await _settle(t);
-    expect(find.byKey(const ValueKey('char-face-base')), findsOneWidget);
-
-    CharacterExpression.instance.trigger(CharacterMood.surprised);
-    await _settle(t);
-    expect(find.byKey(const ValueKey('char-face-surprised')), findsOneWidget);
-
-    CharacterExpression.instance.clear();
-    await _settle(t);
-    expect(find.byKey(const ValueKey('char-face-base')), findsOneWidget);
-  });
-
-  testWidgets('the companion blinks on its own within a few seconds', (t) async {
-    _phone(t);
-    final svc = await _svc();
-    await t.pumpWidget(_wrap(
-        Scaffold(
-            body: Center(
-                child: AnimatedCharacter(
-                    character: svc.current!, pose: 'greeting', height: 200))),
-        svc));
-    await _settle(t);
-    var sawBlink = false;
-    for (var i = 0; i < 170 && !sawBlink; i++) {
-      await t.pump(const Duration(milliseconds: 50));
-      if (find.byKey(const ValueKey('char-face-blink')).evaluate().isNotEmpty) {
-        sawBlink = true;
-      }
-    }
-    expect(sawBlink, isTrue, reason: 'a blink frame should show within ~8s');
-  });
-
-  testWidgets('talking mouths the talk frame, and stops when it ends', (t) async {
-    _phone(t);
-    final svc = await _svc();
-    await t.pumpWidget(_wrap(
-        Scaffold(
-            body: Center(
-                child: AnimatedCharacter(
-                    character: svc.current!,
-                    pose: 'greeting',
-                    height: 200,
-                    talking: true))),
-        svc));
-    await _settle(t);
-    var sawTalk = false;
-    for (var i = 0; i < 40 && !sawTalk; i++) {
-      await t.pump(const Duration(milliseconds: 50));
-      if (find.byKey(const ValueKey('char-face-talk')).evaluate().isNotEmpty) {
-        sawTalk = true;
-      }
-    }
-    expect(sawTalk, isTrue, reason: 'the talk frame should show while talking');
+    final views =
+        t.widgetList<PackCharacterView>(find.byType(PackCharacterView)).toList();
+    expect(views.length, 2);
+    expect(views[0].moment, PackMoment.greeting);
+    expect(views[1].moment, PackMoment.talk);
+    expect(AnimatedCharacter.momentFor('crying'), PackMoment.sad);
+    expect(AnimatedCharacter.momentFor('watching'), PackMoment.idle);
   });
 }
