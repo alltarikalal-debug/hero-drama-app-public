@@ -20,7 +20,21 @@ class CharacterSplash extends StatefulWidget {
   static String seenKey(String id) => 'character_splash_seen_$id';
 
   /// Pushes the splash if a world is chosen and its splash was not seen yet.
+  /// Two home shells can ask at once (the old one and its replacement after
+  /// the chooser), so only one splash may be in flight.
+  static bool _inFlight = false;
+
   static Future<void> maybeShow(BuildContext context) async {
+    if (_inFlight) return;
+    _inFlight = true;
+    try {
+      await _maybeShow(context);
+    } finally {
+      _inFlight = false;
+    }
+  }
+
+  static Future<void> _maybeShow(BuildContext context) async {
     final svc = context.read<CharacterService>();
     await svc.ready;
     final ch = svc.current;
@@ -55,8 +69,21 @@ class _CharacterSplashState extends State<CharacterSplash>
     _t = Timer(widget.duration + const Duration(milliseconds: 500), _close);
   }
 
+  /// Closes THIS splash route, wherever it sits in the stack. It used to pop
+  /// whatever route was on top: when another route (the first-run interest
+  /// picker) was above it, the timer popped that one instead and the splash,
+  /// whose content has faded to nothing on a black Scaffold, stayed forever as
+  /// a pure black screen.
   void _close() {
-    if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
+    if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return;
+    final nav = Navigator.of(context);
+    if (route.isCurrent) {
+      if (nav.canPop()) nav.pop();
+    } else {
+      nav.removeRoute(route);
+    }
   }
 
   @override
