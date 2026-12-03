@@ -175,15 +175,23 @@ class _MainTabsState extends State<MainTabs>
   /// First run only: a short interest picker so Discover is not generic on
   /// day one. Skippable, and it never blocks the catalogue: it is a pushed
   /// route over an already-built Discover.
+  static bool _interestsUp = false;
+
   Future<void> _maybeShowInterests() async {
+    // One picker at a time, whichever shell instance asks.
+    if (_interestsUp) return;
+    _interestsUp = true;
     try {
       if (await InterestPrefs.isDone()) return;
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(
+          settings: const RouteSettings(name: InterestPickerScreen.routeName),
           fullscreenDialog: true,
           builder: (_) => const InterestPickerScreen()));
     } catch (_) {
       // Never let onboarding preferences keep anyone out of the app.
+    } finally {
+      _interestsUp = false;
     }
   }
 

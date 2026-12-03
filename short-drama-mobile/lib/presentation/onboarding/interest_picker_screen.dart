@@ -12,6 +12,7 @@ import '../../services/interest_prefs.dart';
 /// The country step only appears when the catalogue really holds more than one
 /// country; a single-value list would be decoration, not a choice.
 class InterestPickerScreen extends StatefulWidget {
+  static const routeName = 'interest_picker';
   const InterestPickerScreen({super.key, this.facetsOverride});
 
   /// Test seam: when given, the screen skips the catalogue call.
@@ -30,6 +31,13 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
   @override
   void initState() {
     super.initState();
+    // A second picker pushed while the first is still up closes itself as soon
+    // as the answer is saved, instead of surfacing empty under the first.
+    InterestPrefs.isDone().then((done) {
+      if (done && mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    });
     final o = widget.facetsOverride;
     if (o != null) {
       _facets = o;
@@ -47,14 +55,29 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
   Future<void> _finish({bool skip = false}) async {
     if (_saving) return;
     setState(() => _saving = true);
-    if (skip) {
-      await InterestPrefs.skip();
-    } else {
-      await InterestPrefs.save(
-          genres: _genres.toList(), country: _country);
+    try {
+      if (skip) {
+        await InterestPrefs.skip();
+      } else {
+        await InterestPrefs.save(
+            genres: _genres.toList(), country: _country);
+      }
+    } catch (_) {
+      // A failed write must not trap the viewer on this screen: the picker is
+      // skippable, so leaving is always allowed (it will simply ask again).
     }
     if (!mounted) return;
-    Navigator.of(context).maybePop();
+    // Pop every picker route above the first screen, not just this one: a
+    // second copy stacked underneath would otherwise appear as "the picker did
+    // not close and my selection cleared".
+    final nav = Navigator.of(context);
+    var closed = false;
+    nav.popUntil((r) {
+      final isPicker = r.settings.name == InterestPickerScreen.routeName;
+      if (!isPicker) closed = true;
+      return !isPicker;
+    });
+    if (!closed && mounted) setState(() => _saving = false);
   }
 
   @override

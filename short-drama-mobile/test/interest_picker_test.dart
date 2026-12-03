@@ -69,4 +69,41 @@ void main() {
     final saved = await t.runAsync(() => InterestPrefs.genres());
     expect(saved!.length, 1);
   });
+
+  testWidgets('a picker stacked twice closes fully on Continue', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    await t.pumpWidget(Sizer(
+      builder: (c, o, d) => MaterialApp(
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: TextButton(
+              key: const Key('open'),
+              onPressed: () {
+                for (var i = 0; i < 2; i++) {
+                  Navigator.of(ctx).push(MaterialPageRoute(
+                      settings: const RouteSettings(name: InterestPickerScreen.routeName),
+                      fullscreenDialog: true,
+                      builder: (_) =>
+                          const InterestPickerScreen(facetsOverride: _facets)));
+                }
+              },
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await t.tap(find.byKey(const Key('open')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byType(ChoiceChip).last);
+    await t.pump();
+    await t.tap(find.byKey(const Key('interests_continue')).last);
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('What do you like?'), findsNothing);
+    expect(find.byKey(const Key('open')), findsOneWidget);
+  });
 }
