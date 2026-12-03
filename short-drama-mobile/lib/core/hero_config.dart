@@ -51,6 +51,14 @@ class HeroConfig {
     return v.isEmpty ? d : v;
   }
 
+  static double _dblOr(Map<String, dynamic> s, String k, double d,
+      {double min = 0, double max = 1000000}) {
+    final v = s[k];
+    final n = v is num ? v.toDouble() : double.tryParse('${v ?? ''}');
+    if (n == null) return d;
+    return (n < min || n > max) ? d : n;
+  }
+
   // ---- Social (default: the owner's pages) ----
   static const String defaultFacebook =
       'https://www.facebook.com/profile.php?id=1340333599167943';
@@ -611,6 +619,82 @@ class HeroConfig {
     if (seconds <= 0) return 0;
     return (seconds * coinArenaCoinsPerMinute / 60).round();
   }
+
+  // ---- Arena: views engine (spec: docs/arena-views-engine-spec.md) ----
+  // Power comes from verified playback only. These keys tune how much a
+  // watched minute and a finished episode are worth, and how far a round or
+  // a day can go. Every one falls back to its default when the dashboard is
+  // down, the key is missing, or the value is out of range.
+  static int get arenaWpPerMinute =>
+      _intOr(_arena, 'wpPerMinute', 1, min: 0, max: 10);
+  static int get arenaCompletionBonusPct =>
+      _intOr(_arena, 'completionBonusPct', 50, min: 0, max: 200);
+  static int get arenaCompletionBonusMinSec =>
+      _intOr(_arena, 'completionBonusMinSec', 20, min: 0, max: 300);
+  static int get arenaCompletionBonusMaxSec =>
+      _intOr(_arena, 'completionBonusMaxSec', 90, min: 0, max: 600);
+
+  /// Power a single round can bank. 60 is above what 30 minutes of watching
+  /// at 1x can produce (about 45 with completion bonuses), so an ordinary
+  /// round never pins the bar; only the peak window reaches the cap.
+  static int get arenaRoundPowerCap =>
+      _intOr(_arena, 'roundPowerCap', 60, min: 0, max: 100000);
+  static int get arenaDailyPowerCap =>
+      _intOr(_arena, 'dailyPowerCap', 180, min: 0, max: 500000);
+
+  /// Views that count toward the Arena score in one round. Watching more is
+  /// still watching; it just stops scoring.
+  static int get arenaViewsPerRoundCap =>
+      _intOr(_arena, 'viewsPerRoundCap', 8, min: 0, max: 100);
+
+  /// Arena points per counted view, paid through the shared games pot.
+  static int get arenaPointsPerView =>
+      _intOr(_arena, 'arenaPointsPerView', 3, min: 0, max: 1000);
+  static int get arenaDuelWinPoints =>
+      _intOr(_arena, 'duelWinPoints', 30, min: 0, max: 100000);
+  static int get arenaDuelDrawPoints =>
+      _intOr(_arena, 'duelDrawPoints', 10, min: 0, max: 100000);
+  static int get arenaDuelLossPoints =>
+      _intOr(_arena, 'duelLossPoints', 0, min: 0, max: 100000);
+
+  /// Season score for a duel result, in views.
+  static int get arenaDuelWinViews =>
+      _intOr(_arena, 'duelWinViews', 3, min: 0, max: 1000);
+  static int get arenaDuelDrawViews =>
+      _intOr(_arena, 'duelDrawViews', 1, min: 0, max: 1000);
+
+  /// How hard the simulated opponent watches, as a multiple of the player's
+  /// own seven-day pace, clamped to a band so a new account still has a fair
+  /// target and a heavy viewer still has a reachable one.
+  static double get arenaOpponentPaceBase =>
+      _dblOr(_arena, 'opponentPaceBase', 0.60, min: 0, max: 2);
+  static double get arenaOpponentPaceFloor =>
+      _dblOr(_arena, 'opponentPaceFloor', 0.55, min: 0.1, max: 5);
+  static double get arenaOpponentPaceCeil =>
+      _dblOr(_arena, 'opponentPaceCeil', 1.90, min: 0.1, max: 5);
+
+  /// A deficit this large (percent) turns on the comeback surge.
+  static int get arenaComebackThresholdPct =>
+      _intOr(_arena, 'comebackThresholdPct', 25, min: 0, max: 100);
+  static int get arenaComebackMultiplierPct =>
+      _intOr(_arena, 'comebackMultiplierPct', 125, min: 100, max: 300);
+
+  /// Cheers are an emote and a stage effect. They never buy power.
+  static int get arenaCheersPerRound =>
+      _intOr(_arena, 'cheersPerRound', 3, min: 0, max: 10);
+  static int get arenaCheerPower =>
+      _intOr(_arena, 'cheerPower', 0, min: 0, max: 50);
+
+  /// The per-visit meter. It sits under the round and day caps so a heavy
+  /// viewer still sees a gain after every episode, even on a capped day.
+  static int get arenaSessionPowerCap =>
+      _intOr(_arena, 'sessionPowerCap', 20, min: 0, max: 1000);
+  static int get arenaPointsPerSessionWp =>
+      _intOr(_arena, 'pointsPerSessionWp', 2, min: 0, max: 1000);
+
+  /// Views that keep a streak day alive.
+  static int get arenaStreakMinViews =>
+      _intOr(_arena, 'streakMinViews', 5, min: 1, max: 50);
 
   static String get pushAppId => _str(_sec('push'), 'appId', '');
   static bool get pushNewEpisode => _bool(_sec('push'), 'newEpisode', true);

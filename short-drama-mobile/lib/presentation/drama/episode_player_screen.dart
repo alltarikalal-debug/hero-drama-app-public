@@ -15,6 +15,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../services/level_service.dart';
+import '../../services/arena/arena_watch_clock.dart';
 import '../../widgets/character_peek.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -161,6 +162,10 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   // --- Phase 2 player state -------------------------------------------------
   EpisodePlayback? _playback;
   double _speed = 1.0;
+
+  /// Whether the app is in front. The Arena's watch clock credits nothing
+  /// while it is not: a minute spent in another app is not a view.
+  bool _foreground = true;
   String _qualityLabel = 'Original';
   bool _bingeOn = false;
   bool _bgAudioOn = false;
@@ -272,6 +277,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   void initState() {
     super.initState();
     EpisodeSocial.instance.load();
+    unawaited(ArenaWatchClock.instance.ensureLoaded());
     CinemaModeService.instance.load().then((_) {
       if (mounted && CinemaModeService.instance.enabled)
         setState(() => _controlsVisible = false);
@@ -426,6 +432,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
     // Background audio ON = keep playing; OFF = pause when app goes inactive.
     if (_bgAudioOn) return;
     // In PiP the (still visible) activity reports paused — don't stop
@@ -855,6 +862,18 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     } else {
       _thiefLastTickMs = 0;
     }
+
+    // Arena: one line per playback tick. The clock keeps its own delta and
+    // credits only real playback, so this stays cheap and needs no timer.
+    ArenaWatchClock.instance.onTick(
+      episodeId: _current.id,
+      seriesId: widget.series.id,
+      positionMs: c.value.position.inMilliseconds,
+      durationMs: c.value.duration.inMilliseconds,
+      playing: playingNow,
+      foreground: _foreground,
+      speed: _speed,
+    );
     if (playingNow) {
       unawaited(EpisodeAds.instance.onPosition(
         episodeId: _current.id,
@@ -891,6 +910,13 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         playedSeconds: _thiefPlayedSec,
         runtimeSeconds: dur.toDouble(),
       ));
+
+      ArenaWatchClock.instance.onEpisodeComplete(
+        episodeId: _current.id,
+        seriesId: widget.series.id,
+        runtimeSeconds:
+            dur > 0 ? dur : (_current.durationSeconds ?? 0),
+      );
       _handleEpisodeEnd();
     }
     if (!mounted) return;
@@ -1482,6 +1508,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     _swipeToastTimer?.cancel();
     _rippleAnim.dispose();
     if (_episodes.isNotEmpty) _record();
+    unawaited(ArenaWatchClock.instance.flush());
     _disposeController();
     _disposePreload();
     _disposePrev();
