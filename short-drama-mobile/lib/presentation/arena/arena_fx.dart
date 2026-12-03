@@ -270,7 +270,8 @@ class ArenaFx extends ChangeNotifier {
           vr: _rnd(-5, 5));
     }
     _rings.add(_Ring(at, gold.first, 90, 0.7, 3));
-    _pops.add(_Pop(at.translate(0, -70), '+$gain', gold.first, 1.1));
+    // Above the head, not over the hat and staff glow (pixel pass, 1.1.9g).
+    _pops.add(_Pop(at.translate(0, -104), '+$gain', gold.first, 1.1));
   }
 
   /// End of the round: fireworks over the winner, smoke over the loser.
@@ -644,8 +645,9 @@ class ArenaFx extends ChangeNotifier {
                 fontWeight: FontWeight.w900,
                 shadows: [
                   Shadow(
-                      blurRadius: 6,
-                      color: Colors.black.withValues(alpha: 0.8))
+                      blurRadius: 10,
+                      color: Colors.black.withValues(alpha: 0.95)),
+                  const Shadow(offset: Offset(0, 1), color: Colors.black),
                 ])),
         textDirection: TextDirection.ltr,
       )..layout();

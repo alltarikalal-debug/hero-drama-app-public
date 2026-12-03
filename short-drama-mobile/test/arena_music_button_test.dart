@@ -53,4 +53,18 @@ void main() {
     expect(MusicMuteButton.hiddenByScreen.value, isFalse);
     await t.pump(const Duration(seconds: 1));
   });
+
+  test('the hold is a count: one screen closing keeps the other covered', () {
+    MusicMuteButton.hiddenByScreen.value = false;
+    MusicMuteButton.holdForScreen();
+    MusicMuteButton.holdForScreen();
+    MusicMuteButton.releaseForScreen();
+    expect(MusicMuteButton.hiddenByScreen.value, isTrue,
+        reason: 'one release uncovered the button while a screen still held it');
+    MusicMuteButton.releaseForScreen();
+    expect(MusicMuteButton.hiddenByScreen.value, isFalse);
+    // An extra release cannot drive the count below zero and stick.
+    MusicMuteButton.releaseForScreen();
+    expect(MusicMuteButton.hiddenByScreen.value, isFalse);
+  });
 }

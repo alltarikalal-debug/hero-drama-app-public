@@ -50,6 +50,8 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
   @override
   String? get soundCharId => PackCharacters.activeId;
 
+  bool _musicHeld = false;
+
   ArenaMode? _mode;
   _Opponent? _pick;
 
@@ -62,8 +64,13 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
     CharacterPeek.hold();
     // The Arena screens carry their own sound switch, so the floating music
     // button stays out of the Arena.
-    WidgetsBinding.instance.addPostFrameCallback(
-        (_) => MusicMuteButton.holdForScreen());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // A screen can unmount before this runs; releasing only what we took
+      // keeps the hold count honest, or the button stays hidden app-wide.
+      if (!mounted) return;
+      MusicMuteButton.holdForScreen();
+      _musicHeld = true;
+    });
     // Nothing was pre-selected, so the round button sat dead with no obvious
     // reason. Today's first opponent and the first open mode are the default;
     // the viewer can still change either.
@@ -77,7 +84,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
   void dispose() {
     WeatherLayer.release();
     CharacterPeek.release();
-    MusicMuteButton.releaseForScreen();
+    if (_musicHeld) MusicMuteButton.releaseForScreen();
     super.dispose();
   }
 

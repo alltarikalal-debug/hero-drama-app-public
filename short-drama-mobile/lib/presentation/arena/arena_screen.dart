@@ -50,6 +50,8 @@ class _ArenaScreenState extends State<ArenaScreen>
   @override
   String? get soundCharId => PackCharacters.activeId;
 
+  bool _musicHeld = false;
+
   ArenaTab _tab = ArenaTab.weekly;
   String _char = CharacterService.all.first.id;
   String? _myCharId;
@@ -78,15 +80,20 @@ class _ArenaScreenState extends State<ArenaScreen>
     CharacterPeek.hold();
     // The Arena screens carry their own sound switch, so the floating music
     // button stays out of the Arena.
-    WidgetsBinding.instance.addPostFrameCallback(
-        (_) => MusicMuteButton.holdForScreen());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // A screen can unmount before this runs; releasing only what we took
+      // keeps the hold count honest, or the button stays hidden app-wide.
+      if (!mounted) return;
+      MusicMuteButton.holdForScreen();
+      _musicHeld = true;
+    });
   }
 
   @override
   void dispose() {
     WeatherLayer.release();
     CharacterPeek.release();
-    MusicMuteButton.releaseForScreen();
+    if (_musicHeld) MusicMuteButton.releaseForScreen();
     super.dispose();
   }
 
@@ -329,6 +336,21 @@ class _ArenaScreenState extends State<ArenaScreen>
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) =>
                                     ColoredBox(color: _cw(const Color(0xFF8A1C14), AppTheme.accentBlueDark))),
+                            // Dark scrim: the gold text sat on the gold/tan
+                            // banner with too little contrast.
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                  colors: [
+                                    Colors.black.withValues(alpha: 0.62),
+                                    Colors.black.withValues(alpha: 0.38),
+                                    Colors.black.withValues(alpha: 0.62),
+                                  ],
+                                ),
+                              ),
+                            ),
                             Center(
                               child: Text(zt('各国排行', 'Rankings by country'),
                                   style: TextStyle(
@@ -357,7 +379,9 @@ class _ArenaScreenState extends State<ArenaScreen>
     return Stack(children: [
       ListView(
         key: ValueKey('arena-list-$sk'),
-        padding: EdgeInsets.fromLTRB(pad + 4, 0, pad + 4, 150),
+        // The sticky My Rank card sits over the end of the list: the last rows
+        // came out from under it with no fade (pixel pass, 1.1.9g).
+        padding: EdgeInsets.fromLTRB(pad + 4, 0, pad + 4, 200),
         children: [
           _header(pad),
           Padding(

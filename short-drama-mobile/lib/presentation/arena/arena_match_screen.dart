@@ -85,6 +85,11 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   String? _emote;
   Timer? _emoteTimer;
 
+  /// Height the duel stage gets on this screen: the room the fixed rows
+  /// leave. Set in build from the viewport, so a tall phone is not left with a
+  /// dead band and a short one keeps a usable stage.
+  double _stageH = 270;
+
   /// Drives the duel stage effects (cheers, end of round).
   final ArenaDuelController _duel = ArenaDuelController();
 
@@ -344,7 +349,12 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
         ),
         SafeArea(
           child: LayoutBuilder(
-            builder: (context, cs) => SingleChildScrollView(
+            builder: (context, cs) {
+              // The stage takes the room the fixed rows leave instead of a hard
+              // 270: on a tall phone the match ended with a dead band under the
+              // "simulated" line (screen pass, 1.1.9g).
+              _stageH = (cs.maxHeight - 430).clamp(250.0, 400.0);
+              return SingleChildScrollView(
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: cs.maxHeight),
                 child: Padding(
@@ -381,11 +391,15 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                     _versus(me, opp),
                     const SizedBox(height: 10),
                     _bars(ceiling),
+                    // The stage takes the room the fixed rows leave instead of
+                    // a hard 270: on a tall phone the match ended with a dead
+                    // band under the "simulated" line (screen pass, 1.1.9g).
                     SizedBox(
-                      height: 270,
+                      height: _stageH,
                       child: Stack(children: [
                         ArenaDuelStage(
                             controller: _duel,
+                            height: _stageH,
                             me: me,
                             opp: opp,
                             myPower: _myPower,
@@ -461,7 +475,8 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                   ]),
                 ),
               ),
-            ),
+            );
+            },
           ),
         ),
       ]),
@@ -643,25 +658,47 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: _line),
       ),
-      child: Row(children: [
-        Expanded(
-          child: Wrap(spacing: 8, runSpacing: 6, children: [
-            for (final e in HeroConfig.arenaEmotes)
-              OutlinedButton(
-                key: ValueKey('arena-cheer-$e'),
-                // A cheer is power: +3 for my fighter, three a round, and the
-                // opponent sees the emote land.
-                onPressed: _over || _cheers >= 3 ? null : () => _cheer(e),
-                style: OutlinedButton.styleFrom(
-                    foregroundColor: _gold,
-                    side: const BorderSide(color: _goldDeep),
-                    visualDensity: VisualDensity.compact),
-                child: Text(e),
-              ),
-          ]),
-        ),
-        Image.asset('assets/arena/icon_cheer.png',
-            key: const ValueKey('arena-icon-cheer'), width: 30, height: 30),
+      child: Column(children: [
+        Row(children: [
+          Expanded(
+            child: Opacity(
+              // Three a round: at the limit the buttons went flat but still
+              // looked live, and a fourth tap did nothing silently.
+              opacity: _cheers >= 3 || _over ? 0.4 : 1,
+              child: Wrap(spacing: 8, runSpacing: 6, children: [
+                for (final e in HeroConfig.arenaEmotes)
+                  OutlinedButton(
+                    key: ValueKey('arena-cheer-$e'),
+                    // A cheer is power: +3 for my fighter, three a round, and
+                    // the opponent sees the emote land.
+                    onPressed: _over || _cheers >= 3 ? null : () => _cheer(e),
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: _gold,
+                        disabledForegroundColor: _dim,
+                        side: BorderSide(
+                            color: _cheers >= 3 || _over ? _line : _goldDeep),
+                        visualDensity: VisualDensity.compact),
+                    child: Text(e),
+                  ),
+              ]),
+            ),
+          ),
+          Image.asset('assets/arena/icon_cheer.png',
+              key: const ValueKey('arena-icon-cheer'), width: 30, height: 30),
+        ]),
+        if (_cheers >= 3 || _over)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                  _over
+                      ? zt('本回合已结束', 'This round is over')
+                      : zt('本回合助威已用完', 'Cheer limit reached'),
+                  key: const ValueKey('arena-cheer-limit'),
+                  style: const TextStyle(color: _dim, fontSize: 11)),
+            ),
+          ),
       ]),
     );
   }

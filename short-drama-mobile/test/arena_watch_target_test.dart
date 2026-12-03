@@ -68,12 +68,16 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
 
+    await t.ensureVisible(find.byKey(const ValueKey('arena-match-watch')));
+    await t.pump();
     await t.tap(find.byKey(const ValueKey('arena-match-watch')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
     expect(opened, 1, reason: 'the button opens a player, it does not pop out');
 
     // A second tap while the player is still opening does not open another.
+    await t.ensureVisible(find.byKey(const ValueKey('arena-match-watch')));
+    await t.pump();
     await t.tap(find.byKey(const ValueKey('arena-match-watch')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
@@ -102,6 +106,8 @@ void main() {
             watchOpener: (ctx) async => false)));
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
+    await t.ensureVisible(find.byKey(const ValueKey('arena-match-watch')));
+    await t.pump();
     await t.tap(find.byKey(const ValueKey('arena-match-watch')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
@@ -139,6 +145,8 @@ void main() {
             })));
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
+    await t.ensureVisible(find.byKey(const ValueKey('arena-match-watch')));
+    await t.pump();
     await t.tap(find.byKey(const ValueKey('arena-match-watch')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
