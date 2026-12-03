@@ -77,7 +77,13 @@ class _ResolvedState extends State<_Resolved> {
         setState(() => _error = 'No series in the catalogue');
         return;
       }
-      final s = list.first;
+      // QA_SERIES_ID pins the series a review still is about, so two stills can
+      // be shot on two different posters (a bright one and a dark one) from the
+      // same build. Empty = the first catalogue series.
+      const wantId = String.fromEnvironment('QA_SERIES_ID');
+      final s = wantId.isEmpty
+          ? list.first
+          : list.firstWhere((e) => e.id == wantId, orElse: () => list.first);
       if (!widget.wantPlayer) {
         setState(
             () => _screen = SeriesDetailScreen(seriesId: s.id, initial: s));
