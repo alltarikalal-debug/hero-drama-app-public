@@ -3,6 +3,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../services/drama/drama_service.dart';
 import 'viewer_achievements.dart';
+import '../../../theme/world_theme.dart';
 
 /// Viewer level + badges, computed from the viewer's own watch history and
 /// My List. Works offline and with the server (no external accounts).
@@ -70,7 +71,7 @@ class ViewerBadgesCard extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: into / 5,
                   minHeight: 8,
-                  color: const Color(0xFFE63A6E),
+                  color: WorldTheme.accent ?? const Color(0xFFE63A6E),
                   backgroundColor: fg.withValues(alpha: 0.1),
                 ),
               ),

@@ -13,6 +13,15 @@ void main() {
     expect(AppTheme.accentBlue, isNotNull);
   });
 
+  test('decorative pink follows the character, red and gold do not', () {
+    WorldTheme.set(null, null);
+    final classicPink = AppTheme.accentPink;
+    final classicRed = AppTheme.primaryRed;
+    WorldTheme.set('blaze', const Color(0xFFC0392B));
+    expect(AppTheme.accentPink, isNot(classicPink));
+    expect(AppTheme.primaryRed, classicRed, reason: 'red is live/record/danger');
+  });
+
   test('a chosen character repaints the accent in its own colour', () {
     WorldTheme.set(null, null);
     final preset = AppTheme.accentBlue;

@@ -84,10 +84,17 @@ class AppTheme {
   static Color get textSecondaryLight => _c.textSecondaryLight;
   static Color get dividerLight => _c.dividerLight;
 
+  /// Live, record and danger. Stays fixed in every world: red means the same
+  /// thing whoever the companion is.
   static Color get primaryRed => _c.accentStart;
   static Color get primaryRedDark => _c.accentDark;
   static Color get primaryRedLight => _c.accentEnd;
-  static Color get accentPink => _c.accentSecondary;
+  /// The decorative pink. It follows the character in Worlds mode, the way
+  /// every other decorative colour does; Classic keeps the preset pink.
+  static Color get accentPink =>
+      WorldTheme.accent == null
+          ? _c.accentSecondary
+          : Color.lerp(_accent, Colors.white, 0.30)!;
   static Color get accentSecondary => _c.accentSecondary;
   static Color get paywallShell => _c.paywallShell;
 
