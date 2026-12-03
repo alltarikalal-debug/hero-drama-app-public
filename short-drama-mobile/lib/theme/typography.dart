@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+/// Every font decision in the app lives here.
+///
+/// Two families, both SIL Open Font License, both bundled in `assets/fonts`
+/// (google_fonts is configured with `allowRuntimeFetching = false`, so nothing
+/// is ever downloaded at runtime):
+///
+///  * Cinzel 400/700 — the HERO DRAMA logo and large headings only.
+///  * Inter 400/500/600/700 — everything else: buttons, labels, episode meta,
+///    body text, numbers and dates.
+///
+/// Chinese is deliberately NOT set to Cinzel or Inter: neither has CJK glyphs,
+/// so a Chinese title would render as empty boxes. Those characters fall back
+/// to the system CJK font (Noto Sans CJK on Android, PingFang on iOS). The
+/// fallback list is spelled out so a device with an unusual font setup still
+/// lands on a real CJK face. Chinese series and character names are untouched
+/// by the Latin fonts for exactly this reason.
+class AppType {
+  AppType._();
+
+  /// Logo and large headings.
+  static const String displayFamily = 'Cinzel';
+
+  /// Buttons, labels, meta, body text, numbers, dates.
+  static const String bodyFamily = 'Inter';
+
+  /// CJK first (Chinese names and titles), then Arabic, then anything else the
+  /// platform has.
+  static const List<String> fallback = <String>[
+    'Noto Sans SC',
+    'Noto Sans CJK SC',
+    'Source Han Sans SC',
+    'Noto Sans CJK JP',
+    'NotoSansSC',
+    'NotoNaskhArabic',
+  ];
+
+  /// A large heading (Cinzel). Use for the logo wordmark, screen titles and
+  /// section headlines; never for body copy, buttons, prices or dates.
+  /// Only 400 and 700 exist for Cinzel in the bundle, so any other weight is
+  /// snapped to the nearest one instead of asking google_fonts for a file that
+  /// is not there (that would log a load error and fall back to a default face).
+  static FontWeight _displayWeight(FontWeight w) =>
+      w.index <= FontWeight.w500.index ? FontWeight.w400 : FontWeight.w700;
+
+  static TextStyle display({
+    double? fontSize,
+    FontWeight fontWeight = FontWeight.w700,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+  }) =>
+      GoogleFonts.cinzel(
+        fontSize: fontSize,
+        fontWeight: _displayWeight(fontWeight),
+        color: color,
+        height: height,
+        letterSpacing: letterSpacing,
+      ).copyWith(fontFamilyFallback: fallback);
+
+  /// Any other text (Inter): buttons, labels, episode meta, numbers, dates.
+  static TextStyle body({
+    double? fontSize,
+    FontWeight fontWeight = FontWeight.w400,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+    TextDecoration? decoration,
+    FontStyle? fontStyle,
+    List<Shadow>? shadows,
+  }) =>
+      GoogleFonts.inter(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+        height: height,
+        letterSpacing: letterSpacing,
+        decoration: decoration,
+        fontStyle: fontStyle,
+        shadows: shadows,
+      ).copyWith(fontFamilyFallback: fallback);
+
+  /// Monospace (subtitle timing, code-like values). Already bundled.
+  static TextStyle mono({
+    double? fontSize,
+    FontWeight fontWeight = FontWeight.w400,
+    Color? color,
+  }) =>
+      GoogleFonts.jetBrainsMono(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+      ).copyWith(fontFamilyFallback: fallback);
+}
