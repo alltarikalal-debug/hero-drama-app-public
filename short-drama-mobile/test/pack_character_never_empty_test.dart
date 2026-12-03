@@ -17,8 +17,8 @@ void main() {
       final names = images
           .map((i) => i.image is AssetImage ? (i.image as AssetImage).assetName : '')
           .toList();
-      expect(names.any((n) => n.endsWith('/$id/portrait.webp')), isTrue,
-          reason: 'portrait placeholder missing: $names');
+      expect(names.any((n) => n.endsWith('/$id/still.webp')), isTrue,
+          reason: 'still placeholder missing: $names');
       // The hardcoded AnimatedOpacity(opacity: 1) was removed as a dead fade;
       // the point of this test is that a figure is painted, which the portrait
       // assertion above already proves.

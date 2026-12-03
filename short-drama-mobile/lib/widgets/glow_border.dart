@@ -10,13 +10,18 @@ class WorldGlow {
     'huoling': WorldGlow(Color(0xFF8E1B12), Color(0xFFFF4A2E)), // red / fire
     'blaze': WorldGlow(Color(0xFF8E1B12), Color(0xFFFF4A2E)),
     'shenyue': WorldGlow(Color(0xFF14224F), Color(0xFFC8D4EA)), // navy / moon-silver
-    'luna': WorldGlow(Color(0xFF14224F), Color(0xFFC8D4EA)),
+    // Luna's own light is her purple accent (#6B4A9C), not the old navy: the
+    // pack character replaced the moon cast and the table was left behind, so
+    // her tab bar and world cards glowed in the wrong hue.
+    'luna': WorldGlow(Color(0xFF302146), Color(0xFFAE9BC9)),
     'fengyu': WorldGlow(Color(0xFF14663A), Color(0xFF3CE08A)), // green
     'viper': WorldGlow(Color(0xFF14663A), Color(0xFF3CE08A)),
     'xuelian': WorldGlow(Color(0xFF6FA8C8), Color(0xFFE6F6FF)), // ice white-blue
     'frost': WorldGlow(Color(0xFF6FA8C8), Color(0xFFE6F6FF)),
     'jinlei': WorldGlow(Color(0xFF4B2390), Color(0xFFB66BFF)), // purple
-    'thunder': WorldGlow(Color(0xFF4B2390), Color(0xFFB66BFF)),
+    // Thunder's accent is blue (#3B6FD4). The purple here was the old gold
+    // world's light and made Thunder the only blue world with a purple glow.
+    'thunder': WorldGlow(Color(0xFF1B325F), Color(0xFF80A1E3)),
     'classic': WorldGlow(Color(0xFF6B7380), Color(0xFFE2E7EF)),
   };
   static WorldGlow of(String id) => byId[id] ?? byId['classic']!;

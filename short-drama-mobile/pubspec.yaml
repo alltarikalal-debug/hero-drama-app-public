@@ -119,7 +119,6 @@ flutter:
     # reached the APK: assets/ left assets/games/** unbundled.
     - assets/games/
     - assets/games/match3/
-    - assets/games/snake/
     - assets/characters/bust/
     - assets/episodes/
     - assets/fonts/
