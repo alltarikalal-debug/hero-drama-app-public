@@ -15,6 +15,24 @@ class TasteQuizScreen extends StatefulWidget {
   State<TasteQuizScreen> createState() => _TasteQuizScreenState();
 }
 
+/// Neutral, readable answer chips: dark-grey surface, white label (about 15:1),
+/// a gold border once pressed, focused or hovered. Reusable for any pick list.
+final ButtonStyle kQuizChoiceStyle = OutlinedButton.styleFrom(
+  backgroundColor: const Color(0xFF1C1C22),
+  foregroundColor: Colors.white,
+  alignment: Alignment.centerLeft,
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+).copyWith(
+  side: WidgetStateProperty.resolveWith((s) => BorderSide(
+      color: s.contains(WidgetState.pressed) ||
+              s.contains(WidgetState.focused) ||
+              s.contains(WidgetState.hovered)
+          ? const Color(0xFFFFC857)
+          : const Color(0x66FFFFFF),
+      width: s.contains(WidgetState.pressed) ? 2 : 1.2)),
+  overlayColor: WidgetStatePropertyAll(const Color(0x33FFC857)),
+);
+
 class _TasteQuizScreenState extends State<TasteQuizScreen> {
   final List<String> _votes = [];
 
@@ -34,7 +52,10 @@ class _TasteQuizScreenState extends State<TasteQuizScreen> {
     final q = kQuizQuestions[_votes.length];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('${_votes.length + 1} / ${kQuizQuestions.length}',
-          style: const TextStyle(color: Colors.white54)),
+          style: const TextStyle(color: Colors.white70, fontSize: 14)),
+      const SizedBox(height: 4),
+      Text(zt('点一个答案继续', 'Tap an answer to continue'),
+          style: const TextStyle(color: Colors.white60, fontSize: 12)),
       const SizedBox(height: 10),
       Text(q.$1,
           key: const Key('quiz_question'),
@@ -47,6 +68,7 @@ class _TasteQuizScreenState extends State<TasteQuizScreen> {
             width: double.infinity,
             child: OutlinedButton(
               key: Key('quiz_${a.$2}_${_votes.length}'),
+              style: kQuizChoiceStyle,
               onPressed: () => setState(() => _votes.add(a.$2)),
               child: Padding(
                   padding: const EdgeInsets.all(10),
