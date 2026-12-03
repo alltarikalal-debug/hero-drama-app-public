@@ -92,7 +92,7 @@ class _GamesHubState extends State<GamesHub> {
               // 60 (toggle offset) + 63 (cards) + 8 (gap) + 40 (toggle) + 8
               // of breathing room: 165 was 6 px short, which is why the
               // Match-3 hint block sat under the cards and the toggle.
-              bottom: 182 + MediaQuery.viewPaddingOf(context).bottom),
+              bottom: 112 + MediaQuery.viewPaddingOf(context).bottom),
           child: SnakeScreen(
               isTabActive: _isActive && _i == 0, onClose: widget.onClose),
         ),
@@ -103,7 +103,7 @@ class _GamesHubState extends State<GamesHub> {
               // 60 (toggle offset) + 63 (cards) + 8 (gap) + 40 (toggle) + 8
               // of breathing room: 165 was 6 px short, which is why the
               // Match-3 hint block sat under the cards and the toggle.
-              bottom: 182 + MediaQuery.viewPaddingOf(context).bottom),
+              bottom: 112 + MediaQuery.viewPaddingOf(context).bottom),
           child: Match3Screen(isTabActive: _isActive && _i == 1),
         ),
       ]),
@@ -127,61 +127,11 @@ class _GamesHubState extends State<GamesHub> {
                 child: child),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-          // The two game cards: the art that has been sitting unbundled in the
-          // repo. Tapping one is the same as the toggle below it.
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            _gameCard('assets/games/snake_card.webp', 'Snake', 0),
-            const SizedBox(width: 10),
-            _gameCard('assets/games/match3_card.webp', 'Match-3', 1),
-          ]),
-          const SizedBox(height: 8),
           Center(child: _toggle()),
         ]),
         ),
       ),
     ]));
-  }
-
-  Widget _gameCard(String asset, String label, int index) {
-    final selected = _i == index;
-    return GestureDetector(
-      key: ValueKey('games-card-$index'),
-      onTap: () => setState(() => _i = index),
-      child: Container(
-        width: 112,
-        height: 63,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-              color: selected ? const Color(0xFFF5C451) : Colors.white24,
-              width: selected ? 2 : 1),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(9),
-          child: Stack(fit: StackFit.expand, children: [
-            Image.asset(asset,
-                fit: BoxFit.cover,
-                filterQuality: FilterQuality.medium,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                color: Colors.black.withValues(alpha: 0.55),
-                child: Text(label,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700)),
-              ),
-            ),
-          ]),
-        ),
-      ),
-    );
   }
 
   Widget _toggle() => SegmentedButton<int>(

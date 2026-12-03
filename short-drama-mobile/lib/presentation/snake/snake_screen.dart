@@ -272,7 +272,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
               Expanded(
                 child: Column(children: [
                   Text(zt('贪吃蛇', 'Snake'), style: TextStyle(color: kSnakeGold, fontSize: 20, fontWeight: FontWeight.w800)),
-                  Text(zt('龙年 · 福', 'FESTIVE'), style: TextStyle(color: Colors.white54, fontSize: 11, letterSpacing: 1.2)),
+                  Text(zt('龙年 · 福', 'FESTIVE') + ' · Lv ${_e.level}', style: TextStyle(color: Colors.white54, fontSize: 11, letterSpacing: 1.2)),
                 ]),
               ),
               _roundBtn(_phase == _Phase.paused ? Icons.play_arrow_rounded : Icons.pause_rounded, () {
@@ -315,7 +315,6 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                     },
                     child: Stack(children: [
                       Positioned.fill(child: CustomPaint(painter: SnakePainter(engine: _e, t: _t, pulse: _pulse, fx: _fx))),
-                      Positioned(left: 8, top: 8, child: _levelChip()),
                       if (_e.effect != null) Positioned(right: 8, top: 8, child: _effectChip()),
                       if (_phase == _Phase.ready) _overlay(zt('滑动或用摇杆开始', 'Swipe or use the joystick to start'), '', legend: true),
                       if (_phase == _Phase.paused) _overlay(zt('已暂停', 'Paused'), zt('点击继续', 'Tap to resume')),
@@ -360,12 +359,6 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
       ),
     );
   }
-
-  Widget _levelChip() => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(12), border: Border.all(color: kSnakeGoldDeep.withValues(alpha: 0.7))),
-        child: Text('${zt('第', 'Lv ')}${_e.level}${zt('关', '')}', style: const TextStyle(color: kSnakeGold, fontSize: 12, fontWeight: FontWeight.w800)),
-      );
 
   Widget _effectChip() {
     final k = _e.effect!;

@@ -547,7 +547,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
               color: Colors.black.withValues(alpha: 0.5),
-              border: Border.all(color: const Color(0xFFE8C65A), width: 2),
+              border: Border.all(color: Colors.white24, width: 1),
             ),
             child: Row(children: [
               const Icon(Icons.movie_filter_rounded,
