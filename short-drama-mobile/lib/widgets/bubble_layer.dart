@@ -423,6 +423,15 @@ class _BubbleLayerState extends State<BubbleLayer>
         BubbleKeepOut.adShowing.value) {
       return const SizedBox.shrink();
     }
+    // Route changes are honoured on the frame they happen, not on the next
+    // spawn tick: a bubble already rising when the chooser pushes or an ad
+    // opens must not sit over it.
+    if (!_onBrowsingRoute()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _clearBubbles();
+      });
+      return const SizedBox.shrink();
+    }
     final size = MediaQuery.of(context).size;
     return Positioned.fill(
       child: AnimatedBuilder(
