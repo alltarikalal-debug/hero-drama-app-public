@@ -186,7 +186,23 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
     } catch (_) {
       // Settling is local bookkeeping; a failure must not trap the viewer.
     }
-    if (mounted) SmartBackButton.goHome(context);
+    if (mounted) _leaveToWatch();
+  }
+
+  /// Leaves the match without resetting the navigation stack. Pushing a fresh
+  /// '/home' remounts the tab shell, and its first-run gates then opened the
+  /// interest picker over the match (D14). Popping back lands on the shell that
+  /// opened the Arena, already past its gates.
+  bool _leaving = false;
+  void _leaveToWatch() {
+    if (_leaving) return;
+    _leaving = true;
+    final nav = Navigator.of(context);
+    if (nav.canPop()) {
+      nav.popUntil((r) => r.isFirst);
+    } else {
+      SmartBackButton.goHome(context);
+    }
   }
 
   void _cheer(String e) {
@@ -311,9 +327,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                       height: 58,
                       child: FilledButton(
                         key: const ValueKey('arena-match-watch'),
-                        onPressed: _over
-                            ? _settle
-                            : () => SmartBackButton.goHome(context),
+                        onPressed: _over ? _settle : _leaveToWatch,
                         style: FilledButton.styleFrom(
                           backgroundColor: _crimson,
                           padding: EdgeInsets.zero,

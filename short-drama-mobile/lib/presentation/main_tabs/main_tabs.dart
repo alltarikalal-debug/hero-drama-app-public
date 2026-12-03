@@ -190,10 +190,16 @@ class _MainTabsState extends State<MainTabs>
   /// route over an already-built Discover.
   static bool _interestsUp = false;
 
+  /// Once per app session, not once per shell: an in-app route reset remounts
+  /// the tabs, and re-asking then put the picker over whatever the viewer was
+  /// doing (D14: the Arena match). Skipping counts as asked.
+  static bool _interestsAsked = false;
+
   Future<void> _maybeShowInterests() async {
     // One picker at a time, whichever shell instance asks.
-    if (_interestsUp) return;
+    if (_interestsUp || _interestsAsked) return;
     _interestsUp = true;
+    _interestsAsked = true;
     try {
       if (await InterestPrefs.isDone()) return;
       if (!mounted) return;
