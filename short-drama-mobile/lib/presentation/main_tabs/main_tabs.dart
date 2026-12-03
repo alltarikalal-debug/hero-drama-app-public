@@ -145,13 +145,23 @@ class _MainTabsState extends State<MainTabs>
   /// App-open ad: waits until Home itself is on screen (not the world choice
   /// or another pushed screen), then fires once.
   Future<void> _appOpenAd() async {
-    for (var i = 0; i < 40; i++) {
+    // Never fall through on a timeout: after ~80 s this used to fire the ad
+    // over the companion chooser when onboarding was still open. The ad only
+    // runs once Home itself is the top route, and is skipped for this launch
+    // if that never happens within five minutes.
+    var homeReached = false;
+    for (var i = 0; i < 150; i++) {
       await Future<void>.delayed(const Duration(seconds: 2));
       if (!mounted) return;
-      if (_isTopRoute() && _currentIndex == 0) break;
+      if (_isTopRoute() && _currentIndex == 0) {
+        homeReached = true;
+        break;
+      }
     }
     if (!mounted) return;
-    await ImageAdService.instance.trigger(context, 'app_open');
+    if (homeReached && _isTopRoute() && _currentIndex == 0) {
+      await ImageAdService.instance.trigger(context, 'app_open');
+    }
     _appOpenPending = false;
   }
 

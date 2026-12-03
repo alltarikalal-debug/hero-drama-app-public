@@ -299,13 +299,23 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                       color: c.accent2.withValues(alpha: 0.6),
                                       width: i == _index ? 2 : 1),
                                 ),
-                                child: Column(
+                                child: Stack(
                                   children: [
-                                    Expanded(
+                                    // The figure fills the whole card; the
+                                    // text sits over its lower edge on a dark
+                                    // fade instead of taking rows away from it.
+                                    Positioned.fill(
+                                      bottom: 60,
                                       child: Padding(
                                         padding: const EdgeInsets.only(top: 12),
                                         child: peek
-                                            ? WorldMini(character: c)
+                                            ? LayoutBuilder(
+                                                builder: (_, mc) => WorldMini(
+                                                    character: c,
+                                                    // The figure is drawn at 0.85 of this.
+                                                    height: mc.maxHeight *
+                                                        1.1 /
+                                                        0.85))
                                             : LayoutBuilder(
                                                 builder: (_, cs) => Stack(
                                                   fit: StackFit.expand,
@@ -346,7 +356,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                                         animation: _fx,
                                                         builder: (_, child) =>
                                                             Transform.scale(
-                                                          scale: 1.32 +
+                                                          scale: 1.1 +
                                                               0.012 *
                                                                   math.sin(_fx
                                                                           .value *
@@ -356,16 +366,30 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                                               .bottomCenter,
                                                           child: child,
                                                         ),
-                                                        child: PackCharacters.byIdOrNull(c.id) != null
-                                ? PackCharacterView(
-                                    key: ValueKey('choose-${c.id}'),
-                                    characterId: c.id,
-                                    moment: PackMoment.greeting,
-                                    height: cs.maxHeight)
-                                : AnimatedCharacter(
-                                    character: c,
-                                    pose: 'greeting',
-                                    height: cs.maxHeight),
+                                                        child: PackCharacters
+                                                                    .byIdOrNull(c
+                                                                        .id) !=
+                                                                null
+                                                            ? PackCharacterView(
+                                                                key:
+                                                                    ValueKey(
+                                                                        'choose-${c.id}'),
+                                                                characterId:
+                                                                    c.id,
+                                                                moment: PackMoment
+                                                                    .greeting,
+                                                                priority:
+                                                                    i == _index,
+                                                                stillFit: BoxFit
+                                                                    .cover,
+                                                                height: cs
+                                                                    .maxHeight)
+                                                            : AnimatedCharacter(
+                                                                character: c,
+                                                                pose:
+                                                                    'greeting',
+                                                                height: cs
+                                                                    .maxHeight),
                                                       ),
                                                     ),
                                                   ],
@@ -373,26 +397,55 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                               ),
                                       ),
                                     ),
-                                    Text(kCnName[c.id] ?? c.name,
-                                        style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 22,
-                                            fontWeight: FontWeight.w800)),
-                                    const SizedBox(height: 2),
-                                    Text(c.tagline,
-                                        style: TextStyle(
-                                            color: c.accent2,
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w600)),
-                                    Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                          16, 4, 16, 14),
-                                      child: Text(c.subtitle,
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                              color: Colors.white
-                                                  .withValues(alpha: 0.75),
-                                              fontSize: 12.5)),
+                                    Align(
+                                      alignment: Alignment.bottomCenter,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          borderRadius:
+                                              const BorderRadius.vertical(
+                                                  bottom: Radius.circular(24)),
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Colors.transparent,
+                                              Colors.black
+                                                  .withValues(alpha: 0.78),
+                                            ],
+                                          ),
+                                        ),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const SizedBox(height: 18),
+                                            Text(kCnName[c.id] ?? c.name,
+                                                style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 22,
+                                                    fontWeight:
+                                                        FontWeight.w800)),
+                                            const SizedBox(height: 2),
+                                            Text(c.tagline,
+                                                style: TextStyle(
+                                                    color: c.accent2,
+                                                    fontSize: 15,
+                                                    fontWeight:
+                                                        FontWeight.w600)),
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                      16, 4, 16, 14),
+                                              child: Text(c.subtitle,
+                                                  textAlign: TextAlign.center,
+                                                  style: TextStyle(
+                                                      color: Colors.white
+                                                          .withValues(
+                                                              alpha: 0.75),
+                                                      fontSize: 12.5)),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -616,7 +669,6 @@ class _ShimmerBorder extends CustomPainter {
   bool shouldRepaint(covariant _ShimmerBorder o) =>
       o.t != t || o.active != active;
 }
-
 
 /// Traditional cloud-scroll rim: a row of small scallops along the top and
 /// bottom inside the card edge.

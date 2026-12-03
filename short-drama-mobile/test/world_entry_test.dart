@@ -42,8 +42,9 @@ void main() {
     expect(inMini, findsOneWidget);
     await t.pump(const Duration(milliseconds: 600));
     final img = find.descendant(of: inMini, matching: find.byType(Image));
-    expect(img, findsOneWidget);
-    expect(t.getSize(img).height, greaterThan(60));
+    // The clip plus its still-portrait stand-in (drawn until the clip decodes).
+    expect(img, findsWidgets);
+    expect(t.getSize(img.first).height, greaterThan(60));
     await t.tap(find.textContaining('Walk with Thunder'));
     await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
     await t.pump(const Duration(milliseconds: 200));

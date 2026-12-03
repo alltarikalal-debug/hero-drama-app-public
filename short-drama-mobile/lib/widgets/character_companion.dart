@@ -49,8 +49,11 @@ class AnimatedCharacter extends StatelessWidget {
     this.assetOverride,
     this.accessories = true,
     this.talking = false,
+    this.priority = false,
   });
 
+  /// Take the single animation slot (see [PackCharacterView.priority]).
+  final bool priority;
   final String? assetOverride;
   final HeroCharacter character;
   final String pose;
@@ -98,6 +101,7 @@ class AnimatedCharacter extends StatelessWidget {
           characterId: character.id,
           moment: momentFor(pose, talking: talking),
           height: height,
+          priority: priority,
         ),
       );
     }

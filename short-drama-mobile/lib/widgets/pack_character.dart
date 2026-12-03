@@ -17,7 +17,19 @@ class PackCharacterView extends StatefulWidget {
     this.height = 180,
     this.showCaption = false,
     this.alignment = Alignment.bottomCenter,
+    this.priority = false,
+    this.stillFit,
   });
+
+  /// A view that must be the one animating (the centred card of a chooser).
+  /// It takes the single animation slot from whichever view held it.
+  final bool priority;
+
+  /// How the still portrait fills the box when this view is not animating.
+  /// The portrait is a wide head-and-shoulders crop, so [BoxFit.contain]
+  /// leaves it tiny at the bottom of a tall card; a chooser passes
+  /// [BoxFit.cover] so the still fills the card.
+  final BoxFit? stillFit;
 
   final PackMoment moment;
   final String? characterId;
@@ -30,7 +42,13 @@ class PackCharacterView extends StatefulWidget {
 }
 
 class _PackCharacterViewState extends State<PackCharacterView> {
-  static String? _animatingClip;
+  /// The one view allowed to animate. Others draw the still portrait.
+  static Object? _owner;
+  static final ValueNotifier<int> _claims = ValueNotifier<int>(0);
+
+  static void _bump() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _claims.value++);
+  }
 
   String? _clip;
   bool _animating = false;
@@ -100,9 +118,29 @@ class _PackCharacterViewState extends State<PackCharacterView> {
     }
     final clip = character.clip(widget.moment);
     _clip = clip;
-    if (_animatingClip == null) {
-      _animatingClip = clip;
+    if (_owner == null || widget.priority) {
+      _owner = this;
       _animating = true;
+      if (widget.priority) _bump();
+    }
+    _claims.addListener(_onClaims);
+  }
+
+  void _onClaims() {
+    if (!mounted || _clip == null) return;
+    // The owner left and nobody holds the slot: take it.
+    if (_owner == null) _owner = this;
+    final now = _owner == this;
+    if (now != _animating) setState(() => _animating = now);
+  }
+
+  @override
+  void didUpdateWidget(PackCharacterView old) {
+    super.didUpdateWidget(old);
+    if (widget.priority && !old.priority && _clip != null && _owner != this) {
+      _owner = this;
+      _animating = true;
+      _bump();
     }
   }
 
@@ -123,7 +161,11 @@ class _PackCharacterViewState extends State<PackCharacterView> {
 
   @override
   void dispose() {
-    if (_animating && _animatingClip == _clip) _animatingClip = null;
+    _claims.removeListener(_onClaims);
+    if (_owner == this) {
+      _owner = null;
+      _bump();
+    }
     super.dispose();
   }
 
@@ -144,15 +186,32 @@ class _PackCharacterViewState extends State<PackCharacterView> {
     // never stretched or cropped by whatever space the screen gives it.
     final width = height * 240 / 360;
 
+    final isStill = asset == character.portrait;
     final image = Image.asset(
       asset,
       height: height,
       width: width,
-      fit: BoxFit.contain,
+      fit: isStill ? (widget.stillFit ?? BoxFit.contain) : BoxFit.contain,
       alignment: widget.alignment,
       gaplessPlayback: true,
       filterQuality: FilterQuality.low,
       excludeFromSemantics: true,
+      // Until the animated clip has decoded its first frame (slow on a low-end
+      // phone or an emulator) draw the still portrait, so the card is never
+      // an empty spotlight.
+      frameBuilder: (context, child, frame, wasSync) {
+        if (frame != null || isStill) return child;
+        return Image.asset(
+          character.portrait,
+          height: height,
+          width: width,
+          fit: widget.stillFit ?? BoxFit.contain,
+          alignment: widget.alignment,
+          filterQuality: FilterQuality.low,
+          excludeFromSemantics: true,
+          errorBuilder: (_, __, ___) => SizedBox(height: height, width: width),
+        );
+      },
       errorBuilder: (_, __, ___) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _advanceFallback());
         return SizedBox(height: height, width: width);
@@ -166,7 +225,10 @@ class _PackCharacterViewState extends State<PackCharacterView> {
         mainAxisSize: MainAxisSize.min,
         children: [
           AnimatedOpacity(
-            opacity: _ready ? 1 : 0,
+            // A still portrait needs no warm-up; only the animated clip fades in.
+            // Always visible: the still portrait stands in until the clip
+            // decodes (frameBuilder above), so there is nothing to fade in.
+            opacity: 1,
             duration: const Duration(milliseconds: 220),
             child: image,
           ),

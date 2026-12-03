@@ -74,6 +74,7 @@ class _WorldMiniState extends State<WorldMini>
                 pose: 'watching',
                 height: widget.height * 0.85,
                 particles: false,
+                priority: true,
                 glow: false),
           )
         else

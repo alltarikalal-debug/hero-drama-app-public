@@ -186,7 +186,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                     },
                     child: Stack(children: [
                       Positioned.fill(child: CustomPaint(painter: SnakePainter(engine: _e, t: _t, pulse: _pulse))),
-                      if (_phase == _Phase.ready) _overlay(zt('点击或滑动开始', 'Tap or swipe to start'), zt('滑动控制方向', 'Swipe to steer')),
+                      if (_phase == _Phase.ready) _overlay(zt('点击或滑动开始', 'Tap or swipe to start'), ''),
                       if (_phase == _Phase.paused) _overlay(zt('已暂停', 'Paused'), zt('点击继续', 'Tap to resume')),
                       if (_phase == _Phase.over) _rewardCard(ppc, cap),
                     ]),
@@ -208,12 +208,16 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
 
   Widget _overlay(String en, String zh) => Positioned.fill(
         child: Container(
-          color: Colors.black.withValues(alpha: 0.45),
-          alignment: Alignment.center,
+          // Dim the board only lightly and keep the text in the lower third:
+          // the snake starts in the middle and must stay visible.
+          color: Colors.black.withValues(alpha: 0.25),
+          alignment: const Alignment(0, 0.72),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(en, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 4),
-            Text(zh, style: const TextStyle(color: kSnakeGold, fontSize: 14)),
+            if (zh.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(zh, style: const TextStyle(color: kSnakeGold, fontSize: 14)),
+            ],
             const SizedBox(height: 10),
             Text('1 coin per ${HeroConfig.gamePointsPerCoin} points · daily limit ${HeroConfig.gameDailyCapCoins} coins',
                 style: const TextStyle(color: Colors.white60, fontSize: 12)),
