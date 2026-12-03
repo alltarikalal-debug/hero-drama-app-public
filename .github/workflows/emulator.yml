@@ -44,6 +44,10 @@ on:
         description: 'QA only: boot straight onto one screen (discover, shorts, rewards, my_list, profile, games, arena, arena_lobby, series_detail, player). Empty = normal entry.'
         required: false
         default: ''
+      device_profile:
+        description: 'AVD hardware profile, e.g. pixel_6 for full-resolution stills. Empty = the runner default (320x640).'
+        required: false
+        default: ''
 permissions:
   contents: read
   actions: read
@@ -106,6 +110,7 @@ jobs:
           api-level: 30
           target: google_apis
           arch: x86_64
+          profile: ${{ github.event.inputs.device_profile }}
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash scripts/emu_run.sh
