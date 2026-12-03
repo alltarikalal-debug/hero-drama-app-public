@@ -20,6 +20,9 @@ import 'snake_sfx.dart';
 /// v2: analog joystick, floating score text, levels with stone pillars,
 /// reward lanterns (power / slow / trap), synthesised sound and particle effects.
 class SnakeScreen extends StatefulWidget {
+  /// False in tests: the per-frame ticker is off and frames are pumped by hand.
+  static bool animate = true;
+
   const SnakeScreen({super.key, this.isTabActive = true, this.onClose});
   final bool isTabActive;
   final VoidCallback? onClose;
@@ -59,7 +62,10 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
   @override
   void initState() {
     super.initState();
-    _ticker = createTicker(_onTick)..start();
+    // A ticker that setStates every frame makes pumpAndSettle time out; tests
+    // switch it off and drive the clock with pump(Duration).
+    _ticker = createTicker(_onTick);
+    if (SnakeScreen.animate) _ticker.start();
     SnakeSfx.instance.init();
     SnakeRepository.instance.best().then((b) {
       if (mounted) setState(() => _best = b);
@@ -404,7 +410,12 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
         ),
       );
 
-  Widget _rewardCard(int ppc, int cap) {
+  Widget _rewardCard(int ppc, int cap) => SingleChildScrollView(
+        padding: const EdgeInsets.all(14),
+        child: _rewardBody(ppc, cap),
+      );
+
+  Widget _rewardBody(int ppc, int cap) {
     final r = _reward;
     final score = _e.score;
     String maths;

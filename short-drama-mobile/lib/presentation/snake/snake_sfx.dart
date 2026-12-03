@@ -1,7 +1,7 @@
 import 'dart:io' show Platform;
 import 'dart:math' as math;
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import '../../services/audio_service.dart';
 
@@ -33,15 +33,27 @@ class SnakeSfx {
   /// True under `flutter test`, where there is no audio platform behind
   /// just_audio: building a player there throws MissingPluginException outside
   /// the await, so the game stays silent in tests instead.
-  static bool get _noPlatform =>
-      Platform.environment['FLUTTER_TEST'] == 'true';
+  static bool get _noPlatform {
+    if (kIsWeb) return false;
+    try {
+      return Platform.environment['FLUTTER_TEST'] == 'true';
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<void> init() async {
     if (_noPlatform || _ready || _loading) return;
     _loading = true;
+    final g = ++_gen;
     try {
       for (final s in SnakeSound.values) {
         final p = AudioPlayer();
+        // dispose() ran while we were building: drop what we made.
+        if (g != _gen) {
+          await p.dispose();
+          return;
+        }
         await p.setAudioSource(_WavSource(_wav(_synth(s))));
         _players[s] = p;
       }
@@ -64,7 +76,10 @@ class SnakeSfx {
     } catch (_) {}
   }
 
+  int _gen = 0;
+
   Future<void> dispose() async {
+    _gen++;
     for (final p in _players.values) {
       try {
         await p.dispose();

@@ -460,7 +460,12 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
     );
   }
 
-  Widget _rewardCard(int ppc) {
+  Widget _rewardCard(int ppc) => SingleChildScrollView(
+        padding: const EdgeInsets.all(14),
+        child: _rewardBody(ppc),
+      );
+
+  Widget _rewardBody(int ppc) {
     final r = _reward;
     final score = _e.score;
     String maths, note = '';
@@ -518,7 +523,7 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
           Text(l, style: TextStyle(color: coin ? kSnakeGold : Colors.white60, fontSize: 10, fontWeight: FontWeight.w700)),
           Row(children: [
             if (coin) ...[const Icon(Icons.monetization_on_rounded, color: kSnakeGold, size: 16), const SizedBox(width: 3)],
-            Flexible(child: Text(v, overflow: TextOverflow.ellipsis, style: TextStyle(color: vc, fontSize: 19, fontWeight: FontWeight.w900))),
+            Flexible(child: Text(v, overflow: TextOverflow.ellipsis, style: TextStyle(color: vc, fontSize: 17, fontWeight: FontWeight.w900))),
           ]),
         ]),
       );
