@@ -1,0 +1,24 @@
+s00.png <- shot_00_home_before_app.png
+s01.png <- shot_01_launch.png
+s02.png <- shot_06_snap.png
+s03.png <- shot_09_snap.png
+s04.png <- shot_12_snap.png
+s05.png <- shot_15_snap.png
+s06.png <- shot_18_snap.png
+s07.png <- shot_21_snap.png
+s08.png <- shot_24_snap.png
+s09.png <- shot_27_snap.png
+s10.png <- shot_34_snap.png
+s11.png <- shot_37_snap.png
+s12.png <- shot_42_snap.png
+s13.png <- shot_45_snap.png
+s14.png <- shot_48_snap.png
+s15.png <- shot_51_snap.png
+s16.png <- shot_54_snap.png
+s17.png <- shot_57_snap.png
+s18.png <- shot_62_snap.png
+s19.png <- shot_65_snap.png
+s20.png <- shot_68_snap.png
+s21.png <- shot_71_snap.png
+s22.png <- shot_74_snap.png
+run 47225317239 (#377), main 83e1623, 1080x2400, onboarding completed first. 24 stills in capture order.
