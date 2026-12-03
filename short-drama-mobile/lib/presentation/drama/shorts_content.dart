@@ -480,7 +480,9 @@ class ShortFeedCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${item.captionTitle} · Episode ${item.episodeNumber}',
+                  (item.title.isEmpty || item.title.toLowerCase().startsWith('episode'))
+                      ? 'Episode ${item.episodeNumber}'
+                      : '${item.captionTitle} · Episode ${item.episodeNumber}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: Colors.white70, fontSize: 13),

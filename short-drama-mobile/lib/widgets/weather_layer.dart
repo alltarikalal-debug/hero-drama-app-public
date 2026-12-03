@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 
 import 'package:flutter/material.dart';
+import 'bubble_keepout.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 
@@ -151,7 +152,11 @@ class _WeatherLayerState extends State<WeatherLayer>
                   PackClouds.enabled &&
                   !_cloudFailed)
                 Positioned.fill(
-                  child: RepaintBoundary(
+                  // Clouds drift over the top band of the screen; on Rewards that
+                  // is the coin number, so they fade to a faint haze there.
+                  child: Opacity(
+                    opacity: BubbleKeepOut.currentTab == 2 ? 0.15 : 1.0,
+                    child: RepaintBoundary(
                     child: PackCloudDrift(
                       env: env,
                       seed: e.id,
@@ -159,6 +164,7 @@ class _WeatherLayerState extends State<WeatherLayer>
                         if (mounted) setState(() => _cloudFailed = true);
                       },
                     ),
+                  ),
                   ),
                 ),
               if (HeroConfig.fogEnabled &&

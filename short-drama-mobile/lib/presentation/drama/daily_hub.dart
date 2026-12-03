@@ -151,12 +151,14 @@ class _DailyHubCardState extends State<DailyHubCard> {
           ]),
           if (_series != null)
             TextButton(
+              style: TextButton.styleFrom(foregroundColor: const Color(0xFFF5D98A)),
               onPressed: () => DramaNav.openSeries(context, _series!),
               child: Text(zt('今日推荐  ${_series!.title}  >', 'Today\'s pick  ${_series!.title}  >')),
             ),
         ],
         TextButton(
           key: const Key('char_rec_open'),
+          style: TextButton.styleFrom(foregroundColor: const Color(0xFFF5D98A)),
           onPressed: () => showCharacterRecommendation(context),
           child: Text(
             zt('角色推荐  Pick for me', 'Pick for me'),
@@ -172,6 +174,7 @@ class _DailyHubCardState extends State<DailyHubCard> {
                   color: gold, fontWeight: FontWeight.w700, fontSize: 15)),
           TextButton(
             key: const Key('featured_open'),
+          style: TextButton.styleFrom(foregroundColor: const Color(0xFFF5D98A)),
             onPressed: () => DramaNav.openSeries(context, _featured!),
             child: Text('${_featured!.title}  >'),
           ),
@@ -195,6 +198,7 @@ class _DailyHubCardState extends State<DailyHubCard> {
         const Divider(height: 22),
         TextButton(
           key: const Key('quiz_open'),
+          style: TextButton.styleFrom(foregroundColor: const Color(0xFFF5D98A)),
           onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const TasteQuizScreen())),
           child: Text(zt('品味测试  Which world suits you? (5 questions)', 'Which world suits you? (5 questions)')),

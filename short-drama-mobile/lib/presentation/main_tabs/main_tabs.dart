@@ -329,7 +329,13 @@ class _MainTabsState extends State<MainTabs>
                       duration: const Duration(milliseconds: 220),
                       curve: Curves.easeOut,
                       padding: EdgeInsets.only(
-                          bottom: peekUp ? CharacterPeek.reservedHeight : 0),
+                          // Rewards and Profile scroll to the tab bar: a reserved
+                          // band there is just an empty strip under clipped rows.
+                          bottom: (peekUp &&
+                                  _currentIndex != 2 &&
+                                  _currentIndex != 4)
+                              ? CharacterPeek.reservedHeight
+                              : 0),
                       child: IndexedStack(
                         index: _currentIndex,
                         children: [
