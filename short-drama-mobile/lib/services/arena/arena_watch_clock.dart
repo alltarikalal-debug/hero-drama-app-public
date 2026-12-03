@@ -56,6 +56,11 @@ class ArenaWatchClock {
   /// Test seam: the day key, the round key and the peak window read this.
   static DateTime Function() clock = DateTime.now;
 
+  /// Called after every write. The ladder ledger attaches here so a day of
+  /// watching outside the Arena is still captured before the clock's
+  /// seven-day history drops it.
+  static void Function()? onPersist;
+
   static const String _kDay = 'awc_day';
   static const String _kRound = 'awc_round';
   static const String _kRoundMs = 'awc_round_ms';
@@ -122,7 +127,12 @@ class ArenaWatchClock {
         final m = jsonDecode(raw) as Map<String, dynamic>;
         _hist = <String, List<int>>{
           for (final e in m.entries)
-            e.key: [for (final v in (e.value as List)) (v as num).toInt()],
+            e.key: [
+              for (var i = 0; i < 3; i++)
+                i < (e.value as List).length
+                    ? ((e.value as List)[i] as num).toInt()
+                    : 0
+            ],
         };
       }
     } catch (_) {
@@ -199,6 +209,7 @@ class ArenaWatchClock {
     }
     _roundViews += 1;
     _dayViews += 1;
+    _bumpViews(dayKey(now));
     if (firstThisVisit) _sessionViews += 1;
     _persist();
   }
@@ -281,6 +292,30 @@ class ArenaWatchClock {
     return (adj / raw).clamp(0.5, 3.0);
   }
 
+  /// Verified raw milliseconds on [day], unmultiplied. Zero when the clock
+  /// no longer holds that day.
+  int rawMsOn(String day) {
+    final e = _hist[day];
+    return e == null || e.isEmpty ? 0 : e[0];
+  }
+
+  /// Peak-adjusted milliseconds on [day]. The ratio against [rawMsOn] is the
+  /// factor the clock already applied, and the ladder reads it rather than
+  /// storing a second one.
+  int adjMsOn(String day) {
+    final e = _hist[day];
+    return e == null || e.length < 2 ? 0 : e[1];
+  }
+
+  /// Distinct episodes finished on [day], one credit each.
+  int viewsOn(String day) {
+    final e = _hist[day];
+    return e == null || e.length < 3 ? 0 : e[2];
+  }
+
+  /// The days the history still holds, oldest first.
+  List<String> historyDays() => _hist.keys.toList()..sort();
+
   /// Whether the current local hour is inside the peak window.
   static bool peakNow(DateTime now) {
     final a = HeroConfig.arenaPeakHourStart;
@@ -342,8 +377,21 @@ class ArenaWatchClock {
     if (dirty) _persist();
   }
 
+  /// The third slot is the day's distinct episodes. The ladder reads the
+  /// history as its base: raw ms, peak-adjusted ms, views.
+  void _bumpViews(String day) {
+    final e = _hist.putIfAbsent(day, () => <int>[0, 0, 0]);
+    while (e.length < 3) {
+      e.add(0);
+    }
+    e[2] += 1;
+  }
+
   void _bumpHistory(String day, int rawMs, int adjMs) {
-    final e = _hist.putIfAbsent(day, () => <int>[0, 0]);
+    final e = _hist.putIfAbsent(day, () => <int>[0, 0, 0]);
+    while (e.length < 3) {
+      e.add(0);
+    }
     e[0] += rawMs;
     e[1] += adjMs;
     if (_hist.length > 8) {
@@ -372,6 +420,7 @@ class ArenaWatchClock {
     await p.setStringList(_kBonus, _bonusPaid.toList());
     await p.setString(
         _kHist, jsonEncode(<String, List<int>>{for (final e in _hist.entries) e.key: e.value}));
+    onPersist?.call();
   }
 
   /// Test seam: clears memory and the stored keys.
