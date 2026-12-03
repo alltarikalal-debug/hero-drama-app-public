@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/zt.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
@@ -67,7 +69,7 @@ class DramaSectionHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  ztOneLanguage(title),
                   style: TextStyle(
                     color: textColor,
                     fontSize: 14.sp,
@@ -78,7 +80,7 @@ class DramaSectionHeader extends StatelessWidget {
                   Padding(
                     padding: EdgeInsets.only(top: 0.3.h),
                     child: Text(
-                      subtitle!,
+                      ztOneLanguage(subtitle!),
                       style: TextStyle(color: subColor, fontSize: 9.5.sp),
                     ),
                   ),

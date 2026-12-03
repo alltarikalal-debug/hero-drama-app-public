@@ -376,20 +376,24 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
           if (!context.watch<CharacterService>().isClassic)
             _MenuItem(Icons.logout_rounded, 'Exit world (Classic)',
                 () => SmartBackButton.exitWorld(context)),
-          _MenuItem(Icons.emoji_events_rounded,
-              'Arena card on Home: ${HomePrefs.instance.showArena.value ? 'on' : 'off'}',
-              () async {
-            await HomePrefs.instance
-                .setArena(!HomePrefs.instance.showArena.value);
-            if (mounted) setState(() {});
-          }),
-          _MenuItem(Icons.face_retouching_natural_rounded,
-              'Companion banner: ${HomePrefs.instance.showCompanion.value ? 'on' : 'off'}',
-              () async {
-            await HomePrefs.instance
-                .setCompanion(!HomePrefs.instance.showCompanion.value);
-            if (mounted) setState(() {});
-          }),
+          // Worlds-layer rows: Classic Home has no Arena card and no
+          // companion banner, so these toggles do nothing there.
+          if (!context.watch<CharacterService>().isClassic) ...[
+            _MenuItem(Icons.emoji_events_rounded,
+                'Arena card on Home: ${HomePrefs.instance.showArena.value ? 'on' : 'off'}',
+                () async {
+              await HomePrefs.instance
+                  .setArena(!HomePrefs.instance.showArena.value);
+              if (mounted) setState(() {});
+            }),
+            _MenuItem(Icons.face_retouching_natural_rounded,
+                'Companion banner: ${HomePrefs.instance.showCompanion.value ? 'on' : 'off'}',
+                () async {
+              await HomePrefs.instance
+                  .setCompanion(!HomePrefs.instance.showCompanion.value);
+              if (mounted) setState(() {});
+            }),
+          ],
           _MenuItem(Icons.monetization_on_rounded, 'My coins ($coins)',
               () => _openCoinHistory(coins)),
           _MenuItem(Icons.workspace_premium_rounded, 'Subscription', () {
