@@ -77,7 +77,14 @@ class ArenaSound extends ChangeNotifier with WidgetsBindingObserver {
 
   /// True under `flutter test`, where just_audio has no platform behind it:
   /// building a player there throws MissingPluginException outside the await.
-  static bool get _noPlatform => Platform.environment['FLUTTER_TEST'] == 'true';
+  static bool get _noPlatform {
+    if (kIsWeb) return false;
+    try {
+      return Platform.environment['FLUTTER_TEST'] == 'true';
+    } catch (_) {
+      return false;
+    }
+  }
 
   bool get _enabled {
     if (_noPlatform) return false;
@@ -126,6 +133,9 @@ class ArenaSound extends ChangeNotifier with WidgetsBindingObserver {
   /// Renders the sounds a screen is about to need, in the background, so the
   /// first hit does not wait for synthesis.
   Future<void> warm(String? charId, {bool match = false}) async {
+    // Nothing to warm in tests (no platform, and compute() would spin an
+    // isolate) and nothing to warm while muted.
+    if (_noPlatform || _muted) return;
     final el = ArenaSynth.elementOf(charId);
     final ids = <String>[
       'ui_tap', 'ui_select', 'ui_confirm', 'ui_tab', 'ui_back',

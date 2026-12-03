@@ -74,6 +74,7 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
   Timer? _oppTimer;
   Timer? _endTimer;
   Timer? _roundTimer;
+  Timer? _cheerTimer;
 
   @override
   void initState() {
@@ -166,7 +167,8 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
     ArenaSound.instance.cast(widget.me.id);
     _fx.cheer();
     _mood(true, PackMoment.joyful, 900);
-    Timer(const Duration(milliseconds: 250), () {
+    _cheerTimer?.cancel();
+    _cheerTimer = Timer(const Duration(milliseconds: 250), () {
       if (mounted && !_over) _fx.attack(fromMe: true, big: true);
     });
   }
@@ -207,6 +209,7 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
     _oppTimer?.cancel();
     _endTimer?.cancel();
     _roundTimer?.cancel();
+    _cheerTimer?.cancel();
     _fx.dispose();
     super.dispose();
   }

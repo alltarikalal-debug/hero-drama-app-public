@@ -7,13 +7,19 @@ enum ArenaElement { fire, ice, lightning, poison, moon }
 
 ArenaElement arenaElementOf(String? characterId) {
   switch (characterId) {
+    // Pack ids and their legacy pinyin ids must agree with ArenaSynth, or the
+    // visuals and the sound of the same fighter disagree.
     case 'blaze':
+    case 'huoling':
       return ArenaElement.fire;
     case 'frost':
+    case 'xuelian':
       return ArenaElement.ice;
     case 'thunder':
+    case 'jinlei':
       return ArenaElement.lightning;
     case 'viper':
+    case 'fengyu':
       return ArenaElement.poison;
     default:
       return ArenaElement.moon;
@@ -644,6 +650,7 @@ class ArenaFx extends ChangeNotifier {
       )..layout();
       tp.paint(canvas,
           Offset(p.at.dx - tp.width / 2, p.at.dy - 50 * e - tp.height / 2));
+      tp.dispose();
     }
     if (_dim > 0.01) {
       canvas.drawRect(Offset.zero & s,
