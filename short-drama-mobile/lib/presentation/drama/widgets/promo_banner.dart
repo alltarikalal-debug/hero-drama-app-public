@@ -14,6 +14,12 @@ import 'sponsor_strip.dart';
 /// seconds, and can be closed or ignored. Never shown over the video player:
 /// it lives under browse / detail screens only. Renders nothing when off or
 /// when there are no promos.
+///
+/// One creative per session, the same rule the image ad uses: the first promo
+/// that shows is the promo for the rest of the session, so a screen that sits
+/// open does not turn into a carousel. Rotation read as an unfinished screen on
+/// the detail page; a held creative still gets the message across and stays
+/// still while it is being looked at.
 class PromoBanner extends ConsumerStatefulWidget {
   const PromoBanner({super.key, this.seriesId, this.intervalOverride});
 
@@ -30,7 +36,10 @@ class _PromoBannerState extends ConsumerState<PromoBanner> {
   Timer? _tick;
   Timer? _hide;
   SponsorModel? _current;
-  int _next = 0;
+
+  /// The creative this session is holding. Static on purpose: the banner is
+  /// rebuilt per screen, the held creative is not.
+  static String? _sessionCreativeId;
 
   Duration get _interval =>
       widget.intervalOverride ??
@@ -50,8 +59,14 @@ class _PromoBannerState extends ConsumerState<PromoBanner> {
             ?.value ??
         const <SponsorModel>[];
     if (list.isEmpty) return;
-    final item = list[_next % list.length];
-    _next++;
+    // Hold the session's creative. If this screen's list does not carry it
+    // (promos can be scoped per series), take this list's first and hold that
+    // instead, so the screen still never rotates under the viewer.
+    final held = _sessionCreativeId;
+    final item = held == null
+        ? list.first
+        : list.firstWhere((e) => e.id == held, orElse: () => list.first);
+    _sessionCreativeId = item.id;
     _hide?.cancel();
     setState(() => _current = item);
     final stay = _interval.inMilliseconds > 8000

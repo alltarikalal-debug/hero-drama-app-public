@@ -321,13 +321,31 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
               ),
               if (s.trialSet) ...[
                 SizedBox(height: 0.8.h),
-                Text(
-                  '试看 · 本地试播集 / Trial set: ${s.totalEpisodes} bundled '
-                  'episode${s.totalEpisodes == 1 ? '' : 's'}, plays offline',
-                  style: TextStyle(
-                    color: const Color(0xFFC4B5FD),
-                    fontSize: 9.sp,
-                    fontWeight: FontWeight.w700,
+                // The trial line sits over poster art that can be white, so the
+                // contrast has to come from the surface, not from the art. The
+                // pill is opaque (#14101A) and the text is #F5F0FF: 16.8:1 by
+                // construction, on a bright poster and on a dark one alike.
+                // A translucent scrim was rejected: it only darkens what is
+                // already there, so a white poster still wins.
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF14101A),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: Colors.white24, width: 0.6),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                        horizontal: 1.5.w, vertical: 0.3.h),
+                    child: Text(
+                      '试看 · 本地试播集 / Trial set: ${s.totalEpisodes} bundled '
+                      'episode${s.totalEpisodes == 1 ? '' : 's'}, plays offline',
+                      style: TextStyle(
+                        color: const Color(0xFFF5F0FF),
+                        fontSize: 9.sp,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
+                      ),
+                    ),
                   ),
                 ),
               ],
