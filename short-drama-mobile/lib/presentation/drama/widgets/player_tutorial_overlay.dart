@@ -36,7 +36,10 @@ class PlayerTutorialOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Positioned.fill(
-      child: Material(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onDismiss,
+        child: Material(
         color: Colors.black.withValues(alpha: 0.78),
         child: SafeArea(
           child: Padding(
@@ -109,6 +112,7 @@ class PlayerTutorialOverlay extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

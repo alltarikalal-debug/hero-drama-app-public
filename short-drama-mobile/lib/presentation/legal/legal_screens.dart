@@ -5,6 +5,7 @@
 /// no route registration is performed here.
 library;
 
+import '../../core/zt.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/character_peek.dart';
 
@@ -77,7 +78,7 @@ class LegalHubScreen extends StatelessWidget {
             _LegalRow(
               icon: Icons.article_outlined,
               title: pg.titleEn,
-              subtitle: pg.titleZh,
+              subtitle: ZT.code == 'zh' ? pg.titleZh : '',
               onTap: () => Navigator.of(context).pushNamed(LegalRoutes.page(pg.slug)),
             ),
           _LegalRow(
@@ -119,7 +120,7 @@ class _LegalRow extends StatelessWidget {
     return ListTile(
       leading: Icon(icon),
       title: Text(title),
-      subtitle: Text(subtitle),
+      subtitle: subtitle.isEmpty ? null : Text(subtitle),
       trailing: const Icon(Icons.chevron_right),
       onTap: onTap,
     );

@@ -115,6 +115,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen> {
                 const SmartBackButton(color: _ink),
               ]),
               const SizedBox(height: 6),
+              if (ZT.code == 'zh')
               Image.asset('assets/arena/arena_mark.png',
                   key: const ValueKey('arena-mark'),
                   height: 56,

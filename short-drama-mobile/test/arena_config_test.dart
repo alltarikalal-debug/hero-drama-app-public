@@ -1,4 +1,5 @@
 import 'package:drama_now/core/hero_config.dart';
+import 'package:drama_now/core/zt.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -26,7 +27,7 @@ void main() {
     expect(HeroConfig.arenaGroupGoalEpisodes, 500);
     expect(HeroConfig.arenaDemoPlayers, 60);
     expect(HeroConfig.arenaTasteQuiz, true);
-    expect(HeroConfig.arenaEmotes, ['加油', '好看', '佩服']);
+    expect(HeroConfig.arenaEmotes, ['Go!', 'Great', 'Respect']);
     expect(HeroConfig.arenaFighterName('thunder'), 'Thunder');
     expect(HeroConfig.arenaFighterNames.length, 5);
   });
@@ -54,7 +55,11 @@ void main() {
     expect(HeroConfig.arenaChallengeEnabled, true);
     expect(HeroConfig.arenaSchoolStandings, 'lobby');
     expect(HeroConfig.arenaEmotes, ['冲', '厉害']);
+    // English UI: a Chinese-only dashboard name falls back to the default.
+    expect(HeroConfig.arenaFighterName('thunder'), 'Thunder');
+    ZT.code = 'zh';
     expect(HeroConfig.arenaFighterName('thunder'), '雷帝');
+    ZT.code = 'en';
     expect(HeroConfig.arenaFighterName('luna'), 'Luna');
   });
 
@@ -74,7 +79,7 @@ void main() {
     expect(HeroConfig.arenaPowerCeiling, 205);
     expect(HeroConfig.arenaOpponents, 'seeded');
     expect(HeroConfig.arenaSchoolStandings, 'ranks');
-    expect(HeroConfig.arenaEmotes, ['加油', '好看', '佩服']);
+    expect(HeroConfig.arenaEmotes, ['Go!', 'Great', 'Respect']);
     expect(HeroConfig.arenaFighterName('thunder'), 'Thunder');
     expect(HeroConfig.arenaSeasonWeeks, 4);
   });

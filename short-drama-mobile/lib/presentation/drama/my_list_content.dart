@@ -20,6 +20,26 @@ class MyListContent extends ConsumerStatefulWidget {
 
 class _MyListContentState extends ConsumerState<MyListContent> {
   MyListTab _tab = MyListTab.recentlyWatched;
+  bool _userPicked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pickStartTab();
+  }
+
+  /// Open on the tab that holds something: a series just added from detail
+  /// lives in the collection, so an empty "Recently watched" must not hide it.
+  Future<void> _pickStartTab() async {
+    try {
+      final history = await ref.read(watchHistoryProvider.future);
+      final saved = await ref.read(myListProvider.future);
+      if (!mounted || _userPicked) return;
+      if (history.isEmpty && saved.isNotEmpty) {
+        setState(() => _tab = MyListTab.collection);
+      }
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +64,10 @@ class _MyListContentState extends ConsumerState<MyListContent> {
     Widget tab(String label, MyListTab value) {
       final active = _tab == value;
       return GestureDetector(
-        onTap: () => setState(() => _tab = value),
+        onTap: () => setState(() {
+          _userPicked = true;
+          _tab = value;
+        }),
         behavior: HitTestBehavior.opaque,
         child: Column(
           mainAxisSize: MainAxisSize.min,

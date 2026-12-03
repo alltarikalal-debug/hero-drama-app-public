@@ -509,7 +509,10 @@ class HeroConfig {
 
   static String arenaFighterName(String slug) {
     final dflt = defaultArenaFighterNames[slug] ?? slug;
-    return _str(_arenaFighters, slug, dflt);
+    final v = _str(_arenaFighters, slug, dflt);
+    // A Chinese-only dashboard name must not reach an English UI.
+    if (ZT.code != 'zh' && RegExp(r'[\u3400-\u9fff]').hasMatch(v)) return dflt;
+    return v;
   }
 
   /// Full fighter name map for the five pack characters, dashboard overrides

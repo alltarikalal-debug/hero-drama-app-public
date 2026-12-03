@@ -225,8 +225,6 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                                       ? (_page.page ??
                                                           i.toDouble())
                                                       : i.toDouble();
-                                                  final off =
-                                                      (pg - i).clamp(-1.5, 1.5);
                                                   return ClipRRect(
                                                     borderRadius:
                                                         BorderRadius.circular(
@@ -257,46 +255,6 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                                                   0.85,
                                                                   1.0
                                                                 ],
-                                                              ),
-                                                            ),
-                                                          ),
-                                                          // Calligraphy emblem drifting slower than the card (parallax).
-                                                          Align(
-                                                            alignment:
-                                                                const Alignment(
-                                                                    0, -0.55),
-                                                            child: Transform
-                                                                .translate(
-                                                              offset: Offset(
-                                                                  off * -70, 0),
-                                                              child: Transform
-                                                                  .scale(
-                                                                scale: 1 +
-                                                                    0.035 *
-                                                                        math.sin(_fx.value *
-                                                                            2 *
-                                                                            math.pi),
-                                                                child: Opacity(
-                                                                  opacity: 0.10 +
-                                                                      0.04 *
-                                                                          math.sin(_fx.value *
-                                                                              2 *
-                                                                              math.pi),
-                                                                  child: Text(
-                                                                    (PackCharacters.byIdOrNull(c.id)?.name ?? c.name).substring(0, 1).toUpperCase(),
-                                                                    style:
-                                                                        TextStyle(
-                                                                      fontSize:
-                                                                          190,
-                                                                      height: 1,
-                                                                      fontWeight:
-                                                                          FontWeight
-                                                                              .w900,
-                                                                      color: c
-                                                                          .accent2,
-                                                                    ),
-                                                                  ),
-                                                                ),
                                                               ),
                                                             ),
                                                           ),
@@ -394,7 +352,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                                         animation: _fx,
                                                         builder: (_, child) =>
                                                             Transform.scale(
-                                                          scale: 1 +
+                                                          scale: 1.32 +
                                                               0.012 *
                                                                   math.sin(_fx
                                                                           .value *

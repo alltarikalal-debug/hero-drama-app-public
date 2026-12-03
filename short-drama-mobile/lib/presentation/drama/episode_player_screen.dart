@@ -339,6 +339,12 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     try {
       if (await PlayerTutorial.shouldShowOnPlayerOpen() && mounted) {
         setState(() => _showTutorial = true);
+        // Once per install: mark it seen as soon as it is shown, and let it
+        // go by itself so it can never sit over the controls.
+        unawaited(PlayerTutorial.markSeen());
+        Future<void>.delayed(const Duration(seconds: 7), () {
+          if (mounted && _showTutorial) _dismissTutorial();
+        });
       }
     } catch (_) {}
   }
@@ -365,7 +371,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         _speed = prefs.getDouble('player_speed') ?? 1.0;
         _bingeOn = prefs.getBool('player_binge') ?? false;
         _bgAudioOn = prefs.getBool('player_bg_audio') ?? false;
-        _captionLang = prefs.getString('caption_lang') ?? 'ar';
+        _captionLang = prefs.getString('caption_lang') ??
+            (ZT.code == 'ar' ? 'ar' : 'en');
         _captionFontSize = prefs.getString('caption_font_size') ?? 'medium';
       });
     } catch (_) {}
