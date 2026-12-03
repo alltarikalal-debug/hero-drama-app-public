@@ -57,6 +57,8 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
   int _earnedToday = 0;
   Offset? _panStart;
   SnakeDir? _lastDir;
+  // A run does not move until the player has steered once.
+  bool _steerGiven = false;
   final math.Random _rnd = math.Random();
 
   @override
@@ -99,7 +101,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
     _pulse = (_pulse + dt / 1600) % 1;
     _fx.update(dtc);
     if (_phase == _Phase.over) _sinceOverMs += dtc;
-    if (_phase == _Phase.playing) {
+    if (_phase == _Phase.playing && _steerGiven) {
       _accMs += dtc;
       _playMs += dtc.toInt();
       _e.tick(dtc);
@@ -193,6 +195,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
     _e.reset();
     _fx.clear();
     _lastDir = null;
+    _steerGiven = false;
     _accMs = 0;
     _t = 0;
     _playMs = 0;
@@ -218,7 +221,11 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
   }
 
   void _dir(SnakeDir d) {
+    // The spawn row has the body behind the head, so left is not a legal first
+    // move: wait for a direction the engine can actually take.
+    if (!_steerGiven && d == SnakeDir.left && _phase != _Phase.over) return;
     if (_phase == _Phase.ready) _start();
+    if (_phase == _Phase.playing && !_steerGiven) _steerGiven = true;
     if (_phase == _Phase.playing && d != _lastDir) {
       SnakeSfx.instance.play(SnakeSound.turn);
     }
@@ -298,14 +305,13 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                       }
                     },
                     onTap: () {
-                      if (_phase == _Phase.ready || _phase == _Phase.over) _start();
-                      else if (_phase == _Phase.paused) setState(() => _phase = _Phase.playing);
+                      if (_phase == _Phase.paused) setState(() => _phase = _Phase.playing);
                     },
                     child: Stack(children: [
                       Positioned.fill(child: CustomPaint(painter: SnakePainter(engine: _e, t: _t, pulse: _pulse, fx: _fx))),
                       Positioned(left: 8, top: 8, child: _levelChip()),
                       if (_e.effect != null) Positioned(right: 8, top: 8, child: _effectChip()),
-                      if (_phase == _Phase.ready) _overlay(zt('点击、滑动或用摇杆开始', 'Tap, swipe or use the joystick'), '', legend: true),
+                      if (_phase == _Phase.ready) _overlay(zt('滑动或用摇杆开始', 'Swipe or use the joystick to start'), '', legend: true),
                       if (_phase == _Phase.paused) _overlay(zt('已暂停', 'Paused'), zt('点击继续', 'Tap to resume')),
                       if (_phase == _Phase.over) _rewardCard(ppc, cap),
                     ]),
@@ -461,12 +467,12 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
     // Let the crash effects play for a moment, then fade the card in.
     final op = ((_sinceOverMs - 450) / 300).clamp(0.0, 1.0);
     return Positioned.fill(
-      child: Opacity(
-        opacity: op,
-        child: Container(
-          // Opaque enough that the dragon head cannot read through the card
-          // text (screen pass, 20:09).
-          color: Colors.black.withValues(alpha: 0.86),
+      child: Container(
+        // Solid from the first frame; only the text and button fade in, so the
+        // dead dragon cannot read through the card.
+        color: const Color(0xFF0B0205),
+        child: Opacity(
+          opacity: op,
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(14),
