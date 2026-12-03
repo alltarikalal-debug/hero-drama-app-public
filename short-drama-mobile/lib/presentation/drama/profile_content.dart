@@ -476,15 +476,19 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
 
   Widget _menuCard(BuildContext context, Color textColor, bool isDark,
       List<_MenuItem> items) {
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 4.w),
-      decoration: BoxDecoration(
+    // A Material, not a decorated Container: the menu rows are ListTiles, and
+    // a ListTile inside a DecoratedBox with a background colour paints its ink
+    // splash on the Material above the box, so the box hides it. Every row on
+    // this card gave no tap feedback (and Flutter asserts about it in debug).
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 4.w),
+      child: Material(
         color: isDark ? AppTheme.cardDarkBlue : AppTheme.cardLight,
         borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          for (int i = 0; i < items.length; i++) ...[
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            for (int i = 0; i < items.length; i++) ...[
             ListTile(
               leading:
                   Icon(items[i].icon, color: textColor.withValues(alpha: 0.8)),
@@ -503,8 +507,9 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                   indent: 4.w,
                   endIndent: 4.w,
                   color: textColor.withValues(alpha: 0.06)),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

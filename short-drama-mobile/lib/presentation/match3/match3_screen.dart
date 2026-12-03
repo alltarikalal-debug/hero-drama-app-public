@@ -21,11 +21,16 @@ import 'match3_fx.dart';
 /// action. Same economy and daily cap as Snake (`hero.snake.*` settings,
 /// endpoint /games/match3/score). Playable offline.
 class Match3Screen extends StatefulWidget {
-  const Match3Screen({super.key, this.startMoves = 20});
+  const Match3Screen({super.key, this.startMoves = 20, this.isTabActive = true});
 
   /// The engine's move budget. Tests pass a small number so the game-over card
   /// can be rendered without playing 20 real matches.
   final int startMoves;
+
+  /// False while the Games tab is not the visible one. The shell keeps this
+  /// screen mounted in an IndexedStack on every tab, so without this the board
+  /// kept animating and the match clock kept counting behind Discover.
+  final bool isTabActive;
   @override
   State<Match3Screen> createState() => _Match3ScreenState();
 }
@@ -80,6 +85,8 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
   void initState() {
     super.initState();
     _ticker = createTicker(_onTick)..start();
+    // Hidden at first mount (the Games tab is not always the opening tab).
+    _ticker.muted = !widget.isTabActive;
     SnakeRepository.instance.best('match3').then((b) => mounted ? setState(() => _best = b) : null);
     SnakeRepository.instance.status(game: 'match3').then((s) {
       if (mounted && s != null) setState(() => _earnedToday = s.earnedToday);
@@ -88,6 +95,26 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
       final lv = p.getInt('hero.m3.level') ?? 1;
       if (mounted && lv > 1) setState(() => _level = lv);
     });
+  }
+
+  /// True while the match clock is stopped only because the tab is hidden.
+  /// Without this the play duration submitted with the score counted time
+  /// spent on other tabs, which is both wrong and easy to read as a fake score.
+  bool _clockHeld = false;
+
+  @override
+  void didUpdateWidget(covariant Match3Screen old) {
+    super.didUpdateWidget(old);
+    if (widget.isTabActive == old.isTabActive) return;
+    // A hidden tab must not keep repainting.
+    _ticker.muted = !widget.isTabActive;
+    if (!widget.isTabActive) {
+      _clockHeld = _clock.isRunning;
+      _clock.stop();
+    } else if (_clockHeld && !_over) {
+      _clockHeld = false;
+      _clock.start();
+    }
   }
 
   @override
@@ -107,7 +134,8 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
     }
     // idle hint after 4.5 s
     if (!_busy && !_over && _fx.time - _lastInput > 4.5 && _hint == null) {
-      _hint = _e.hint();
+      // Without setState the hint ring was set and never painted.
+      setState(() => _hint = _e.hint());
     }
   }
 
@@ -137,7 +165,6 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
     if (!_clock.isRunning) _clock.start();
     final cell = (r, c);
     if (_sel == null) {
-      _sfx('m3_swap');
       setState(() => _sel = cell);
       return;
     }
@@ -147,13 +174,14 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
       return;
     }
     if ((a.$1 - r).abs() + (a.$2 - c).abs() != 1) {
-      _sfx('m3_swap');
       setState(() => _sel = cell);
       return;
     }
     setState(() => _busy = true);
     _view = [for (final row in _e.grid) List.of(row)]; // pre-swap snapshot
     final steps = _e.trySwap(a, cell);
+    // The swap sound belongs to a swap that happened, not to a selection.
+    if (steps != null) _sfx('m3_swap');
     if (steps == null) {
       HapticFeedback.lightImpact();
       _sfx('m3_reject');
@@ -254,9 +282,13 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
         }
         _fallDur = math.min(0.10 + maxDist * 0.035, 0.34);
       });
+      // The fall progress is advanced by the ticker, which is muted while the
+      // tab is hidden. The snap below puts every tile in its final cell either
+      // way, so leaving the tab mid-cascade must not spin this loop forever.
       while (_fallT < 1) {
         await Future<void>.delayed(const Duration(milliseconds: 16));
         if (!mounted) return;
+        if (!widget.isTabActive) break;
       }
       setState(() {
         for (final f in _falls!) {
@@ -429,13 +461,9 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
                           return Transform.translate(
                             offset: shake,
                             child: Stack(children: [
-                              Positioned.fill(
-                                child: Image.asset(
-                                  'assets/games/match3/board_bg.webp',
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stack) => const SizedBox.shrink(),
-                                ),
-                              ),
+                              // The screen already paints board_bg.webp behind
+                              // everything; this second blit sat under the
+                              // opaque cells and was never visible.
                               Positioned.fill(child: CustomPaint(painter: _BoardPainter(this))),
                               Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: Match3FxPainter(_fx)))),
                               Positioned.fill(child: IgnorePointer(child: ConfettiBurst(key: _confetti))),

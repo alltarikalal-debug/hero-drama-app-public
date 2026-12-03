@@ -55,6 +55,12 @@ class SnakeSfx {
           return;
         }
         await p.setAudioSource(_WavSource(_wav(_synth(s))));
+        // dispose() can run inside that await: drop this player rather than
+        // leaking one ExoPlayer per Snake screen closed during load.
+        if (g != _gen) {
+          await p.dispose();
+          return;
+        }
         _players[s] = p;
       }
       _ready = true;

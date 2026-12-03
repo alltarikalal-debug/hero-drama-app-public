@@ -61,9 +61,18 @@ class ViewerBadgesCard extends StatelessWidget {
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w800)),
                 const Spacer(),
-                Text('${d.eps} episodes · ${d.series} series · ${d.mins} min',
-                    style: TextStyle(
-                        color: fg.withValues(alpha: 0.6), fontSize: 9.sp)),
+                // A viewer with a long history makes this line long enough to
+                // push past the card on a 360dp phone; it has to give way, not
+                // overflow.
+                Flexible(
+                  child: Text(
+                      '${d.eps} episodes · ${d.series} series · ${d.mins} min',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                          color: fg.withValues(alpha: 0.6), fontSize: 9.sp)),
+                ),
               ]),
               SizedBox(height: 1.h),
               ClipRRect(
@@ -104,14 +113,20 @@ class ViewerBadgesCard extends StatelessWidget {
                           Icon(Icons.lock_outline_rounded,
                               size: 14, color: fg.withValues(alpha: 0.55)),
                         SizedBox(width: 1.5.w),
-                        Text(b.$3 ? b.$2 : '${b.$2} · Locked',
-                            style: TextStyle(
-                                fontSize: 8.5.sp,
-                                fontWeight:
-                                    b.$3 ? FontWeight.w700 : FontWeight.w500,
-                                color: b.$3
-                                    ? fg
-                                    : fg.withValues(alpha: 0.6))),
+                        // The longest badge label overran the card and clipped
+                        // its own text; the pill now shrinks instead.
+                        Flexible(
+                          child: Text(b.$3 ? b.$2 : '${b.$2} · Locked',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontSize: 8.5.sp,
+                                  fontWeight:
+                                      b.$3 ? FontWeight.w700 : FontWeight.w500,
+                                  color: b.$3
+                                      ? fg
+                                      : fg.withValues(alpha: 0.6))),
+                        ),
                       ]),
                     ),
                     // Red seal stamped on every earned badge.

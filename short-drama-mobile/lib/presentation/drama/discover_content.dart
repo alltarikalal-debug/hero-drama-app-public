@@ -14,6 +14,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
 import '../../widgets/network_state_view.dart';
+import '../../widgets/top_toast.dart';
 import '../../models/drama/content_type.dart';
 import '../../models/drama/home_section_model.dart';
 import '../../models/drama/series_model.dart';
@@ -774,8 +775,17 @@ class _SortChips extends ConsumerWidget {
 
 /// "Because you watched X" shelf: same-genre series based on the latest
 /// watch-history entry. Hidden until the viewer has watched something.
-class _BecauseYouWatched extends StatelessWidget {
+class _BecauseYouWatched extends StatefulWidget {
   const _BecauseYouWatched();
+
+  @override
+  State<_BecauseYouWatched> createState() => _BecauseYouWatchedState();
+}
+
+class _BecauseYouWatchedState extends State<_BecauseYouWatched> {
+  /// Fetched once per mount. Calling _load() from build() fired two catalogue
+  /// requests on every rebuild of Discover and blanked the shelf in between.
+  late final Future<HomeSectionModel?> _future = _load();
 
   Future<HomeSectionModel?> _load() async {
     final hist = await DramaService.instance.fetchWatchHistory(limit: 1);
@@ -800,7 +810,7 @@ class _BecauseYouWatched extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<HomeSectionModel?>(
-      future: _load(),
+      future: _future,
       builder: (context, snap) {
         final section = snap.data;
         if (section == null) return const SizedBox.shrink();
@@ -947,9 +957,19 @@ class _PlayNowState extends State<_PlayNow> {
           }
         }
       }
-      if (series == null) return;
+      if (!mounted) return;
+      if (series == null) {
+        showTopToastInfo(
+            context, 'Nothing to play yet. Pick a drama from Discover.');
+        return;
+      }
       final eps = await svc.fetchEpisodes(series.id);
-      if (eps.isEmpty || !mounted) return;
+      if (!mounted) return;
+      if (eps.isEmpty) {
+        showTopToastInfo(
+            context, 'Could not load episodes. Check your connection.');
+        return;
+      }
       await DramaNav.openPlayer(context,
           series: series,
           episodes: eps,

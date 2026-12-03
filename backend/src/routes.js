@@ -1251,7 +1251,10 @@ async function handle(req, res, url, body) {
     if (!c.enabled) return ok(res, { success: false, coins: 0, message: 'The game is switched off.' });
     const score = Math.max(0, Math.min(1000000, parseInt(body && body.score, 10) || 0));
     const ms = Math.max(0, Math.min(86400000, parseInt(body && body.durationMs, 10) || 0));
-    const valid = game === 'match3' ? score <= Math.floor(ms / 1000 * 10) + 60 : score <= Math.floor(ms / 1000 * 2.5) + 10; // snake: a lantern is 5 points and takes time to reach
+    // Ceilings follow v2 scoring, which is 2-3x denser than v1: snake pays 5+ a
+    // lantern with pillars and bonuses, match3 pays per tile with cascades. A
+    // ceiling set for v1 rejected good runs, and a rejected run pays nothing.
+    const valid = game === 'match3' ? score <= Math.floor(ms / 1000 * 15) + 60 : score <= Math.floor(ms / 1000 * 4) + 10;
     const earned = snakeEarned(user.id, c);
     const grant = valid ? Math.min(Math.floor(score / c.ppc), Math.max(0, c.cap - earned)) : 0;
     let balance = user.coinBalance;

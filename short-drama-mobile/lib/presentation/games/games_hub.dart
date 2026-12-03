@@ -79,7 +79,7 @@ class _GamesHubState extends State<GamesHub> {
         // is not hidden behind the toggle (screen pass, 20:09).
         Padding(
           padding: const EdgeInsets.only(bottom: 94),
-          child: const Match3Screen(),
+          child: Match3Screen(isTabActive: widget.isTabActive && _i == 1),
         ),
       ]),
       // One toggle position for both games: the bottom band. It used to move
