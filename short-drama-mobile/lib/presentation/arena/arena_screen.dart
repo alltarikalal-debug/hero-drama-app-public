@@ -62,7 +62,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text('擂台暂未开放',
+                Text(zt('擂台暂未开放', 'The arena is not open yet'),
                     style:
                         TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
@@ -108,7 +108,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
                     TextButton(
                       onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const ArenaSocialScreen())),
-                      child: Text(zt(zt('好友 · 擂台 · 茶馆', 'Friends · Arena · Tea house'), 'Friends · Arena · Tea house'), style: TextStyle(color: _ink)),
+                      child: Text(zt('好友 · 擂台 · 茶馆', 'Friends · Arena · Tea house'), style: TextStyle(color: _ink)),
                     ),
                     const SmartBackButton(color: _ink),
                   ]),
@@ -128,7 +128,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
                         decoration: BoxDecoration(
                             color: const Color(0xFFC1121F),
                             borderRadius: BorderRadius.circular(4)),
-                        child: Text(zt(zt('竞技', 'Compete'), 'Compete'),
+                        child: Text(zt('竞技', 'Compete'),
                             style: TextStyle(color: Colors.white, fontSize: 11)),
                       ),
                     ]),
@@ -150,7 +150,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
                               borderRadius: BorderRadius.circular(11),
                               side: const BorderSide(color: _gold)),
                         ),
-                        child: Text(zt(zt('进入擂台', 'Enter the arena'), 'Enter the arena'),
+                        child: Text(zt('进入擂台', 'Enter the arena'),
                             style: const TextStyle(
                                 fontSize: 14, fontWeight: FontWeight.w700)),
                       ),
@@ -172,7 +172,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
                                 errorBuilder: (_, __, ___) =>
                                     const ColoredBox(color: Color(0xFF8A1C14))),
                             Center(
-                              child: Text(zt(zt('各国排行', 'Rankings by country'), 'Rankings by country'),
+                              child: Text(zt('各国排行', 'Rankings by country'),
                                   style: TextStyle(
                                       color: Color(0xFFFFE7A8),
                                       fontSize: 20,
