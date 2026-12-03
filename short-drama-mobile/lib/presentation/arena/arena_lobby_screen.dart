@@ -145,6 +145,10 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
       );
     }
     final pad = logoSafePadding(context);
+    // Edge to edge: the system nav bar is painted over the app, so the list
+    // has to end above it. 56 of its own room was not enough on a three-button
+    // bar (the Start round button's bottom border was clipped, screen pass).
+    final navBottom = MediaQuery.viewPaddingOf(context).bottom;
     return Scaffold(
       backgroundColor: _paper,
       body: Container(
@@ -160,7 +164,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
             // 28 left the Start round button flush against the system bar on
             // 1080x2400, its lower edge clipped (screen pass, 1.1.9g). The
             // extra room keeps the button and its hint line clear of the bar.
-            padding: EdgeInsets.fromLTRB(pad + 12, 8, pad + 12, 56),
+            padding: EdgeInsets.fromLTRB(pad + 12, 8, pad + 12, 56 + navBottom),
             children: [
               Row(children: [
                 const HeroLogoSafeZone(height: 44),
@@ -181,7 +185,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontFamily: 'serif',
+                          fontFamily: 'Cinzel',
                           fontSize: 32,
                           color: _ink,
                           fontWeight: FontWeight.w700)),
@@ -313,7 +317,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
       ),
       child: Row(children: [
         Text('$rounds', style: const TextStyle(
-            fontFamily: 'serif', fontSize: 34, color: _ink, height: 1)),
+            fontFamily: 'Cinzel', fontSize: 34, color: _ink, height: 1)),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

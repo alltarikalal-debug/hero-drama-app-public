@@ -3,9 +3,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 
 import '../../services/arena/arena_sound.dart';
+import '../../services/haptics_service.dart';
 import '../../services/pack_characters.dart';
 import '../../widgets/pack_character.dart';
 import 'arena_fx.dart';
@@ -78,6 +78,9 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
   Timer? _roundTimer;
   Timer? _cheerTimer;
 
+  /// Last buzz, for the impact throttle in [_buzz].
+  int _lastHapticMs = 0;
+
   @override
   void initState() {
     super.initState();
@@ -100,10 +103,14 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
         ArenaSound.instance.ultimate(towardMe ? widget.opp.id : widget.me.id);
       }
       _mood(towardMe, PackMoment.surprised, 650);
+      // The element that landed sets the weight: lightning and fire thump,
+      // the rest punch, and an ordinary blow only ticks.
       if (big) {
-        HapticFeedback.mediumImpact();
+        _buzz(el == ArenaElement.lightning || el == ArenaElement.fire
+            ? HapticsService.instance.heavy
+            : HapticsService.instance.medium);
       } else {
-        HapticFeedback.selectionClick();
+        _buzz(HapticsService.instance.light);
       }
     };
     if (ArenaDuelStage.animate) {
@@ -126,6 +133,17 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
     _fx.powerOpp = (widget.opponentPower / c).clamp(0.0, 1.0);
   }
 
+  /// Haptics go through [HapticsService], so the remote-config kill switch and
+  /// the user's own haptics setting both apply. Throttled: the fighters trade
+  /// blows every 1.7 to 2.7 s, and an unthrottled buzz on every one of them is
+  /// felt as a single long vibration on a low-end phone.
+  void _buzz(void Function() feedback) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (now - _lastHapticMs < 150) return;
+    _lastHapticMs = now;
+    feedback();
+  }
+
   void _mood(bool me, PackMoment m, int ms) {
     if (_over || !mounted) return;
     if (me) {
@@ -143,11 +161,20 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
     }
   }
 
+  /// Seconds of frozen animation left at the current impact.
+  double _hitstop = 0;
+
   void _onTick(Duration d) {
     var dt = (d - _last).inMicroseconds / 1e6;
     _last = d;
     if (dt < 0) dt = 0;
     if (dt > 0.05) dt = 0.05;
+    // Hitstop: a few frames of nothing at the moment of impact is what makes a
+    // hit read as a hit rather than as a continuous animation.
+    if (_hitstop > 0) {
+      _hitstop -= dt;
+      dt = 0;
+    }
     _fx.tick(dt);
     if (_over) return;
     _nextAttack -= dt;
@@ -158,6 +185,7 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
       final pMe = (0.5 + edge * 0.4).clamp(0.25, 0.75);
       final fromMe = _r.nextDouble() < pMe;
       _fx.attack(fromMe: fromMe, big: _count % 4 == 0);
+      _hitstop = 0.07;
       _nextAttack = 1.7 + _r.nextDouble() * 1.0;
     }
   }
@@ -192,7 +220,9 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
           ArenaSound.instance.lose();
         }
       });
-      if (won && !draw) HapticFeedback.heavyImpact();
+      // The round's one deliberate thump, so it is not throttled: a hit that
+      // landed 100 ms earlier must not swallow it.
+      if (won && !draw) HapticsService.instance.heavy();
     }
     setState(() {
       if (draw) {
@@ -220,7 +250,24 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
 
   Widget _fighter(PackCharacter c, PackMoment m, bool me) {
     return Expanded(
-      child: AnimatedBuilder(
+      child: Stack(alignment: Alignment.bottomCenter, children: [
+        // A contact shadow under the feet, so the fighter stands on the ring
+        // instead of floating over it.
+        Positioned(
+          bottom: 4,
+          child: Container(
+            width: 86,
+            height: 20,
+            decoration: const BoxDecoration(
+              borderRadius: BorderRadius.all(Radius.elliptical(43, 10)),
+              gradient: RadialGradient(colors: [
+                Color(0x8C000000),
+                Color(0x00000000),
+              ]),
+            ),
+          ),
+        ),
+        AnimatedBuilder(
         animation: _fx,
         builder: (_, child) {
           final lunge = me ? _fx.lungeMe : _fx.lungeOpp;
@@ -230,7 +277,13 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
           final dy = -math.sin(lunge * math.pi) * 8;
           return Transform.translate(offset: Offset(dx, dy), child: child);
         },
-        child: PackCharacterView(
+        child: Transform(
+          alignment: Alignment.center,
+          // Both fighters play the same forward-facing clip. Mirroring the one
+          // on the right is what makes the duel square up instead of showing
+          // two characters staring past each other.
+          transform: Matrix4.identity()..scale(me ? 1.0 : -1.0, 1.0),
+          child: PackCharacterView(
             key: ValueKey('match-${me ? 'me' : 'opp'}-${c.id}'),
             characterId: c.id,
             moment: m,
@@ -239,7 +292,9 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
             // drawn in a tall box: a cropped face with a hard fringe.
             parallelAnimation: true,
             height: widget.height - 30),
+        ),
       ),
+      ]),
     );
   }
 

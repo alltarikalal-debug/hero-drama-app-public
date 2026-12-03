@@ -174,7 +174,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
           backgroundColor: _paper,
           foregroundColor: _ink,
           elevation: 0,
-          title: Text(zt('擂台 · Social', 'Arena · Social'), style: TextStyle(fontFamily: 'serif')),
+          title: Text(zt('擂台 · Social', 'Arena · Social'), style: TextStyle(fontFamily: 'Cinzel')),
           actions: const [ArenaMuteButton()],
           bottom: TabBar(
             // Four labels do not fit a 360 px phone: the last one clipped.
@@ -316,7 +316,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 20,
-                        fontFamily: 'serif',
+                        fontFamily: 'Cinzel',
                         fontWeight: FontWeight.w800,
                         shadows: [Shadow(blurRadius: 8, color: Colors.black)])),
               ),
@@ -337,7 +337,25 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
                 key: const ValueKey('arena-versus-banner'),
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-            Center(child: _art('seal_stamp.png', size: 52, key: const ValueKey('arena-seal'))),
+            // Drawn, not the stamped art: seal_stamp.png is a Chinese
+            // character, and the match screen already replaced it with a drawn
+            // LIVE pill. Same treatment here.
+            Center(
+                child: Container(
+                    key: const ValueKey('arena-seal'),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                        color: _ink,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: _gold, width: 1.5)),
+                    child: Text('LIVE',
+                        style: TextStyle(
+                            color: _gold,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.5,
+                            fontFamily: 'Cinzel')))),
           ]),
         ),
       )),
@@ -346,7 +364,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
         _art('faction_emblem.png', size: 30, key: const ValueKey('arena-faction-emblem')),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(zt('第 ${roundIndex(now) + 1} 轮 / 每日 3 轮', 'Round ${roundIndex(now) + 1} of 3 today'), style: const TextStyle(fontSize: 18, color: _ink, fontFamily: 'serif')),
+          child: Text(zt('第 ${roundIndex(now) + 1} 轮 / 每日 3 轮', 'Round ${roundIndex(now) + 1} of 3 today'), style: const TextStyle(fontSize: 18, color: _ink, fontFamily: 'Cinzel')),
         ),
       ]),
       const SizedBox(height: 8),
@@ -390,14 +408,16 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: win ? _gold : _line)),
           child: Row(children: [
-            _art(win ? 'seal_stamp.png' : 'title_badge.png', size: 56),
+            // Drawn mark: the stamped art carries Chinese characters.
+            Icon(win ? Icons.emoji_events_rounded : Icons.shield_outlined,
+                size: 44, color: win ? _gold : _dim),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(win ? zt('胜利', 'Victory') : zt('惜败', 'Defeat'),
                     style: TextStyle(
                         color: win ? _gold : _dim,
-                        fontFamily: 'serif',
+                        fontFamily: 'Cinzel',
                         fontSize: 26,
                         fontWeight: FontWeight.w800)),
                 Text(win ? zt('本轮获胜', 'You won this round') : zt('本轮告负，下一轮再来', 'You lost this round, try the next one'),
@@ -488,7 +508,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
         _art('title_badge.png', size: 34, key: const ValueKey('arena-title-badge')),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(zt('名人堂 · 仅显示名字，奖励为外观', 'Hall of fame · names only, rewards are cosmetic'), style: const TextStyle(color: _ink, fontFamily: 'serif', fontSize: 16)),
+          child: Text(zt('名人堂 · 仅显示名字，奖励为外观', 'Hall of fame · names only, rewards are cosmetic'), style: const TextStyle(color: _ink, fontFamily: 'Cinzel', fontSize: 16)),
         ),
       ]),
       const SizedBox(height: 8),

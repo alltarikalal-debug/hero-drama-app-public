@@ -226,7 +226,7 @@ class _ArenaScreenState extends State<ArenaScreen>
             child: Text(label,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    fontFamily: 'serif',
+                    fontFamily: 'Cinzel',
                     fontSize: 15,
                     color: on ? _ink : const Color(0xFF8C7660),
                     fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
@@ -282,7 +282,7 @@ class _ArenaScreenState extends State<ArenaScreen>
                     child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       Text('Arena',
                           style: TextStyle(
-                              fontFamily: 'serif',
+                              fontFamily: 'Cinzel',
                               fontSize: 34,
                               color: _ink,
                               fontWeight: FontWeight.w700)),
@@ -356,7 +356,7 @@ class _ArenaScreenState extends State<ArenaScreen>
                                   style: TextStyle(
                                       color: Color(0xFFFFE7A8),
                                       fontSize: 20,
-                                      fontFamily: 'serif',
+                                      fontFamily: 'Cinzel',
                                       fontWeight: FontWeight.w800,
                                       shadows: [Shadow(blurRadius: 8, color: Colors.black)])),
                             ),
@@ -492,13 +492,13 @@ class _ArenaScreenState extends State<ArenaScreen>
                     height: 44,
                     errorBuilder: (_, __, ___) => Text('$rank',
                         style: const TextStyle(
-                            fontFamily: 'serif',
+                            fontFamily: 'Cinzel',
                             fontSize: 34,
                             color: Color(0xFFE8C77B),
                             fontWeight: FontWeight.w700)))
                 : Text('$rank',
                     style: const TextStyle(
-                        fontFamily: 'serif',
+                        fontFamily: 'Cinzel',
                         fontSize: 34,
                         color: Color(0xFFE8C77B),
                         fontWeight: FontWeight.w700)),
@@ -536,7 +536,7 @@ class _ArenaScreenState extends State<ArenaScreen>
                 child: Text('$rank',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                        fontFamily: 'serif', fontSize: 20, color: _ink))),
+                        fontFamily: 'Cinzel', fontSize: 20, color: _ink))),
             _avatar(p, 46),
             const SizedBox(width: 10),
             Expanded(
@@ -586,7 +586,7 @@ class _ArenaScreenState extends State<ArenaScreen>
               curve: Curves.easeOutCubic,
               builder: (_, v, __) => Text('${v.round()}',
                   style: const TextStyle(
-                      fontFamily: 'serif', fontSize: 28, color: _ink)),
+                      fontFamily: 'Cinzel', fontSize: 28, color: _ink)),
             ),
           ]),
           const SizedBox(width: 14),
@@ -629,7 +629,7 @@ class _ArenaScreenState extends State<ArenaScreen>
           const SizedBox(height: 10),
           Text(p.name,
               style: const TextStyle(
-                  fontFamily: 'serif', fontSize: 24, color: _ink, fontWeight: FontWeight.w700)),
+                  fontFamily: 'Cinzel', fontSize: 24, color: _ink, fontWeight: FontWeight.w700)),
           Text(p.title, style: TextStyle(color: const Color(0xFFC4AC94))),
           const SizedBox(height: 10),
           Text('${p.flag} ${p.countryName}', style: const TextStyle(color: _ink)),
@@ -647,7 +647,7 @@ class _ArenaScreenState extends State<ArenaScreen>
   Widget _stat(String l, String v) => Column(children: [
         Text(v,
             style: const TextStyle(
-                fontFamily: 'serif', fontSize: 24, color: _ink, fontWeight: FontWeight.w700)),
+                fontFamily: 'Cinzel', fontSize: 24, color: _ink, fontWeight: FontWeight.w700)),
         Text(l, style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
       ]);
 }

@@ -62,11 +62,9 @@ class _PackCharacterViewState extends State<PackCharacterView> {
   bool _ready = false;
 
   /// Where the view is in its fallback chain: the moment's clip, then the
-  /// greeting clip, then the still portrait. A missing clip file must never
-  /// leave a hole on screen - only thunder_greeting is accepted so far, so the
-  /// other moments have to degrade instead of vanishing.
+  /// still portrait. A missing clip file must never leave a hole on screen.
   int _fallback = 0;
-  late final List<String> _chain = _buildChain();
+  late List<String> _chain = _buildChain();
 
   List<String> _buildChain() {
     final character = PackCharacters.enabled
@@ -144,9 +142,36 @@ class _PackCharacterViewState extends State<PackCharacterView> {
     if (now != _animating) setState(() => _animating = now);
   }
 
+  /// Re-derives the clip after the widget is handed a different character or
+  /// moment. Both used to be read only in initState, so a view whose moment
+  /// changed kept playing the old clip - live in the Arena peek (moment comes
+  /// from widget.pose) and in the companion banner.
+  void _resetClip() {
+    _fallback = 0;
+    _retries = 0;
+    _ready = false;
+    _chain = _buildChain();
+    final character = PackCharacters.enabled
+        ? PackCharacters.byId(widget.characterId ?? PackCharacters.activeId)
+        : null;
+    _clip = (character == null || !PackCharacters.momentEnabled(widget.moment))
+        ? null
+        : character.clip(widget.moment);
+    final clip = _clip;
+    if (clip == null) return;
+    precacheImage(AssetImage(clip), context).then((_) {
+      if (mounted) setState(() => _ready = true);
+    }).catchError((Object _) {
+      if (mounted) _advanceFallback();
+    });
+  }
+
   @override
   void didUpdateWidget(PackCharacterView old) {
     super.didUpdateWidget(old);
+    if (widget.characterId != old.characterId || widget.moment != old.moment) {
+      _resetClip();
+    }
     if (widget.priority && !old.priority && _clip != null && _owner != this) {
       _owner = this;
       _animating = true;
@@ -204,7 +229,8 @@ class _PackCharacterViewState extends State<PackCharacterView> {
       fit: isStill ? (widget.stillFit ?? BoxFit.contain) : BoxFit.contain,
       alignment: widget.alignment,
       gaplessPlayback: true,
-      filterQuality: FilterQuality.low,
+      // low shimmered on the alpha edges at avatar size.
+      filterQuality: FilterQuality.medium,
       excludeFromSemantics: true,
       // Until the animated clip has decoded its first frame (slow on a low-end
       // phone or an emulator) draw the still portrait, so the card is never
@@ -217,7 +243,7 @@ class _PackCharacterViewState extends State<PackCharacterView> {
           width: width,
           fit: widget.stillFit ?? BoxFit.contain,
           alignment: widget.alignment,
-          filterQuality: FilterQuality.low,
+          filterQuality: FilterQuality.medium,
           excludeFromSemantics: true,
           errorBuilder: (_, __, ___) => SizedBox(height: height, width: width),
         );
@@ -234,14 +260,7 @@ class _PackCharacterViewState extends State<PackCharacterView> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AnimatedOpacity(
-            // A still portrait needs no warm-up; only the animated clip fades in.
-            // Always visible: the still portrait stands in until the clip
-            // decodes (frameBuilder above), so there is nothing to fade in.
-            opacity: 1,
-            duration: const Duration(milliseconds: 220),
-            child: image,
-          ),
+          image,
           if (widget.showCaption) ...[
             const SizedBox(height: 6),
             Text(

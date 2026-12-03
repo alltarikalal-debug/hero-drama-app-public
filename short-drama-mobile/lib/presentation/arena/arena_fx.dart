@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -158,6 +159,11 @@ class ArenaFx extends ChangeNotifier {
   double _shake = 0;
   double _flash = 0;
   Color _flashColor = Colors.white;
+  /// Where the last hit landed, so the flash blooms there instead of washing
+  /// the whole stage white.
+  Offset _impactAt = Offset.zero;
+  /// True only for the lightning ultimate, which keeps the full-screen flash.
+  bool _flashFull = false;
   double _dim = 0;
   double _ambMe = 0;
   double _ambOpp = 0;
@@ -378,6 +384,8 @@ class ArenaFx extends ChangeNotifier {
         _shake = math.max(_shake, 5 * m);
         break;
     }
+    _impactAt = at;
+    _flashFull = p.el == ArenaElement.lightning && p.big;
     if (towardMe) {
       recoilMe = 1;
     } else {
@@ -660,11 +668,27 @@ class ArenaFx extends ChangeNotifier {
           Paint()..color = const Color(0xFF05020A).withValues(alpha: _dim));
     }
     if (_flash > 0.01) {
-      canvas.drawRect(
-          Offset.zero & s,
-          Paint()
-            ..color = _flashColor.withValues(alpha: (_flash * 0.5).clamp(0.0, 0.5))
-            ..blendMode = BlendMode.plus);
+      final a = (_flash * 0.5).clamp(0.0, 0.5);
+      if (_flashFull) {
+        // The lightning ultimate is the one hit allowed to wash the screen.
+        canvas.drawRect(
+            Offset.zero & s,
+            Paint()
+              ..color = _flashColor.withValues(alpha: a)
+              ..blendMode = BlendMode.plus);
+      } else {
+        // Every other hit blooms where it landed, in its element colour.
+        final r = s.shortestSide * (0.28 + 0.5 * _flash);
+        canvas.drawCircle(
+            _impactAt,
+            r,
+            Paint()
+              ..shader = ui.Gradient.radial(_impactAt, r, [
+                _flashColor.withValues(alpha: a),
+                _flashColor.withValues(alpha: 0),
+              ])
+              ..blendMode = BlendMode.plus);
+      }
     }
   }
 

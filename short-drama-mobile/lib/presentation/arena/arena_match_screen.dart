@@ -110,6 +110,9 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   late Duration _left;
   Timer? _tick;
   bool _over = false;
+  /// False for the first two seconds of the result overlay.
+  bool _resultArmed = false;
+  Timer? _armTimer;
   bool _settled = false;
   int _points = 0;
 
@@ -182,6 +185,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
 
   @override
   void dispose() {
+    _armTimer?.cancel();
     WeatherLayer.release();
     CharacterPeek.release();
     _tick?.cancel();
@@ -210,6 +214,12 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
     // A round that ends while the player is open stays silent.
     _duel.finish(won: won, draw: draw, sound: !_opening);
     _tick?.cancel();
+    // The overlay holds for two seconds before its Back button arms, so the
+    // payoff cannot be dismissed by the tap that revealed it.
+    _armTimer?.cancel();
+    _armTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _resultArmed = true);
+    });
   }
 
   Future<void> _settle() async {
@@ -371,6 +381,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
             ),
           ),
         ),
+        if (_over) _resultOverlay(),
         SafeArea(
           child: LayoutBuilder(
             builder: (context, cs) {
@@ -385,7 +396,10 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: cs.maxHeight),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
+                  // The watch CTA is the last row: it has to end above the
+                  // system nav bar, which is drawn over the app edge to edge.
+                  padding: EdgeInsets.fromLTRB(
+                      14, 4, 14, 16 + MediaQuery.viewPaddingOf(context).bottom),
                   child: Column(children: [
                     Row(children: [
                       const SmartBackButton(color: _text),
@@ -400,7 +414,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                                   '${zt('第 ${widget.round} 轮', 'Round ${widget.round} of ${HeroConfig.arenaRoundsPerDay}')}',
                                   style: const TextStyle(
                                       color: _text,
-                                      fontFamily: 'serif',
+                                      fontFamily: 'Cinzel',
                                       fontSize: 19,
                                       fontWeight: FontWeight.w700)),
                               Text(
@@ -499,10 +513,6 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                             ]),
                       ),
                     ),
-                    if (_over) ...[
-                      const SizedBox(height: 8),
-                      _resultCard(),
-                    ],
                     const SizedBox(height: 6),
                     Text(
                         zt('对手为模拟对手，非真人。', 'The opponent is simulated, not a live player.'),
@@ -518,39 +528,85 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
     );
   }
 
-  Widget _resultCard() {
+  /// The payoff. It used to be a one-row card sitting under the CTA, dismissed
+  /// by the same tap that revealed it; this is a full-width overlay that holds
+  /// for two seconds before it can be dismissed.
+  Widget _resultOverlay() {
     final mine = _myPower;
     final theirs = widget.opponentPower;
     final won = mine > theirs;
     final draw = mine == theirs;
-    final title = draw
-        ? zt('平局', 'Draw')
-        : (won ? zt('你赢了', 'You won') : zt('你输了', 'You lost'));
-    return Container(
-      key: const ValueKey('arena-result'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: _panel.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: won ? _gold : _line),
-      ),
-      child: Row(children: [
-        Icon(won ? Icons.emoji_events_rounded : Icons.shield_outlined,
-            color: won ? _gold : _dim),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title,
-                style: const TextStyle(
-                    color: _text,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800)),
-            Text(zt('$mine 对 $theirs', '$mine to $theirs'),
-                style: const TextStyle(color: _dim, fontSize: 11.5)),
-          ]),
+    Widget row(String label, int v, Color c) => Row(children: [
+          Expanded(
+              child: Text(label,
+                  style: const TextStyle(color: _dim, fontSize: 12.5))),
+          TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: v.toDouble()),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutCubic,
+              builder: (context, value, _) => Text('${value.round()}',
+                  style: TextStyle(
+                      color: c, fontSize: 18, fontWeight: FontWeight.w900))),
+        ]);
+    return Positioned.fill(
+      child: Container(
+        color: _ink.withValues(alpha: 0.88),
+        child: Center(
+          child: Container(
+            key: const ValueKey('arena-result'),
+            margin: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 18),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [_panel, _ink]),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: won ? _gold : _line, width: 1.5),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(
+                  draw
+                      ? zt('平局', 'DRAW')
+                      : (won ? zt('胜利', 'VICTORY') : zt('惜败', 'DEFEAT')),
+                  style: TextStyle(
+                      fontFamily: 'Cinzel',
+                      fontSize: 34,
+                      letterSpacing: 2,
+                      fontWeight: FontWeight.w900,
+                      color: draw ? _text : (won ? _gold : _crimson))),
+              const SizedBox(height: 2),
+              Text(draw
+                  ? zt('平局', 'Draw')
+                  : (won ? zt('你赢了', 'You won') : zt('你输了', 'You lost')),
+                  style: const TextStyle(color: _text, fontSize: 15)),
+              const SizedBox(height: 4),
+              Text('${zt('对', 'vs')} ${widget.opponentName}',
+                  style: const TextStyle(color: _dim, fontSize: 13)),
+              const SizedBox(height: 16),
+              row(zt('我的战力', 'My power'), mine, _gold),
+              const SizedBox(height: 6),
+              row(zt('对手战力', 'Opponent power'), theirs, _crimson),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: FilledButton(
+                    key: const ValueKey('arena-result-back'),
+                    onPressed: _resultArmed
+                        ? () => Navigator.of(context).maybePop()
+                        : null,
+                    style: FilledButton.styleFrom(
+                        backgroundColor: _gold,
+                        disabledBackgroundColor: _line),
+                    child: Text(zt('返回', 'Back'),
+                        style: TextStyle(
+                            color: _ink, fontWeight: FontWeight.w800))),
+              ),
+            ]),
+          ),
         ),
-      ]),
+      ),
     );
   }
 
@@ -616,7 +672,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                   child: Text(zt('播', 'LIVE'),
                       style: const TextStyle(
                           color: _text,
-                          fontFamily: 'serif',
+                          fontFamily: 'Cinzel',
                           fontSize: 15,
                           letterSpacing: 1,
                           fontWeight: FontWeight.w900)))),
@@ -626,7 +682,8 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   }
 
   Widget _bars(int ceiling) {
-    Widget bar(String label, int v, Color c) => Column(
+    final ceil = ceiling <= 0 ? 1 : ceiling;
+    Widget bar(String label, int v, Color c, double marker) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
@@ -640,21 +697,15 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                         fontWeight: FontWeight.w800)),
               ]),
               const SizedBox(height: 3),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(5),
-                child: TweenAnimationBuilder<double>(
-                    // A cheer has to be seen: the bar slides to its new value
-                    // instead of snapping there.
-                    tween: Tween<double>(
-                        begin: 0, end: (v / (ceiling <= 0 ? 1 : ceiling)).clamp(0.0, 1.0)),
-                    duration: const Duration(milliseconds: 450),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, value, _) => LinearProgressIndicator(
-                        value: value,
-                        minHeight: 9,
-                        color: c,
-                        backgroundColor: Colors.white12)),
-              ),
+              TweenAnimationBuilder<double>(
+                  // A cheer has to be seen: the bar slides to its new value
+                  // instead of snapping there.
+                  tween: Tween<double>(
+                      begin: 0, end: (v / ceil).clamp(0.0, 1.0)),
+                  duration: const Duration(milliseconds: 450),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, _) => _ArenaPowerBar(
+                      value: value, color: c, marker: marker)),
             ]);
     return Container(
       key: const ValueKey('arena-power-bars'),
@@ -665,9 +716,14 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
         border: Border.all(color: _line),
       ),
       child: Column(children: [
-        bar(zt('我的战力', 'My power'), _myPower, _gold),
+        // Each bar carries the other fighter's level as a notch, so the gap
+        // between them is a thing you can see rather than two numbers to
+        // subtract.
+        bar(zt('我的战力', 'My power'), _myPower, _gold,
+            (widget.opponentPower / ceil).clamp(0.0, 1.0)),
         const SizedBox(height: 8),
-        bar(zt('对手战力', 'Opponent power'), widget.opponentPower, _crimson),
+        bar(zt('对手战力', 'Opponent power'), widget.opponentPower, _crimson,
+            (_myPower / ceil).clamp(0.0, 1.0)),
         const SizedBox(height: 6),
         Align(
             alignment: Alignment.centerRight,
@@ -821,4 +877,88 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
       ]),
     );
   }
+}
+
+/// A power bar drawn rather than a stock LinearProgressIndicator: bevel, inner
+/// glow, segments, a gloss sweep and a notch for the other fighter's level.
+class _ArenaPowerBar extends StatelessWidget {
+  const _ArenaPowerBar(
+      {required this.value, required this.color, required this.marker});
+  final double value;
+  final Color color;
+  final double marker;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+      height: 12,
+      child: CustomPaint(painter: _PowerBarPainter(value, color, marker)));
+}
+
+class _PowerBarPainter extends CustomPainter {
+  _PowerBarPainter(this.value, this.color, this.marker);
+  final double value;
+  final Color color;
+  final double marker;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // A bar laid out at zero width (first frame, or a test at a tiny size) has
+    // no notch to draw and clamp(1.0, width - 1) would throw.
+    if (size.width <= 4 || size.height <= 1) return;
+    final r =
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(6));
+    canvas.drawRRect(r, Paint()..color = const Color(0xFF161018));
+    canvas.save();
+    canvas.clipRRect(r);
+    final w = (size.width * value).clamp(0.0, size.width);
+    if (w > 0) {
+      final fill = Rect.fromLTWH(0, 0, w, size.height);
+      canvas.drawRect(
+          fill,
+          Paint()
+            ..shader = LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  color.withValues(alpha: 0.95),
+                  color.withValues(alpha: 0.5),
+                ]).createShader(fill));
+      // Inner glow on the upper edge: the bar reads as lit, not flat.
+      canvas.drawRect(Rect.fromLTWH(0, 0, w, size.height * 0.4),
+          Paint()..color = Colors.white.withValues(alpha: 0.18));
+    }
+    final tick = Paint()
+      ..color = const Color(0x59000000)
+      ..strokeWidth = 1;
+    for (var i = 1; i < 5; i++) {
+      final x = size.width * i / 5;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), tick);
+    }
+    // Gloss sweep.
+    canvas.drawRect(
+        Rect.fromLTWH(size.width * 0.1, -size.height, size.width * 0.16,
+            size.height * 2),
+        Paint()..color = Colors.white.withValues(alpha: 0.09));
+    canvas.restore();
+    // Notch: where the other fighter stands.
+    final mx = (size.width * marker).clamp(1.0, size.width - 1);
+    canvas.drawLine(Offset(mx, 0), Offset(mx, size.height),
+        Paint()
+          ..color = Colors.black
+          ..strokeWidth = 3);
+    canvas.drawLine(Offset(mx, 0), Offset(mx, size.height),
+        Paint()
+          ..color = const Color(0xFFF5C451)
+          ..strokeWidth = 1.4);
+    canvas.drawRRect(
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = Colors.white.withValues(alpha: 0.16));
+  }
+
+  @override
+  bool shouldRepaint(_PowerBarPainter old) =>
+      old.value != value || old.marker != marker || old.color != color;
 }

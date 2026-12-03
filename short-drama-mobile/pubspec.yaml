@@ -1,7 +1,7 @@
 name: drama_now
 description: "DramaNow — short drama streaming app."
 publish_to: none
-version: 1.1.9+31
+version: 1.1.9+32
 
 environment:
   sdk: ^3.6.0
@@ -115,6 +115,10 @@ flutter:
   generate: true # Enable code generation for l10n
   assets:
     - assets/
+    # A directory entry does not cover subfolders, so the game art never
+    # reached the APK: assets/ left assets/games/** unbundled.
+    - assets/games/
+    - assets/games/match3/
     - assets/characters/bust/
     - assets/episodes/
     - assets/fonts/

@@ -41,10 +41,11 @@ class PackCharacter {
   String get portrait => 'assets/characters/pack/$id/portrait.webp';
 
   /// What to try, in order, for [moment]: the moment's own clip, then the
-  /// greeting clip, then the still portrait. Only thunder_greeting is accepted
-  /// so far, so a missing clip has to degrade instead of leaving a hole.
+  /// still portrait. It used to fall back to the greeting clip, so any decode
+  /// failure silently played a wave where the moment called for a celebration.
+  /// There is no per-moment still, so the portrait is the honest fallback.
   List<String> fallbackChain(PackMoment moment) =>
-      <String>[clip(moment), clip(PackMoment.greeting), portrait];
+      <String>[clip(moment), portrait];
 
   static String _fileName(PackMoment m) {
     switch (m) {

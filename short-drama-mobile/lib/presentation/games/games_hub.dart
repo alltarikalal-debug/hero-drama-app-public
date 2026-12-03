@@ -71,24 +71,29 @@ class _GamesHubState extends State<GamesHub> {
         // joystick's own bottom edge lands 5 px above the toggle's top edge at
         // 360 and at 411.
         Padding(
-          padding: const EdgeInsets.only(bottom: 94),
+          // The toggle now sits above the system nav bar, so the band the games
+          // must keep clear grows by the same inset.
+          padding: EdgeInsets.only(
+              bottom: 94 + MediaQuery.viewPaddingOf(context).bottom),
           child: SnakeScreen(
               isTabActive: widget.isTabActive && _i == 0, onClose: widget.onClose),
         ),
         // Match-3 keeps the same toggle band clear at the bottom, so its title
         // is not hidden behind the toggle (screen pass, 20:09).
         Padding(
-          padding: const EdgeInsets.only(bottom: 94),
+          padding: EdgeInsets.only(
+              bottom: 94 + MediaQuery.viewPaddingOf(context).bottom),
           child: Match3Screen(isTabActive: widget.isTabActive && _i == 1),
         ),
       ]),
       // One toggle position for both games: the bottom band. It used to move
       // to the top for Match-3, where it covered that screen's title and the
       // music button covered the toggle (screen pass, 20:09).
+      // Above the system nav bar, which is drawn over the app edge to edge.
       Positioned(
         left: 0,
         right: 0,
-        bottom: 60,
+        bottom: 60 + MediaQuery.viewPaddingOf(context).bottom,
         child: Center(child: _toggle()),
       ),
     ]));

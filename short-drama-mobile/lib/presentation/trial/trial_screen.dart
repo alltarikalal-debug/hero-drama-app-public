@@ -95,7 +95,9 @@ class _TrialScreenState extends State<TrialScreen> {
       body: SafeArea(
         child: ListView(
           controller: _scroll,
-          padding: EdgeInsets.fromLTRB(width * 0.05, 4, width * 0.05, 28),
+          // Ends above the system nav bar (drawn over the app edge to edge).
+          padding: EdgeInsets.fromLTRB(width * 0.05, 4, width * 0.05,
+              28 + MediaQuery.viewPaddingOf(context).bottom),
           children: [
             Row(children: const [
               SmartBackButton(color: ink),
