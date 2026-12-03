@@ -1,4 +1,5 @@
 import 'package:drama_now/presentation/character/character_choice_screen.dart';
+import 'package:drama_now/widgets/pack_character.dart';
 import 'package:drama_now/services/character_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,6 +35,15 @@ void main() {
     expect(find.byKey(const ValueKey('world-mini-thunder')), findsNothing);
     await t.pump(const Duration(milliseconds: 1000));
     expect(find.byKey(const ValueKey('world-mini-thunder')), findsOneWidget);
+    // The resting card must show the character, not just the glyph and rain.
+    final inMini = find.descendant(
+        of: find.byKey(const ValueKey('world-mini-thunder')),
+        matching: find.byType(PackCharacterView));
+    expect(inMini, findsOneWidget);
+    await t.pump(const Duration(milliseconds: 600));
+    final img = find.descendant(of: inMini, matching: find.byType(Image));
+    expect(img, findsOneWidget);
+    expect(t.getSize(img).height, greaterThan(60));
     await t.tap(find.textContaining('Walk with Thunder'));
     await t.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
     await t.pump(const Duration(milliseconds: 200));
