@@ -68,6 +68,44 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     } catch (_) {}
   }
 
+  /// Genres and titles from the catalogue the app actually holds, so the
+  /// search page is never a blank under the buttons.
+  Widget _trySection(Color textColor) {
+    final all = ref.watch(discoverListProvider).value ?? const [];
+    final genres = <String>{};
+    for (final s in all) {
+      final g = (s.genreName ?? '').trim();
+      if (g.isNotEmpty) genres.add(g);
+    }
+    final titles = [for (final s in all) if (s.title.isNotEmpty) s.title]
+        .take(8)
+        .toList();
+    if (genres.isEmpty && titles.isEmpty) return const SizedBox.shrink();
+    Widget group(String label, List<String> items) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(top: 2.h, bottom: 0.8.h),
+              child: Text(label,
+                  style: TextStyle(
+                      color: textColor, fontWeight: FontWeight.w700)),
+            ),
+            Wrap(spacing: 2.w, runSpacing: 0.6.h, children: [
+              for (final t in items)
+                ActionChip(label: Text(t), onPressed: () => _use(t)),
+            ]),
+          ],
+        );
+    return Column(
+      key: const Key('search_try_section'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (genres.isNotEmpty) group('Browse genres', genres.toList()),
+        if (titles.isNotEmpty) group('Try a title', titles),
+      ],
+    );
+  }
+
   Widget _sortChips(Color textColor) {
     final sorts = HeroConfig.searchSorts;
     if (sorts.length < 2) return const SizedBox.shrink();
@@ -223,6 +261,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                   fontSize: 11.sp),
                             ),
                           ),
+                        _trySection(textColor),
                       ],
                     )
                   : Column(
@@ -245,11 +284,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             data: (page) {
                               final results = page.series;
                               if (results.isEmpty) {
-                                return Center(
-                                  child: Text('No results for "$query"',
-                                      style: TextStyle(
-                                          color: textColor.withValues(
-                                              alpha: 0.6))),
+                                return ListView(
+                                  padding:
+                                      EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 4.h),
+                                  children: [
+                                    Center(
+                                      child: Text('No results for "$query"',
+                                          style: TextStyle(
+                                              color: textColor.withValues(
+                                                  alpha: 0.6))),
+                                    ),
+                                    _trySection(textColor),
+                                  ],
                                 );
                               }
                               return SingleChildScrollView(
