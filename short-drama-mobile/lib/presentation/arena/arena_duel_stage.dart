@@ -19,8 +19,10 @@ class ArenaDuelController {
   void cheer({int gain = 3}) => _s?._cheer(gain);
 
   /// The round is over. [won] is true when my fighter won, [draw] on a tie.
-  void finish({required bool won, required bool draw}) =>
-      _s?._finish(won, draw);
+  /// [sound] false keeps the round-end, win and lose cues and the haptic quiet,
+  /// for a round that ends while the episode player is open.
+  void finish({required bool won, required bool draw, bool sound = true}) =>
+      _s?._finish(won, draw, sound: sound);
 }
 
 /// The duel stage of the match screen: the two fighters with per-element
@@ -173,23 +175,25 @@ class _ArenaDuelStageState extends State<ArenaDuelStage>
     });
   }
 
-  void _finish(bool won, bool draw) {
+  void _finish(bool won, bool draw, {bool sound = true}) {
     if (_over) return;
     _over = true;
     _meTimer?.cancel();
     _oppTimer?.cancel();
     _fx.finale(won: won, draw: draw);
-    ArenaSound.instance.roundEnd();
-    _endTimer = Timer(const Duration(milliseconds: 500), () {
-      if (draw) {
-        ArenaSound.instance.draw();
-      } else if (won) {
-        ArenaSound.instance.win();
-      } else {
-        ArenaSound.instance.lose();
-      }
-    });
-    if (won && !draw) HapticFeedback.heavyImpact();
+    if (sound) {
+      ArenaSound.instance.roundEnd();
+      _endTimer = Timer(const Duration(milliseconds: 500), () {
+        if (draw) {
+          ArenaSound.instance.draw();
+        } else if (won) {
+          ArenaSound.instance.win();
+        } else {
+          ArenaSound.instance.lose();
+        }
+      });
+      if (won && !draw) HapticFeedback.heavyImpact();
+    }
     setState(() {
       if (draw) {
         _meMoment = PackMoment.guide;

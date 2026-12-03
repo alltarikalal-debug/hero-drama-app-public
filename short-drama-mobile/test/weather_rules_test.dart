@@ -27,6 +27,44 @@ void main() {
     expect(WeatherService.cycle - WeatherService.eventFor(WeatherService.cycle),
         WeatherService.clearGap);
   });
+  testWidgets('with 1 s ticks, phenomena start the period apart at every level',
+      (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    for (final freq in [1, 2, 3]) {
+      final t0 = DateTime(2026, 1, 1, 12);
+      var clock = t0;
+      final w = WeatherService.forTest()
+        ..worldId = (() => 'thunder')
+        ..now = (() => clock)
+        ..frequency = freq;
+      w.resetCadenceForTest();
+      final starts = <int>[];
+      w.addListener(() {
+        if (w.current != null) starts.add(clock.difference(t0).inSeconds);
+      });
+      // 60 one-second ticks, exactly as the periodic timer runs them; the pump
+      // also lets each event's own end timer fire.
+      for (var i = 0; i < 60; i++) {
+        clock = clock.add(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        w.tickForTest();
+      }
+      // Stops the event's end timer and any thunder timers before the check.
+      await w.setEnabled(false);
+      w.dispose();
+      await tester.pump(const Duration(seconds: 10));
+      final period = WeatherService.gapFor(freq, math.Random(1)).inSeconds;
+      expect(starts.length, greaterThanOrEqualTo(2),
+          reason: 'level $freq fired ${starts.length} times in 60 s');
+      for (var i = 1; i < starts.length; i++) {
+        expect(starts[i] - starts[i - 1], period,
+            reason: 'level $freq starts every $period s, got $starts');
+      }
+      // Every phenomenon is on screen the same 7 s, whatever the level.
+      expect(WeatherService.onScreen, const Duration(seconds: 7));
+    }
+  });
+
   test('a running phenomenon lasts the cycle minus the gap', () {
     final w = WeatherService.forTest()..worldId = (() => 'thunder');
     addTearDown(w.dispose);

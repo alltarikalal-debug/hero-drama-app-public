@@ -392,8 +392,28 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
           // Dim the board only lightly and keep the text in the lower third:
           // the snake starts in the middle and must stay visible.
           color: Colors.black.withValues(alpha: 0.25),
-          alignment: const Alignment(0, 0.72),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          // The board can be short (a phone under 720 px once the mode toggle
+          // band is reserved), so the ready/paused text scrolls instead of
+          // overflowing its band.
+          // Scrolls when the band is too short, and still sits in the lower
+          // third when it fits: a bare SingleChildScrollView fills the band and
+          // would pin the text to the top of the board.
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: Align(
+                  alignment: const Alignment(0, 0.72),
+                  child: Container(
+                    // A dimmed backing: the text used to sit straight on the
+                    // dragon and lantern art (screen pass, 20:10).
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(en, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
             if (zh.isNotEmpty) ...[
               const SizedBox(height: 4),
@@ -408,7 +428,12 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
             const SizedBox(height: 10),
             Text('1 coin per ${HeroConfig.gamePointsPerCoin} points · daily limit ${HeroConfig.gameDailyCapCoins} coins',
                 style: const TextStyle(color: Colors.white60, fontSize: 12)),
-          ]),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       );
 
@@ -439,7 +464,9 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
       child: Opacity(
         opacity: op,
         child: Container(
-          color: Colors.black.withValues(alpha: 0.7),
+          // Opaque enough that the dragon head cannot read through the card
+          // text (screen pass, 20:09).
+          color: Colors.black.withValues(alpha: 0.86),
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(14),

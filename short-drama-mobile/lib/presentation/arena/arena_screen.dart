@@ -157,16 +157,21 @@ class _ArenaScreenState extends State<ArenaScreen>
                 return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     const HeroLogoSafeZone(height: 44),
-                    const Spacer(),
-                    Flexible(
-                      child: TextButton(
-                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => const ArenaSocialScreen())),
-                        child: Text(
-                            zt('好友 · 擂台 · 茶馆', 'Friends · Arena · Tea house'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: _ink, fontSize: 12.5)),
+                    // The title used to share the free width with a Spacer, so
+                    // it was cut to "Friends · Ar..." at 360 px. It takes the
+                    // whole band now, and the label is short enough to fit.
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => const ArenaSocialScreen())),
+                          child: Text(
+                              zt('好友 · 擂台', 'Friends · Arena'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: _ink, fontSize: 12.5)),
+                        ),
                       ),
                     ),
                     const ArenaMuteButton(color: _ink),

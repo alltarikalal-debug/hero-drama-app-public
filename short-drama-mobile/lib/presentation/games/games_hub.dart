@@ -2,15 +2,9 @@ import 'package:flutter/material.dart';
 import '../../core/zt.dart';
 
 import '../../widgets/bubble_keepout.dart';
+import '../../widgets/character_peek.dart';
 import '../match3/match3_screen.dart';
 import '../snake/snake_screen.dart';
-import '../../theme/world_theme.dart';
-
-/// The dark bar behind the game toggle, tinted by the character in Worlds
-/// mode. Local on purpose: the game screens own their own tint helper.
-Color _hubTint(Color classic, double amount) => WorldTheme.accent == null
-    ? classic
-    : Color.lerp(classic, WorldTheme.accent!, amount)!;
 
 /// Bottom-nav "Games" tab: Snake 贪吃蛇 and Match-3 消消乐 behind one toggle.
 class GamesHub extends StatefulWidget {
@@ -23,6 +17,21 @@ class GamesHub extends StatefulWidget {
 
 class _GamesHubState extends State<GamesHub> {
   int _i = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Both games are played with taps and swipes, and the companion's bubble
+    // landed on the joystick, the mode toggle and the Match-3 hint (screen
+    // pass, 20:09). The companion stays off the Games hub.
+    CharacterPeek.hold();
+  }
+
+  @override
+  void dispose() {
+    CharacterPeek.release();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,26 +50,22 @@ class _GamesHubState extends State<GamesHub> {
           child: SnakeScreen(
               isTabActive: widget.isTabActive && _i == 0, onClose: widget.onClose),
         ),
-        Padding(padding: const EdgeInsets.only(top: 56), child: const Match3Screen()),
+        // Match-3 keeps the same toggle band clear at the bottom, so its title
+        // is not hidden behind the toggle (screen pass, 20:09).
+        Padding(
+          padding: const EdgeInsets.only(bottom: 90),
+          child: const Match3Screen(),
+        ),
       ]),
+      // One toggle position for both games: the bottom band. It used to move
+      // to the top for Match-3, where it covered that screen's title and the
+      // music button covered the toggle (screen pass, 20:09).
       Positioned(
-        top: 0,
         left: 0,
         right: 0,
-        child: SafeArea(
-          bottom: false,
-          child: _i == 0
-              ? const SizedBox.shrink()
-              : Container(color: _hubTint(const Color(0xFF2A060B), 0.82), padding: const EdgeInsets.only(top: 4, bottom: 4), alignment: Alignment.center, child: _toggle()),
-        ),
+        bottom: 56,
+        child: Center(child: _toggle()),
       ),
-      if (_i == 0)
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 56,
-          child: Center(child: _toggle()),
-        ),
     ]));
   }
 

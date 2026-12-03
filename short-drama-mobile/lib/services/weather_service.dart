@@ -94,6 +94,31 @@ class WeatherService extends ChangeNotifier {
     return d < clearGap ? clearGap : d;
   }
 
+  /// Every phenomenon is on screen the same 7 s; only the gap between two of
+  /// them scales with the frequency level (a rare level does not leave one
+  /// phenomenon up for 22 s).
+  static Duration get onScreen => eventFor(cycle);
+
+  /// The scheduler's tick. One second, so a start lands on the second it is due
+  /// instead of anywhere in a 3 s window (the cycle was really 10-12 s).
+  static const Duration tick = Duration(seconds: 1);
+
+  /// Test seam: the clock the cadence is measured on.
+  @visibleForTesting
+  DateTime Function() now = DateTime.now;
+
+  /// Test seam: one scheduler tick, as the periodic timer runs it.
+  @visibleForTesting
+  void tickForTest() => _check();
+
+  /// Test seam: measure the next gap from the injected clock instead of the
+  /// real one the service was built with.
+  @visibleForTesting
+  void resetCadenceForTest() {
+    _last = now();
+    _gap = gapFor(frequency, _rand);
+  }
+
   bool enabled = true;
 
   /// Calm mode: ambient sound only, no animation, no character reaction.
@@ -167,9 +192,9 @@ class WeatherService extends ChangeNotifier {
       _tick = Timer.periodic(const Duration(seconds: 3), (_) {});
       return;
     }
-    _gap = const Duration(seconds: 10);
-    _last = DateTime.now();
-    _tick = Timer.periodic(const Duration(seconds: 3), (_) => _check());
+    _gap = cycle;
+    _last = now();
+    _tick = Timer.periodic(tick, (_) => _check());
   }
 
   Future<void> _load() async {
@@ -228,7 +253,7 @@ class WeatherService extends ChangeNotifier {
       remoteOn: remoteOn,
       blocked: blocked,
       eventActive: current != null,
-      sinceLast: DateTime.now().difference(_last),
+      sinceLast: now().difference(_last),
       gap: _gap,
     )) {
       return;
@@ -260,9 +285,9 @@ class WeatherService extends ChangeNotifier {
     // No world weather in Classic, including a manual preview.
     if (worldId() == 'classic') return false;
     final period = gapFor(frequency, _rand);
-    final dur = eventFor(period);
+    final dur = onScreen;
     current = WeatherEvent(kind, dur, ++_seq);
-    _last = DateTime.now();
+    _last = now();
     _gap = period;
     final s = sound[kind];
     if (s != null) AudioService.instance?.ambient(s);

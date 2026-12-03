@@ -128,7 +128,8 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
         return;
       }
       setState(() => _left = _left - const Duration(seconds: 1));
-      if (_left.inSeconds <= 5) ArenaSound.instance.tick();
+      // Silent while the player is opening: the round clock is not on screen.
+      if (_left.inSeconds <= 5 && !_opening) ArenaSound.instance.tick();
     });
     _loadPower();
     ArenaSound.instance.warm(PackCharacters.activeId, match: true);
@@ -177,7 +178,8 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
               ? HeroConfig.arenaPointsPerEpisode
               : HeroConfig.arenaPointsPerStreakDay);
     });
-    _duel.finish(won: won, draw: draw);
+    // A round that ends while the player is open stays silent.
+    _duel.finish(won: won, draw: draw, sound: !_opening);
     _tick?.cancel();
   }
 
@@ -208,6 +210,9 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   Future<void> _watchNextEpisode() async {
     if (_opening) return;
     _opening = true;
+    // The round's arena music gives way to the episode's own audio while the
+    // player is open, and comes back when it closes.
+    ArenaSound.instance.ambientLeave();
     try {
       final opener = widget.watchOpener ?? _openNextEpisode;
       final opened = await opener(context);
@@ -215,6 +220,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
       if (opened) await _loadPower();
     } finally {
       _opening = false;
+      if (mounted) ArenaSound.instance.ambientEnter(PackCharacters.activeId);
     }
   }
 
