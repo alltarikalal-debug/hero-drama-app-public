@@ -78,7 +78,9 @@ JSON
 PATTERNS='AIza[0-9A-Za-z_-]{30,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|xox[baprs]-|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY|storePassword[[:space:]]*=[[:space:]]*[^ ]|keyPassword[[:space:]]*=[[:space:]]*[^ ]'
 hits="$(grep -rIl -E "$PATTERNS" "$WORK" 2>/dev/null || true)"
 # The placeholder key and the documented example file are expected to match.
-hits="$(printf '%s\n' "$hits" | grep -v -e 'android/app/google-services.json$' -e 'key.properties.example$' -e '/\.github/workflows/aab.yml$' || true)"
+# The two build workflows name the signing secrets and write key.properties from
+# them at build time; they carry no values.
+hits="$(printf '%s\n' "$hits" | grep -v -e 'android/app/google-services.json$' -e 'key.properties.example$' -e '/\.github/workflows/aab.yml$' -e '/\.github/workflows/apk.yml$' || true)"
 if [ -n "${hits// /}" ]; then
   echo "SECRET SCAN FAILED - not pushing. Files:"
   printf '%s\n' "$hits"
