@@ -1,0 +1,215 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../services/image_ads.dart';
+import 'bubble_keepout.dart';
+import 'custom_image_widget.dart';
+
+/// IMAGE ad covering about 3/4 of the screen with the content behind it still
+/// visible. The close button appears after [ImageAd.skipSeconds] (0 = at once).
+class ImageAdOverlay extends StatefulWidget {
+  const ImageAdOverlay({super.key, required this.ad, this.onClosed});
+  final ImageAd ad;
+
+  /// Called instead of popping a route when the ad is dismissed.
+  final VoidCallback? onClosed;
+
+  static Future<void> show(BuildContext context, ImageAd ad) {
+    // An overlay entry, not a dialog route: a route's barrier swallows every
+    // touch, which made the tab bar unreachable while an ad was up. The scrim
+    // here is an IgnorePointer, so taps outside the panel reach the app.
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final done = Completer<void>();
+    late OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (_) => _ImageAdHost(
+        ad: ad,
+        onClose: () {
+          entry.remove();
+          if (!done.isCompleted) done.complete();
+        },
+      ),
+    );
+    overlay.insert(entry);
+    return done.future;
+  }
+
+  @override
+  State<ImageAdOverlay> createState() => _ImageAdOverlayState();
+}
+
+/// Non-modal host: a dim scrim that ignores touches, and the panel itself.
+class _ImageAdHost extends StatefulWidget {
+  const _ImageAdHost({required this.ad, required this.onClose});
+  final ImageAd ad;
+  final VoidCallback onClose;
+
+  @override
+  State<_ImageAdHost> createState() => _ImageAdHostState();
+}
+
+class _ImageAdHostState extends State<_ImageAdHost> {
+  @override
+  void initState() {
+    super.initState();
+    BubbleKeepOut.adShowing.value = true;
+  }
+
+  @override
+  void dispose() {
+    BubbleKeepOut.adShowing.value = false;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    return Stack(
+      children: [
+        const Positioned.fill(
+          child: IgnorePointer(
+            child: ColoredBox(color: Color(0x59000000)),
+          ),
+        ),
+        // An exact rectangle, so no full-screen widget exists that could
+        // catch a touch outside the panel (tab bar, header, search stay live).
+        Positioned(
+          left: (size.width - size.width * 0.86) / 2,
+          top: (size.height - size.height * 0.72) / 2,
+          width: size.width * 0.86,
+          height: size.height * 0.72,
+          child: ImageAdOverlay(ad: widget.ad, onClosed: widget.onClose),
+        ),
+      ],
+    );
+  }
+}
+
+class _ImageAdOverlayState extends State<ImageAdOverlay> {
+  late int _left = widget.ad.skipSeconds;
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_left > 0) {
+      _t = Timer.periodic(const Duration(seconds: 1), (t) {
+        if (!mounted) return;
+        setState(() => _left = _left > 0 ? _left - 1 : 0);
+        if (_left == 0) t.cancel();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _open() async {
+    final u = Uri.tryParse(widget.ad.linkUrl);
+    if (u == null || (u.scheme != 'http' && u.scheme != 'https')) return;
+    try {
+      await launchUrl(u, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final w = size.width * 0.86, h = size.height * 0.72;
+    final canClose = _left == 0;
+    return PopScope(
+      canPop: canClose,
+      // Material wraps only the panel: a full-screen Material absorbs every
+      // touch over its whole area, which made the nav bar unreachable.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Center(
+          child: SizedBox(
+            width: w,
+            height: h,
+            child: Stack(children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  key: const Key('image_ad_body'),
+                  onTapUp: (d) {
+                    // The close target owns a 56dp square in the top-right
+                    // corner; a tap there must never open the ad's link.
+                    final close = Rect.fromLTWH(w - 56, 0, 56, 56);
+                    if (close.contains(d.localPosition)) return;
+                    _open();
+                  },
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: ColoredBox(
+                      // Letterbox behind a contained creative, so the fit is
+                      // deliberate instead of a cropped title.
+                      color: const Color(0xFF120B10),
+                      child: CustomImageWidget(
+                        imageUrl: widget.ad.imageUrl,
+                        width: w,
+                        height: h,
+                        // contain, not cover: the creative's title was clipped
+                        // at both panel edges and its H badge was cut by the
+                        // corner radius when it was cropped to the panel.
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 4,
+                right: 4,
+                child: canClose
+                    // 52dp touch target, above the body in the Stack, so a
+                    // thumb that lands near the X closes the ad instead of
+                    // opening its link and leaving the app.
+                    ? SizedBox(
+                        width: 52,
+                        height: 52,
+                        child: IconButton.filled(
+                          key: const Key('image_ad_close'),
+                          style: IconButton.styleFrom(
+                              backgroundColor: Colors.black54,
+                              minimumSize: const Size(52, 52)),
+                          onPressed: () => widget.onClosed != null
+                              ? widget.onClosed!()
+                              : Navigator.of(context).pop(),
+                          icon: const Icon(Icons.close_rounded,
+                              color: Colors.white, size: 26),
+                          tooltip: 'Close',
+                        ),
+                      )
+                    : Container(
+                        key: const Key('image_ad_countdown'),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(16)),
+                        child: Text('Skip in $_left s',
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 13)),
+                      ),
+              ),
+              Positioned(
+                // Panel radius is 18: the label sits radius + 4 inside it
+                // instead of in the corner's curve zone.
+                left: 22,
+                bottom: 22,
+                child: Text('Ad',
+                    style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.8),
+                        fontSize: 11)),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
