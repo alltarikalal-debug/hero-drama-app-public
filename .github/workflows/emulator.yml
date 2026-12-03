@@ -52,10 +52,10 @@ jobs:
     if: ${{ github.event.inputs.apk_run_id == '' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with: { distribution: temurin, java-version: '17' }
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with: { flutter-version: '3.47.9', channel: stable }
       - name: Build release APK for x86_64
         working-directory: short-drama-mobile
@@ -65,7 +65,7 @@ jobs:
           flutter pub get
           flutter build apk --release --target-platform android-x64 --dart-define=API_BASE_URL=${{ github.event.inputs.api_url }} --dart-define=QA_CAPTURE=true --dart-define=QA_AUTOPILOT=${{ github.event.inputs.autopilot }} --dart-define=QA_SERIES_ID=${{ github.event.inputs.series_id }} --dart-define=QA_START_ROUTE=${{ github.event.inputs.start_route }} --dart-define=QA_START_SCREEN=${{ github.event.inputs.start_screen }} --dart-define=QA_COMPANION=${{ github.event.inputs.companion }} --dart-define=QA_WEATHER=${{ github.event.inputs.qa_weather }}
           ls -la build/app/outputs/flutter-apk/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: hero-drama-apk
           path: short-drama-mobile/build/app/outputs/flutter-apk/app-release.apk
@@ -76,8 +76,8 @@ jobs:
     if: ${{ always() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: hero-drama-apk
           path: short-drama-mobile/build/app/outputs/flutter-apk
@@ -97,7 +97,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Run on emulator, record screen and log
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         env:
           TAPS: ${{ github.event.inputs.taps }}
           REC_SECONDS: ${{ github.event.inputs.record_seconds }}
@@ -109,7 +109,7 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash scripts/emu_run.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: emulator-run
