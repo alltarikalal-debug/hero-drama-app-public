@@ -551,6 +551,67 @@ class HeroConfig {
     return out;
   }
 
+  // --- coins ---------------------------------------------------------------
+  // The one home for the coin rate and the daily ceiling. AppKnobs is
+  // compile-time const and already holds startingCoins, so a second copy there
+  // would silently disagree with this one. The ceiling is derived here and
+  // nowhere hand-typed.
+
+  static Map<String, dynamic> get _coins => _sec('coins');
+
+  static Map<String, dynamic> _coinSource(String source) {
+    final v = _coins['sources'];
+    if (v is! Map) return const {};
+    final e = v[source];
+    return e is Map ? Map<String, dynamic>.from(e) : const {};
+  }
+
+  /// The local hour the coin day rolls over. 0 = midnight.
+  static int get coinResetHour => _int(_coins, 'resetHour', 0, max: 23);
+
+  /// How long a heavy user is meant to watch to reach the daily ceiling.
+  static int get coinTargetHours => _int(_coins, 'targetHours', 8, min: 1, max: 24);
+
+  /// Coins per minute of Arena watching. Every Arena coin comes from this.
+  static int get coinArenaCoinsPerMinute =>
+      _int(_coinSource('arena'), 'coinsPerWatchMinute', 20, max: 10000);
+
+  /// Coins for an Arena streak day, paid once a day.
+  static int get coinArenaStreakDay =>
+      _int(_coinSource('arena'), 'coinsPerStreakDay', 20, max: 10000);
+
+  /// The one daily ceiling across every source: rate x 60 x hours. Derived,
+  /// never hand-typed, so tuning the rate moves the ceiling with it.
+  static int get coinDailyCeiling =>
+      coinArenaCoinsPerMinute * 60 * coinTargetHours;
+
+  /// Per-source daily cap. 0 means the ceiling is the only limit, which is the
+  /// Arena's case: its rate already reaches the ceiling in the target hours.
+  static int coinSourceCap(String source) =>
+      _int(_coinSource(source), 'dailyCap', 0);
+
+  /// How many times a source may pay per day. 0 = unlimited.
+  static int coinSourceMaxUnits(String source) =>
+      _int(_coinSource(source), 'maxUnits', 0);
+
+  /// The bundled catalogue's measured average episode length: 761 s over the
+  /// ten trial episodes.
+  static int get coinArenaAverageEpisodeSeconds =>
+      _int(_coinSource('arena'), 'averageEpisodeSeconds', 76, min: 1, max: 3600);
+
+  /// Coins for one finished episode at the Arena rate. 76 s pays 25, under the
+  /// 30 coin cheapest unlock, so an episode never buys the next one.
+  static int get coinArenaEpisodeCoins =>
+      coinArenaEpisode(coinArenaAverageEpisodeSeconds);
+
+  /// Coins for one episode of [seconds] of real video at the Arena rate. A 76 s
+  /// episode pays 25, under the 30 coin cheapest unlock, so an episode never
+  /// buys the next one.
+  static int coinArenaEpisode(int seconds) {
+    if (seconds <= 0) return 0;
+    return (seconds * coinArenaCoinsPerMinute / 60).round();
+  }
+
   static String get pushAppId => _str(_sec('push'), 'appId', '');
   static bool get pushNewEpisode => _bool(_sec('push'), 'newEpisode', true);
   static bool get pushStreak => _bool(_sec('push'), 'streakReminder', true);

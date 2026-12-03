@@ -111,6 +111,33 @@
       "streakReminder": true,
       "coinsReady": true
     },
+    "coins": {
+      "resetHour": 0,
+      "targetHours": 8,
+      "sources": {
+        "bubble": {
+          "dailyCap": 400,
+          "maxUnits": 4
+        },
+        "thief": {
+          "dailyCap": 300,
+          "maxUnits": 0
+        },
+        "mission": {
+          "dailyCap": 400,
+          "maxUnits": 12
+        },
+        "games": {
+          "dailyCap": 120,
+          "maxUnits": 0
+        },
+        "arena": {
+          "coinsPerWatchMinute": 20,
+          "averageEpisodeSeconds": 76,
+          "maxUnits": 0
+        }
+      }
+    },
     "arena": {
       "enabled": true,
       "roundsPerDay": 3,

@@ -255,18 +255,41 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
                     key: const ValueKey('arena-icon-coin'), width: 20, height: 20),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                zt(
-                    '得分来自观看：每分钟 ${HeroConfig.arenaPointsPerWatchMinute} 分，'
-                        '每集 ${HeroConfig.arenaPointsPerEpisode} 分，'
-                        '连续 ${HeroConfig.arenaPointsPerStreakDay} 分。',
-                    'Points come from watching: '
-                        '${HeroConfig.arenaPointsPerWatchMinute}/min, '
-                        '${HeroConfig.arenaPointsPerEpisode}/episode, '
-                        '${HeroConfig.arenaPointsPerStreakDay}/streak day.'),
-                style: TextStyle(
-                    color: _dim, fontSize: 11.5),
-              ),
+                  // Coins and season points are two different currencies and the
+                  // one line said only the second. Both are read from config, so
+                  // a tuned rate can never leave the copy behind.
+                  child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          zt(
+                              '金币：每集 ${HeroConfig.coinArenaEpisodeCoins} 枚 · '
+                                  '每分钟 ${HeroConfig.coinArenaCoinsPerMinute} 枚',
+                              'Coins: ${HeroConfig.coinArenaEpisodeCoins} an episode · '
+                                  '${HeroConfig.coinArenaCoinsPerMinute} a minute'),
+                          style: TextStyle(color: _dim, fontSize: 11.5),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          zt(
+                              '赛季积分：胜 ${HeroConfig.arenaPointsPerEpisode * 3} · '
+                                  '平 ${HeroConfig.arenaPointsPerEpisode} · '
+                                  '负 ${HeroConfig.arenaPointsPerStreakDay}',
+                              'Season points: ${HeroConfig.arenaPointsPerEpisode * 3} a win · '
+                                  '${HeroConfig.arenaPointsPerEpisode} a draw · '
+                                  '${HeroConfig.arenaPointsPerStreakDay} a loss'),
+                          style: TextStyle(color: _dim, fontSize: 11.5),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          zt(
+                              '每日金币上限 ${HeroConfig.coinDailyCeiling}，每日重置',
+                              'Daily coin cap ${HeroConfig.coinDailyCeiling}, '
+                                  'resets each day'),
+                          style: TextStyle(color: _dim, fontSize: 11.5),
+                        ),
+                      ]),
                 ),
               ]),
 

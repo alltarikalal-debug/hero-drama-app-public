@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/hero_config.dart';
 import '../../core/zt.dart';
 import '../../services/arena/arena_social.dart';
+import '../../services/api/mock_api.dart';
 import '../../services/arena/arena_watch.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/level_service.dart';
@@ -233,6 +234,24 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
       if (!store.roundPaid(key)) {
         await store.addSeason(_points);
         await store.markRoundPaid(key);
+      }
+      // Coins ride the one balance and the one wallet history. The pay is the
+      // episodes finished today the Arena has not paid for yet, at the
+      // per-episode rate: a round settled twice pays nothing the second time,
+      // and episodes watched inside an already settled round are paid by the
+      // next one instead of being lost.
+      final episodesToday = await LevelService().episodesToday();
+      final ledger = MockApi.instance;
+      await ledger.ensureLoaded();
+      final unpaid = episodesToday - ledger.coinsUnitsToday('arena');
+      if (unpaid > 0) {
+        ledger.creditCoins(
+          source: 'arena',
+          sourceId: 'round:$key:$episodesToday',
+          points: unpaid * HeroConfig.coinArenaEpisodeCoins,
+          units: unpaid,
+          type: 'arena_episode',
+        );
       }
     } catch (_) {
       // Settling is local bookkeeping; a failure must not trap the viewer.

@@ -105,15 +105,22 @@ class MockApi {
   // Coin ledger shown on the wallet history screen. Every credit goes through
   // _credit so the header, rewards screen and history share one balance.
   final List<Map<String, dynamic>> _ledger = [];
-  void _credit(int amount, String type) {
-    _ciBonus += amount;
+  /// Credits [amount] for [type] against the one balance and returns what the
+  /// caps let through, which can be less than asked - or zero. The order is
+  /// load-bearing: _ciBonus is bumped first and balanceAfter is read from
+  /// _balance at append time, so every row keeps the balance it left behind.
+  int _credit(int amount, String type) {
+    final granted = _coinGrant(type, amount);
+    if (granted <= 0) return 0;
+    _ciBonus += granted;
     _ledger.add({
       'id': 'tx-${_ledger.length + 1}-${clock().millisecondsSinceEpoch}',
-      'amount': amount,
+      'amount': granted,
       'type': type,
       'balanceAfter': _balance,
       'createdAt': clock().toUtc().toIso8601String(),
     });
+    return granted;
   }
 
   void _debit(int amount, String type) {
@@ -129,6 +136,156 @@ class MockApi {
 
   String? _snakeDay;
   int _snakeToday = 0;
+
+  /// The coin day for caps and the ceiling, rolled at
+  /// [HeroConfig.coinResetHour] so the ceiling can move later without touching
+  /// the reward routes' own midnight.
+  void _rollCoinDay() {
+    final today =
+        dayKey(clock().subtract(Duration(hours: HeroConfig.coinResetHour)));
+    if (_coinDay == today) return;
+    _coinDay = today;
+    _srcEarned.clear();
+    _srcUnits.clear();
+    _paidDay.clear();
+  }
+
+  /// The coin day the caps are counting. A caller that needs a once-a-day
+  /// source id appends this instead of inventing its own date string.
+  String get coinDayKey {
+    _rollCoinDay();
+    return _coinDay ?? '';
+  }
+
+  /// Which capped source a ledger [type] belongs to. Anything unrecognised is
+  /// uncapped per source and only meets the daily ceiling, so a new reward
+  /// route can never be blocked by a cap nobody wrote for it.
+  static String _coinSourceFor(String type) {
+    if (type.startsWith('arena')) return 'arena';
+    if (type.startsWith('snake') || type.startsWith('match3')) return 'games';
+    if (type.startsWith('game')) return 'games';
+    if (type.startsWith('mission')) return 'mission';
+    if (type.startsWith('thief')) return 'thief';
+    if (type.startsWith('bubble')) return 'bubble';
+    return 'other';
+  }
+
+  int get _coinTotal => _srcEarned.values.fold<int>(0, (a, b) => a + b);
+
+  /// The one place a coin cap is applied. Every credit in the app passes here,
+  /// so the per-source caps and the single daily ceiling cannot drift apart.
+  int _coinGrant(String type, int amount) {
+    if (amount <= 0) return 0;
+    _rollCoinDay();
+    final source = _coinSourceFor(type);
+    var granted = amount;
+    final cap = HeroConfig.coinSourceCap(source);
+    if (cap > 0) {
+      granted = math.min(granted, math.max(0, cap - (_srcEarned[source] ?? 0)));
+    }
+    granted =
+        math.min(granted, math.max(0, HeroConfig.coinDailyCeiling - _coinTotal));
+    if (granted <= 0) return 0;
+    _srcEarned[source] = (_srcEarned[source] ?? 0) + granted;
+    return granted;
+  }
+
+  /// The one balance, for features that must read it (the Thief decides what
+  /// to steal from it). Same number the header chip shows.
+  int get coinBalance => _balance;
+
+  /// The one way to take coins away from outside this file. Never goes below
+  /// zero; returns what was actually taken. Same ledger, same wallet history.
+  int debitCoins(int amount, String type) {
+    if (amount <= 0) return 0;
+    final taken = math.min(amount, _balance);
+    if (taken <= 0) return 0;
+    _debit(taken, type);
+    _save();
+    return taken;
+  }
+
+  /// How many units a source has been paid for today. The Arena uses it to pay
+  /// only the episodes it has not paid for yet.
+  int coinsUnitsToday(String source) {
+    _rollCoinDay();
+    return _srcUnits[source] ?? 0;
+  }
+
+  /// The one way a feature outside this file adds coins: the caps, the daily
+  /// ceiling and a per-[sourceId] dedupe, then the same balance and the same
+  /// wallet history the reward routes write. Idempotent for a given sourceId.
+  ({int requested, int granted, int balance, int totalToday, int ceiling,
+      int sourceEarned, int sourceCap, String reason}) creditCoins({
+    required String source,
+    required String sourceId,
+    required int points,
+    int units = 1,
+    String? type,
+    bool daily = true,
+  }) {
+    // Sync on purpose: the reward routes run inside respond(), which cannot
+    // await, and they credit through this same door. The vault is loaded at
+    // app start through the API layer; a caller that can run before the first
+    // request should await MockApi.instance.ensureLoaded() once.
+    _rollCoinDay();
+    final txType = type ?? '${source}_coin';
+    final tag = '$source|$sourceId';
+    final cap = HeroConfig.coinSourceCap(source);
+    final maxUnits = HeroConfig.coinSourceMaxUnits(source);
+    final ceiling = HeroConfig.coinDailyCeiling;
+    final earnedBefore = _srcEarned[source] ?? 0;
+    final hitsCeiling = _coinTotal + points > ceiling;
+
+    final paid = daily ? _paidDay : _paidEver;
+    var granted = 0;
+    var reason = 'ok';
+    if (paid.contains(tag)) {
+      reason = 'duplicate';
+    } else if (maxUnits > 0 && (_srcUnits[source] ?? 0) >= maxUnits) {
+      reason = 'source_cap';
+    } else {
+      granted = _credit(points, txType);
+      if (granted >= points) {
+        reason = 'ok';
+      } else if (hitsCeiling) {
+        reason = 'daily_ceiling';
+      } else {
+        reason = 'source_cap';
+      }
+      if (granted > 0) {
+        _srcUnits[source] = (_srcUnits[source] ?? 0) + units;
+        paid.add(tag);
+        if (!daily) {
+          while (_paidEver.length > _paidEverMax) {
+            _paidEver.remove(_paidEver.first);
+          }
+        }
+      }
+      _save();
+    }
+    return (
+      requested: points,
+      granted: granted,
+      balance: _balance,
+      totalToday: _coinTotal,
+      ceiling: ceiling,
+      sourceEarned: _srcEarned[source] ?? earnedBefore,
+      sourceCap: cap,
+      reason: reason,
+    );
+  }
+
+  // Coin caps. Every ledger row belongs to a capped source, so the per-source
+  // caps and the single daily ceiling are counted here, next to the balance
+  // they limit. All of it rides mock_state: one state document, one balance,
+  // one wallet history.
+  String? _coinDay;
+  final Map<String, int> _srcEarned = {};
+  final Map<String, int> _srcUnits = {};
+  final Set<String> _paidDay = {}; // ids paid today, cleared with the coin day
+  final Set<String> _paidEver = {}; // ids that never pay twice (weekly, lifetime)
+  static const int _paidEverMax = 300;
 
   /// Snake's own daily counter; resets at HeroConfig.gameResetHour (local).
   void _rollSnakeDay() {
@@ -255,6 +412,13 @@ class MockApi {
       _referred = m['referred'] == true;
       _snakeDay = m['snakeDay'] as String?;
       _snakeToday = (m['snakeToday'] as num?)?.toInt() ?? 0;
+      _coinDay = m['coinDay'] as String?;
+      ((m['srcEarned'] as Map?) ?? const {})
+          .forEach((k, v) => _srcEarned['$k'] = (v as num?)?.toInt() ?? 0);
+      ((m['srcUnits'] as Map?) ?? const {})
+          .forEach((k, v) => _srcUnits['$k'] = (v as num?)?.toInt() ?? 0);
+      _paidDay.addAll(((m['paidDay'] as List?) ?? const []).cast<String>());
+      _paidEver.addAll(((m['paidEver'] as List?) ?? const []).cast<String>());
     } catch (_) {}
   }
 
@@ -294,6 +458,11 @@ class MockApi {
             'referred': _referred,
             'snakeDay': _snakeDay,
             'snakeToday': _snakeToday,
+            'coinDay': _coinDay,
+            'srcEarned': _srcEarned,
+            'srcUnits': _srcUnits,
+            'paidDay': _paidDay.toList(),
+            'paidEver': _paidEver.toList(),
           }));
     } catch (_) {}
   }
@@ -340,6 +509,16 @@ class MockApi {
     ]) {
       _raw[n] = await _asset(n);
     }
+    try {
+      final raw = await rootBundle
+          .loadString('assets/config/episode_durations.json');
+      _durations = {
+        for (final e in (jsonDecode(raw) as Map).entries)
+          '${e.key}': (e.value as num).toDouble()
+      };
+    } catch (_) {
+      // No durations file: _secondsFor falls back to the sample clip.
+    }
     for (final l in ['ar', 'en']) {
       _vtt[l] = await rootBundle.loadString('assets/mock/sub_$l.vtt');
     }
@@ -353,6 +532,21 @@ class MockApi {
       }
     } catch (_) {}
     _loaded = true;
+  }
+
+  /// Real lengths of the bundled files, keyed by file name without `.mp4`.
+  /// Generated by scripts/gen_episode_durations.py; empty until it loads, and
+  /// the sample clip stands in for anything missing.
+  static Map<String, double> _durations = const {};
+
+  /// The measured length of an episode's own file. Keyed by file rather than by
+  /// episode id, so a new trial episode needs one line in
+  /// [kTrialEpisodeAssets] and nothing else.
+  static double _secondsFor(String episodeId) {
+    final asset = localEpisodeAsset(episodeId);
+    final key =
+        asset == null ? 'sample' : asset.split('/').last.replaceAll('.mp4', '');
+    return _durations[key] ?? _durations['sample'] ?? 50;
   }
 
   Map<String, dynamic> _episode(String seriesId, [int n = 1]) {
@@ -371,7 +565,9 @@ class MockApi {
           ? 'Trial episode: bundled local file, plays offline.'
           : 'Demo video until the real episode file is uploaded.',
       'thumbnailUrl': null,
-      'durationSeconds': 50,
+      // Measured, not invented: the bundled files are 75 s, one is 86 s, and
+      // this used to say 50 for all of them.
+      'durationSeconds': _secondsFor(id).round(),
       'isFree': free,
       'coinCost': free ? 0 : price,
       'isVipOnly': false,
@@ -587,10 +783,10 @@ class MockApi {
         if (_lanternN >= kLanternCoinsPerDay) {
           return ok({'success': false, 'coins': 0, 'balance': _balance, 'capped': true});
         }
-        _lanternN += 1;
-        _credit(1, 'lantern_coin');
+        final paid = _credit(1, 'lantern_coin');
+        if (paid > 0) _lanternN += 1;
         _save();
-        return ok({'success': true, 'coins': 1, 'balance': _balance});
+        return ok({'success': true, 'coins': paid, 'balance': _balance});
       }
       if (p == '/rewards/checkin') {
         final now = clock();
@@ -605,10 +801,10 @@ class MockApi {
         _ciStreak = nextStreak(_ciLast, _ciStreak, now);
         _ciLast = dayKey(now);
         final c = kCheckinCoins[dayIndexFor(_ciStreak) - 1];
-        _credit(c, 'daily_checkin');
+        final paid = _credit(c, 'daily_checkin');
         _save();
         streakFeed.value = _ciStreak;
-        return ok({'coins': c, 'balance': _balance, 'streak': _ciStreak});
+        return ok({'coins': paid, 'balance': _balance, 'streak': _ciStreak});
       }
       final sm =
           RegExp(r'^/series/([^/]+)/(favorite|like|follow|rate|comments)$')
@@ -705,11 +901,19 @@ class MockApi {
             'capped': true
           });
         }
-        final grant = math.min(amount, kAdCoinsPerDay - _adCoinsToday);
-        _adCoinsToday += grant;
-        _credit(grant, 'rewarded_ad');
+        final asked = math.min(amount, kAdCoinsPerDay - _adCoinsToday);
+        final paid = _credit(asked, 'rewarded_ad');
+        _adCoinsToday += paid;
         _save();
-        return ok({'success': true, 'coins': grant, 'balance': _balance});
+        if (paid <= 0) {
+          return ok({
+            'success': false,
+            'coins': 0,
+            'balance': _balance,
+            'capped': true
+          });
+        }
+        return ok({'success': true, 'coins': paid, 'balance': _balance});
       }
       final taskM =
           RegExp(r'^/rewards/tasks/([^/]+)/complete$').firstMatch(p);
@@ -724,10 +928,10 @@ class MockApi {
             coins = (t['coins'] as num?)?.toInt() ?? 5;
           }
         }
-        _tasksDone.add(slug);
-        _credit(coins, 'task_$slug');
+        final paid = _credit(coins, 'task_$slug');
+        if (paid > 0) _tasksDone.add(slug);
         _save();
-        return ok({'success': true, 'coins': coins, 'balance': _balance});
+        return ok({'success': true, 'coins': paid, 'balance': _balance});
       }
       if (p == '/rewards/wheel/spin') {
         _rollDay();
@@ -754,12 +958,12 @@ class MockApi {
             ((wheel['segments'] as List?) ?? const [2, 5, 10]).cast<num>();
         final idx = _rnd.nextInt(segments.length);
         final coins = segments[idx].toInt();
-        if (coins > 0) _credit(coins, 'wheel_spin');
+        final awarded = coins > 0 ? _credit(coins, 'wheel_spin') : 0;
         _save();
         return ok({
           'success': true,
           'segmentIndex': idx,
-          'coins': coins,
+          'coins': awarded,
           'paidSpin': paid,
           'balance': _balance,
           'spinsLeft': math.max(0, free - _wheelSpinsUsed),
@@ -779,10 +983,10 @@ class MockApi {
           return ok({'success': false, 'coins': 0, 'balance': _balance});
         }
         final coins = (def['coins'] as num?)?.toInt() ?? 0;
-        _chestsClaimed.add(id);
-        _credit(coins, 'chest_$id');
+        final paid = _credit(coins, 'chest_$id');
+        if (paid > 0) _chestsClaimed.add(id);
         _save();
-        return ok({'success': true, 'coins': coins, 'balance': _balance});
+        return ok({'success': true, 'coins': paid, 'balance': _balance});
       }
       if (p == '/rewards/watch-time/claim') {
         _rollDay();
@@ -794,10 +998,10 @@ class MockApi {
         if (coins <= 0) {
           return ok({'success': false, 'coins': 0, 'balance': _balance});
         }
-        _watchClaimedToday += coins;
-        _credit(coins, 'watch_time');
+        final paid = _credit(coins, 'watch_time');
+        _watchClaimedToday += paid;
         _save();
-        return ok({'success': true, 'coins': coins, 'balance': _balance});
+        return ok({'success': true, 'coins': paid, 'balance': _balance});
       }
       final missM =
           RegExp(r'^/rewards/missions/([^/]+)/claim$').firstMatch(p);
@@ -810,10 +1014,24 @@ class MockApi {
           return ok({'success': false, 'coins': 0, 'balance': _balance});
         }
         final coins = _missionCoins(slug);
-        _missionClaims[slug] = today;
-        _credit(coins, 'mission_$slug');
-        _save();
-        return ok({'success': true, 'coins': coins, 'balance': _balance});
+        // The same source key the new missions board uses, so the two boards
+        // can never pay one mission twice: whichever claims second is a
+        // duplicate here, whichever the order.
+        final grant = creditCoins(
+          source: 'mission',
+          sourceId: '$slug|$coinDayKey',
+          points: coins,
+          type: 'mission_$slug',
+        );
+        if (grant.granted > 0) {
+          _missionClaims[slug] = today;
+          _save();
+        }
+        return ok({
+          'success': grant.granted > 0,
+          'coins': grant.granted,
+          'balance': _balance
+        });
       }
       if (p == '/auth/referral') {
         final code = '${data['code'] ?? ''}'.trim().toUpperCase();
@@ -821,10 +1039,10 @@ class MockApi {
         if (code.isEmpty || code == mine || _referred) {
           return ok({'success': false, 'coins': 0, 'balance': _balance});
         }
-        _referred = true;
-        _credit(kReferralCoins, 'referral');
+        final paid = _credit(kReferralCoins, 'referral');
+        if (paid > 0) _referred = true;
         _save();
-        return ok({'success': true, 'coins': kReferralCoins, 'balance': _balance});
+        return ok({'success': true, 'coins': paid, 'balance': _balance});
       }
       if (p == '/content/share') {
         _rollDay();
@@ -846,14 +1064,15 @@ class MockApi {
         final valid = score <= maxScore;
         final raw = valid ? score ~/ ppc : 0;
         final grant = valid ? math.min(raw, math.max(0, cap - _snakeToday)) : 0;
+        var paid = 0;
         if (grant > 0) {
-          _snakeToday += grant;
-          _credit(grant, game);
+          paid = _credit(grant, game);
+          _snakeToday += paid;
           _save();
         }
         return ok({
           'success': valid,
-          'coins': grant,
+          'coins': paid,
           'balance': _balance,
           'pointsPerCoin': ppc,
           'dailyCap': cap,
