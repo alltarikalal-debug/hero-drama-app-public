@@ -24,6 +24,11 @@ import 'top_toast.dart';
 OverlayEntry? _activeBannerEntry;
 DateTime? _lastOfferDate;
 
+/// True while the paywall route is up. A second tap on a locked tile (or on
+/// the player's unlock overlay) while the first push is still animating used
+/// to stack a second paywall on top of the first.
+bool _paywallOpen = false;
+
 const _paywallDismissCountPrefsKey = 'discount_offer_paywall_dismiss_count';
 
 /// Returns true when the discount dialog should run after this paywall close.
@@ -46,6 +51,7 @@ Future<void> presentPaywallWithDiscount(
   BuildContext context, {
   String trigger = PaywallTrigger.home,
 }) async {
+  if (_paywallOpen) return;
   final userProvider = Provider.of<UserProvider>(context, listen: false);
   if (TestFlags.forceProForTest || userProvider.isPro) {
     return;
@@ -55,19 +61,24 @@ Future<void> presentPaywallWithDiscount(
   await PaywallPreloadService.instance.preload();
 
   bool purchased = false;
-  await Navigator.of(context).push<void>(
-    MaterialPageRoute<void>(
-      builder: (ctx) => RevenueCatPaywallView(
-        onDismiss: () {
-          if (Navigator.of(ctx).canPop()) Navigator.of(ctx).pop();
-        },
-        onPurchaseComplete: () {
-          purchased = true;
-          if (Navigator.of(ctx).canPop()) Navigator.of(ctx).pop();
-        },
+  _paywallOpen = true;
+  try {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (ctx) => RevenueCatPaywallView(
+          onDismiss: () {
+            if (Navigator.of(ctx).canPop()) Navigator.of(ctx).pop();
+          },
+          onPurchaseComplete: () {
+            purchased = true;
+            if (Navigator.of(ctx).canPop()) Navigator.of(ctx).pop();
+          },
+        ),
       ),
-    ),
-  );
+    );
+  } finally {
+    _paywallOpen = false;
+  }
 
   if (!purchased && context.mounted) {
     final userAfter = Provider.of<UserProvider>(context, listen: false);

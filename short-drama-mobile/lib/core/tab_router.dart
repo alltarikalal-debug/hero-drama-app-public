@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// One-slot bridge that lets pushed screens ask the MainTabs shell to
 /// switch tabs.
 ///
@@ -27,4 +29,13 @@ class TabRouter {
   static const int rewards = 2;
   static const int myList = 3;
   static const int profile = 4;
+}
+
+/// Which shell tab is on screen, shared as a value instead of a constructor
+/// flag. The shell rebuilds on every tab tap (header, tab bar, stack index),
+/// and passing the index as an argument made that rebuild recreate every tab
+/// subtree, both game boards included. Tab children listen to this instead and
+/// rebuild only when their own answer changes.
+class ActiveTab extends ValueNotifier<int> {
+  ActiveTab([super.value = 0]);
 }

@@ -1,4 +1,5 @@
 import 'package:drama_now/services/api/video_controller_factory.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
@@ -32,11 +33,20 @@ Color _wc(Color classic, Color world) =>
 /// changes and tab switches pause. Behind the `shorts` feature flag
 /// (GET /config features.shorts, default ON).
 class ShortsContent extends ConsumerStatefulWidget {
-  const ShortsContent({super.key, this.isTabActive = true});
+  const ShortsContent({super.key, this.isTabActive = true, this.activeTab});
 
   /// MainTabs passes its tab index through so clips pause when the user
   /// switches to another tab (IndexedStack keeps this widget mounted).
+  /// Kept for tests and for callers that mount this widget on its own.
   final bool isTabActive;
+
+  /// The shell's live tab index. When given, it wins over [isTabActive] and
+  /// this widget listens to it, so the shell can rebuild without rebuilding
+  /// the feed.
+  final ValueListenable<int>? activeTab;
+
+  /// Index of this tab in MainTabs' IndexedStack order.
+  static const int tabIndex = 1;
 
   @override
   ConsumerState<ShortsContent> createState() => _ShortsContentState();
@@ -52,14 +62,23 @@ class _ShortsContentState extends ConsumerState<ShortsContent> {
 
   bool get _flagOff => !AppConfigService.instance.shortsEnabled;
 
+  bool get _isActive =>
+      widget.activeTab == null ? widget.isTabActive : widget.activeTab!.value == ShortsContent.tabIndex;
+
+  void _onTabChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    widget.activeTab?.addListener(_onTabChanged);
     if (!_flagOff) _loadFirst();
   }
 
   @override
   void dispose() {
+    widget.activeTab?.removeListener(_onTabChanged);
     _pageController.dispose();
     super.dispose();
   }
@@ -131,7 +150,7 @@ class _ShortsContentState extends ConsumerState<ShortsContent> {
       itemCount: _items.length,
       itemBuilder: (context, i) => _ShortPage(
         item: _items[i],
-        active: widget.isTabActive && i == _currentIndex,
+        active: _isActive && i == _currentIndex,
       ),
     );
   }

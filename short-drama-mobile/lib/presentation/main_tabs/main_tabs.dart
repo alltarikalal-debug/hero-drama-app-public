@@ -91,23 +91,32 @@ class _MainTabsState extends State<MainTabs>
   /// scroll near the top does not flicker the header away.
   static const double _hideThreshold = 8;
 
-  List<Widget> get _tabs => [
-        const DiscoverContent(),
-        // Round 4: the Shorts feed plays video — it needs to know when its
-        // tab is not the visible one so clips pause (IndexedStack keeps
-        // every tab mounted).
-        ShortsContent(isTabActive: _currentIndex == 1),
-        const RewardsContent(),
-        const MyListContent(),
-        ProfileContent(
-          onGoToRewards: () => _onTabTapped(2),
-          onGoToMyList: () => _onTabTapped(3),
-        ),
-        GamesHub(
-          isTabActive: _currentIndex == 5,
-          onClose: () => _onTabTapped(0),
-        ),
-      ];
+  /// Which tab is on screen, shared with the tab children as a value: a tab
+  /// tap rebuilds this shell (header, bar, stack index), and passing the index
+  /// as a constructor flag rebuilt all six tab subtrees with it — both game
+  /// boards included — on every tap.
+  final ActiveTab _activeTab = ActiveTab();
+
+  /// Built once. The children read [_activeTab] themselves, so a shell rebuild
+  /// leaves them untouched (Element.updateChild short-circuits on an identical
+  /// widget) and only the tab that changed answers the switch.
+  late final List<Widget> _tabs = [
+    const DiscoverContent(),
+    // Round 4: the Shorts feed plays video — it needs to know when its
+    // tab is not the visible one so clips pause (IndexedStack keeps
+    // every tab mounted).
+    ShortsContent(activeTab: _activeTab),
+    const RewardsContent(),
+    const MyListContent(),
+    ProfileContent(
+      onGoToRewards: () => _onTabTapped(2),
+      onGoToMyList: () => _onTabTapped(3),
+    ),
+    GamesHub(
+      activeTab: _activeTab,
+      onClose: () => _onTabTapped(0),
+    ),
+  ];
 
   @override
   void initState() {
@@ -120,6 +129,7 @@ class _MainTabsState extends State<MainTabs>
     // Let pushed screens (e.g. the player after a failed unlock) jump to a
     // tab — see TabRouter.
     TabRouter.register(_onTabTapped);
+    _activeTab.value = _currentIndex;
     // Round 5 (item 12): reaching the home shell arms the app lock —
     // this is the first "content" surface after splash routing, so an
     // enabled lock gates here, never during the splash/consent chain.
@@ -141,17 +151,59 @@ class _MainTabsState extends State<MainTabs>
     // while Home is the visible screen.
     // The repeat ad is rate-limited inside the service (one per session, ten
     // minutes apart, never twice on one Home visit), so this tick only asks.
-    _adTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted || _currentIndex != 0 || !_isTopRoute() || _appOpenPending)
-        return;
-      ImageAdService.instance.triggerRepeat(context);
-    });
+    _syncAdTimer();
   }
 
   Timer? _adTimer;
+  Timer? _appOpenTimeout;
   bool _appOpenPending = true;
 
+  /// The repeat-ad tick only exists while Home is the visible tab. It used to
+  /// run every 5 s for the whole session on every tab; the ad service rate
+  /// limits it anyway, so the tick was pure wakeups.
+  void _syncAdTimer() {
+    final want = _currentIndex == 0;
+    if (want && _adTimer == null) {
+      _adTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+        if (!mounted || _currentIndex != 0 || !_isTopRoute() || _appOpenPending)
+          return;
+        ImageAdService.instance.triggerRepeat(context);
+      });
+    } else if (!want && _adTimer != null) {
+      _adTimer!.cancel();
+      _adTimer = null;
+    }
+  }
+
   bool _isTopRoute() => ModalRoute.of(context)?.isCurrent ?? false;
+
+  /// The shell route's secondaryAnimation: it runs while anything is pushed
+  /// above the shell and sits at 0 when nothing is. Watching it is how the
+  /// app-open ad learns that the gates above Home have closed, without asking
+  /// ModalRoute every two seconds for five minutes.
+  Animation<double>? _above;
+
+  void _watchAbove() {
+    final anim = ModalRoute.of(context)?.secondaryAnimation;
+    if (anim == null) return;
+    _above = anim..addListener(_onAboveChanged);
+  }
+
+  void _onAboveChanged() {
+    if (!_appOpenPending || !mounted) return;
+    final anim = _above;
+    if (anim != null && anim.value != 0) return;
+    if (_currentIndex != 0 || !_isTopRoute()) return;
+    _fireAppOpenAd();
+  }
+
+  void _fireAppOpenAd() {
+    if (!_appOpenPending) return;
+    _appOpenPending = false;
+    _appOpenTimeout?.cancel();
+    _appOpenTimeout = null;
+    ImageAdService.instance.trigger(context, 'app_open');
+  }
 
   /// App-open ad: waits until Home itself is on screen (not the world choice
   /// or another pushed screen), then fires once.
@@ -160,20 +212,18 @@ class _MainTabsState extends State<MainTabs>
     // over the companion chooser when onboarding was still open. The ad only
     // runs once Home itself is the top route, and is skipped for this launch
     // if that never happens within five minutes.
-    var homeReached = false;
-    for (var i = 0; i < 150; i++) {
-      await Future<void>.delayed(const Duration(seconds: 2));
-      if (!mounted) return;
-      if (_isTopRoute() && _currentIndex == 0) {
-        homeReached = true;
-        break;
-      }
-    }
-    if (!mounted) return;
-    if (homeReached && _isTopRoute() && _currentIndex == 0) {
-      await ImageAdService.instance.trigger(context, 'app_open');
-    }
-    _appOpenPending = false;
+    //
+    // The first look is one delayed check (the first-run gates are pushed a
+    // frame or two after this shell mounts, so an immediate check would land
+    // before them); after that the route animation above drives it.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _watchAbove());
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (!mounted || !_appOpenPending) return;
+    _onAboveChanged();
+    if (!_appOpenPending) return;
+    _appOpenTimeout = Timer(const Duration(minutes: 5), () {
+      _appOpenPending = false;
+    });
   }
 
   /// First launch only: let the user pick a companion or Classic.
@@ -256,8 +306,11 @@ class _MainTabsState extends State<MainTabs>
   @override
   void dispose() {
     WeatherService.instance.shortsActive = false;
+    _activeTab.dispose();
     TabRouter.unregister(_onTabTapped);
     _adTimer?.cancel();
+    _appOpenTimeout?.cancel();
+    _above?.removeListener(_onAboveChanged);
     _headerController.dispose();
     super.dispose();
   }
@@ -266,10 +319,14 @@ class _MainTabsState extends State<MainTabs>
     if (_currentIndex != index) {
       AudioService.instance?.sfx('tab');
       setState(() => _currentIndex = index);
+      _activeTab.value = index;
       WeatherService.instance.shortsActive = index == 1;
       if (index != 0) _resumeShown = true;
       _revealHeader();
       _exitGuard.reset();
+      _syncAdTimer();
+      // A tab tap is not a route change, so a pending app-open ad checks here.
+      if (index == 0) _onAboveChanged();
       if (index == 0) {
         _loadContinueWatching();
         // A return to Home is a new visit, but the service still allows only

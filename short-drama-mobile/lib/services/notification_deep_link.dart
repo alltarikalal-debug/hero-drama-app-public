@@ -27,9 +27,34 @@ class NotificationDeepLink {
     return null;
   }
 
+  /// The last target opened and when: the same link can arrive twice (a
+  /// notification tapped while the app resumes, or `getInitialLink()` plus the
+  /// link stream both reporting the launch link) and used to push the same
+  /// series page twice.
+  static String? _lastTarget;
+  static DateTime? _lastAt;
+  static const Duration _repeatWindow = Duration(milliseconds: 1500);
+
+  /// Test hook: forget the last opened link.
+  @visibleForTesting
+  static void resetForTest() {
+    _lastTarget = null;
+    _lastAt = null;
+  }
+
   static Future<void> open(String raw) async {
     final target = parse(raw);
     if (target == null) return;
+    final key = '${target.$1}:${target.$2}';
+    final now = DateTime.now();
+    final lastAt = _lastAt;
+    if (lastAt != null &&
+        _lastTarget == key &&
+        now.difference(lastAt) < _repeatWindow) {
+      return;
+    }
+    _lastTarget = key;
+    _lastAt = now;
     try {
       if (target.$1 == 'url') {
         await launchUrl(Uri.parse(target.$2),

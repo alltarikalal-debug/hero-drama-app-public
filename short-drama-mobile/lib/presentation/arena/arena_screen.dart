@@ -1,4 +1,5 @@
 import '../../core/hero_config.dart';
+import '../drama/drama_navigation.dart';
 import '../../core/zt.dart';
 import 'dart:math' as math;
 
@@ -177,8 +178,9 @@ class _ArenaScreenState extends State<ArenaScreen>
                       child: Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
-                          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                              builder: (_) => const ArenaSocialScreen())),
+                          onPressed: () => DramaNav.pushOnce(context,
+                              key: 'arena-social',
+                              builder: (_) => const ArenaSocialScreen()),
                           child: Text(
                               zt('好友 · 擂台', 'Friends · Arena'),
                               maxLines: 1,
@@ -308,8 +310,9 @@ class _ArenaScreenState extends State<ArenaScreen>
                         key: const ValueKey('arena-enter-lobby'),
                         onPressed: () {
                           ArenaSound.instance.confirm();
-                          Navigator.of(context).push(MaterialPageRoute(
-                              builder: (_) => const ArenaLobbyScreen()));
+                          DramaNav.pushOnce(context,
+                              key: 'arena-lobby',
+                              builder: (_) => const ArenaLobbyScreen());
                         },
                         style: FilledButton.styleFrom(
                           backgroundColor: _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../core/zt.dart';
 
@@ -8,9 +9,17 @@ import '../snake/snake_screen.dart';
 
 /// Bottom-nav "Games" tab: Snake 贪吃蛇 and Match-3 消消乐 behind one toggle.
 class GamesHub extends StatefulWidget {
-  const GamesHub({super.key, this.isTabActive = true, this.onClose});
+  const GamesHub({super.key, this.isTabActive = true, this.onClose, this.activeTab});
   final bool isTabActive;
   final VoidCallback? onClose;
+
+  /// The shell's live tab index (see ShortsContent.activeTab). When given it
+  /// wins over [isTabActive], so the shell can rebuild without rebuilding the
+  /// boards.
+  final ValueListenable<int>? activeTab;
+
+  /// Index of this tab in MainTabs' IndexedStack order.
+  static const int tabIndex = 5;
   @override
   State<GamesHub> createState() => _GamesHubState();
 }
@@ -23,8 +32,11 @@ class _GamesHubState extends State<GamesHub> {
   /// companion on every tab; the hold follows the tab's visibility instead.
   bool _holding = false;
 
+  bool get _isActive =>
+      widget.activeTab == null ? widget.isTabActive : widget.activeTab!.value == GamesHub.tabIndex;
+
   void _syncHold() {
-    final want = widget.isTabActive;
+    final want = _isActive;
     if (want && !_holding) {
       // Both games are played with taps and swipes, and the companion's bubble
       // landed on the joystick, the mode toggle and the Match-3 hint (screen
@@ -40,6 +52,7 @@ class _GamesHubState extends State<GamesHub> {
   @override
   void initState() {
     super.initState();
+    widget.activeTab?.addListener(_syncHold);
     _syncHold();
   }
 
@@ -51,6 +64,7 @@ class _GamesHubState extends State<GamesHub> {
 
   @override
   void dispose() {
+    widget.activeTab?.removeListener(_syncHold);
     if (_holding) {
       CharacterPeek.release();
       _holding = false;
@@ -79,7 +93,7 @@ class _GamesHubState extends State<GamesHub> {
               // Match-3 hint block sat under the cards and the toggle.
               bottom: 182 + MediaQuery.viewPaddingOf(context).bottom),
           child: SnakeScreen(
-              isTabActive: widget.isTabActive && _i == 0, onClose: widget.onClose),
+              isTabActive: _isActive && _i == 0, onClose: widget.onClose),
         ),
         // Match-3 keeps the same toggle band clear at the bottom, so its title
         // is not hidden behind the toggle (screen pass, 20:09).
@@ -89,7 +103,7 @@ class _GamesHubState extends State<GamesHub> {
               // of breathing room: 165 was 6 px short, which is why the
               // Match-3 hint block sat under the cards and the toggle.
               bottom: 182 + MediaQuery.viewPaddingOf(context).bottom),
-          child: Match3Screen(isTabActive: widget.isTabActive && _i == 1),
+          child: Match3Screen(isTabActive: _isActive && _i == 1),
         ),
       ]),
       // One toggle position for both games: the bottom band. It used to move

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:drama_now/core/app_navigator.dart';
 import 'package:drama_now/services/api/api_client.dart';
@@ -91,13 +93,25 @@ class AppBootstrap {
     }
   }
 
+  /// Wipes the image disk cache once per installed version instead of on
+  /// every launch. The intent was to drop art left over from an old build;
+  /// doing it every start also threw away every poster, so the first Discover
+  /// after each launch re-downloaded the whole feed.
+  static const String _kCacheWipeVersion = 'cache_wipe_version_v1';
+
   static Future<void> _clearCacheQuietly() async {
     try {
-      debugPrint('🧹 Clearing app cache...');
+      final prefs = await SharedPreferences.getInstance();
+      final info = await PackageInfo.fromPlatform();
+      final stamp = '${info.version}+${info.buildNumber}';
+      if (prefs.getString(_kCacheWipeVersion) == stamp) return;
+      debugPrint('Clearing app cache for $stamp');
+      await prefs.setString(_kCacheWipeVersion, stamp);
       await DefaultCacheManager().emptyCache();
-      debugPrint('✅ Cache cleared successfully');
+      debugPrint('Cache cleared');
     } catch (e) {
-      debugPrint('⚠️ Error clearing cache: $e');
+      debugPrint('Error clearing app cache: $e');
     }
   }
+
 }

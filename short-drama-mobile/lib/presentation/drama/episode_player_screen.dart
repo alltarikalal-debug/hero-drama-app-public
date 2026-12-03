@@ -3391,13 +3391,19 @@ class _PosterBackdrop extends StatelessWidget {
     if (url == null || url!.isEmpty) {
       return const ColoredBox(color: Colors.black);
     }
+    // Decode at screen width, not at the poster's own resolution: this is the
+    // player's first frame, painted while the route is still animating in.
+    final decodeWidth =
+        (MediaQuery.sizeOf(context).width * 1.5).round().clamp(360, 1080);
     if (url!.startsWith('asset:')) {
       return Image.asset(url!.substring(6),
           fit: BoxFit.cover,
+          cacheWidth: decodeWidth,
           errorBuilder: (_, __, ___) => const ColoredBox(color: Colors.black));
     }
     return Image.network(url!,
         fit: BoxFit.cover,
+        cacheWidth: decodeWidth,
         errorBuilder: (_, __, ___) => const ColoredBox(color: Colors.black));
   }
 }

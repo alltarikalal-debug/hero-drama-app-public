@@ -22,6 +22,10 @@ class InkTransitionsBuilder extends PageTransitionsBuilder {
       child: child,
       builder: (context, c) {
         final t = Curves.easeOutCubic.transform(animation.value);
+        // Once the ink has covered the page, drop both layers: a ClipPath
+        // stays a clip on every repaint of the pushed route (every scroll
+        // frame of a detail page) for as long as the route is on the stack.
+        if (t >= 1) return c!;
         return ClipPath(
           clipper: _InkClipper(t),
           child: Opacity(opacity: (0.4 + 0.6 * t).clamp(0.0, 1.0), child: c),

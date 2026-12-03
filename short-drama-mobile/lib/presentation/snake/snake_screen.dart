@@ -262,7 +262,10 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
           child: Column(children: [
             Row(children: [
-              _roundBtn(Icons.close_rounded, widget.onClose ?? () {}),
+              // With no host callback (pushed as a route rather than hosted
+              // in the Games tab) the X was a tap that did nothing.
+              _roundBtn(Icons.close_rounded,
+                  widget.onClose ?? () => Navigator.of(context).maybePop()),
               Expanded(
                 child: Column(children: [
                   Text(zt('贪吃蛇', 'Snake'), style: TextStyle(color: kSnakeGold, fontSize: 20, fontWeight: FontWeight.w800)),

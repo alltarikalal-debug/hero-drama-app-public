@@ -119,7 +119,13 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
   Widget _scaffoldWithInitial(bool isDark) {
     final s = widget.initial;
     if (s == null) {
-      return const Center(child: CircularProgressIndicator());
+      // Deep link or share link: no model to draw yet, but a bare spinner
+      // with no back arrow left the viewer nothing to tap while the request
+      // ran, and nothing at all when it failed.
+      return Stack(children: [
+        const Center(child: CircularProgressIndicator()),
+        SafeArea(child: _topBar()),
+      ]);
     }
     return _content(
         s,

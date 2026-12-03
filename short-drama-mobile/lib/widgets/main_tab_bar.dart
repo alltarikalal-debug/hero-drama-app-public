@@ -108,6 +108,14 @@ class MainTabBar extends StatelessWidget {
                         SizedBox(height: 0.4.h),
                         Text(
                           labels[index].toUpperCase(),
+                          // Six tabs on a 360 dp phone leave each label about
+                          // 60 px; DISCOVER, REWARDS, MY LIST and PROFILE are
+                          // wider than that and used to wrap to two lines,
+                          // which is what pushed the bar past 7.h. One line,
+                          // ellipsised, keeps the bar at its designed height.
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: selected ? activeColor : inactiveColor,
                             fontSize: 7.sp,

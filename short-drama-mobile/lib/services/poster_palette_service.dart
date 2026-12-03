@@ -20,8 +20,13 @@ class PosterPaletteService {
   final Set<String> _misses = {};
 
   static Future<Color?> _defaultExtractor(ImageProvider provider) async {
+    // Downsample first: the provider decodes the poster at its own size and
+    // the screen that asks for this colour is still sliding in, so a
+    // 1080x1920 poster walked every pixel on the UI thread mid-transition.
+    // A 48x72 sample yields the same dominant colour.
     final palette = await PaletteGenerator.fromImageProvider(
       provider,
+      size: const Size(48, 72),
       maximumColorCount: 12,
     );
     return palette.dominantColor?.color ?? palette.vibrantColor?.color;

@@ -4,6 +4,7 @@ import '../../services/character_service.dart';
 import '../character/character_choice_screen.dart';
 import 'package:flutter/material.dart';
 import '../app_settings/sound_settings_screen.dart';
+import 'drama_navigation.dart';
 import '../character/progress_screen.dart';
 import '../scrapbook/scrapbook_screen.dart';
 import '../trial/trial_screen.dart';
@@ -341,42 +342,40 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
           _MenuItem(
               Icons.auto_awesome_rounded,
               'Companion: ${context.watch<CharacterService>().current?.name ?? 'Classic'}',
-              () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const CharacterChoiceScreen()))),
+              () => DramaNav.pushOnce(context,
+                  key: 'character-choice',
+                  builder: (_) => const CharacterChoiceScreen())),
           // Classic has no world layer, so it has no level ring or XP either:
           // the row was the back door into it.
           if (!context.watch<CharacterService>().isClassic)
             _MenuItem(
                 Icons.trending_up_rounded,
                 'Level & progress',
-                () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const ProgressScreen()))),
+                () => DramaNav.pushOnce(context,
+                    key: 'progress',
+                    builder: (_) => const ProgressScreen())),
           _MenuItem(
               Icons.groups_rounded,
               'Watch party',
-              () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const WatchPartyLobbyScreen()))),
+              () => DramaNav.pushOnce(context,
+                  key: 'watch-party',
+                  builder: (_) => const WatchPartyLobbyScreen())),
           _MenuItem(
               Icons.photo_album_rounded,
               'Scrapbook',
-              () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const ScrapbookScreen()))),
+              () => DramaNav.pushOnce(context,
+                  key: 'scrapbook', builder: (_) => const ScrapbookScreen())),
           _MenuItem(
               Icons.hourglass_bottom_rounded,
               'Free trial',
-              () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const TrialScreen()))),
+              () => DramaNav.pushOnce(context,
+                  key: 'trial', builder: (_) => const TrialScreen())),
           _MenuItem(
               Icons.volume_up_rounded,
               'Sound',
-              () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const SoundSettingsScreen()))),
+              () => DramaNav.pushOnce(context,
+                  key: 'sound-settings',
+                  builder: (_) => const SoundSettingsScreen())),
           _MenuItem(Icons.public_rounded, 'Change world',
               () => SmartBackButton.changeWorld(context)),
           if (!context.watch<CharacterService>().isClassic)
@@ -404,18 +403,20 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
               () => _openCoinHistory(coins)),
           _MenuItem(Icons.workspace_premium_rounded, 'Subscription', () {
             if (isVip) {
+              // One tap, one place: the subscriber gets the management hint
+              // only, not the hint plus a pricing page for plans they hold.
               showTopToastInfo(context,
                   'Subscriptions are managed in the App Store / Google Play');
+              return;
             }
             Navigator.pushNamed(context, '/pricing');
           }),
           // Round 4: PurchaseHistoryScreen was orphaned (no caller) while
           // its endpoint was missing; both now exist — GET /user/orders.
           _MenuItem(Icons.receipt_long_outlined, 'Purchase history', () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const PurchaseHistoryScreen()),
-            );
+            DramaNav.pushOnce(context,
+                key: 'purchase-history',
+                builder: (_) => const PurchaseHistoryScreen());
           }),
           if (isGuest)
             _MenuItem(

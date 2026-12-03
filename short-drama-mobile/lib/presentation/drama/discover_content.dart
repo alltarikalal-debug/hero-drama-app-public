@@ -874,8 +874,8 @@ class _ArenaEntry extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(14),
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const ArenaScreen())),
+                    onTap: () => DramaNav.pushOnce(context,
+                        key: 'arena', builder: (_) => const ArenaScreen()),
                     child: const Padding(
                       padding:
                           EdgeInsets.symmetric(horizontal: 16, vertical: 12),
