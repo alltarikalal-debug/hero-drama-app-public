@@ -628,6 +628,15 @@ class _ArenaScreenState extends State<ArenaScreen>
             color: _panel,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: IconButton(
+              key: const Key('arena_sheet_close'),
+              tooltip: 'Close',
+              icon: const Icon(Icons.close_rounded, color: _ink),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ),
           _avatar(p, 92),
           const SizedBox(height: 10),
           Text(p.name,
