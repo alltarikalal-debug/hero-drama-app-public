@@ -66,6 +66,7 @@ class MockApi {
   int _ciStreak = 0, _ciBonus = 0;
   String? _lanternDay;
   int _lanternN = 0;
+  final Set<String> _bubbleDone = {}; // coin bubble ids already paid
   static const int kLanternCoinsPerDay = AppKnobs.lanternCoinsPerDay;
   // --- coin economy (one balance, every earn path credits it, every sink
   // debits it) -------------------------------------------------------------
@@ -388,6 +389,7 @@ class MockApi {
       _ciBonus = (m['ciBonus'] as num?)?.toInt() ?? 0;
       _lanternDay = m['lanternDay'] as String?;
       _lanternN = (m['lanternN'] as num?)?.toInt() ?? 0;
+      _bubbleDone.addAll([for (final e in (m['bubbleDone'] as List? ?? const [])) '$e']);
       _ledger
         ..clear()
         ..addAll([for (final e in (m['ledger'] as List? ?? const [])) Map<String, dynamic>.from(e as Map)]);
@@ -439,6 +441,7 @@ class MockApi {
             'ciBonus': _ciBonus,
             'lanternDay': _lanternDay,
             'lanternN': _lanternN,
+            'bubbleDone': _bubbleDone.toList(),
             'ledger': _ledger,
             'spent': _spent,
             'tasksDone': _tasksDone.toList(),
@@ -787,6 +790,32 @@ class MockApi {
         if (paid > 0) _lanternN += 1;
         _save();
         return ok({'success': true, 'coins': paid, 'balance': _balance});
+      }
+      if (p == '/rewards/bubble') {
+        // Coin bubble: one payout per bubble id, through the one coin door
+        // (caps, daily ceiling, dedupe). _bubbleDone stays as a second lock.
+        final sid = '${data['sourceId']}';
+        final pts = (data['points'] as num?)?.toInt() ?? 0;
+        if (sid.isEmpty || sid == 'null' || pts <= 0 || _bubbleDone.contains(sid)) {
+          return ok({'success': true, 'coins': 0, 'balance': _balance, 'duplicate': true});
+        }
+        final grant = creditCoins(
+          source: 'bubble',
+          sourceId: sid,
+          points: pts,
+          type: 'coin_bubble',
+          daily: false,
+        );
+        if (grant.granted > 0) {
+          _bubbleDone.add(sid);
+          _save();
+        }
+        return ok({
+          'success': grant.granted > 0,
+          'coins': grant.granted,
+          'balance': grant.balance,
+          'reason': grant.reason,
+        });
       }
       if (p == '/rewards/checkin') {
         final now = clock();

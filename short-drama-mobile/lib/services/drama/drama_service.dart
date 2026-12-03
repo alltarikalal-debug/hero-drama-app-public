@@ -785,6 +785,24 @@ class DramaService {
     return null;
   }
 
+  /// Coin bubble payout, idempotent per [sourceId]. Returns null on failure
+  /// (the caller retries); [duplicate] is true for a replayed bubble.
+  Future<({int coins, int balance, bool duplicate})?> claimBubbleCoins(
+      {required String sourceId, required int points}) async {
+    try {
+      final data = await _api.post('/rewards/bubble',
+          data: {'sourceId': sourceId, 'points': points});
+      if (data['success'] == true) {
+        return (
+          coins: (data['coins'] as num?)?.toInt() ?? 0,
+          balance: (data['balance'] as num?)?.toInt() ?? 0,
+          duplicate: data['duplicate'] == true
+        );
+      }
+    } catch (_) {}
+    return null;
+  }
+
   Future<int?> completeRewardTask(String slug) async {
     try {
       final data = await _api.post('/rewards/tasks/$slug/complete');

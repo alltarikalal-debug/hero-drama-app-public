@@ -46,6 +46,7 @@ import '../../services/audio_service.dart';
 import '../../services/user_provider.dart';
 import '../../widgets/header_glass_chip.dart';
 import '../../widgets/tile_image.dart';
+import '../../services/coin_bubble.dart';
 import '../../widgets/top_toast.dart';
 import 'widgets/coin_balance_header.dart';
 import '../../services/thief/thief_runtime.dart';
@@ -939,6 +940,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       _endHandled = true;
       _completedEpisodeIds.add(_current.id);
       HeroEvents.episodeComplete(widget.series.id.toString(), _current.id.toString(), _current.episodeNumber);
+      CoinBubbleService.instance.onEpisodeComplete(
+          seriesId: widget.series.id,
+          episodeNumber: _current.episodeNumber);
       _record(completed: true);
       unawaited(ThiefRuntime.instance.episodeEnded(
         episodeId: _current.id.toString(),

@@ -1,3 +1,4 @@
+import 'widgets/coin_bubble_layer.dart';
 import 'package:flutter/material.dart';
 import 'package:app_links/app_links.dart';
 import 'services/hero/share_service.dart';
@@ -198,6 +199,7 @@ class MyApp extends StatelessWidget {
                         ? const SizedBox.shrink()
                         : const BubbleLayer();
                   }),
+                  const CoinBubbleLayer(),
                   const MusicMuteButton(),
                 ]),
               );
