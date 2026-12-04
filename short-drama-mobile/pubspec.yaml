@@ -1,5 +1,5 @@
 name: drama_now
-description: "DramaNow — short drama streaming app."
+description: "HERO DRAMA — short drama streaming app."
 publish_to: none
 version: 1.1.9+34
 
@@ -140,6 +140,7 @@ flutter:
     - assets/weather/pack/muse/
     - assets/avatars/
     - assets/mock/
+    - assets/mock/subs/
     - assets/sponsors/
     - assets/splash/
     - assets/posters/
@@ -173,5 +174,12 @@ flutter_launcher_icons:
   ios: true
   image_path: "assets/images/app_icon.png"
   remove_alpha_ios: true
-  adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/images/app_icon.png"
+  # Matches the shipped, owner-approved adaptive icon: background is
+  # @color/ic_launcher_background (#0B0B0F) and the foreground is the
+  # transparent H drawable, whose artwork sits inside the adaptive safe zone
+  # (every opaque pixel within the central 264 px circle of the 432 canvas),
+  # so mipmap-anydpi-v26/ic_launcher.xml references it directly, with no
+  # inset. The checked-in res/ icon files are the approved artwork; this
+  # block documents how they were made — do not regenerate over them.
+  adaptive_icon_background: "#0B0B0F"
+  adaptive_icon_foreground: "android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png"
