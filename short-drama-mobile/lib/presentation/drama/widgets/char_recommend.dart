@@ -2,7 +2,7 @@ import '../../../core/zt.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../services/character_service.dart';
+import '../../../services/character/character_service.dart';
 import '../../../services/drama/drama_service.dart';
 import '../../../services/recommend.dart';
 import '../../../widgets/gold_seal.dart';
@@ -16,7 +16,10 @@ Future<void> showCharacterRecommendation(BuildContext context) async {
     cid = context.read<CharacterService>().current?.id;
   } catch (_) {}
   if (cid == null) return;
-  final list = await DramaService.instance.fetchForYou(limit: 30);
+  // A failed feed simply yields no recommendation (the sheet never opens);
+  // the fallback is chosen here, at the call site, not inside the service.
+  final list =
+      (await DramaService.instance.fetchForYou(limit: 30)).valueOr(const []);
   final finished = (await SealBook.all()).toSet();
   final id = recommendFor(cid,
       [for (final s in list) RecItem(s.id.toString(), s.genreName)], finished);

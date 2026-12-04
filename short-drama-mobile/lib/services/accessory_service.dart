@@ -141,7 +141,19 @@ class AccessoryService extends ChangeNotifier {
   /// level service (support score).
   Future<bool> buyAndEquip(String charId, AccessoryItem it) async {
     if (!owns(charId, it.id)) {
-      final r = await DramaService.instance.purchaseAccessory(it.id, it.coins);
+      final res =
+          await DramaService.instance.purchaseAccessory(it.id, it.coins);
+      // The result map this flow has always consumed: the server's own map
+      // on success; on failure a map rebuilt from the typed ApiError,
+      // carrying the same code/message the service used to embed.
+      final Map<String, dynamic> r = res.fold(
+        onSuccess: (m) => m,
+        onFailure: (e) => {
+          'success': false,
+          if (e.code != null) 'code': e.code,
+          'message': e.message,
+        },
+      );
       if (r['success'] != true) return false;
       final bal = (r['balance'] as num?)?.toInt();
       if (bal != null) MockApi.balanceFeed.value = bal;

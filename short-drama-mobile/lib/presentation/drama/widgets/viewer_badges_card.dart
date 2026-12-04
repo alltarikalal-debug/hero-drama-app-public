@@ -11,8 +11,13 @@ class ViewerBadgesCard extends StatelessWidget {
   const ViewerBadgesCard({super.key});
 
   Future<({int eps, int favs, int series, int mins})> _load() async {
-    final hist = await DramaService.instance.fetchWatchHistory(limit: 200);
-    final favs = await DramaService.instance.fetchFavorites();
+    // Badges are decoration computed from whatever is available: a failed
+    // load deliberately degrades to the zero-progress card (the failure is
+    // a typed ApiFailure now, not a silent empty inside the service).
+    final hist = (await DramaService.instance.fetchWatchHistory(limit: 200))
+        .valueOr(const []);
+    final favs =
+        (await DramaService.instance.fetchFavorites()).valueOr(const []);
     var eps = 0;
     for (final h in hist) {
       eps += h.episodeNumber;

@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/drama/genre_model.dart';
 import '../../models/drama/series_model.dart';
 import '../../services/app_config_service.dart';
-import '../../services/character_service.dart';
+import '../../services/character/character_service.dart';
 import 'package:provider/provider.dart' as prov;
 import '../../services/drama/drama_service.dart';
 import '../../services/engagement.dart';
@@ -89,8 +89,8 @@ class _DailyHubCardState extends State<DailyHubCard> {
     List<GenreModel> g = [];
     List<SeriesModel> s = [];
     try {
-      g = await DramaService.instance.fetchGenres();
-      s = await DramaService.instance.fetchForYou(limit: 30);
+      g = (await DramaService.instance.fetchGenres()).requireValue;
+      s = (await DramaService.instance.fetchForYou(limit: 30)).requireValue;
     } catch (_) {}
     final qn = await QuestStore.progress(now);
     if (!mounted) return;

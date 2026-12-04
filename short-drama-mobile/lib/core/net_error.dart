@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import '../services/api/api_exception.dart';
+import '../services/api/api_result.dart';
 
 /// Why a request failed, in the terms a viewer understands.
 enum NetErrorKind {
@@ -25,6 +26,17 @@ enum NetErrorKind {
 /// `SERVER`) in `api_client.dart`; raw socket and timeout errors are also
 /// handled in case something throws them directly.
 NetErrorKind classifyNetError(Object? error) {
+  if (error is ApiError) {
+    return switch (error.kind) {
+      ApiErrorKind.offline => NetErrorKind.offline,
+      ApiErrorKind.slow => NetErrorKind.slow,
+      ApiErrorKind.server => NetErrorKind.server,
+      // A refused session and anything unclassified read to the viewer
+      // like a server problem; the view has no fourth honest case.
+      ApiErrorKind.unauthorized => NetErrorKind.server,
+      ApiErrorKind.unknown => NetErrorKind.unknown,
+    };
+  }
   if (error is ApiException) {
     switch (error.code) {
       case 'OFFLINE':

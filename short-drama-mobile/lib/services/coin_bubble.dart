@@ -295,8 +295,12 @@ class CoinBubbleService {
     final out = <SeriesModel>[];
     final seen = <String>{};
     for (var off = 0; off < 2000; off += 100) {
-      final page = await DramaService.instance
+      final res = await DramaService.instance
           .fetchDiscoverPage(DiscoverFilter.popular, limit: 100, offset: off);
+      // A failed page stops the crawl with what accumulated; _drop treats
+      // a short catalogue as "try again next tick", as it always has.
+      if (res.isFailure) break;
+      final page = res.requireValue;
       for (final s in page.items) {
         if (seen.add(s.id)) out.add(s);
       }
@@ -393,8 +397,12 @@ class CoinBubbleService {
     required int points,
     int units = 0,
   }) async {
-    final r = await DramaService.instance
-        .claimBubbleCoins(sourceId: sourceId, points: points);
+    // Null = no grant: a refused claim, or a failed call (the bubble
+    // layer retries failed grants — the typed result keeps the two
+    // distinguishable for any caller that needs to know).
+    final r = (await DramaService.instance
+            .claimBubbleCoins(sourceId: sourceId, points: points))
+        .valueOrNull;
     if (r == null) return null;
     return CoinGrant(
         requested: points,

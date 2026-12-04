@@ -7,6 +7,7 @@ import '../../models/drama/notification_model.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/notification_deep_link.dart';
 import '../../widgets/header_glass_chip.dart';
+import '../../widgets/network_state_view.dart';
 import '../app_settings/widgets/settings_opacity_tap.dart';
 import '../../theme/world_theme.dart';
 
@@ -24,6 +25,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     with SingleTickerProviderStateMixin {
   List<UserNotificationModel> _notifications = [];
   bool _loading = true;
+  Object? _loadError;
   late final AnimationController _entranceController;
 
   @override
@@ -43,13 +45,24 @@ class _NotificationsScreenState extends State<NotificationsScreen>
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
-    final notifications = await DramaService.instance.fetchNotifications();
-    if (!mounted) return;
     setState(() {
-      _notifications = notifications;
-      _loading = false;
+      _loading = true;
+      _loadError = null;
     });
+    final res = await DramaService.instance.fetchNotifications();
+    if (!mounted) return;
+    // A failed load shows the network error state — not the "all caught
+    // up" empty state, which would be a lie about an unread inbox.
+    res.fold(
+      onSuccess: (notifications) => setState(() {
+        _notifications = notifications;
+        _loading = false;
+      }),
+      onFailure: (e) => setState(() {
+        _loadError = e;
+        _loading = false;
+      }),
+    );
     _entranceController.forward(from: 0);
   }
 
@@ -181,7 +194,9 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _notifications.isEmpty
+          : _loadError != null
+              ? NetworkStateView(error: _loadError, onRetry: _load)
+              : _notifications.isEmpty
               ? _buildEmptyState(isDark, textColor, secondaryTextColor)
               : RefreshIndicator(
                   onRefresh: _load,

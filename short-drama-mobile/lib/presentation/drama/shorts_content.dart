@@ -8,7 +8,8 @@ import '../../models/drama/short_item.dart';
 import '../../services/app_config_service.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/haptics_service.dart';
-import '../../services/wakelock_service.dart';
+import '../../services/system/wakelock_service.dart';
+import '../../widgets/network_state_view.dart';
 import '../../widgets/tile_image.dart';
 import '../../widgets/top_toast.dart';
 import 'drama_navigation.dart';
@@ -58,6 +59,7 @@ class _ShortsContentState extends ConsumerState<ShortsContent> {
   String? _nextCursor;
   bool _loading = true;
   bool _loadingMore = false;
+  Object? _error;
   int _currentIndex = 0;
 
   bool get _flagOff => !AppConfigService.instance.shortsEnabled;
@@ -84,28 +86,44 @@ class _ShortsContentState extends ConsumerState<ShortsContent> {
   }
 
   Future<void> _loadFirst() async {
-    setState(() => _loading = true);
-    final page = await DramaService.instance.fetchShorts(limit: 20);
-    if (!mounted) return;
     setState(() {
-      _items
-        ..clear()
-        ..addAll(page.items);
-      _nextCursor = page.nextCursor;
-      _loading = false;
+      _loading = true;
+      _error = null;
     });
+    final res = await DramaService.instance.fetchShorts(limit: 20);
+    if (!mounted) return;
+    // A failed first page is the network error state, not the trial-mode
+    // empty message — that message is only for a feed that loaded empty.
+    res.fold(
+      onSuccess: (page) => setState(() {
+        _items
+          ..clear()
+          ..addAll(page.items);
+        _nextCursor = page.nextCursor;
+        _loading = false;
+      }),
+      onFailure: (e) => setState(() {
+        _loading = false;
+        if (_items.isEmpty) _error = e;
+      }),
+    );
   }
 
   Future<void> _loadMore() async {
     final cursor = _nextCursor;
     if (cursor == null || _loadingMore) return;
     _loadingMore = true;
-    final page = await DramaService.instance.fetchShorts(cursor: cursor);
+    final res = await DramaService.instance.fetchShorts(cursor: cursor);
     if (!mounted) return;
-    setState(() {
-      _items.addAll(page.items);
-      _nextCursor = page.nextCursor;
-    });
+    // A failed later page keeps the loaded items and the cursor, so the
+    // next page-change retries the same page.
+    res.fold(
+      onSuccess: (page) => setState(() {
+        _items.addAll(page.items);
+        _nextCursor = page.nextCursor;
+      }),
+      onFailure: (_) {},
+    );
     _loadingMore = false;
   }
 
@@ -121,6 +139,9 @@ class _ShortsContentState extends ConsumerState<ShortsContent> {
     }
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
+    }
+    if (_items.isEmpty && _error != null) {
+      return NetworkStateView(error: _error, onRetry: _loadFirst);
     }
     if (_items.isEmpty) {
       return Center(
@@ -264,8 +285,11 @@ class _ShortPageState extends State<_ShortPage> {
       _liked = next;
       _likeCount = (_likeCount + (next ? 1 : -1)).clamp(0, 1 << 31);
     });
-    final count =
-        await DramaService.instance.toggleLike(widget.item.seriesId, next);
+    // Null covers both "server answered without a count" and a failed
+    // call (ApiFailure) — either way the optimistic update is reverted.
+    final count = (await DramaService.instance
+            .toggleLike(widget.item.seriesId, next))
+        .valueOrNull;
     if (!mounted) return;
     if (count != null) {
       setState(() => _likeCount = count);
@@ -279,8 +303,9 @@ class _ShortPageState extends State<_ShortPage> {
   }
 
   Future<void> _openFullEpisode() async {
-    final detail =
-        await DramaService.instance.fetchSeriesDetail(widget.item.seriesId);
+    final detail = (await DramaService.instance
+            .fetchSeriesDetail(widget.item.seriesId))
+        .valueOrNull;
     if (!mounted) return;
     if (detail == null) {
       showTopToastError(context, 'Could not load this series');

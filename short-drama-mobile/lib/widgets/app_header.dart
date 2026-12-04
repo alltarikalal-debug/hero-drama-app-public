@@ -3,13 +3,13 @@ import 'package:provider/provider.dart';
 import 'package:sizer/sizer.dart';
 
 import '../core/app_export.dart';
-import '../core/test_flags.dart';
+import '../qa/test_flags.dart';
 import '../presentation/app_settings/app_settings.dart';
 import '../presentation/drama/widgets/coin_balance_header.dart';
 import '../presentation/notifications/notifications_screen.dart';
 import '../services/drama/drama_service.dart';
 import '../services/marketing/marketing_event_names.dart';
-import '../services/user_provider.dart';
+import '../providers/app/user_provider.dart';
 import '../services/api/mock_api.dart';
 import 'light_line.dart';
 import '../widgets/discount_offer.dart';
@@ -66,7 +66,10 @@ class _AppHeaderState extends State<AppHeader> {
   }
 
   Future<void> _loadNotifications() async {
-    final count = await DramaService.instance.fetchUnreadNotificationCount();
+    // Badge decoration: a failed count deliberately shows no badge.
+    final count =
+        (await DramaService.instance.fetchUnreadNotificationCount())
+            .valueOr(0);
     if (mounted) setState(() => _notificationCount = count);
   }
 

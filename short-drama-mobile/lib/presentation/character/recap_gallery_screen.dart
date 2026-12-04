@@ -35,7 +35,8 @@ class _RecapGalleryScreenState extends State<RecapGalleryScreen> {
   Future<void> _load() async {
     List<SeriesModel> all = [];
     try {
-      all = await DramaService.instance.fetchForYou(limit: 60);
+      all =
+          (await DramaService.instance.fetchForYou(limit: 60)).requireValue;
     } catch (_) {}
     final seals = await SealBook.all();
     final fin = seals.toSet();

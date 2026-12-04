@@ -58,7 +58,9 @@ class _WheelWidgetState extends State<WheelWidget>
     HapticsService.instance.light();
     setState(() => _spinning = true);
 
-    final result = await DramaService.instance.spinWheel();
+    // Null = no spin (refused, or the call failed); the toast below
+    // covers both, as it did when the service collapsed them.
+    final result = (await DramaService.instance.spinWheel()).valueOrNull;
     if (!mounted) return;
     if (result == null || !result.success) {
       setState(() => _spinning = false);

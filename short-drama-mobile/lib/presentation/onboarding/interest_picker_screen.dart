@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../widgets/weather_layer.dart';
+import '../weather/widgets/weather_layer.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../models/drama/catalogue_facets.dart';
 import '../../services/drama/drama_service.dart';
+import '../../widgets/network_state_view.dart';
 import '../../services/interest_prefs.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
@@ -30,6 +31,7 @@ class InterestPickerScreen extends StatefulWidget {
 
 class _InterestPickerScreenState extends State<InterestPickerScreen> {
   CatalogueFacets? _facets;
+  Object? _loadError;
   final Set<String> _genres = {};
   String? _country;
   bool _saving = false;
@@ -57,9 +59,17 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
   }
 
   Future<void> _load() async {
-    final f = await DramaService.instance.fetchCatalogueFacets();
+    final res = await DramaService.instance.fetchCatalogueFacets();
     if (!mounted) return;
-    setState(() => _facets = f);
+    // A failed catalogue load is not an endless spinner: it is the
+    // standard network error state, with Skip still available above.
+    res.fold(
+      onSuccess: (f) => setState(() {
+        _facets = f;
+        _loadError = null;
+      }),
+      onFailure: (e) => setState(() => _loadError = e),
+    );
   }
 
   Future<void> _finish({bool skip = false}) async {
@@ -147,8 +157,17 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
             ),
             Expanded(
               child: f == null
-                  ? const Center(
-                      child: CircularProgressIndicator(color: Color(0xFFE8C65A)))
+                  ? (_loadError != null
+                      ? NetworkStateView(
+                          error: _loadError,
+                          onRetry: () {
+                            setState(() => _loadError = null);
+                            _load();
+                          },
+                        )
+                      : const Center(
+                          child:
+                              CircularProgressIndicator(color: Color(0xFFE8C65A))))
                   : Center(child: ListView(
                       shrinkWrap: true,
                       padding: EdgeInsets.symmetric(horizontal: 5.w),

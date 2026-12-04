@@ -1,22 +1,22 @@
 import 'daily_hub.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/character_companion.dart';
+import '../character/widgets/character_companion.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart' show ReadContext, WatchContext;
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
-import '../../core/test_flags.dart';
+import '../../qa/test_flags.dart';
 import '../../models/drama/reward_models.dart';
 import '../../providers/drama/drama_providers.dart';
 import '../../services/admob_service.dart';
 import '../../services/app_config_service.dart';
-import '../../services/character_expression.dart';
+import '../../services/character/character_expression.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/firebase/remote_config_service.dart';
 import '../../services/haptics_service.dart';
-import '../../services/user_provider.dart';
+import '../../providers/app/user_provider.dart';
 import '../../widgets/ad_banner_widget.dart';
 import '../../widgets/async_refresh_builder.dart';
 import '../../widgets/confetti_burst.dart';
@@ -154,8 +154,9 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                             context, 'Ad not available, try again later');
                         return;
                       }
-                      final coins =
-                          await DramaService.instance.claimAdReward(amount);
+                      final coins = (await DramaService.instance
+                              .claimAdReward(amount))
+                          .valueOrNull;
                       if (!context.mounted) return;
                       if (coins != null) {
                         _celebrate();
@@ -188,8 +189,9 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                           RewardTaskTile(
                             task: task,
                             onAction: () async {
-                              final coins = await DramaService.instance
-                                  .completeRewardTask(task.slug);
+                              final coins = (await DramaService.instance
+                                      .completeRewardTask(task.slug))
+                                  .valueOrNull;
                               if (!context.mounted) return;
                               if (coins != null) {
                                 _celebrate();
@@ -225,8 +227,9 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                               target: task.target,
                               progress: task.progress,
                               onClaim: () async {
-                                final coins = await DramaService.instance
-                                    .completeRewardTask(task.slug);
+                                final coins = (await DramaService.instance
+                                        .completeRewardTask(task.slug))
+                                    .valueOrNull;
                                 if (!context.mounted) return;
                                 if (coins != null) {
                                   _celebrate();
@@ -272,8 +275,9 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                     ChestRow(
                       chests: state.chests,
                       onClaim: (chest) async {
-                        final coins =
-                            await DramaService.instance.claimChest(chest.id);
+                        final coins = (await DramaService.instance
+                                .claimChest(chest.id))
+                            .valueOrNull;
                         if (!context.mounted) return;
                         if (coins != null) {
                           _celebrate();
@@ -297,8 +301,9 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                     _WatchTimeCard(
                       watchTime: state.watchTime,
                       onClaim: () async {
-                        final coins =
-                            await DramaService.instance.claimWatchTime();
+                        final coins = (await DramaService.instance
+                                .claimWatchTime())
+                            .valueOrNull;
                         if (!context.mounted) return;
                         if (coins != null) {
                           _celebrate();
@@ -336,8 +341,9 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                         final code = _referralController.text.trim();
                         if (code.isEmpty || _referralBusy) return;
                         setState(() => _referralBusy = true);
-                        final coins =
-                            await DramaService.instance.applyReferral(code);
+                        final coins = (await DramaService.instance
+                                .applyReferral(code))
+                            .valueOrNull;
                         if (!context.mounted) return;
                         setState(() => _referralBusy = false);
                         if (coins != null) {

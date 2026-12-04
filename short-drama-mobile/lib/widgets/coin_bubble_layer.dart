@@ -12,11 +12,11 @@ import '../providers/drama/drama_providers.dart'
     show rewardsProvider, coinBalanceProvider;
 import '../services/coin_bubble.dart';
 import '../services/drama/drama_service.dart';
-import '../services/user_provider.dart';
-import '../services/weather_service.dart';
+import '../providers/app/user_provider.dart';
+import '../services/media/weather_service.dart';
 import '../theme/world_theme.dart';
 import 'bubble_keepout.dart';
-import 'character_peek.dart';
+import '../presentation/character/widgets/character_peek.dart';
 import 'top_toast.dart';
 
 /// The coin bubble: one drifting bubble every few hours, paid when the viewer
@@ -139,8 +139,11 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
     try {
       if (ctx == null) return;
       final series = _svc.seriesFor(b.seriesId) ??
-          (await DramaService.instance.fetchSeriesDetail(b.seriesId))?.series;
-      final eps = await DramaService.instance.fetchEpisodes(b.seriesId);
+          (await DramaService.instance.fetchSeriesDetail(b.seriesId))
+              .requireValue
+              ?.series;
+      final eps = (await DramaService.instance.fetchEpisodes(b.seriesId))
+          .requireValue;
       if (series == null || eps.isEmpty || !ctx.mounted) {
         if (ctx.mounted) {
           showTopToastInfo(ctx, 'Episode unavailable right now, try again',
