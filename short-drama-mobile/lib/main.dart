@@ -2,12 +2,13 @@ import 'widgets/coin_bubble_layer.dart';
 import 'package:flutter/material.dart';
 import 'package:app_links/app_links.dart';
 import 'services/hero/share_service.dart';
+import 'services/notification_deep_link.dart';
 import 'package:drama_now/widgets/music_mute_button.dart';
 import 'package:drama_now/widgets/music_route_observer.dart';
-import 'package:drama_now/widgets/weather_layer.dart';
+import 'package:drama_now/presentation/weather/widgets/weather_layer.dart';
 import 'package:drama_now/widgets/ink_transition.dart';
 import 'package:drama_now/widgets/bubble_layer.dart';
-import 'package:drama_now/services/weather_service.dart';
+import 'package:drama_now/services/media/weather_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,12 +19,12 @@ import 'package:drama_now/core/app_export.dart';
 import 'package:drama_now/core/app_navigator.dart';
 import 'package:drama_now/presentation/app_lock/app_lock_gate.dart';
 import 'package:drama_now/widgets/custom_error_widget.dart';
-import 'package:drama_now/services/theme_provider.dart';
-import 'package:drama_now/services/user_provider.dart';
-import 'package:drama_now/services/locale_provider.dart';
-import 'package:drama_now/services/character_service.dart';
+import 'package:drama_now/providers/app/theme_provider.dart';
+import 'package:drama_now/providers/app/user_provider.dart';
+import 'package:drama_now/providers/app/locale_provider.dart';
+import 'package:drama_now/services/character/character_service.dart';
 import 'package:drama_now/services/accessory_service.dart';
-import 'package:drama_now/services/audio_service.dart';
+import 'package:drama_now/services/media/audio_service.dart';
 import 'core/zt.dart';
 import 'theme/world_theme.dart';
 import 'l10n/app_localizations.dart';
@@ -34,15 +35,9 @@ import 'l10n/app_localizations.dart';
 /// the entry point.
 const String _qaStartRoute = String.fromEnvironment('QA_START_ROUTE');
 
-/// QA-only screen entry (`--dart-define=QA_START_SCREEN=arena_lobby`): boots
-/// straight onto that screen. Empty in every shipping build.
-const String _qaStartScreen = String.fromEnvironment('QA_START_SCREEN');
-
-/// The route the app should open on: an explicit QA_START_ROUTE wins, then a
-/// QA_START_SCREEN, then the normal splash entry.
-String get _qaEntry => _qaStartRoute.isNotEmpty
-    ? _qaStartRoute
-    : (_qaStartScreen.isNotEmpty ? AppRoutes.qaScreen : '');
+/// The route the app should open on: an explicit QA_START_ROUTE when one is
+/// given, otherwise the normal splash entry.
+String get _qaEntry => _qaStartRoute;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -83,12 +78,15 @@ void main() {
   // and the custom splash appears right away. All heavy initialization
   // (Firebase, Auth, OneSignal, …) runs afterwards via [AppBootstrap],
   // which the splash awaits while showing its progress bar.
-  // QA boots (QA_START_ROUTE / QA_START_SCREEN) skip the splash screen, and the
+  // QA boots (QA_START_ROUTE) skip the splash screen, and the
   // splash is the only caller of AudioService.releaseSplash(). Without this the
   // service stays in its splash-hold state, the weather gate reports blocked,
   // and no bubble can ever spawn in a QA run - which made "no bubble on this
   // screen" impossible to tell apart from "the gate said no".
   if (_qaEntry.isNotEmpty) {
+    // QA boots never mount the splash, so nothing else settles the
+    // deep-link cold-start gate: settle it here.
+    NotificationDeepLink.markSplashSettled();
     void releaseQaSplash([int tries = 0]) {
       final a = AudioService.instance;
       if (a == null) {

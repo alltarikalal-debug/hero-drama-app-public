@@ -92,7 +92,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: AppTheme.black,
       body: SafeArea(
         child: SlideTransition(
           position: _slideAnimation,
@@ -113,7 +113,8 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                         Row(
                           children: [
                             Text(
-                              l10n.welcomeToAiMusicMaker,
+                              AppLocalizations.of(context)!
+                                  .welcomeToHeroDrama,
                               style: GoogleFonts.inter(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w400,
@@ -155,7 +156,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                           style: GoogleFonts.inter(
                             fontSize: 15,
                             fontWeight: FontWeight.w400,
-                            color: const Color(0xFFB0B0B0),
+                            color: AppTheme.silverText,
                             height: 1.6,
                           ),
                         ),
@@ -167,7 +168,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                           style: GoogleFonts.inter(
                             fontSize: 15,
                             fontWeight: FontWeight.w400,
-                            color: const Color(0xFFB0B0B0),
+                            color: AppTheme.silverText,
                             height: 1.6,
                           ),
                         ),
@@ -180,7 +181,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                             style: GoogleFonts.inter(
                               fontSize: 15,
                               fontWeight: FontWeight.w400,
-                              color: const Color(0xFFB0B0B0),
+                              color: AppTheme.silverText,
                               height: 1.6,
                             ),
                             children: [
@@ -200,7 +201,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                                     style: GoogleFonts.inter(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
-                                      color: _cw(const Color(0xFFFF4D6D), AppTheme.accentBlue),
+                                      color: _cw(AppTheme.rose, AppTheme.accentBlue),
                                       decoration: TextDecoration.none,
                                     ),
                                   ),
@@ -247,9 +248,9 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                           style: GoogleFonts.inter(
                             fontSize: 15,
                             fontWeight: FontWeight.w500,
-                            color: const Color(0xFFB0B0B0),
+                            color: AppTheme.silverText,
                             decoration: TextDecoration.underline,
-                            decorationColor: const Color(0xFFB0B0B0),
+                            decorationColor: AppTheme.silverText,
                           ),
                         ),
                       ),
@@ -274,7 +275,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
         onPressed: _onAcceptAll,
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFFFF8E7),
-          foregroundColor: const Color(0xFF1A1A1A),
+          foregroundColor: AppTheme.ink,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(50),
@@ -300,7 +301,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
         onPressed: _onRefuse,
         style: OutlinedButton.styleFrom(
           backgroundColor: const Color(0xFFFFF8E7),
-          foregroundColor: const Color(0xFF1A1A1A),
+          foregroundColor: AppTheme.ink,
           side: BorderSide.none,
           elevation: 0,
           shape: RoundedRectangleBorder(

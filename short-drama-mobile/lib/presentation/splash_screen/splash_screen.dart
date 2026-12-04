@@ -3,7 +3,7 @@ import '../../services/festivals.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import '../../services/audio_service.dart';
+import '../../services/media/audio_service.dart';
 import 'package:flutter/services.dart';
 import 'package:sizer/sizer.dart';
 import 'package:video_player/video_player.dart';
@@ -18,17 +18,18 @@ import '../../services/marketing/marketing_event_names.dart'
 import '../../services/marketing/marketing_funnel_events.dart';
 import '../../services/firebase/remote_config_service.dart';
 import '../../services/app_config_service.dart';
+import '../../services/notification_deep_link.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/consent_gate.dart';
 import '../../services/onboarding_service.dart';
 import '../onboarding/getting_started_screen.dart';
 import '../../services/paywall_frequency.dart';
 import '../../services/paywall_preload_service.dart';
-import '../../services/user_provider.dart';
+import '../../providers/app/user_provider.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/revenuecat_service.dart';
 import '../../services/admob_service.dart';
-import '../../services/force_update_service.dart';
+import '../../services/system/force_update_service.dart';
 import '../../widgets/force_update_dialog.dart';
 import '../../widgets/top_toast.dart';
 import '../../l10n/app_localizations.dart';
@@ -58,6 +59,20 @@ class _SplashScreenState extends State<SplashScreen>
 
   VideoPlayerController? _intro;
   final Completer<void> _introDone = Completer<void>();
+
+  /// R6-H1 (F11): set when the user taps to skip the intro video; the
+  /// build then falls back to the static logo splash while init finishes.
+  bool _introSkipped = false;
+
+  /// Tap-to-skip for the intro video: it must never hold the user for its
+  /// full ~9 s with no way out. Skipping ends the intro exactly like
+  /// natural completion (splash music release + [_introDone]).
+  void _skipIntro() {
+    if (!mounted || _introSkipped || _introDone.isCompleted) return;
+    _intro?.pause();
+    setState(() => _introSkipped = true);
+    _finishIntro();
+  }
 
   void _finishIntro() {
     // Music starts only once the intro video has finished.
@@ -153,8 +168,12 @@ class _SplashScreenState extends State<SplashScreen>
         // Auto-claim today's daily check-in in the background (no manual claim).
         // The RPC is a no-op if already claimed or not yet authenticated.
         unawaited(
-          DramaService.instance.claimDailyCheckin().then((coins) {
-            if (coins != null) userProvider.refreshUserInBackground();
+          DramaService.instance.claimDailyCheckin().then((res) {
+            // A successful grant refreshes the balance; a refused claim
+            // (null) and a failed call both leave it as it is.
+            if (res.valueOrNull != null) {
+              userProvider.refreshUserInBackground();
+            }
           }),
         );
       }
@@ -242,6 +261,17 @@ class _SplashScreenState extends State<SplashScreen>
     }
   }
 
+  /// Syncs the marketing SDKs' collection state with the stored consent
+  /// record. Only an explicit stored Accept enables collection: a stored
+  /// Refuse keeps it OFF, and no record at all also means OFF — nothing
+  /// on the launch path can turn collection on without a real consent
+  /// decision by the user (consent repair, C1/F11).
+  Future<void> _applyStoredConsentToCollection() async {
+    final record = await OnboardingService.instance.consentRecord();
+    await MarketingAnalyticsService.instance
+        .setCollectionEnabled(record?.analyticsEnabled ?? false);
+  }
+
   Future<void> _navigateToNextScreen() async {
     // Restore system UI before navigation
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -272,13 +302,20 @@ class _SplashScreenState extends State<SplashScreen>
     final onboardingEnabled = RemoteConfigService.instance.showReadyToStart;
     if (!isOnboardingCompleted && !onboardingEnabled) {
       await OnboardingService.instance.setOnboardingCompleted();
-      await MarketingAnalyticsService.instance.setCollectionEnabled(true);
+      // Consent repair (C1/F11): the kill-switch must not fabricate
+      // consent — this user may have NO consent record at all. Collection
+      // follows the stored record only; no record means collection OFF.
+      await _applyStoredConsentToCollection();
       Navigator.pushReplacementNamed(context, '/home');
       return;
     }
 
     if (isOnboardingCompleted) {
-      await MarketingAnalyticsService.instance.setCollectionEnabled(true);
+      // Consent repair (C1/F11): a stored Refuse is sticky. Re-apply the
+      // STORED decision on every launch — never a hardcoded `true`,
+      // which silently re-enabled collection (and, on iOS, the ATT
+      // prompt path) for every returning user, Refusers included.
+      await _applyStoredConsentToCollection();
     }
 
     if (!isOnboardingCompleted) {
@@ -474,6 +511,11 @@ class _SplashScreenState extends State<SplashScreen>
     _logoAnimationController.dispose();
     _intro?.dispose();
     AudioService.instance?.releaseSplash();
+    // The splash leaving the stack is the moment its routing has settled:
+    // release any deep link that arrived during the cold start, so it
+    // pushes over the landed route instead of being destroyed by the
+    // splash's finishing pushReplacementNamed.
+    NotificationDeepLink.markSplashSettled();
     super.dispose();
   }
 
@@ -481,37 +523,53 @@ class _SplashScreenState extends State<SplashScreen>
     return Scaffold(
       key: const Key('splash_intro_video'),
       backgroundColor: Colors.black,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          FittedBox(
-            fit: BoxFit.cover,
-            child: SizedBox(
-              width: c.value.size.width,
-              height: c.value.size.height,
-              child: VideoPlayer(c),
+      // R6-H1 (F11): a tap anywhere skips the intro video.
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _skipIntro,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: c.value.size.width,
+                height: c.value.size.height,
+                child: VideoPlayer(c),
+              ),
             ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 9.h,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  AppLocalizations.of(context)!.splashTagline,
-                  style: AppTheme.darkTheme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.white70,
-                    letterSpacing: 0.8,
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 9.h,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    AppLocalizations.of(context)!.splashTagline,
+                    style: AppTheme.darkTheme.textTheme.bodyMedium?.copyWith(
+                      color: Colors.white70,
+                      letterSpacing: 0.8,
+                    ),
                   ),
-                ),
-                SizedBox(height: 2.h),
-                _buildLoadingSection(),
-              ],
+                  SizedBox(height: 2.h),
+                  _buildLoadingSection(),
+                ],
+              ),
             ),
-          ),
-        ],
+            Positioned(
+              right: 4.w,
+              bottom: 3.h,
+              child: Text(
+                zt('点按跳过', 'Tap to skip'),
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.55),
+                  fontSize: 11,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -519,7 +577,10 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final intro = _intro;
-    if (intro != null && intro.value.isInitialized && !intro.value.hasError) {
+    if (intro != null &&
+        intro.value.isInitialized &&
+        !intro.value.hasError &&
+        !_introSkipped) {
       return _introSplash(intro);
     }
     return Scaffold(

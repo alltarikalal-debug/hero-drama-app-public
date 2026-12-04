@@ -7,16 +7,11 @@ import 'package:sizer/sizer.dart';
 import 'dart:math' as math;
 
 import '../../l10n/app_localizations.dart';
+import '../../theme/app_theme.dart';
 import '../legal/legal_screens.dart';
 import 'privacy_consent_screen.dart';
-import '../../theme/app_theme.dart';
-import '../../theme/world_theme.dart';
-
-Color _cw(Color classic, Color world) =>
-    WorldTheme.accent == null ? classic : world;
 
 /// Getting Started Screen - First screen shown after splash
-/// Light theme with hands holding polaroid photos aesthetic
 class GettingStartedScreen extends StatefulWidget {
   const GettingStartedScreen({super.key});
 
@@ -141,7 +136,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
                                   style: AppType.display(
                                     fontSize: 32,
                                     fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF1A1A1A),
+                                    color: AppTheme.ink,
                                     height: 1.2,
                                     letterSpacing: -0.5,
                                   ),
@@ -193,7 +188,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
             style: GoogleFonts.inter(
               fontSize: 20,
               fontWeight: FontWeight.w300,
-              color: const Color(0xFF333333),
+              color: AppTheme.inkSoft,
             ),
           ),
         ),
@@ -217,7 +212,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
             height: 8,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFF333333), width: 1.5),
+              border: Border.all(color: AppTheme.inkSoft, width: 1.5),
             ),
           ),
         ),
@@ -241,7 +236,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
             style: GoogleFonts.inter(
               fontSize: 16,
               fontWeight: FontWeight.w300,
-              color: const Color(0xFF333333),
+              color: AppTheme.inkSoft,
             ),
           ),
         ),
@@ -263,7 +258,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
           child: Container(
             width: 12,
             height: 2,
-            color: const Color(0xFF333333),
+            color: AppTheme.inkSoft,
           ),
         ),
       ),
@@ -284,7 +279,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
           child: Container(
             width: 10,
             height: 2,
-            color: const Color(0xFF333333),
+            color: AppTheme.inkSoft,
           ),
         ),
       ),
@@ -307,7 +302,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
             height: 6,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFF333333), width: 1.5),
+              border: Border.all(color: AppTheme.inkSoft, width: 1.5),
             ),
           ),
         ),
@@ -331,125 +326,12 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
             style: GoogleFonts.inter(
               fontSize: 14,
               fontWeight: FontWeight.w300,
-              color: const Color(0xFF333333),
+              color: AppTheme.inkSoft,
             ),
           ),
         ),
       ),
     ];
-  }
-
-  // ignore: unused_element
-  Widget _buildPhotoCollage() {
-    return SizedBox(
-      width: 100.w,
-      height: 45.h,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Left hand with photo
-          Positioned(
-            left: -10.w,
-            top: 8.h,
-            child: AnimatedBuilder(
-              animation: _floatController,
-              builder: (context, child) {
-                return Transform.translate(
-                  offset: Offset(
-                    0,
-                    math.sin(_floatController.value * math.pi) * 8,
-                  ),
-                );
-              },
-              child: Transform.rotate(
-                angle: -0.15,
-                child: _buildPolaroidPhoto(
-                  gradientColors: [
-                    _cw(const Color(0xFFFFB5C2), AppTheme.accentBlueLight),
-                    _cw(const Color(0xFFFF8FA3), AppTheme.accentBlue),
-                  ],
-                  size: 32.w,
-                ),
-              ),
-            ),
-          ),
-
-          // Right hand with photo
-          Positioned(
-            right: -5.w,
-            top: 12.h,
-            child: AnimatedBuilder(
-              animation: _floatController,
-              builder: (context, child) {
-                return Transform.translate(
-                  offset: Offset(
-                    0,
-                    math.sin((_floatController.value + 0.5) * math.pi) * 8,
-                  ),
-                );
-              },
-              child: Transform.rotate(
-                angle: 0.12,
-                child: _buildPolaroidPhoto(
-                  gradientColors: [
-                    _cw(const Color(0xFFFFCDD2), AppTheme.accentBlueLight),
-                    _cw(const Color(0xFFFFABB8), AppTheme.accentBlue),
-                  ],
-                  size: 30.w,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPolaroidPhoto({
-    required List<Color> gradientColors,
-    required double size,
-  }) {
-    return Container(
-      width: size,
-      height: size * 1.15,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.15),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      padding: EdgeInsets.all(size * 0.06),
-      child: Column(
-        children: [
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: gradientColors,
-                ),
-                borderRadius: BorderRadius.circular(2),
-              ),
-              child: Center(
-                child: Icon(
-                  Icons.person,
-                  size: size * 0.35,
-                  color: Colors.white.withOpacity(0.5),
-                ),
-              ),
-            ),
-          ),
-          SizedBox(height: size * 0.08),
-        ],
-      ),
-    );
   }
 
   Widget _buildGetStartedButton() {
@@ -467,7 +349,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
           );
         },
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF1A1A1A),
+          backgroundColor: AppTheme.ink,
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -510,7 +392,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
             recognizer: _termsRecognizer,
             style: GoogleFonts.inter(
               fontSize: 12,
-              color: const Color(0xFF1A1A1A),
+              color: AppTheme.ink,
               decoration: TextDecoration.underline,
               fontWeight: FontWeight.w500,
             ),
@@ -521,7 +403,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
             recognizer: _privacyRecognizer,
             style: GoogleFonts.inter(
               fontSize: 12,
-              color: const Color(0xFF1A1A1A),
+              color: AppTheme.ink,
               decoration: TextDecoration.underline,
               fontWeight: FontWeight.w500,
             ),
