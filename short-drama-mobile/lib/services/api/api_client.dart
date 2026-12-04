@@ -189,12 +189,27 @@ class ApiClient {
           final tokens = data['tokens'] as Map<String, dynamic>?;
           final user = data['user'] as Map<String, dynamic>?;
           if (tokens != null && user != null) {
-            await TokenStore.instance.save(
-              accessToken: tokens['accessToken'] as String,
-              refreshToken: tokens['refreshToken'] as String,
-              webUserId: user['id'] as String,
-            );
-            return true;
+            // F1 fix (R15-C2): a refresh answered by the offline mock
+            // returns the bundled demo credentials ("mock-access" /
+            // "mock-refresh"). Saving them would overwrite the real JWT
+            // pair — and because the refresh "succeeded", the Firebase
+            // re-exchange below would never run. Treat mock tokens as a
+            // failed refresh: keep the stored pair and fall through to
+            // the re-exchange.
+            if (TokenStore.isMockCredential(
+                    tokens['accessToken'] as String?) ||
+                TokenStore.isMockCredential(
+                    tokens['refreshToken'] as String?)) {
+              debugPrint(
+                  '⚠️ Token refresh answered by offline mock — keeping real credentials, trying re-exchange');
+            } else {
+              await TokenStore.instance.save(
+                accessToken: tokens['accessToken'] as String,
+                refreshToken: tokens['refreshToken'] as String,
+                webUserId: user['id'] as String,
+              );
+              return true;
+            }
           }
         } catch (e) {
           debugPrint('⚠️ Token refresh failed: $e');

@@ -11,6 +11,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import 'package:drama_now/models/user/user_model.dart';
 import 'package:drama_now/services/api/api_client.dart';
+import 'package:drama_now/services/api/api_exception.dart';
 import 'package:drama_now/services/api/token_store.dart';
 import 'package:drama_now/services/consent_sync_service.dart';
 import 'package:drama_now/services/device_id_service.dart';
@@ -612,6 +613,13 @@ class AuthService {
     }
   }
 
+  /// Why the most recent [fetchMe] call failed, when it did. fetchMe
+  /// deliberately swallows errors (callers want the cached profile), so
+  /// this records the failure kind for callers that must distinguish a
+  /// genuinely dead session (HTTP 401) from a merely unreachable server
+  /// (transport error / 5xx) — see [restoreSession] (F1 fix: R9-C1).
+  ApiException? _lastFetchMeError;
+
   Future<UserModel?> fetchMe() async {
     try {
       final data = await ApiClient.instance.get('/auth/me');
@@ -620,9 +628,12 @@ class AuthService {
         userJson,
         firebaseUid: _auth.currentUser?.uid,
       );
+      _lastFetchMeError = null;
       return _webProfile;
     } catch (e) {
       debugPrint('⚠️ fetchMe failed: $e');
+      _lastFetchMeError =
+          e is ApiException ? e : ApiException('HTTP_ERROR', '$e');
       return _webProfile;
     }
   }
@@ -684,9 +695,15 @@ class AuthService {
   /// Returns false when there is no stored session. Otherwise asks the
   /// backend for the profile via [fetchMe] — [ApiClient] transparently
   /// refreshes the access token on a 401 (and falls back to a Firebase
-  /// re-exchange), so an expired access token still restores. On failure
-  /// the stored tokens are cleared so the next launch doesn't retry a
-  /// dead session.
+  /// re-exchange), so an expired access token still restores.
+  ///
+  /// F1 fix (R9-C1): the stored tokens are cleared ONLY when the server
+  /// itself rejected the session with a real 401. A network failure
+  /// (offline, timeout, 5xx) keeps the credentials: one cold start in a
+  /// tunnel must not wipe the session — for a guest it orphaned the
+  /// whole server-side library (favourites, history, coins) forever.
+  /// The user still lands on the login screen for this launch, and the
+  /// next launch with connectivity retries the same stored session.
   Future<bool> restoreSession() async {
     if (!hasStoredSession) return false;
     try {
@@ -699,25 +716,55 @@ class AuthService {
     } catch (e) {
       debugPrint('⚠️ restoreSession failed: $e');
     }
-    await TokenStore.instance.clear();
-    ApiClient.instance.reset();
+    if (_lastFetchMeError?.statusCode == 401) {
+      // The server answered and rejected the session: it is genuinely
+      // dead, so clear it instead of retrying it on every launch.
+      await TokenStore.instance.clear();
+      ApiClient.instance.reset();
+    } else {
+      // Unreachable / transient failure: keep the stored session for the
+      // next launch; only this launch falls through to the login gate.
+      debugPrint(
+          '⚠️ restoreSession: server unreachable — keeping stored session');
+    }
     _webProfile = null;
     return false;
   }
 
   /// Explicit guest entry from the login screen ("Continue as Guest").
+  ///
+  /// F1 fix (R6-C3): every failure path sets [lastSocialError], like the
+  /// Google/Apple paths do — the login screen only shows an error when
+  /// that field is set, so a failed guest sign-in used to be a dead
+  /// button with no message and no way forward.
   Future<bool> signInAsGuest() async {
+    lastSocialError = null;
     try {
       final cred = await signInAnonymously();
-      if (cred == null) return await _offlineGuestSession();
+      if (cred == null) {
+        final ok = await _offlineGuestSession();
+        if (!ok) {
+          lastSocialError = RemoteConfigService.instance.isMockMode
+              ? 'Guest sign-in failed. Please try again.'
+              : 'Could not reach the server. Check your connection and try again.';
+        }
+        return ok;
+      }
       // signInAnonymously already exchanges via _onFirebaseUser; make
       // sure the web session exists before reporting success.
       if (TokenStore.instance.accessToken == null) {
-        return await exchangeFirebaseToken();
+        final ok = await exchangeFirebaseToken();
+        if (!ok) {
+          lastSocialError =
+              'Could not reach the server. Check your connection and try again.';
+        }
+        return ok;
       }
       return true;
     } catch (e) {
       debugPrint('❌ Guest sign-in error: $e');
+      lastSocialError =
+          'Guest sign-in failed. Check your connection and try again.';
       return false;
     }
   }

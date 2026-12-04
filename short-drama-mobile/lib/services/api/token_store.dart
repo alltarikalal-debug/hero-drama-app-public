@@ -24,6 +24,15 @@ class TokenStore {
   String? get refreshToken => _refreshToken;
   String? get webUserId => _webUserId;
 
+  /// True when [token] is one of the bundled offline library's literal
+  /// credentials (assets/mock/auth.json: "mock-access" / "mock-refresh").
+  /// Only the on-device mock transport ever mints those values — a real
+  /// backend never issues them — so a response carrying one was answered
+  /// by the mock layer, and its token pair must never overwrite a real
+  /// session's stored credentials (F1 fix: R15-C2).
+  static bool isMockCredential(String? token) =>
+      token == 'mock-access' || token == 'mock-refresh';
+
   Future<void> load() async {
     _accessToken = await _storage.read(key: _accessKey);
     _refreshToken = await _storage.read(key: _refreshKey);

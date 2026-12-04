@@ -214,6 +214,57 @@ class MockApi {
     return _srcUnits[source] ?? 0;
   }
 
+  /// Coins the shared games pot has paid today across Snake, Match-3 and
+  /// the Arena together. The pot day rolls at [HeroConfig.gameResetHour],
+  /// the same roll the game score routes use.
+  int get gamePotEarnedToday {
+    _rollSnakeDay();
+    return _snakeToday;
+  }
+
+  /// Pays [points] through the shared games pot (docs/HERO_SETTINGS.md):
+  /// one coin per [HeroConfig.gamePointsPerCoin] points, at most
+  /// [HeroConfig.gameDailyCapCoins] coins a day across Snake, Match-3 and
+  /// the Arena together. This is the only door an Arena coin may pass —
+  /// the Arena has no pot of its own. Idempotent per [sourceId] within the
+  /// coin day, so a round settled twice pays once; the first settle consumes
+  /// the points even when the pot is already full, the same way a Snake
+  /// score is consumed by its submission.
+  ({int coins, int earnedToday, int cap, String reason}) creditGamePotPoints({
+    required String sourceId,
+    required int points,
+    String type = 'arena_round',
+  }) {
+    _rollCoinDay();
+    _rollSnakeDay();
+    final cap = HeroConfig.gameDailyCapCoins;
+    final tag = 'gamespot|$sourceId';
+    if (_paidDay.contains(tag)) {
+      return (
+        coins: 0,
+        earnedToday: _snakeToday,
+        cap: cap,
+        reason: 'duplicate'
+      );
+    }
+    _paidDay.add(tag);
+    var granted = 0;
+    var reason = 'ok';
+    final raw = points > 0 ? HeroConfig.gameCoinsFor(points) : 0;
+    final room = math.max(0, cap - _snakeToday);
+    if (raw <= 0) {
+      reason = 'no_points';
+    } else if (room <= 0) {
+      reason = 'pot_cap';
+    } else {
+      granted = _credit(math.min(raw, room), type);
+      _snakeToday += granted;
+      if (granted < raw) reason = 'pot_cap';
+    }
+    _save();
+    return (coins: granted, earnedToday: _snakeToday, cap: cap, reason: reason);
+  }
+
   /// The one way a feature outside this file adds coins: the caps, the daily
   /// ceiling and a per-[sourceId] dedupe, then the same balance and the same
   /// wallet history the reward routes write. Idempotent for a given sourceId.
@@ -1583,6 +1634,20 @@ class FallbackAdapter implements HttpClientAdapter {
     );
   }
 
+  /// Auth endpoints carry the account itself. When a real server is
+  /// configured they must NEVER be answered by the offline mock: a
+  /// fabricated demo profile (GET /auth/me) silently swaps the signed-in
+  /// user for the bundled demo identity, and a fabricated token pair
+  /// (POST /auth/refresh) overwrites the real JWT credentials
+  /// (F1 fixes: R15-C1, R15-C2). Content endpoints keep the offline
+  /// fallback; auth requests fail honestly instead.
+  static bool _isAuthPath(String rawPath) {
+    final path = rawPath.startsWith('http')
+        ? Uri.parse(rawPath).path.replaceFirst('/api/v1', '')
+        : rawPath;
+    return path == '/auth' || path.startsWith('/auth/');
+  }
+
   @override
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
@@ -1590,6 +1655,9 @@ class FallbackAdapter implements HttpClientAdapter {
     if ((baseOverride ?? RemoteConfigService.instance.apiBaseUrl).isEmpty) {
       return _mock(options)!;
     }
+    // A server IS configured from here on: auth requests are exempt from
+    // every mock substitution below (see _isAuthPath).
+    final authPath = _isAuthPath(options.path);
     try {
       final res = await _real.fetch(options, requestStream, cancelFuture);
       if (looksLikeApi(res.statusCode, res.headers) && options.extra['replay'] != true) {
@@ -1610,10 +1678,15 @@ class FallbackAdapter implements HttpClientAdapter {
                     ? Map<String, dynamic>.from(options.data as Map)
                     : <String, dynamic>{}) !=
             null;
-        if (canMock) return _mock(options)!;
+        // Auth paths keep the real (failed) response: substituting the
+        // demo identity/tokens here is R15-C1/R15-C2.
+        if (canMock && !authPath) return _mock(options)!;
       }
       return res;
     } on DioException catch (e) {
+      // Auth paths fail honestly when the server is unreachable — never
+      // mock-answered (R15-C1/R15-C2).
+      if (authPath) rethrow;
       final t = e.type;
       if (t == DioExceptionType.connectionError ||
           t == DioExceptionType.connectionTimeout ||
