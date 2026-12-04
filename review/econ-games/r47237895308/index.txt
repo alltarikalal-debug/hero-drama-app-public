@@ -1,0 +1,22 @@
+Economy tester Snake/Match-3/interstitial deep-dive, run 47237895308 (044c249).
+
+s00.png  <-  shot_00_home_before_app.png
+s01.png  <-  shot_01_launch.png
+s02.png  <-  shot_02_snap.png
+s03.png  <-  shot_03_step.png
+s04.png  <-  shot_04_snap.png
+s05.png  <-  shot_05_step.png
+s06.png  <-  shot_06_snap.png
+s07.png  <-  shot_08_snap.png
+s08.png  <-  shot_10_snap.png
+s09.png  <-  shot_11_snap.png
+s10.png  <-  shot_12_step.png
+s11.png  <-  shot_14_snap.png
+s12.png  <-  shot_15_step.png
+s13.png  <-  shot_16_snap.png
+s14.png  <-  shot_18_snap.png
+s15.png  <-  shot_19_snap.png
+s16.png  <-  shot_21_snap.png
+s17.png  <-  shot_23_snap.png
+s18.png  <-  shot_24_step.png
+s19.png  <-  shot_25_snap.png

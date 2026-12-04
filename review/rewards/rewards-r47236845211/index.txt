@@ -1,0 +1,15 @@
+Rewards tab walk, run 47236845211 (d1953bb).
+
+s00.png  <-  shot_00_home_before_app.png
+s01.png  <-  shot_01_launch.png
+s02.png  <-  shot_06_snap.png
+s03.png  <-  shot_08_snap.png
+s04.png  <-  shot_11_snap.png
+s05.png  <-  shot_13_snap.png
+s06.png  <-  shot_16_snap.png
+s07.png  <-  shot_18_snap.png
+s08.png  <-  shot_21_snap.png
+s09.png  <-  shot_23_snap.png
+s10.png  <-  shot_26_snap.png
+s11.png  <-  shot_29_snap.png
+s12.png  <-  shot_31_snap.png
