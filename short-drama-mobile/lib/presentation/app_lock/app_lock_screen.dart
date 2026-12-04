@@ -1,8 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:local_auth/local_auth.dart';
 
 import '../../core/app_navigator.dart';
-import '../../services/app_lock_service.dart';
+import '../../services/system/app_lock_service.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/haptics_service.dart';
 import '../../theme/app_theme.dart';
@@ -21,6 +23,17 @@ Color _cw(Color classic, Color world) =>
 ///
 /// "Forgot PIN" = sign out + reset the lock (see AppLockService):
 /// after re-login the user can set a fresh PIN in Settings.
+///
+/// Guest guard (R9-F3, third door): a guest's My List / history /
+/// progress / coins live on the anonymous account only, and
+/// signOutToLogin never re-signs-in anonymously — so for a guest this
+/// reset is permanent data loss, not a sign-out. The forgot view
+/// therefore warns guests first and offers to link an account inline
+/// (Google / Apple via AuthService, the same entry points the sign-in
+/// sheets use — routed sheets would render under this gate and be
+/// invisible). A successful link relinks the guest's data onto the
+/// real account and has already authenticated the user, so the lock
+/// is then reset and the gate opens without signing anyone out.
 class AppLockScreen extends StatefulWidget {
   const AppLockScreen({super.key});
 
@@ -32,9 +45,14 @@ class _AppLockScreenState extends State<AppLockScreen> {
   final LocalAuthentication _localAuth = LocalAuthentication();
   String _pin = '';
   String? _error;
+  String? _linkError;
   bool _biometricAvailable = false;
   bool _confirmingForgot = false;
   bool _busy = false;
+
+  /// True when the session behind the lock is a guest (anonymous)
+  /// account — the forgot-PIN reset then needs the guest guard.
+  bool get _isGuest => AuthService.instance.isAnonymous;
 
   @override
   void initState() {
@@ -123,6 +141,36 @@ class _AppLockScreenState extends State<AppLockScreen> {
     _busy = false;
     appNavigatorKey.currentState
         ?.pushNamedAndRemoveUntil('/login', (_) => false);
+  }
+
+  /// Guest link path (see the class doc): provider sign-in relinks the
+  /// guest account's data onto the real account. On success the user
+  /// is authenticated and their library is safe, so the forgotten PIN
+  /// can be reset and the gate opened in place. On failure nothing is
+  /// reset and nothing is signed out — the warning stays on screen.
+  Future<void> _linkGuest(Future<bool> Function() signIn) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _linkError = null;
+    });
+    try {
+      final ok = await signIn();
+      if (!mounted) return;
+      if (ok) {
+        HapticsService.instance.success();
+        await AppLockService.instance.resetLock();
+        return;
+      }
+      setState(() => _linkError = 'Sign-in was cancelled or failed');
+    } catch (e) {
+      if (mounted) {
+        setState(() =>
+            _linkError = AuthService.instance.getAuthErrorMessage(e));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -257,6 +305,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
   }
 
   Widget _forgotView() {
+    final guest = _isGuest;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32),
       child: Column(
@@ -270,13 +319,56 @@ class _AppLockScreenState extends State<AppLockScreen> {
                 color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'This signs you out and removes the app lock. After signing '
-            'back in you can set a new PIN in Settings.',
+          Text(
+            guest
+                ? 'You are browsing as a guest. Your My List, watch '
+                    'history, progress and coins are stored on this guest '
+                    'account only — if you sign out now they are lost for '
+                    'good, because a guest account cannot be signed back '
+                    'into.\n\nLink an account first to keep everything.'
+                : 'This signs you out and removes the app lock. After signing '
+                    'back in you can set a new PIN in Settings.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white54, fontSize: 13, height: 1.5),
+            style: const TextStyle(color: Colors.white54, fontSize: 13, height: 1.5),
           ),
+          if (_linkError != null) ...[
+            const SizedBox(height: 12),
+            Text(_linkError!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    color: Color(0xFFFF6B81), fontSize: 12.5)),
+          ],
           const SizedBox(height: 28),
+          if (guest) ...[
+            FilledButton(
+              onPressed: _busy
+                  ? null
+                  : () => _linkGuest(AuthService.instance.signInWithGoogle),
+              style: FilledButton.styleFrom(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 28, vertical: 13),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24)),
+              ),
+              child: const Text('Link an account with Google'),
+            ),
+            if (Platform.isIOS || Platform.isMacOS) ...[
+              const SizedBox(height: 10),
+              FilledButton(
+                onPressed: _busy
+                    ? null
+                    : () => _linkGuest(AuthService.instance.signInWithApple),
+                style: FilledButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 28, vertical: 13),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24)),
+                ),
+                child: const Text('Link an account with Apple'),
+              ),
+            ],
+            const SizedBox(height: 10),
+          ],
           FilledButton(
             onPressed: _busy ? null : _onForgotConfirmed,
             style: FilledButton.styleFrom(
@@ -285,7 +377,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24)),
             ),
-            child: const Text('Sign out & reset lock'),
+            child: Text(guest ? 'Sign out & reset lock anyway' : 'Sign out & reset lock'),
           ),
           const SizedBox(height: 10),
           TextButton(

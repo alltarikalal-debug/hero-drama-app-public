@@ -19,18 +19,21 @@ DramaService get _service => DramaService.instance;
 // Catalog
 // ---------------------------------------------------------------------------
 
-final dramaGenresProvider = FutureProvider<List<GenreModel>>((ref) {
-  return _service.fetchGenres();
+final dramaGenresProvider = FutureProvider<List<GenreModel>>((ref) async {
+  // A failure throws the ApiException into the AsyncValue error channel,
+  // where AsyncRefreshBuilder renders NetworkStateView — an error is no
+  // longer indistinguishable from an empty catalogue.
+  return (await _service.fetchGenres()).requireValue;
 });
 
 /// Sponsors for the home screen ('' ) or for one series page (series id).
 final sponsorsProvider =
-    FutureProvider.family<List<SponsorModel>, String>((ref, seriesId) {
-  return _service.fetchSponsors(key: seriesId);
+    FutureProvider.family<List<SponsorModel>, String>((ref, seriesId) async {
+  return (await _service.fetchSponsors(key: seriesId)).requireValue;
 });
 
-final homeFeedProvider = FutureProvider<List<HomeSectionModel>>((ref) {
-  return _service.fetchHomeSections();
+final homeFeedProvider = FutureProvider<List<HomeSectionModel>>((ref) async {
+  return (await _service.fetchHomeSections()).requireValue;
 });
 
 /// Selected top-filter tab on Discover.
@@ -38,61 +41,62 @@ final discoverFilterProvider =
     StateProvider<DiscoverFilter>((ref) => DiscoverFilter.popular);
 
 /// Series list for the currently-selected Discover filter.
-final discoverListProvider = FutureProvider<List<SeriesModel>>((ref) {
+final discoverListProvider = FutureProvider<List<SeriesModel>>((ref) async {
   final filter = ref.watch(discoverFilterProvider);
-  return _service.fetchDiscover(filter);
+  return (await _service.fetchDiscover(filter)).requireValue;
 });
 
 /// "For You" feed for the Shorts tab.
-final forYouProvider = FutureProvider<List<SeriesModel>>((ref) {
-  return _service.fetchForYou();
+final forYouProvider = FutureProvider<List<SeriesModel>>((ref) async {
+  return (await _service.fetchForYou()).requireValue;
 });
 
 final categorySeriesProvider =
-    FutureProvider.family<List<SeriesModel>, String>((ref, genreId) {
-  return _service.fetchSeriesByGenre(genreId);
+    FutureProvider.family<List<SeriesModel>, String>((ref, genreId) async {
+  return (await _service.fetchSeriesByGenre(genreId)).requireValue;
 });
 
 /// Same shelf, with a sort applied (most watched / newest / shortest).
 final categorySeriesSortedProvider = FutureProvider.family<List<SeriesModel>,
-    (String, String?)>((ref, key) {
-  return _service.fetchSeriesByGenre(key.$1, sort: key.$2);
+    (String, String?)>((ref, key) async {
+  return (await _service.fetchSeriesByGenre(key.$1, sort: key.$2)).requireValue;
 });
 
 /// Sort chosen on the genre results: null = catalogue order.
 final discoverSortProvider = StateProvider<String?>((_) => null);
 
 final seriesDetailProvider =
-    FutureProvider.family<SeriesDetailData?, String>((ref, seriesId) {
-  return _service.fetchSeriesDetail(seriesId);
+    FutureProvider.family<SeriesDetailData?, String>((ref, seriesId) async {
+  return (await _service.fetchSeriesDetail(seriesId)).requireValue;
 });
 
 // ---------------------------------------------------------------------------
 // Library
 // ---------------------------------------------------------------------------
 
-final myListProvider = FutureProvider<List<SeriesModel>>((ref) {
-  return _service.fetchFavorites();
+final myListProvider = FutureProvider<List<SeriesModel>>((ref) async {
+  return (await _service.fetchFavorites()).requireValue;
 });
 
-final watchHistoryProvider = FutureProvider<List<WatchHistoryEntry>>((ref) {
-  return _service.fetchWatchHistory();
+final watchHistoryProvider = FutureProvider<List<WatchHistoryEntry>>((ref) async {
+  return (await _service.fetchWatchHistory()).requireValue;
 });
 
-final continueWatchingProvider = FutureProvider<List<WatchHistoryEntry>>((ref) {
-  return _service.fetchContinueWatching();
+final continueWatchingProvider =
+    FutureProvider<List<WatchHistoryEntry>>((ref) async {
+  return (await _service.fetchContinueWatching()).requireValue;
 });
 
 // ---------------------------------------------------------------------------
 // Rewards
 // ---------------------------------------------------------------------------
 
-final rewardsProvider = FutureProvider<RewardsState>((ref) {
-  return _service.fetchRewardsState();
+final rewardsProvider = FutureProvider<RewardsState>((ref) async {
+  return (await _service.fetchRewardsState()).requireValue;
 });
 
-final coinBalanceProvider = FutureProvider<int>((ref) {
-  return _service.fetchCoinBalance();
+final coinBalanceProvider = FutureProvider<int>((ref) async {
+  return (await _service.fetchCoinBalance()).requireValue;
 });
 
 // ---------------------------------------------------------------------------
@@ -108,16 +112,16 @@ final searchSortProvider = StateProvider<String>((ref) {
   return def;
 });
 
-final searchResultsProvider = FutureProvider<SearchPage>((ref) {
+final searchResultsProvider = FutureProvider<SearchPage>((ref) async {
   final query = ref.watch(searchQueryProvider);
   final sort = ref.watch(searchSortProvider);
-  return _service.searchSeries(query, sort: sort);
+  return (await _service.searchSeries(query, sort: sort)).requireValue;
 });
 
 // ---------------------------------------------------------------------------
 // Notifications
 // ---------------------------------------------------------------------------
 
-final notificationCountProvider = FutureProvider<int>((ref) {
-  return _service.fetchUnreadNotificationCount();
+final notificationCountProvider = FutureProvider<int>((ref) async {
+  return (await _service.fetchUnreadNotificationCount()).requireValue;
 });

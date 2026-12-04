@@ -15,11 +15,16 @@ class ContinueWatchingCard extends StatelessWidget {
     super.key,
     required this.entry,
     this.onTap,
+    this.onRemove,
     this.width,
   });
 
   final WatchHistoryEntry entry;
   final VoidCallback? onTap;
+
+  /// When set, a small ✕ sits over the thumbnail's bottom-right corner so
+  /// the shelf item can be removed in place (My List's history tab).
+  final VoidCallback? onRemove;
   final double? width;
 
   @override
@@ -101,6 +106,25 @@ class ContinueWatchingCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (onRemove != null)
+                      Positioned(
+                        right: 6,
+                        bottom: 10,
+                        child: GestureDetector(
+                          onTap: onRemove,
+                          behavior: HitTestBehavior.opaque,
+                          child: Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.55),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.close_rounded,
+                                size: 16, color: Colors.white),
+                          ),
+                        ),
+                      ),
                     // progress bar
                     Positioned(
                       left: 0,

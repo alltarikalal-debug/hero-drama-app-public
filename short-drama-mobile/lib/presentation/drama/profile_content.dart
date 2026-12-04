@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import '../../services/character_service.dart';
+import '../../services/character/character_service.dart';
 import '../character/character_choice_screen.dart';
 import 'package:flutter/material.dart';
 import '../app_settings/sound_settings_screen.dart';
@@ -9,7 +9,7 @@ import '../character/progress_screen.dart';
 import '../scrapbook/scrapbook_screen.dart';
 import '../trial/trial_screen.dart';
 import '../watchparty/watchparty_lobby_screen.dart';
-import '../../widgets/character_peek.dart';
+import '../character/widgets/character_peek.dart';
 import '../../services/home_prefs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide Provider;
 import 'package:intl/intl.dart';
@@ -21,7 +21,7 @@ import '../../theme/world_theme.dart';
 import '../../models/user/user_model.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/legal_url_launcher.dart';
-import '../../services/user_provider.dart';
+import '../../providers/app/user_provider.dart';
 import '../../services/api/mock_api.dart';
 import '../../widgets/top_toast.dart';
 import '../account/account_helpers.dart';
@@ -173,22 +173,57 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
   }
 
   Future<void> _confirmLogout() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text('You will need to sign in again to continue.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
-          ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Log out')),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    final isGuest =
+        Provider.of<UserProvider>(context, listen: false).isAnonymous;
+    if (isGuest) {
+      // A guest's library lives on the anonymous account and
+      // signOutToLogin deliberately does NOT re-sign-in anonymously — so
+      // for a guest this tap is permanent data loss, not a log out. Say so,
+      // and offer the link path (which relinks the guest's data onto the
+      // real account) before letting it happen.
+      final action = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Log out of your guest account?'),
+          content: const Text(
+              'You are browsing as a guest. Your My List, watch history, progress and coins are stored on this guest account only — if you log out now they are lost for good, because a guest account cannot be signed back into.\n\nLink an account first to keep everything.'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, 'cancel'),
+                child: const Text('Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, 'logout'),
+                child: const Text('Log out anyway')),
+            ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, 'link'),
+                child: const Text('Link an account')),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (action == 'link') {
+        await _showLinkAccountSheet();
+        return;
+      }
+      if (action != 'logout') return;
+    } else {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Log out?'),
+          content: const Text('You will need to sign in again to continue.'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Log out')),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
     try {
       await AuthService.instance.signOutToLogin();
     } catch (e) {

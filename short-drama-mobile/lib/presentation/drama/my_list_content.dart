@@ -4,8 +4,11 @@ import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
 import '../../models/drama/content_type.dart';
+import '../../models/drama/watch_history_model.dart';
 import '../../providers/drama/drama_providers.dart';
+import '../../services/drama/drama_service.dart';
 import '../../widgets/async_refresh_builder.dart';
+import '../../widgets/top_toast.dart';
 import 'drama_navigation.dart';
 import 'widgets/continue_watching_card.dart';
 import 'widgets/series_poster_card.dart';
@@ -21,6 +24,11 @@ class MyListContent extends ConsumerStatefulWidget {
 class _MyListContentState extends ConsumerState<MyListContent> {
   MyListTab _tab = MyListTab.recentlyWatched;
   bool _userPicked = false;
+
+  /// Series ids removed from history locally while the DELETE is in flight
+  /// (or kept hidden until the provider refresh lands). An id leaves the set
+  /// again if the delete fails, so the card comes back with an error toast.
+  final Set<String> _removedHistoryIds = {};
 
   @override
   void initState() {
@@ -113,31 +121,130 @@ class _MyListContentState extends ConsumerState<MyListContent> {
     );
   }
 
+  /// Resume in the player, exactly like Discover's continue-watching card:
+  /// fetch the episodes and open the player at the saved episode.
+  Future<void> _resumeEntry(WatchHistoryEntry e) async {
+    try {
+      final eps =
+          (await DramaService.instance.fetchEpisodes(e.series.id))
+              .requireValue;
+      if (eps.isEmpty || !mounted) return;
+      final idx = (e.episodeNumber - 1).clamp(0, eps.length - 1);
+      await DramaNav.openPlayer(context,
+          series: e.series, episodes: eps, startIndex: idx);
+    } catch (_) {}
+  }
+
+  Future<void> _removeHistoryEntry(WatchHistoryEntry e) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove from history?'),
+        content: Text(
+            '“${e.series.title}” and its watch progress will be removed from your history.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _removedHistoryIds.add(e.series.id));
+    final ok = await DramaService.instance.removeWatchHistoryEntry(e.series.id);
+    if (!mounted) return;
+    if (ok) {
+      ref.invalidate(watchHistoryProvider);
+      ref.invalidate(continueWatchingProvider);
+    } else {
+      setState(() => _removedHistoryIds.remove(e.series.id));
+      showTopToastError(context, 'Could not remove — check your connection');
+    }
+  }
+
+  Future<void> _clearHistory() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Clear watch history?'),
+        content: const Text(
+            'Everything in Recently Watched will be removed, including resume positions. This cannot be undone.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Clear all')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final ok = await DramaService.instance.clearWatchHistory();
+    if (!mounted) return;
+    if (ok) {
+      ref.invalidate(watchHistoryProvider);
+      ref.invalidate(continueWatchingProvider);
+      showTopToastSuccess(context, 'Watch history cleared');
+    } else {
+      showTopToastError(context, 'Could not clear — check your connection');
+    }
+  }
+
   Widget _recentlyWatched() {
     final async = ref.watch(watchHistoryProvider);
     return AsyncRefreshBuilder(
       asyncValue: async,
       onRefresh: () => ref.refresh(watchHistoryProvider.future),
       builder: (context, entries) {
-        if (entries.isEmpty) {
+        final visible = entries
+            .where((e) => !_removedHistoryIds.contains(e.series.id))
+            .toList();
+        if (visible.isEmpty) {
           return _empty('Nothing watched yet', 'Start a drama to see it here');
         }
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final textColor =
+            isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 3.h),
           child: BubbleKeepOutZone(
             child: SizedBox(
               width: double.infinity,
-              child: Wrap(
-                alignment: WrapAlignment.start,
-                spacing: 3.w,
-                runSpacing: 2.h,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final e in entries)
-                    ContinueWatchingCard(
-                      entry: e,
-                      width: 44.w,
-                      onTap: () => DramaNav.openSeries(context, e.series),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _clearHistory,
+                      icon: Icon(Icons.delete_sweep_rounded,
+                          size: 18,
+                          color: textColor.withValues(alpha: 0.7)),
+                      label: Text('Clear all',
+                          style: TextStyle(
+                              color: textColor.withValues(alpha: 0.7),
+                              fontSize: 10.sp,
+                              fontWeight: FontWeight.w600)),
                     ),
+                  ),
+                  Wrap(
+                    alignment: WrapAlignment.start,
+                    spacing: 3.w,
+                    runSpacing: 2.h,
+                    children: [
+                      for (final e in visible)
+                        ContinueWatchingCard(
+                          entry: e,
+                          width: 44.w,
+                          onTap: () => _resumeEntry(e),
+                          onRemove: () => _removeHistoryEntry(e),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),

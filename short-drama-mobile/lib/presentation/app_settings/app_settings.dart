@@ -8,17 +8,17 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_export.dart';
-import '../../services/user_provider.dart';
+import '../../providers/app/user_provider.dart';
 import 'package:drama_now/services/auth/auth_service.dart';
-import '../../services/app_lock_service.dart';
+import '../../services/system/app_lock_service.dart';
 import '../../services/content_protection_service.dart';
 import '../../services/language_service.dart';
-import '../../services/locale_provider.dart';
+import '../../providers/app/locale_provider.dart';
 import '../../services/luxury_settings_service.dart';
 import '../../services/revenuecat_service.dart';
 import '../../services/rating_service.dart';
 import '../../services/legal_url_launcher.dart';
-import '../../services/theme_provider.dart';
+import '../../providers/app/theme_provider.dart';
 import '../../services/onesignal_service.dart';
 import '../../services/player_tutorial.dart';
 import '../../services/account_service.dart';
@@ -848,6 +848,39 @@ class _AppSettingsState extends State<AppSettings>
               SettingsOpacityTap(
                 focusDebugLabel: 'settings_sign_out',
                 onTap: () async {
+                  if (userProvider.isAnonymous) {
+                    // Guests get NO warning anywhere else: this row used to
+                    // sign out instantly, orphaning the anonymous account
+                    // that holds the guest's My List, history and coins —
+                    // signOutToLogin never re-signs-in anonymously, so the
+                    // loss is permanent. Warn, and offer the link path
+                    // (which relinks the guest's data) first.
+                    final action = await showDialog<String>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Log out of your guest account?'),
+                        content: const Text(
+                            'You are browsing as a guest. Your My List, watch history, progress and coins are stored on this guest account only — if you log out now they are lost for good, because a guest account cannot be signed back into.\n\nLink an account first to keep everything.'),
+                        actions: [
+                          TextButton(
+                              onPressed: () => Navigator.pop(ctx, 'cancel'),
+                              child: const Text('Cancel')),
+                          TextButton(
+                              onPressed: () => Navigator.pop(ctx, 'logout'),
+                              child: const Text('Log out anyway')),
+                          ElevatedButton(
+                              onPressed: () => Navigator.pop(ctx, 'link'),
+                              child: const Text('Link an account')),
+                        ],
+                      ),
+                    );
+                    if (!context.mounted) return;
+                    if (action == 'link') {
+                      await _showSignInOptionsSheet();
+                      return;
+                    }
+                    if (action != 'logout') return;
+                  }
                   try {
                     await AuthService.instance.signOutToLogin();
                   } catch (e) {
