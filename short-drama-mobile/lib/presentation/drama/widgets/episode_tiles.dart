@@ -3,6 +3,7 @@ import '../../../models/drama/sponsor_model.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../models/drama/episode_model.dart';
 
 /// Compact numbered episode chip (grid) with lock indicator.
@@ -162,7 +163,8 @@ class EpisodeListTile extends StatelessWidget {
       ),
       subtitle: Text(
         locked && !episode.isVipOnly && episode.coinCost > 0
-            ? '${episode.durationLabel} · ${episode.coinCost} coins to unlock'
+            ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).episodeCoinsToUnlock(
+                episode.durationLabel, episode.coinCost)
             : episode.durationLabel,
         style: TextStyle(
           color: textColor.withValues(alpha: 0.5),

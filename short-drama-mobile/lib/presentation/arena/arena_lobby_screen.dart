@@ -6,6 +6,7 @@ import '../../core/hero_config.dart';
 import '../../core/zt.dart';
 import '../character/widgets/character_peek.dart';
 import '../../services/character/pack_characters.dart';
+import '../../l10n/app_localizations.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 import '../weather/widgets/weather_layer.dart';
 import 'arena_match_screen.dart';
@@ -217,7 +218,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
                     style:
                         const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
-                const Text('The arena is not open right now.',
+                Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).arenaNotOpenMessage,
                     textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 TextButton(

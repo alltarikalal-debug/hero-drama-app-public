@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/hero_config.dart';
+import '../../core/zt.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/legal_url_launcher.dart';
 import '../../services/marketing/marketing_funnel_events.dart';
@@ -506,7 +507,7 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final savings = _savingsPercent();
     final hasAnyPackage = _packages.hasAny;
     final appName = l10n.appTitle;
@@ -531,6 +532,9 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
                       children: [
                         Text(
                           l10n.paywallNoPackages,
+                          // Own-content direction (V2 audit D5).
+                          textDirection:
+                              textDirectionFor(l10n.paywallNoPackages),
                           textAlign: TextAlign.center,
                           style: GoogleFonts.inter(
                             fontSize: 14.sp,

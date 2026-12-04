@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../widgets/character_peek.dart';
+import '../character/widgets/character_peek.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/drama/genre_model.dart';
 import '../../providers/drama/drama_providers.dart';
 import '../../widgets/async_refresh_builder.dart';
@@ -32,7 +33,8 @@ class CategorySeriesScreen extends ConsumerWidget {
         onRefresh: () => ref.refresh(categorySeriesProvider(genre.id).future),
         builder: (context, series) {
           if (series.isEmpty) {
-            return const Center(child: Text('No dramas here yet'));
+            return Center(
+                child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).categoryNoDramas));
           }
           final cardWidth = 28.5.w;
           return SingleChildScrollView(

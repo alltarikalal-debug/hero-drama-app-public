@@ -2,6 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../l10n/app_localizations.dart';
+
+/// D4 hardening (V2 audit): never force-unwrap the localization lookup on
+/// the settings path — fall back to English via the generated lookup when
+/// the active locale lacks ARB coverage.
+AppLocalizations _safeL10n(BuildContext context) =>
+    AppLocalizations.of(context) ??
+    lookupAppLocalizations(const Locale('en'));
+
+
 
 class AuthCardWidget extends StatelessWidget {
   final VoidCallback onGoogleSignIn;
@@ -17,6 +27,7 @@ class AuthCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = _safeL10n(context);
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
       padding: EdgeInsets.all(4.w),
@@ -49,7 +60,7 @@ class AuthCardWidget extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Sign In / Sign Up',
+                      l10n.signInSignUp,
                       style: TextStyle(
                         color: AppTheme.textPrimary,
                         fontSize: 4.5.w,
@@ -58,7 +69,7 @@ class AuthCardWidget extends StatelessWidget {
                     ),
                     SizedBox(height: 0.5.h),
                     Text(
-                      'Save your edits and sync across devices',
+                      l10n.saveYourEditsAndSyncAcrossDevices,
                       style: TextStyle(
                         color: AppTheme.textSecondary,
                         fontSize: 3.2.w,

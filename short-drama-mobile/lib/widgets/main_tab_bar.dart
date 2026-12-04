@@ -5,7 +5,8 @@ import 'package:provider/provider.dart';
 import 'package:sizer/sizer.dart';
 
 import '../core/app_export.dart';
-import '../services/locale_provider.dart';
+import '../providers/app/locale_provider.dart';
+import '../l10n/app_localizations.dart';
 import 'main_tab_bar_icons.dart';
 
 class MainTabBar extends StatelessWidget {
@@ -35,13 +36,14 @@ class MainTabBar extends StatelessWidget {
 
     return Consumer<LocaleProvider>(
       builder: (context, _, __) {
+        final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
         final labels = [
-          'Discover',
-          'Shorts',
-          'Rewards',
-          'My List',
-          'Profile',
-          'Games'
+          l10n.tabDiscover,
+          l10n.tabShorts,
+          l10n.tabRewards,
+          l10n.tabMyList,
+          l10n.tabProfile,
+          l10n.tabGames
         ];
 
         // Worlds mode: the bar takes the character's colour and glows in the

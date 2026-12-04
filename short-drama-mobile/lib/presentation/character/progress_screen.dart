@@ -1,20 +1,22 @@
 import '../../core/zt.dart';
+import '../../l10n/app_localizations.dart';
+
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../services/audio_service.dart';
-import '../../services/character_expression.dart';
-import '../../widgets/pack_character.dart';
-import '../../services/character_service.dart';
-import '../../services/pack_characters.dart';
+import '../../services/media/audio_service.dart';
+import '../../services/character/character_expression.dart';
+import 'widgets/pack_character.dart';
+import '../../services/character/character_service.dart';
+import '../../services/character/pack_characters.dart';
 import '../../widgets/bond_constellation.dart';
 import '../../services/level_service.dart';
 import '../../services/stamps.dart';
 import '../../widgets/share_card.dart';
 import 'recap_gallery_screen.dart';
-import '../../widgets/character_peek.dart';
+import 'widgets/character_peek.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 
 /// Progress: level ring, XP, and honest "how it is earned" rows. Level comes
@@ -78,6 +80,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final cs = context.watch<CharacterService>();
     final ch = cs.current;
     final accent = ch?.accent ?? const Color(0xFF7C8CF8);
@@ -112,24 +115,24 @@ class _ProgressScreenState extends State<ProgressScreen> {
               Center(
                 child: Text(
                     b.xpForNext == 0
-                        ? 'Max level'
-                        : '${b.xpIntoLevel} / ${b.xpForNext} XP to level ${b.level + 1}',
+                        ? l10n.progressMaxLevel
+                        : l10n.progressXpToLevel(b.xpIntoLevel, b.xpForNext, b.level + 1),
                     style: const TextStyle(color: Colors.white70, fontSize: 13)),
               ),
               const SizedBox(height: 18),
-              _row(Icons.local_fire_department_rounded, 'Streak',
-                  '$_streak day${_streak == 1 ? '' : 's'}',
-                  'Open the app on consecutive days. Miss a day and it restarts.'),
+              _row(Icons.local_fire_department_rounded, l10n.progressStreak,
+                  _streak == 1 ? l10n.progressOneDay : l10n.progressDays(_streak),
+                  l10n.progressStreakHow),
               if (ch != null && !cs.isClassic)
-                _row(Icons.favorite_rounded, 'Bond with ${ch.name.split(' ').first}',
-                    '${cs.openDays} day${cs.openDays == 1 ? '' : 's'}',
-                    'Grows each day you open the app. Unlocks looks at day 3 and 7.'),
-              _row(Icons.play_circle_rounded, 'Watching', '${b.watching} XP',
-                  'Each episode you finish, each series you complete, each daily visit.'),
-              _row(Icons.checkroom_rounded, 'Accessories', '${b.accessories} XP',
-                  'Accessories you buy or gift for your companion.'),
-              _row(Icons.workspace_premium_rounded, 'Support', '${b.purchases} XP',
-                  'Store purchases. Optional, never needed to progress.'),
+                _row(Icons.favorite_rounded, l10n.progressBondWith(ch.name.split(' ').first),
+                    cs.openDays == 1 ? l10n.progressOneDay : l10n.progressDays(cs.openDays),
+                    l10n.progressBondHow),
+              _row(Icons.play_circle_rounded, l10n.progressWatching, l10n.progressXpAmount(b.watching),
+                  l10n.progressWatchingHow),
+              _row(Icons.checkroom_rounded, l10n.progressAccessories, l10n.progressXpAmount(b.accessories),
+                  l10n.progressAccessoriesHow),
+              _row(Icons.workspace_premium_rounded, l10n.support, l10n.progressXpAmount(b.purchases),
+                  l10n.progressSupportHow),
               const SizedBox(height: 6),
               if (ch != null && !cs.isClassic)
                 BondConstellationCard(

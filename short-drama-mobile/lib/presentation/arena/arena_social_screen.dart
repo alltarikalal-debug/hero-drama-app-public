@@ -1,21 +1,22 @@
 import 'dart:math' as math;
 
 import '../../core/zt.dart';
-import '../../widgets/character_peek.dart';
+import '../character/widgets/character_peek.dart';
+import '../../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/arena/arena_social.dart';
 import '../../services/arena/arena_ladder.dart';
-import '../../services/character_expression.dart';
-import '../../services/character_service.dart';
+import '../../services/character/character_expression.dart';
+import '../../services/character/character_service.dart';
 import '../../services/level_service.dart';
 import 'arena_motion.dart';
 import 'hof_frame.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
-import '../../widgets/weather_layer.dart';
+import '../weather/widgets/weather_layer.dart';
 import '../../services/arena/arena_sound.dart';
-import '../../services/pack_characters.dart';
+import '../../services/character/pack_characters.dart';
 import 'arena_mute_button.dart';
 
 Color _cw(Color classic, Color world) =>
@@ -360,7 +361,7 @@ class _ArenaSocialScreenState extends State<ArenaSocialScreen>
                         color: _ink,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: _gold, width: 1.5)),
-                    child: Text('LIVE',
+                    child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).arenaLiveLabel,
                         style: TextStyle(
                             color: _gold,
                             fontSize: 16,

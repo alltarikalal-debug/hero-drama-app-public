@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -198,8 +199,8 @@ class _CommentPill extends StatelessWidget {
             child: Text.rich(
               TextSpan(children: [
                 if (line.mine)
-                  const TextSpan(
-                      text: 'You  ',
+                  TextSpan(
+                      text: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).danmakuYouPrefix,
                       style: TextStyle(
                           color: Color(0xFFFFC247), fontWeight: FontWeight.w800)),
                 TextSpan(text: line.text),

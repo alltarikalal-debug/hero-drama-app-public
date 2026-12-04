@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../widgets/character_peek.dart';
+import '../character/widgets/character_peek.dart';
 
 import '../../models/user/user_model.dart';
 import '../../services/account_service.dart';
 import '../../widgets/top_toast.dart';
+import '../../l10n/app_localizations.dart';
+
 import 'account_helpers.dart';
 
 /// Edit profile: display name + bundled avatar picker.
@@ -53,7 +55,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Future<void> _save() async {
     final name = _nameController.text.trim();
     if (name.isEmpty || name.length > 60) {
-      showTopToastError(context, 'Name must be 1–60 characters.');
+      showTopToastError(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).editProfileNameLengthError);
       return;
     }
     setState(() => _saving = true);
@@ -63,10 +65,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         image: _selectedAvatar,
       );
       if (!mounted) return;
-      showTopToastSuccess(context, 'Profile saved');
+      showTopToastSuccess(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).editProfileSaved);
       Navigator.of(context).pop(updated);
     } catch (e) {
-      if (mounted) showTopToastError(context, 'Could not save: $e');
+      if (mounted) showTopToastError(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).editProfileSaveError(e.toString()));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -75,9 +77,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final user = widget.user;
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final provider = widget.provider ?? providerLabel(user);
     return Scaffold(
-      appBar: AppBar(leading: const SmartBackButton(), title: const Text('Edit profile')),
+      appBar: AppBar(leading: const SmartBackButton(), title: Text(l10n.profileEditProfile)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -86,7 +89,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               user: user.copyWith(photoUrl: _selectedAvatar ?? user.photoUrl),
               displayName: _nameController.text.isNotEmpty
                   ? _nameController.text
-                  : (user.displayName ?? 'Guest'),
+                  : (user.displayName ?? l10n.profileGuest),
               size: 88,
             ),
           ),
@@ -95,14 +98,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             key: const ValueKey('edit_name_field'),
             controller: _nameController,
             maxLength: 60,
-            decoration: const InputDecoration(
-              labelText: 'Display name',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l10n.editProfileDisplayName,
+              border: const OutlineInputBorder(),
             ),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 8),
-          const Text('Choose an avatar',
+          Text(l10n.editProfileChooseAvatar,
               style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
           GridView.builder(
@@ -138,12 +141,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           const SizedBox(height: 24),
           ListTile(
             leading: const Icon(Icons.email_outlined),
-            title: const Text('Email'),
-            subtitle: Text(user.email ?? 'Guest account'),
+            title: Text(l10n.email),
+            subtitle: Text(user.email ?? l10n.profileGuestAccount),
           ),
           ListTile(
             leading: const Icon(Icons.verified_user_outlined),
-            title: const Text('Sign-in provider'),
+            title: Text(l10n.editProfileSignInProvider),
             subtitle: Text(provider),
           ),
           const SizedBox(height: 16),
@@ -156,7 +159,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Save'),
+                : Text(l10n.save),
           ),
         ],
       ),

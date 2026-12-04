@@ -3,11 +3,19 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../core/test_flags.dart';
+import '../../../qa/test_flags.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../services/user_provider.dart';
+import '../../../providers/app/user_provider.dart';
 import '../../../widgets/free_upgrade_banner.dart';
 import 'settings_opacity_tap.dart';
+
+/// D4 hardening (V2 audit): never force-unwrap the localization lookup on
+/// the settings path — fall back to English via the generated lookup when
+/// the active locale lacks ARB coverage.
+AppLocalizations _safeL10n(BuildContext context) =>
+    AppLocalizations.of(context) ??
+    lookupAppLocalizations(const Locale('en'));
+
 
 /// Top promo strip — upgrade CTA for free users, Pro status for subscribers.
 class SettingsPromoBanner extends StatelessWidget {
@@ -39,7 +47,7 @@ class _ProBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = PromoBannerPalette.of(isDark);
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _safeL10n(context);
 
     return SettingsOpacityTap(
       focusDebugLabel: 'settings_promo_pro',

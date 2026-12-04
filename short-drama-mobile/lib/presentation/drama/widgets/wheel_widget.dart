@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../models/drama/reward_models.dart';
 import '../../../services/drama/drama_service.dart';
 import '../../../services/haptics_service.dart';
@@ -64,7 +65,7 @@ class _WheelWidgetState extends State<WheelWidget>
     if (!mounted) return;
     if (result == null || !result.success) {
       setState(() => _spinning = false);
-      showTopToastInfo(context, 'No spins available right now');
+      showTopToastInfo(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).wheelNoSpins);
       await widget.onRefresh();
       return;
     }
@@ -105,12 +106,13 @@ class _WheelWidgetState extends State<WheelWidget>
     final textColor =
         isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
     final wheel = widget.wheel;
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final hasFree = wheel.spinsLeft > 0;
     final buttonLabel = _spinning
-        ? 'Spinning…'
+        ? l10n.wheelSpinning
         : hasFree
-            ? 'Spin (${wheel.spinsLeft} free)'
-            : 'Spin (${wheel.extraSpinCost} coins)';
+            ? l10n.wheelSpinFree(wheel.spinsLeft)
+            : l10n.wheelSpinCoins(wheel.extraSpinCost);
 
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w),
@@ -207,7 +209,7 @@ class _WheelWidgetState extends State<WheelWidget>
           if (wheel.freeSpinsPerDay > 0) ...[
             SizedBox(height: 0.8.h),
             Text(
-              '${wheel.freeSpinsPerDay} free spins every day',
+              l10n.wheelFreeSpinsDaily(wheel.freeSpinsPerDay),
               style: TextStyle(
                 color: textColor.withValues(alpha: 0.55),
                 fontSize: 9.sp,

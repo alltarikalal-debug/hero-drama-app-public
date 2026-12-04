@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../models/drama/reward_models.dart';
 import 'coin_balance_header.dart';
 
@@ -69,7 +70,7 @@ class RewardTaskTile extends StatelessWidget {
                 const Icon(Icons.check_circle_rounded,
                     color: Color(0xFF4CAF50), size: 18),
                 SizedBox(width: 1.w),
-                Text('Done',
+                Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).rewardTaskDone,
                     style: TextStyle(
                         color: textColor.withValues(alpha: 0.5),
                         fontSize: 9.5.sp,

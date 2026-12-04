@@ -457,7 +457,7 @@ class _SplashScreenState extends State<SplashScreen>
       if (mounted) {
         showTopToastSuccess(
             context,
-            AppLocalizations.of(context)!.splashOnboardingResetToast);
+            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).splashOnboardingResetToast);
       }
     }
   }
@@ -474,7 +474,7 @@ class _SplashScreenState extends State<SplashScreen>
           context: context,
           barrierDismissible: false,
           builder: (context) {
-            final l10n = AppLocalizations.of(context)!;
+            final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
             return AlertDialog(
               backgroundColor: AppTheme.darkTheme.colorScheme.surface,
               title: Text(
@@ -546,7 +546,7 @@ class _SplashScreenState extends State<SplashScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    AppLocalizations.of(context)!.splashTagline,
+                    (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).splashTagline,
                     style: AppTheme.darkTheme.textTheme.bodyMedium?.copyWith(
                       color: Colors.white70,
                       letterSpacing: 0.8,
@@ -617,7 +617,7 @@ class _SplashScreenState extends State<SplashScreen>
               FadeTransition(
                 opacity: _logoFadeAnimation,
                 child: Text(
-                  AppLocalizations.of(context)!.appTitle,
+                  (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).appTitle,
                   // The wordmark is Cinzel (see AppType): the one place the
                   // brand face is used on a splash.
                   style: AppType.display(
@@ -635,7 +635,7 @@ class _SplashScreenState extends State<SplashScreen>
               FadeTransition(
                 opacity: _logoFadeAnimation,
                 child: Text(
-                  AppLocalizations.of(context)!.splashTagline,
+                  (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).splashTagline,
                   style: AppTheme.darkTheme.textTheme.bodyMedium?.copyWith(
                     color: AppTheme.textSecondary,
                     letterSpacing: 0.8,

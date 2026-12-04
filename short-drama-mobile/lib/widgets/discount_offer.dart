@@ -8,7 +8,8 @@ import 'package:provider/provider.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:sizer/sizer.dart';
 
-import '../core/test_flags.dart';
+import '../qa/test_flags.dart';
+import '../l10n/app_localizations.dart';
 import '../presentation/pricing/revenuecat_paywall_view.dart';
 import '../services/firebase/remote_config_service.dart';
 import '../services/paywall_preload_service.dart';
@@ -17,7 +18,7 @@ import '../services/marketing/marketing_funnel_events.dart';
 import '../services/marketing/marketing_purchase_helper.dart';
 import '../services/revenuecat_service.dart';
 import '../services/auth/auth_service.dart';
-import '../services/user_provider.dart';
+import '../providers/app/user_provider.dart';
 import '../theme/app_theme.dart';
 import 'top_toast.dart';
 
@@ -323,13 +324,13 @@ class _DiscountDialogState extends State<_DiscountDialog>
   Future<void> _handleClaim() async {
     final product = widget.discountProduct;
     if (product == null || _purchasing) return;
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
 
     setState(() => _purchasing = true);
     try {
       if (!await RevenueCatService.linkPurchasesToAuth()) {
         if (mounted) {
-          showTopToastError(
-              context, 'Purchase setup failed. Please try again.');
+          showTopToastError(context, l10n.topUpPurchaseSetupFailed);
         }
         return;
       }
@@ -360,7 +361,7 @@ class _DiscountDialogState extends State<_DiscountDialog>
       if (mounted) {
         showTopToastSuccess(
           context,
-          'Purchase successful! Pro features unlocked.',
+          l10n.paywallPurchaseSuccess,
           useOverlay: true,
         );
         Navigator.of(context).pop(_DialogResult.claimed);
@@ -369,10 +370,11 @@ class _DiscountDialogState extends State<_DiscountDialog>
       if (!mounted) return;
       final code = PurchasesErrorHelper.getErrorCode(e);
       if (code == PurchasesErrorCode.purchaseCancelledError) return;
-      showTopToastError(context, 'Purchase failed: ${e.message ?? code}');
+      showTopToastError(
+          context, '${l10n.paywallPurchaseFailed}: ${e.message ?? code}');
     } catch (e) {
       if (!mounted) return;
-      showTopToastError(context, 'Purchase failed: $e');
+      showTopToastError(context, '${l10n.paywallPurchaseFailed}: $e');
     } finally {
       if (mounted) setState(() => _purchasing = false);
     }
@@ -442,7 +444,7 @@ class _DiscountDialogState extends State<_DiscountDialog>
           _bigDiscount(),
           SizedBox(height: 0.3.h),
           Text(
-            'YEARLY PRO PLAN',
+            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).discountYearlyProPlan,
             style: GoogleFonts.inter(
               fontSize: 11.sp,
               fontWeight: FontWeight.w600,
@@ -462,7 +464,7 @@ class _DiscountDialogState extends State<_DiscountDialog>
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                'No thanks',
+                (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).discountNoThanks,
                 style: GoogleFonts.inter(
                   fontSize: 10.sp,
                   color: textSecondary.withValues(alpha: 0.7),
@@ -562,7 +564,7 @@ class _DiscountDialogState extends State<_DiscountDialog>
           Icon(Icons.auto_awesome, color: goldColor, size: 15),
           const SizedBox(width: 6),
           Text(
-            'SPECIAL OFFER',
+            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).discountSpecialOffer,
             style: GoogleFonts.inter(
               fontSize: 9.5.sp,
               fontWeight: FontWeight.w700,
@@ -603,7 +605,7 @@ class _DiscountDialogState extends State<_DiscountDialog>
         );
       },
       child: Text(
-        '${widget.discountText} OFF',
+        (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).discountOffLabel(widget.discountText),
         style: GoogleFonts.inter(
           fontSize: 34.sp,
           fontWeight: FontWeight.w900,
@@ -672,10 +674,11 @@ class _DiscountDialogState extends State<_DiscountDialog>
   Widget _features(bool isDark) {
     final textPrimary =
         isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
-    const labels = [
-      'Unlimited music creation',
-      'All AI voices & styles',
-      'No ads · Priority support',
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    final labels = [
+      l10n.discountFeatureUnlimited,
+      l10n.discountFeatureVoices,
+      l10n.discountFeatureNoAds,
     ];
     const checkSize = 19.0;
     return Row(
@@ -785,7 +788,8 @@ class _DiscountDialogState extends State<_DiscountDialog>
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'CLAIM ${widget.discountText} OFF',
+                              (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')))
+                                  .discountClaimOff(widget.discountText),
                               style: GoogleFonts.inter(
                                 fontSize: 13.sp,
                                 fontWeight: FontWeight.w700,
@@ -894,6 +898,7 @@ class _DiscountBannerState extends State<_DiscountBanner>
   Future<void> _handleTap() async {
     final product = widget.discountProduct;
     if (product == null || _purchasing) return;
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
 
     setState(() => _purchasing = true);
     try {
@@ -925,7 +930,7 @@ class _DiscountBannerState extends State<_DiscountBanner>
       if (mounted) {
         showTopToastSuccess(
           context,
-          'Purchase successful! Pro features unlocked.',
+          l10n.paywallPurchaseSuccess,
           useOverlay: true,
         );
         widget.onPurchased();
@@ -934,9 +939,11 @@ class _DiscountBannerState extends State<_DiscountBanner>
       final code = PurchasesErrorHelper.getErrorCode(e);
       if (code == PurchasesErrorCode.purchaseCancelledError) return;
       if (mounted)
-        showTopToastError(context, 'Purchase failed: ${e.message ?? code}');
+        showTopToastError(
+            context, '${l10n.paywallPurchaseFailed}: ${e.message ?? code}');
     } catch (e) {
-      if (mounted) showTopToastError(context, 'Purchase failed: $e');
+      if (mounted)
+        showTopToastError(context, '${l10n.paywallPurchaseFailed}: $e');
     } finally {
       if (mounted) setState(() => _purchasing = false);
     }

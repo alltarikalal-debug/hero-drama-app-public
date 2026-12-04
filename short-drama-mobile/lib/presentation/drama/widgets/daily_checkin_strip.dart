@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../models/drama/reward_models.dart';
 import 'coin_balance_header.dart';
 
@@ -40,7 +41,7 @@ class DailyCheckinStrip extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Daily check-in',
+            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).checkinTitle,
             style: TextStyle(
               color: textColor,
               fontSize: 12.sp,
@@ -139,7 +140,7 @@ class _BonusCoinsButtonState extends State<_BonusCoinsButton> {
                       ),
                       SizedBox(width: 2.w),
                       Text(
-                        '+${widget.coins} Bonus Coins',
+                        (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).checkinBonusCoins(widget.coins),
                         style: TextStyle(
                           color: Colors.black87,
                           fontSize: 11.sp,
@@ -196,7 +197,7 @@ class _DayTile extends StatelessWidget {
           ),
           SizedBox(height: 0.2.h),
           Text(
-            'Day ${day.dayIndex}',
+            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).checkinDay(day.dayIndex),
             style: TextStyle(
               color: highlight
                   ? Colors.black.withValues(alpha: 0.6)

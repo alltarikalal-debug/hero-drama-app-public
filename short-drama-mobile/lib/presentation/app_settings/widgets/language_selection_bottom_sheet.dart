@@ -18,6 +18,14 @@ import '../../../providers/app/locale_provider.dart';
 import '../../../theme/typography.dart';
 import '../../../widgets/top_toast.dart';
 
+/// D4 hardening (V2 audit): never force-unwrap the localization lookup on
+/// the settings path — fall back to English via the generated lookup when
+/// the active locale lacks ARB coverage.
+AppLocalizations _safeL10n(BuildContext context) =>
+    AppLocalizations.of(context) ??
+    lookupAppLocalizations(const Locale('en'));
+
+
 class LanguageSelectionBottomSheet extends StatelessWidget {
   final VoidCallback? onLocaleChanged;
 
@@ -45,7 +53,7 @@ class LanguageSelectionBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _safeL10n(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dividerColor = isDark ? AppTheme.dividerDark : AppTheme.dividerLight;
     final primaryText =
@@ -208,7 +216,7 @@ class LanguageSelectionBottomSheet extends StatelessWidget {
     required String languageCode,
     required String languageName,
   }) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _safeL10n(context);
     try {
       final localeProvider =
           Provider.of<LocaleProvider>(context, listen: false);

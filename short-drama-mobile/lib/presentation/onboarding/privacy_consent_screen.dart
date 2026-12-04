@@ -90,7 +90,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Scaffold(
       backgroundColor: AppTheme.black,
       body: SafeArea(
@@ -113,7 +113,9 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                         Row(
                           children: [
                             Text(
-                              AppLocalizations.of(context)!
+                              (AppLocalizations.of(context) ??
+                                      lookupAppLocalizations(
+                                          const Locale('en')))
                                   .welcomeToHeroDrama,
                               style: GoogleFonts.inter(
                                 fontSize: 15,
@@ -282,7 +284,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
           ),
         ),
         child: Text(
-          AppLocalizations.of(context)!.acceptAllAndContinue,
+          (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).acceptAllAndContinue,
           style: GoogleFonts.inter(
             fontSize: 16,
             fontWeight: FontWeight.w600,
@@ -300,16 +302,20 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
       child: OutlinedButton(
         onPressed: _onRefuse,
         style: OutlinedButton.styleFrom(
-          backgroundColor: const Color(0xFFFFF8E7),
-          foregroundColor: AppTheme.ink,
-          side: BorderSide.none,
+          // Visually secondary by design (V2 audit D12): Accept is the
+          // filled cream pill; Refuse must not be its twin. Transparent
+          // fill, light text, and a real outline keep it one clear step
+          // below the primary action.
+          backgroundColor: Colors.transparent,
+          foregroundColor: const Color(0xFFE0E0E0),
+          side: const BorderSide(color: Color(0xFF8A8A8A), width: 1.2),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(50),
           ),
         ),
         child: Text(
-          AppLocalizations.of(context)!.refuse,
+          (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).refuse,
           style: GoogleFonts.inter(
             fontSize: 16,
             fontWeight: FontWeight.w600,

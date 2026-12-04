@@ -2,48 +2,50 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../l10n/app_localizations.dart';
 
 class SubscriptionBenefitsWidget extends StatelessWidget {
   const SubscriptionBenefitsWidget({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Why Choose Pro?',
+            l10n.benefitsTitle,
             style: AppTheme.darkTheme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w700,
             ),
           ),
           SizedBox(height: 2.h),
           _buildBenefitCard(
-            'Professional Quality',
-            'Record studio-quality audio with advanced processing and noise reduction',
+            l10n.benefitProQualityTitle,
+            l10n.benefitProQualityDesc,
             'high_quality',
             AppTheme.primary,
           ),
           SizedBox(height: 2.h),
           _buildBenefitCard(
-            'Never Lose Your Work',
-            'Automatic cloud backup ensures your recordings are always safe',
+            l10n.benefitNeverLoseTitle,
+            l10n.benefitNeverLoseDesc,
             'cloud_done',
             AppTheme.success,
           ),
           SizedBox(height: 2.h),
           _buildBenefitCard(
-            'Work Anywhere',
-            'Access your recordings from any device with seamless synchronization',
+            l10n.benefitWorkAnywhereTitle,
+            l10n.benefitWorkAnywhereDesc,
             'devices',
             AppTheme.warning,
           ),
           SizedBox(height: 2.h),
           _buildBenefitCard(
-            'Save Time & Money',
-            'Professional features that would cost hundreds in separate tools',
+            l10n.benefitSaveTimeTitle,
+            l10n.benefitSaveTimeDesc,
             'savings',
             AppTheme.secondary,
           ),

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import '../../services/character/character_service.dart';
 import '../character/character_choice_screen.dart';
+import '../../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import '../app_settings/sound_settings_screen.dart';
 import 'drama_navigation.dart';
@@ -105,12 +106,12 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
       final ok = await AuthService.instance.signInWithGoogle();
       if (!mounted) return;
       if (ok) {
-        showTopToastSuccess(context, 'Account linked');
+        showTopToastSuccess(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).profileAccountLinked);
         await Provider.of<UserProvider>(context, listen: false)
             .refreshUser(syncProStatus: true);
         if (Navigator.of(context).canPop()) Navigator.of(context).pop();
       } else {
-        showTopToastError(context, 'Google sign-in cancelled or failed');
+        showTopToastError(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).profileGoogleLinkFailed);
       }
     } catch (e) {
       if (mounted) {
@@ -124,7 +125,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
   Future<void> _handleApple() async {
     if (_appleBusy.value) return;
     if (!Platform.isIOS && !Platform.isMacOS) {
-      showTopToastError(context, 'Apple sign-in is only available on iOS');
+      showTopToastError(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).profileAppleOnlyIos);
       return;
     }
     _appleBusy.value = true;
@@ -132,12 +133,12 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
       final ok = await AuthService.instance.signInWithApple();
       if (!mounted) return;
       if (ok) {
-        showTopToastSuccess(context, 'Account linked');
+        showTopToastSuccess(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).profileAccountLinked);
         await Provider.of<UserProvider>(context, listen: false)
             .refreshUser(syncProStatus: true);
         if (Navigator.of(context).canPop()) Navigator.of(context).pop();
       } else {
-        showTopToastError(context, 'Apple sign-in cancelled or failed');
+        showTopToastError(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).profileAppleLinkFailed);
       }
     } catch (e) {
       if (mounted) {
@@ -190,7 +191,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx, 'cancel'),
-                child: const Text('Cancel')),
+                child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).cancel)),
             TextButton(
                 onPressed: () => Navigator.pop(ctx, 'logout'),
                 child: const Text('Log out anyway')),
@@ -210,15 +211,15 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Log out?'),
-          content: const Text('You will need to sign in again to continue.'),
+          title: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).profileLogoutTitle),
+          content: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).profileLogoutBody),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel')),
+                child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).cancel)),
             ElevatedButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Log out')),
+                child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).profileLogout)),
           ],
         ),
       );
@@ -241,6 +242,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor =
         isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final userProvider = context.watch<UserProvider>();
     final user = userProvider.user;
     final isVip = userProvider.isPro;
@@ -249,14 +251,14 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
 
     final name = (user?.displayName?.isNotEmpty ?? false)
         ? user!.displayName!
-        : (isGuest ? 'Guest' : (user?.email ?? 'Member'));
+        : (isGuest ? l10n.profileGuest : (user?.email ?? l10n.profileMember));
     final provider = providerLabel(user);
 
     String? vipExpiry;
     if (isVip && user?.subscriptionExpirationDate != null) {
       final parsed = DateTime.tryParse(user!.subscriptionExpirationDate!);
       if (parsed != null) {
-        vipExpiry = 'VIP until ${DateFormat.yMMMd().format(parsed.toLocal())}';
+        vipExpiry = l10n.profileVipUntil(DateFormat.yMMMd().format(parsed.toLocal()));
       }
     }
 
@@ -291,7 +293,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                             fontWeight: FontWeight.w800)),
                     SizedBox(height: 0.4.h),
                     Text(
-                      isGuest ? 'Guest account' : (user?.email ?? ''),
+                      isGuest ? l10n.profileGuestAccount : (user?.email ?? ''),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -309,7 +311,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                           filled: false,
                         ),
                         _chip(
-                          label: isVip ? 'VIP MEMBER' : 'Free member',
+                          label: isVip ? l10n.profileVipMember : l10n.profileFreeMember,
                           textColor: textColor,
                           filled: isVip,
                         ),
@@ -350,7 +352,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                 child: _StatTile(
                   icon: Icons.monetization_on_rounded,
                   value: '$coins',
-                  label: 'Coins',
+                  label: l10n.profileCoins,
                   onTap: () => _openCoinHistory(coins),
                 ),
               ),
@@ -358,8 +360,8 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
               Expanded(
                 child: _StatTile(
                   icon: Icons.bookmark_rounded,
-                  value: 'My List',
-                  label: 'Collection',
+                  value: l10n.tabMyList,
+                  label: l10n.profileCollection,
                   onTap: widget.onGoToMyList,
                 ),
               ),
@@ -372,11 +374,11 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
         // ── Account menu ─────────────────────────────────────────────────
         _menuCard(context, textColor, isDark, [
           if (user != null)
-            _MenuItem(Icons.edit_rounded, 'Edit profile',
+            _MenuItem(Icons.edit_rounded, l10n.profileEditProfile,
                 () => _openEditProfile(user)),
           _MenuItem(
               Icons.auto_awesome_rounded,
-              'Companion: ${context.watch<CharacterService>().current?.name ?? 'Classic'}',
+              l10n.profileCompanionName(context.watch<CharacterService>().current?.name ?? l10n.worldClassic),
               () => DramaNav.pushOnce(context,
                   key: 'character-choice',
                   builder: (_) => const CharacterChoiceScreen())),
@@ -385,86 +387,86 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
           if (!context.watch<CharacterService>().isClassic)
             _MenuItem(
                 Icons.trending_up_rounded,
-                'Level & progress',
+                l10n.profileLevelProgress,
                 () => DramaNav.pushOnce(context,
                     key: 'progress',
                     builder: (_) => const ProgressScreen())),
           _MenuItem(
               Icons.groups_rounded,
-              'Watch party',
+              l10n.watchpartyTitle,
               () => DramaNav.pushOnce(context,
                   key: 'watch-party',
                   builder: (_) => const WatchPartyLobbyScreen())),
           _MenuItem(
               Icons.photo_album_rounded,
-              'Scrapbook',
+              l10n.profileScrapbook,
               () => DramaNav.pushOnce(context,
                   key: 'scrapbook', builder: (_) => const ScrapbookScreen())),
           _MenuItem(
               Icons.hourglass_bottom_rounded,
-              'Free trial',
+              l10n.profileFreeTrial,
               () => DramaNav.pushOnce(context,
                   key: 'trial', builder: (_) => const TrialScreen())),
           _MenuItem(
               Icons.volume_up_rounded,
-              'Sound',
+              l10n.profileSound,
               () => DramaNav.pushOnce(context,
                   key: 'sound-settings',
                   builder: (_) => const SoundSettingsScreen())),
-          _MenuItem(Icons.public_rounded, 'Change world',
+          _MenuItem(Icons.public_rounded, l10n.profileChangeWorld,
               () => SmartBackButton.changeWorld(context)),
           if (!context.watch<CharacterService>().isClassic)
-            _MenuItem(Icons.logout_rounded, 'Exit world (Classic)',
+            _MenuItem(Icons.logout_rounded, l10n.profileExitWorldClassic,
                 () => SmartBackButton.exitWorld(context)),
           // Worlds-layer rows: Classic Home has no Arena card and no
           // companion banner, so these toggles do nothing there.
           if (!context.watch<CharacterService>().isClassic) ...[
             _MenuItem(Icons.emoji_events_rounded,
-                'Arena card on Home: ${HomePrefs.instance.showArena.value ? 'on' : 'off'}',
+                HomePrefs.instance.showArena.value ? l10n.profileArenaCardOn : l10n.profileArenaCardOff,
                 () async {
               await HomePrefs.instance
                   .setArena(!HomePrefs.instance.showArena.value);
               if (mounted) setState(() {});
             }),
             _MenuItem(Icons.face_retouching_natural_rounded,
-                'Companion banner: ${HomePrefs.instance.showCompanion.value ? 'on' : 'off'}',
+                HomePrefs.instance.showCompanion.value ? l10n.profileCompanionBannerOn : l10n.profileCompanionBannerOff,
                 () async {
               await HomePrefs.instance
                   .setCompanion(!HomePrefs.instance.showCompanion.value);
               if (mounted) setState(() {});
             }),
           ],
-          _MenuItem(Icons.monetization_on_rounded, 'My coins ($coins)',
+          _MenuItem(Icons.monetization_on_rounded, l10n.profileMyCoins(coins),
               () => _openCoinHistory(coins)),
-          _MenuItem(Icons.workspace_premium_rounded, 'Subscription', () {
+          _MenuItem(Icons.workspace_premium_rounded, l10n.profileSubscription, () {
             if (isVip) {
               // One tap, one place: the subscriber gets the management hint
               // only, not the hint plus a pricing page for plans they hold.
               showTopToastInfo(context,
-                  'Subscriptions are managed in the App Store / Google Play');
+                  l10n.profileSubscriptionsManaged);
               return;
             }
             Navigator.pushNamed(context, '/pricing');
           }),
           // Round 4: PurchaseHistoryScreen was orphaned (no caller) while
           // its endpoint was missing; both now exist — GET /user/orders.
-          _MenuItem(Icons.receipt_long_outlined, 'Purchase history', () {
+          _MenuItem(Icons.receipt_long_outlined, l10n.profilePurchaseHistory, () {
             DramaNav.pushOnce(context,
                 key: 'purchase-history',
                 builder: (_) => const PurchaseHistoryScreen());
           }),
           if (isGuest)
             _MenuItem(
-                Icons.link_rounded, 'Link account', _showLinkAccountSheet),
-          _MenuItem(Icons.card_giftcard_rounded, 'Rewards & coins',
+                Icons.link_rounded, l10n.profileLinkAccount, _showLinkAccountSheet),
+          _MenuItem(Icons.card_giftcard_rounded, l10n.profileRewardsCoins,
               widget.onGoToRewards),
           _MenuItem(
-              Icons.bookmark_border_rounded, 'My List', widget.onGoToMyList),
-          _MenuItem(Icons.settings_rounded, 'Settings',
+              Icons.bookmark_border_rounded, l10n.tabMyList, widget.onGoToMyList),
+          _MenuItem(Icons.settings_rounded, l10n.settings,
               () => Navigator.pushNamed(context, '/app-settings')),
-          _MenuItem(Icons.privacy_tip_outlined, 'Account & privacy',
+          _MenuItem(Icons.privacy_tip_outlined, l10n.profileAccountPrivacy,
               () => Navigator.pushNamed(context, '/app-settings')),
-          _MenuItem(Icons.description_outlined, 'Legal', _openLegal),
+          _MenuItem(Icons.description_outlined, l10n.profileLegal, _openLegal),
         ]),
         SizedBox(height: 2.h),
 
@@ -475,7 +477,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
             child: OutlinedButton.icon(
               onPressed: _confirmLogout,
               icon: const Icon(Icons.logout_rounded),
-              label: const Text('Log out'),
+              label: Text(l10n.profileLogout),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppTheme.accentBlue,
                 padding: EdgeInsets.symmetric(vertical: 1.4.h),
@@ -632,12 +634,12 @@ class _UpgradeBanner extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Go VIP',
+                  Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).goVip,
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 12.sp,
                           fontWeight: FontWeight.w800)),
-                  Text('Unlimited episodes, ad-free, HD',
+                  Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).profileUpgradeSubtitle,
                       style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.7),
                           fontSize: 9.sp)),

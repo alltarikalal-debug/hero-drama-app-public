@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../models/drama/series_model.dart';
 import '../../../widgets/tile_image.dart';
 import 'series_badge.dart';
@@ -112,7 +113,7 @@ class FeaturedHeroCard extends StatelessWidget {
                                   color: Colors.black, size: 20),
                               SizedBox(width: 1.w),
                               Text(
-                                'Watch Now',
+                                (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).featuredWatchNow,
                                 style: TextStyle(
                                   color: Colors.black,
                                   fontSize: 10.5.sp,
@@ -125,7 +126,7 @@ class FeaturedHeroCard extends StatelessWidget {
                         if (series.viewCount > 0) SizedBox(width: 3.w),
                         if (series.viewCount > 0)
                           Text(
-                            '${series.viewCountLabel} views',
+                            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).seriesViewsCount(series.viewCountLabel),
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.85),
                               fontSize: 9.5.sp,

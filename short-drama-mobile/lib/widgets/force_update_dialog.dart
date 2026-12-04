@@ -5,7 +5,7 @@ import 'package:sizer/sizer.dart';
 import '../core/app_export.dart';
 import '../l10n/app_localizations.dart';
 import '../models/force_update_status.dart';
-import '../services/force_update_service.dart';
+import '../services/system/force_update_service.dart';
 
 /// Full-screen dialog when a force or optional update is required.
 class ForceUpdateDialog extends StatelessWidget {
@@ -20,7 +20,7 @@ class ForceUpdateDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final title =
         status.isMandatory ? l10n.forceUpdateTitle : l10n.optionalUpdateTitle;
     final message = status.isMandatory

@@ -1,11 +1,12 @@
 import '../../core/zt.dart';
+import '../../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../services/character_service.dart';
+import '../../services/character/character_service.dart';
 import '../../services/engagement.dart';
-import '../../services/pack_characters.dart';
-import '../../widgets/pack_character.dart';
+import '../../services/character/pack_characters.dart';
+import '../character/widgets/pack_character.dart';
 
 /// 5-question taste quiz. Each answer votes for a character; the winner is
 /// offered as the user's world. Stored only on the device.
@@ -115,11 +116,11 @@ class _TasteQuizScreenState extends State<TasteQuizScreen> {
           } catch (_) {}
           if (context.mounted) Navigator.of(context).pop();
         },
-        child: const Text('Choose this world'),
+        child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).tasteQuizChooseWorld),
       ),
       TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Keep my current world')),
+          child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).tasteQuizKeepWorld)),
     ]));
   }
 }

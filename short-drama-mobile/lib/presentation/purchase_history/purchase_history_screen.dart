@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
+import '../../l10n/app_localizations.dart';
+
 import 'package:drama_now/models/user/order_history_item.dart';
 import 'package:drama_now/services/api/api_client.dart';
 import 'package:drama_now/services/auth/auth_service.dart';
@@ -38,7 +40,7 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
       final userId = AuthService.instance.currentUserId;
       if (userId == null) {
         setState(() {
-          _error = 'User not authenticated';
+          _error = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).userNotAuthenticated;
           _isLoading = false;
         });
         return;
@@ -63,7 +65,7 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
       });
     } catch (e) {
       setState(() {
-        _error = 'Error loading purchase history: ${e.toString()}';
+        _error = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).purchaseHistoryLoadError(e.toString());
         _isLoading = false;
       });
     }
@@ -72,6 +74,7 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final bgColor = isDark ? AppTheme.backgroundDark : AppTheme.backgroundLight;
     final textColor =
         isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
@@ -88,7 +91,7 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'Purchase History',
+          l10n.purchaseHistoryTitle,
           style: GoogleFonts.inter(
             fontSize: 18,
             fontWeight: FontWeight.w600,
@@ -123,7 +126,7 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
                       SizedBox(height: 2.h),
                       ElevatedButton(
                         onPressed: _loadPurchaseHistory,
-                        child: Text('Retry'),
+                        child: Text(l10n.retry),
                       ),
                     ],
                   ),
@@ -140,7 +143,7 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
                           ),
                           SizedBox(height: 2.h),
                           Text(
-                            'No Purchase History',
+                            l10n.purchaseHistoryEmptyTitle,
                             style: GoogleFonts.inter(
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
@@ -149,7 +152,7 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
                           ),
                           SizedBox(height: 1.h),
                           Text(
-                            'Your purchase history will appear here',
+                            l10n.purchaseHistoryEmptyBody,
                             style: GoogleFonts.inter(
                               fontSize: 14,
                               color: secondaryTextColor,
@@ -350,7 +353,7 @@ class PurchaseHistoryCard extends StatelessWidget {
                 onTap: () {
                   Clipboard.setData(
                       ClipboardData(text: subscription.transactionId));
-                  showTopToastInfo(context, 'Transaction ID copied',
+                  showTopToastInfo(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).purchaseHistoryTxnCopied,
                       duration: const Duration(seconds: 2));
                 },
                 borderRadius: BorderRadius.circular(4),

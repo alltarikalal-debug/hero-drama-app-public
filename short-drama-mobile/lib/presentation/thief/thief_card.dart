@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../services/time_service.dart';
+import '../../l10n/app_localizations.dart';
 import '../../services/thief/coin_thief.dart';
 import '../../services/thief/thief_runtime.dart';
 
@@ -27,9 +28,9 @@ String _clock(Duration d) {
   return h > 0 ? '$h:$mm:$ss' : '$m:$ss';
 }
 
-String _mins(Duration d) {
+String _mins(AppLocalizations l10n, Duration d) {
   final m = (d.inSeconds / 60).ceil();
-  return m <= 1 ? '1 min' : '$m min';
+  return m <= 1 ? l10n.thiefOneMin : l10n.thiefMinutes(m);
 }
 
 /// The villain. Real art when it is in the build, a shadow of a pack
@@ -165,6 +166,7 @@ class _ThiefCardState extends State<ThiefCard> with _ThiefTicker<ThiefCard> {
       valueListenable: ThiefRuntime.instance.state,
       builder: (context, s, _) {
         if (s == null || s.phase == ThiefPhase.none) return const SizedBox.shrink();
+        final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
         final cfg = ThiefRuntime.instance.config;
         final now = TimeService.instance.now();
         late String title, line1, line2;
@@ -172,33 +174,35 @@ class _ThiefCardState extends State<ThiefCard> with _ThiefTicker<ThiefCard> {
         switch (s.phase) {
           case ThiefPhase.warning:
             final left = (s.spawnAt ?? now).difference(now);
-            title = 'The Coin Thief is coming';
-            line1 = 'He arrives in ${_mins(left)}. Stay in the app.';
+            title = l10n.thiefComingTitle;
+            line1 = l10n.thiefArrivesIn(_mins(l10n, left));
             line2 = s.free
-                ? 'Learning visit: nothing is taken this time.'
-                : 'Watch ${s.needed} episodes to keep your coins.';
+                ? l10n.thiefLearningVisitFree
+                : l10n.thiefWatchEpisodesKeepCoins(s.needed);
           case ThiefPhase.active:
             final left = (s.strikeAt ?? now).difference(now);
-            title = 'The Coin Thief is here';
+            title = l10n.thiefHereTitle;
             line1 = s.progress == 0
-                ? 'Watch ${s.needed} ${s.needed == 1 ? 'episode' : 'episodes'} today to protect your coin box.'
-                : '${s.progress} of ${s.needed} today. ${s.needed - s.progress} more to go.';
-            line2 = 'He strikes at ${_hhmm(s.strikeAt ?? now)} (${_clock(left)} left).';
+                ? (s.needed == 1
+                    ? l10n.thiefWatchOneProtect
+                    : l10n.thiefWatchManyProtect(s.needed))
+                : l10n.thiefProgressToday(s.progress, s.needed, s.needed - s.progress);
+            line2 = l10n.thiefStrikesAt(_hhmm(s.strikeAt ?? now), _clock(left));
           case ThiefPhase.protectedWin:
             edge = _kGold;
-            title = 'Coin box protected';
-            line1 = 'You beat the thief: +${s.amount} coins.';
-            line2 = 'He is back tomorrow evening.';
+            title = l10n.thiefProtectedTitle;
+            line1 = l10n.thiefBeatThief(s.amount);
+            line2 = l10n.thiefBackTomorrow;
           case ThiefPhase.robbed:
-            title = 'The thief got away';
-            line1 = 'He took ${s.amount} coins.';
+            title = l10n.thiefGotAwayTitle;
+            line1 = l10n.thiefTookCoins(s.amount);
             line2 = s.refundAmount > 0
-                ? 'Win tomorrow (${s.refundDay}) and get ${s.refundAmount} back.'
-                : 'He is back tomorrow evening.';
+                ? l10n.thiefWinTomorrowRefund(s.refundDay, s.refundAmount)
+                : l10n.thiefBackTomorrow;
           default:
-            title = 'The thief found nothing';
-            line1 = s.free ? 'Learning visit: nothing was taken.' : 'Nothing to take today.';
-            line2 = 'He is back tomorrow evening.';
+            title = l10n.thiefFoundNothingTitle;
+            line1 = s.free ? l10n.thiefLearningVisitFreePast : l10n.thiefNothingToTake;
+            line2 = l10n.thiefBackTomorrow;
         }
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
@@ -239,18 +243,19 @@ class _ThiefCardState extends State<ThiefCard> with _ThiefTicker<ThiefCard> {
                   const SizedBox(height: 8),
                   Text(
                     s.phase == ThiefPhase.active || s.phase == ThiefPhase.warning
-                        ? 'Win: +${cfg.reward} coins. Miss: he takes ${cfg.stealPercent}%'
-                            '${cfg.stealCap > 0 ? ' (max ${cfg.stealCap})' : ''}.'
+                        ? (cfg.stealCap > 0
+                            ? l10n.thiefWinMissCapped(cfg.reward, cfg.stealPercent, cfg.stealCap)
+                            : l10n.thiefWinMiss(cfg.reward, cfg.stealPercent))
                         : '',
                     style: const TextStyle(color: Colors.white54, fontSize: 11),
                   ),
                   if (ThiefRuntime.instance.history().isNotEmpty)
                     GestureDetector(
                       onTap: () => showThiefHistory(context),
-                      child: const Padding(
-                        padding: EdgeInsets.only(top: 6),
-                        child: Text('Coin log',
-                            style: TextStyle(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(l10n.thiefCoinLog,
+                            style: const TextStyle(
                                 color: _kGold, fontSize: 12, fontWeight: FontWeight.w700)),
                       ),
                     ),
@@ -297,11 +302,11 @@ void showThiefHistory(BuildContext context) {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Coin Thief log',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+          Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).thiefLogTitle,
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 10),
           if (items.isEmpty)
-            const Text('Nothing yet.', style: TextStyle(color: Colors.white70)),
+            Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).thiefNothingYet, style: const TextStyle(color: Colors.white70)),
           for (final e in items.take(10))
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -335,10 +340,11 @@ class _ThiefBannerState extends State<ThiefBanner> with _ThiefTicker<ThiefBanner
         if (s == null || (s.phase != ThiefPhase.warning && s.phase != ThiefPhase.active)) {
           return const SizedBox.shrink();
         }
+        final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
         final now = TimeService.instance.now();
         final text = s.phase == ThiefPhase.warning
-            ? 'The Coin Thief arrives in ${_mins((s.spawnAt ?? now).difference(now))}. Stay in the app.'
-            : 'Coin Thief: ${s.progress} of ${s.needed} today. Strikes at ${_hhmm(s.strikeAt ?? now)} (${_clock((s.strikeAt ?? now).difference(now))}).';
+            ? l10n.thiefBannerArrives(_mins(l10n, (s.spawnAt ?? now).difference(now)))
+            : l10n.thiefBannerActive(s.progress, s.needed, _hhmm(s.strikeAt ?? now), _clock((s.strikeAt ?? now).difference(now)));
         return GestureDetector(
           onTap: widget.onTap,
           child: Container(

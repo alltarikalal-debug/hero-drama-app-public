@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../l10n/app_localizations.dart';
 
 class FeatureListWidget extends StatelessWidget {
   const FeatureListWidget({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w),
       padding: EdgeInsets.all(4.w),
@@ -27,7 +29,7 @@ class FeatureListWidget extends StatelessWidget {
               ),
               SizedBox(width: 3.w),
               Text(
-                'Pro Features',
+                l10n.featureListTitle,
                 style: AppTheme.darkTheme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -36,43 +38,43 @@ class FeatureListWidget extends StatelessWidget {
           ),
           SizedBox(height: 2.h),
           _buildFeatureItem(
-            'Unlimited Recordings',
-            'Record as much as you want without any time limits',
+            l10n.featureUnlimitedRecordingsTitle,
+            l10n.featureUnlimitedRecordingsDesc,
             'mic',
           ),
           _buildFeatureItem(
-            'Cloud Synchronization',
-            'Automatic backup and sync across all your devices',
+            l10n.featureCloudSyncTitle,
+            l10n.featureCloudSyncDesc,
             'cloud_sync',
           ),
           _buildFeatureItem(
-            'Advanced Audio Processing',
-            'Noise reduction, echo cancellation, and audio enhancement',
+            l10n.featureAudioProcessingTitle,
+            l10n.featureAudioProcessingDesc,
             'tune',
           ),
           _buildFeatureItem(
-            'Multiple Export Formats',
-            'Export to MP3, WAV, FLAC, and more professional formats',
+            l10n.featureExportFormatsTitle,
+            l10n.featureExportFormatsDesc,
             'file_download',
           ),
           _buildFeatureItem(
-            'Custom Categories',
-            'Organize your recordings with unlimited custom categories',
+            l10n.featureCustomCategoriesTitle,
+            l10n.featureCustomCategoriesDesc,
             'folder',
           ),
           _buildFeatureItem(
-            'Auto-Backup',
-            'Automatic backup to prevent data loss',
+            l10n.featureAutoBackupTitle,
+            l10n.featureAutoBackupDesc,
             'backup',
           ),
           _buildFeatureItem(
-            'Priority Support',
-            'Get help faster with priority customer support',
+            l10n.featurePrioritySupportTitle,
+            l10n.featurePrioritySupportDesc,
             'support_agent',
           ),
           _buildFeatureItem(
-            'Advanced Analytics',
-            'Detailed insights about your recording patterns and usage',
+            l10n.featureAdvancedAnalyticsTitle,
+            l10n.featureAdvancedAnalyticsDesc,
             'analytics',
           ),
         ],

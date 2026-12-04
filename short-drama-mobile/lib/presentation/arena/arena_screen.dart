@@ -1,6 +1,7 @@
 import '../../core/hero_config.dart';
 import '../drama/drama_navigation.dart';
 import '../../core/zt.dart';
+import '../../l10n/app_localizations.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -119,6 +120,7 @@ class _ArenaScreenState extends State<ArenaScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     // One read point for the whole feature: `arena.enabled` (dashboard, default
     // on). Off means no Arena screen at all, whatever route brought the viewer
     // here.
@@ -133,12 +135,12 @@ class _ArenaScreenState extends State<ArenaScreen>
                     style:
                         TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
-                const Text('The arena is not open right now.',
+                Text(l10n.arenaNotOpenMessage,
                     textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 TextButton(
                     onPressed: () => Navigator.of(context).maybePop(),
-                    child: const Text('返回 / Back')),
+                    child: Text(l10n.backLabel)),
               ]),
             ),
           ),
@@ -209,6 +211,7 @@ class _ArenaScreenState extends State<ArenaScreen>
   }
 
   Widget _tabs(double pad) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     Widget t(ArenaTab tab, String label) {
       final on = _tab == tab;
       return Expanded(
@@ -248,9 +251,9 @@ class _ArenaScreenState extends State<ArenaScreen>
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: pad + 8),
       child: Row(children: [
-        t(ArenaTab.weekly, 'Weekly'),
-        t(ArenaTab.overall, 'Overall'),
-        t(ArenaTab.character, 'By Character'),
+        t(ArenaTab.weekly, l10n.paywallPlanWeekly),
+        t(ArenaTab.overall, l10n.arenaTabOverall),
+        t(ArenaTab.character, l10n.arenaTabByCharacter),
       ]),
     );
   }
@@ -280,17 +283,27 @@ class _ArenaScreenState extends State<ArenaScreen>
         ),
       );
 
-  String _m1(ArenaPlayer p) =>
-      _tab == ArenaTab.weekly ? '${p.weeklyPoints} pts' : 'Lv. ${p.level}';
-  String _m2(ArenaPlayer p) =>
-      _tab == ArenaTab.weekly ? 'Lv. ${p.level}' : 'Bond ${p.bond}';
+  String _m1(ArenaPlayer p) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    return _tab == ArenaTab.weekly
+        ? l10n.arenaPointsValue(p.weeklyPoints)
+        : l10n.arenaLevelValue(p.level);
+  }
+
+  String _m2(ArenaPlayer p) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    return _tab == ArenaTab.weekly
+        ? l10n.arenaLevelValue(p.level)
+        : l10n.arenaBondValue(p.bond);
+  }
 
   Widget _header(double pad) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 4),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text('Arena',
+                      Text(l10n.arenaTitle,
                           style: TextStyle(
                               fontFamily: 'Cinzel',
                               fontSize: 34,
@@ -384,9 +397,10 @@ class _ArenaScreenState extends State<ArenaScreen>
     final podium = top.take(3).toList();
     final rest = top.skip(3).toList();
     final sk = '${_tab.name}-$_char';
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final caption = _tab == ArenaTab.weekly
-        ? 'Ranked by points earned this week'
-        : 'Ranked by level, then bond';
+        ? l10n.arenaRankedByPointsWeek
+        : l10n.arenaRankedByLevelBond;
     return Stack(children: [
       ListView(
         key: ValueKey('arena-list-$sk'),
@@ -586,8 +600,8 @@ class _ArenaScreenState extends State<ArenaScreen>
         ),
         child: Row(children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('My Rank',
-                style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w700)),
+            Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).arenaMyRank,
+                style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w700)),
             // Counts up the board from the bottom to the player's place.
             TweenAnimationBuilder<double>(
               key: ValueKey('myrank-${_tab.name}-$_char'),
@@ -626,6 +640,7 @@ class _ArenaScreenState extends State<ArenaScreen>
   }
 
   void _profile(ArenaPlayer p, int rank) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     ArenaSound.instance.select();
     showModalBottomSheet(
       context: context,
@@ -640,7 +655,7 @@ class _ArenaScreenState extends State<ArenaScreen>
             alignment: Alignment.centerRight,
             child: IconButton(
               key: const Key('arena_sheet_close'),
-              tooltip: 'Close',
+              tooltip: l10n.paywallClose,
               icon: const Icon(Icons.close_rounded, color: _ink),
               onPressed: () => Navigator.of(context).pop(),
             ),
@@ -655,9 +670,9 @@ class _ArenaScreenState extends State<ArenaScreen>
           Text('${p.flag} ${p.countryName}', style: const TextStyle(color: _ink)),
           const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            _stat('Rank', '$rank'),
-            _stat('Level', '${p.level}'),
-            _stat('Bond', '${p.bond}'),
+            _stat(l10n.arenaStatRank, '$rank'),
+            _stat(l10n.arenaStatLevel, '${p.level}'),
+            _stat(l10n.arenaStatBond, '${p.bond}'),
           ]),
         ]),
       ),

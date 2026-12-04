@@ -1,9 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../services/drama/drama_service.dart';
 import 'viewer_achievements.dart';
 import '../../../theme/world_theme.dart';
+
+/// Localizes a canonical watch-time achievement title (the titles in
+/// viewer_achievements.dart are internal canonical English values).
+String _achievementTitle(AppLocalizations l10n, String title) => switch (title) {
+      'Warm-up: 10 min watched' => l10n.achievementWarmUp,
+      'Hooked: 1 hour watched' => l10n.achievementHooked,
+      'Night owl: 5 hours watched' => l10n.achievementNightOwl,
+      'Drama king: 24 hours watched' => l10n.achievementDramaKing,
+      _ => title,
+    };
 
 /// Viewer level + badges, computed from the viewer's own watch history and
 /// My List. Works offline and with the server (no external accounts).
@@ -37,16 +48,18 @@ class ViewerBadgesCard extends StatelessWidget {
     return FutureBuilder<({int eps, int favs, int series, int mins})>(
       future: _load(),
       builder: (context, snap) {
+        final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
         final d = snap.data ?? (eps: 0, favs: 0, series: 0, mins: 0);
         final level = 1 + d.eps ~/ 5;
         final into = d.eps % 5;
         final badges = <(String, String, bool)>[
-          ('🎬', 'First episode', d.eps >= 1),
-          ('🍿', 'Binge watcher (10 eps)', d.eps >= 10),
-          ('🔥', 'Marathoner (50 eps)', d.eps >= 50),
-          ('❤️', 'Collector (5 in My List)', d.favs >= 5),
-          ('🧭', 'Explorer (5 series)', d.series >= 5),
-          ...watchTimeAchievements(d.mins),
+          ('🎬', l10n.badgeFirstEpisode, d.eps >= 1),
+          ('🍿', l10n.badgeBingeWatcher, d.eps >= 10),
+          ('🔥', l10n.badgeMarathoner, d.eps >= 50),
+          ('❤️', l10n.badgeCollector, d.favs >= 5),
+          ('🧭', l10n.badgeExplorer, d.series >= 5),
+          for (final a in watchTimeAchievements(d.mins))
+            (a.$1, _achievementTitle(l10n, a.$2), a.$3),
         ];
         return Container(
           key: const Key('viewer_badges_card'),
@@ -60,18 +73,20 @@ class ViewerBadgesCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                Text('Level $level',
+                Text(l10n.badgesLevel(level),
                     style: TextStyle(
                         color: fg,
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w800)),
-                const Spacer(),
-                // A viewer with a long history makes this line long enough to
-                // push past the card on a 360dp phone; it has to give way, not
-                // overflow.
+                // No Spacer here: a Spacer and a Flexible split the
+                // leftover width EQUALLY, so the stats line was starved
+                // into ellipsizing even the short "0 episodes · 0 series ·
+                // 0 min" (V2 audit D8). The Flexible alone takes all the
+                // room the level label leaves, and its end alignment keeps
+                // the stats right-aligned exactly as before.
                 Flexible(
                   child: Text(
-                      '${d.eps} episodes · ${d.series} series · ${d.mins} min',
+                      l10n.badgesStats(d.eps, d.series, d.mins),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.end,
@@ -90,7 +105,7 @@ class ViewerBadgesCard extends StatelessWidget {
                 ),
               ),
               SizedBox(height: 0.6.h),
-              Text('${5 - into} more episodes to reach level ${level + 1}',
+              Text(l10n.badgesMoreToLevel(5 - into, level + 1),
                   style: TextStyle(
                       color: fg.withValues(alpha: 0.55), fontSize: 8.5.sp)),
               SizedBox(height: 1.4.h),
@@ -121,7 +136,7 @@ class ViewerBadgesCard extends StatelessWidget {
                         // The longest badge label overran the card and clipped
                         // its own text; the pill now shrinks instead.
                         Flexible(
-                          child: Text(b.$3 ? b.$2 : '${b.$2} · Locked',
+                          child: Text(b.$3 ? b.$2 : l10n.badgesLocked(b.$2),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

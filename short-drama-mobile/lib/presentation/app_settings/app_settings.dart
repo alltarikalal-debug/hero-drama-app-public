@@ -37,6 +37,15 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/header_glass_chip.dart';
 import '../../widgets/top_toast.dart';
 
+/// D4 hardening (V2 visual audit): never force-unwrap the localization
+/// lookup on the settings path. If the active locale ever lacks ARB
+/// coverage, fall back to English through the generated lookup instead of
+/// crashing the whole screen — the same philosophy as the onboarding
+/// widgets' `?.` + English-fallback pattern, applied to the whole object.
+AppLocalizations _settingsL10n(BuildContext context) =>
+    AppLocalizations.of(context) ??
+    lookupAppLocalizations(const Locale('en'));
+
 class AppSettings extends StatefulWidget {
   final bool hideAppBar; // When true, hides AppBar for PageView usage
 
@@ -187,7 +196,7 @@ class _AppSettingsState extends State<AppSettings>
               ),
             ),
             title: Text(
-              AppLocalizations.of(context)!.settings,
+              _settingsL10n(context).settings,
               style: GoogleFonts.inter(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -205,7 +214,7 @@ class _AppSettingsState extends State<AppSettings>
   }
 
   Widget _buildBodyContent(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _settingsL10n(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surfaceColor = isDark ? AppTheme.surfaceDark : AppTheme.surfaceLight;
     final textColor =
@@ -302,7 +311,7 @@ class _AppSettingsState extends State<AppSettings>
                                 children: [
                                   _buildSettingsSwitchRow(
                                     icon: Icons.play_circle_outline,
-                                    title: 'Autoplay next episode',
+                                    title: l10n.settingsAutoplayNextEpisode,
                                     textColor: textColor,
                                     secondaryTextColor: secondaryTextColor,
                                     value: _autoplayOverride ??
@@ -332,7 +341,7 @@ class _AppSettingsState extends State<AppSettings>
                                             icon: Icons
                                                 .stay_current_portrait_rounded,
                                             title:
-                                                'Keep screen on while watching',
+                                                l10n.settingsKeepScreenOn,
                                             textColor: textColor,
                                             secondaryTextColor:
                                                 secondaryTextColor,
@@ -341,7 +350,7 @@ class _AppSettingsState extends State<AppSettings>
                                           ),
                                           _buildSettingsSwitchRow(
                                             icon: Icons.vibration_rounded,
-                                            title: 'Haptic feedback',
+                                            title: l10n.settingsHapticFeedback,
                                             textColor: textColor,
                                             secondaryTextColor:
                                                 secondaryTextColor,
@@ -354,22 +363,24 @@ class _AppSettingsState extends State<AppSettings>
                                   ),
                                   _buildSettingsRow(
                                     icon: Icons.no_photography_outlined,
-                                    title: 'Content protection',
+                                    title: l10n.settingsContentProtection,
                                     isDark: isDark,
                                     textColor: textColor,
                                     secondaryTextColor: secondaryTextColor,
                                     onTap: LuxurySettingsService.protectionLocked
                                         ? () => ScaffoldMessenger.of(context)
-                                            .showSnackBar(const SnackBar(
-                                                content: Text(
-                                                    'Screenshots and screen recording are blocked to protect the content.')))
+                                            .showSnackBar(SnackBar(
+                                                content: Text(l10n
+                                                    .settingsProtectionLockedNotice)))
                                         : _showProtectionPicker,
                                     trailing: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
-                                          _protectionLabel(LuxurySettingsService
-                                              .instance.protectionLevel),
+                                          _protectionLabel(
+                                              l10n,
+                                              LuxurySettingsService
+                                                  .instance.protectionLevel),
                                           style: GoogleFonts.inter(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w500,
@@ -387,7 +398,7 @@ class _AppSettingsState extends State<AppSettings>
                                   ),
                                   _buildSettingsRow(
                                     icon: Icons.lock_rounded,
-                                    title: 'App lock',
+                                    title: l10n.settingsAppLock,
                                     isDark: isDark,
                                     textColor: textColor,
                                     secondaryTextColor: secondaryTextColor,
@@ -398,8 +409,8 @@ class _AppSettingsState extends State<AppSettings>
                                         Text(
                                           LuxurySettingsService
                                                   .instance.appLockEnabled
-                                              ? 'On'
-                                              : 'Off',
+                                              ? l10n.onLabel
+                                              : l10n.offLabel,
                                           style: GoogleFonts.inter(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w500,
@@ -427,7 +438,7 @@ class _AppSettingsState extends State<AppSettings>
                                 children: [
                                   _buildSettingsRow(
                                     icon: Icons.cleaning_services_outlined,
-                                    title: 'Clear cache',
+                                    title: l10n.settingsClearCache,
                                     isDark: isDark,
                                     textColor: textColor,
                                     secondaryTextColor: secondaryTextColor,
@@ -435,7 +446,7 @@ class _AppSettingsState extends State<AppSettings>
                                   ),
                                   _buildSettingsRow(
                                     icon: Icons.info_outline,
-                                    title: 'About',
+                                    title: l10n.settingsAbout,
                                     isDark: isDark,
                                     textColor: textColor,
                                     secondaryTextColor: secondaryTextColor,
@@ -489,7 +500,7 @@ class _AppSettingsState extends State<AppSettings>
                                         if (mounted) {
                                           showTopToastError(
                                             context,
-                                            'Could not open email. Please contact support@domain.com',
+                                            l10n.settingsContactSupportFailed,
                                           );
                                         }
                                       }
@@ -789,7 +800,7 @@ class _AppSettingsState extends State<AppSettings>
   }) {
     return Consumer<UserProvider>(
       builder: (context, userProvider, _) {
-        final l10n = AppLocalizations.of(context)!;
+        final l10n = _settingsL10n(context);
         final userId = userProvider.userId ?? l10n.notSignedIn;
         final isSigned = userId != l10n.notSignedIn;
 
@@ -991,7 +1002,7 @@ class _AppSettingsState extends State<AppSettings>
     Color secondaryTextColor,
   ) {
     if (!kShowLanguageSwitch) return const SizedBox.shrink();
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _settingsL10n(context);
 
     return Consumer<LocaleProvider>(
       builder: (context, localeProvider, _) {
@@ -1051,7 +1062,7 @@ class _AppSettingsState extends State<AppSettings>
 
   void _showFaqDialog(bool isDark, Color surfaceColor, Color textColor,
       Color secondaryTextColor) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _settingsL10n(context);
     final faqItems = <Map<String, String>>[
       {
         'question': l10n.settingsFaqQ1,
@@ -1150,7 +1161,7 @@ class _AppSettingsState extends State<AppSettings>
   }
 
   void _copyUserId(String userId) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _settingsL10n(context);
     Clipboard.setData(ClipboardData(text: userId));
     showBottomToast(
       context,
@@ -1182,7 +1193,7 @@ class _AppSettingsState extends State<AppSettings>
   Future<void> _performAccountDeletion({String? password}) async {
     if (_deleteAccountBusy.value) return;
     _deleteAccountBusy.value = true;
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _settingsL10n(context);
     try {
       final userProvider = Provider.of<UserProvider>(context, listen: false);
       final success = await AuthService.instance.deleteAccount(
@@ -1229,13 +1240,15 @@ class _AppSettingsState extends State<AppSettings>
 
   // ── Round 5 luxury settings (protection / app lock) ─────────────────
 
-  String _protectionLabel(ProtectionLevel level) => switch (level) {
-        ProtectionLevel.off => 'Off',
-        ProtectionLevel.playerOnly => 'Player only',
-        ProtectionLevel.wholeApp => 'Whole app',
+  String _protectionLabel(AppLocalizations l10n, ProtectionLevel level) =>
+      switch (level) {
+        ProtectionLevel.off => l10n.offLabel,
+        ProtectionLevel.playerOnly => l10n.settingsProtectionPlayerOnly,
+        ProtectionLevel.wholeApp => l10n.settingsProtectionWholeApp,
       };
 
   Future<void> _showProtectionPicker() async {
+    final l10n = _settingsL10n(context);
     final current = LuxurySettingsService.instance.protectionLevel;
     final picked = await showModalBottomSheet<ProtectionLevel>(
       context: context,
@@ -1245,15 +1258,14 @@ class _AppSettingsState extends State<AppSettings>
           children: [
             for (final level in ProtectionLevel.values)
               ListTile(
-                title: Text(_protectionLabel(level)),
+                title: Text(_protectionLabel(l10n, level)),
                 subtitle: Text(
                   switch (level) {
-                    ProtectionLevel.off =>
-                      'Screenshots and recording are allowed',
+                    ProtectionLevel.off => l10n.settingsProtectionOffDesc,
                     ProtectionLevel.playerOnly =>
-                      'Block screenshots/recording in the video player',
+                      l10n.settingsProtectionPlayerOnlyDesc,
                     ProtectionLevel.wholeApp =>
-                      'Block screenshots/recording across the whole app',
+                      l10n.settingsProtectionWholeAppDesc,
                   },
                   style: const TextStyle(fontSize: 12),
                 ),
@@ -1280,6 +1292,7 @@ class _AppSettingsState extends State<AppSettings>
     required String title,
     String? subtitle,
   }) async {
+    final l10n = _settingsL10n(context);
     final controller = TextEditingController();
     var error = '';
     return showDialog<String>(
@@ -1302,7 +1315,7 @@ class _AppSettingsState extends State<AppSettings>
                 maxLength: 6,
                 autofocus: true,
                 decoration: InputDecoration(
-                  hintText: '4–6 digits',
+                  hintText: l10n.settingsPinHint,
                   errorText: error.isEmpty ? null : error,
                 ),
                 onChanged: (_) {
@@ -1314,18 +1327,18 @@ class _AppSettingsState extends State<AppSettings>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () {
                 final pin = controller.text.trim();
                 if (!AppLockService.isValidPinFormat(pin)) {
-                  setDlg(() => error = 'Enter 4–6 digits');
+                  setDlg(() => error = l10n.settingsPinEnterError);
                   return;
                 }
                 Navigator.pop(ctx, pin);
               },
-              child: const Text('OK'),
+              child: Text(l10n.paywallGotIt),
             ),
           ],
         ),
@@ -1338,42 +1351,43 @@ class _AppSettingsState extends State<AppSettings>
     if (pin == null) return false;
     final ok = await AppLockService.instance.verifyPin(pin);
     if (!ok && mounted) {
-      showTopToastError(context, 'Incorrect PIN');
+      showTopToastError(context, _settingsL10n(context).settingsPinIncorrect);
     }
     return ok;
   }
 
   Future<void> _setupAppLockPin() async {
+    final l10n = _settingsL10n(context);
     final pin = await _promptPin(
-      title: 'Create app-lock PIN',
-      subtitle: 'Choose a 4–6 digit PIN. Biometrics can also unlock '
-          'when your device offers them.',
+      title: l10n.settingsPinCreateTitle,
+      subtitle: l10n.settingsPinCreateSubtitle,
     );
     if (pin == null || !mounted) return;
     final confirm = await _promptPin(
-      title: 'Confirm PIN',
-      subtitle: 'Enter the same PIN again.',
+      title: l10n.settingsPinConfirmTitle,
+      subtitle: l10n.settingsPinConfirmSubtitle,
     );
     if (confirm == null || !mounted) return;
     if (confirm != pin) {
-      showTopToastError(context, 'PINs did not match');
+      showTopToastError(context, l10n.settingsPinMismatch);
       return;
     }
     final ok = await AppLockService.instance.createPin(pin);
     if (!mounted) return;
     if (!ok) {
-      showTopToastError(context, 'Could not save the PIN on this device');
+      showTopToastError(context, l10n.settingsPinSaveFailed);
       return;
     }
     await LuxurySettingsService.instance.setAppLockEnabled(true);
     await _refreshAppLockState();
     if (mounted) {
       setState(() {});
-      showTopToastSuccess(context, 'App lock is on');
+      showTopToastSuccess(context, l10n.settingsAppLockOn);
     }
   }
 
   Future<void> _showAppLockSheet() async {
+    final l10n = _settingsL10n(context);
     final enabled = LuxurySettingsService.instance.appLockEnabled;
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -1384,31 +1398,31 @@ class _AppSettingsState extends State<AppSettings>
             if (!_appLockHasPin)
               ListTile(
                 leading: const Icon(Icons.pin_rounded),
-                title: const Text('Set up app lock'),
-                subtitle: const Text('Create a PIN to lock the app'),
+                title: Text(l10n.settingsAppLockSetup),
+                subtitle: Text(l10n.settingsAppLockSetupSubtitle),
                 onTap: () => Navigator.pop(sheetContext, 'setup'),
               ),
             if (_appLockHasPin && !enabled)
               ListTile(
                 leading: const Icon(Icons.lock_rounded),
-                title: const Text('Turn on app lock'),
+                title: Text(l10n.settingsAppLockTurnOn),
                 onTap: () => Navigator.pop(sheetContext, 'enable'),
               ),
             if (_appLockHasPin && enabled)
               ListTile(
                 leading: const Icon(Icons.lock_open_rounded),
-                title: const Text('Turn off app lock'),
+                title: Text(l10n.settingsAppLockTurnOff),
                 onTap: () => Navigator.pop(sheetContext, 'disable'),
               ),
             if (_appLockHasPin) ...[
               ListTile(
                 leading: const Icon(Icons.password_rounded),
-                title: const Text('Change PIN'),
+                title: Text(l10n.settingsPinChange),
                 onTap: () => Navigator.pop(sheetContext, 'change'),
               ),
               ListTile(
                 leading: const Icon(Icons.delete_outline_rounded),
-                title: const Text('Remove PIN'),
+                title: Text(l10n.settingsPinRemove),
                 onTap: () => Navigator.pop(sheetContext, 'remove'),
               ),
             ],
@@ -1424,19 +1438,19 @@ class _AppSettingsState extends State<AppSettings>
         await LuxurySettingsService.instance.setAppLockEnabled(true);
         if (mounted) {
           setState(() {});
-          showTopToastSuccess(context, 'App lock is on');
+          showTopToastSuccess(context, l10n.settingsAppLockOn);
         }
       case 'disable':
-        if (await _verifyAppLockPin('Enter PIN to turn off app lock')) {
+        if (await _verifyAppLockPin(l10n.settingsPinEnterToTurnOff)) {
           await LuxurySettingsService.instance.setAppLockEnabled(false);
           if (mounted) setState(() {});
         }
       case 'change':
-        if (await _verifyAppLockPin('Enter current PIN')) {
+        if (await _verifyAppLockPin(l10n.settingsPinEnterCurrent)) {
           await _setupAppLockPin();
         }
       case 'remove':
-        if (await _verifyAppLockPin('Enter PIN to remove it')) {
+        if (await _verifyAppLockPin(l10n.settingsPinEnterToRemove)) {
           await AppLockService.instance.clearPin();
           await LuxurySettingsService.instance.setAppLockEnabled(false);
           await _refreshAppLockState();
@@ -1455,7 +1469,8 @@ class _AppSettingsState extends State<AppSettings>
     } catch (e) {
       if (mounted) {
         setState(() => _autoplayOverride = null);
-        showTopToastError(context, 'Could not save autoplay setting');
+        showTopToastError(
+            context, _settingsL10n(context).settingsAutoplaySaveFailed);
       }
     }
   }
@@ -1477,17 +1492,24 @@ class _AppSettingsState extends State<AppSettings>
         }
       }
       if (mounted) {
+        final l10n = _settingsL10n(context);
         showTopToastSuccess(
           context,
-          freed > 0 ? 'Cache cleared ($freed files)' : 'Cache cleared',
+          freed > 0
+              ? l10n.settingsCacheClearedFiles(freed)
+              : l10n.settingsCacheCleared,
         );
       }
     } catch (e) {
-      if (mounted) showTopToastError(context, 'Could not clear cache');
+      if (mounted) {
+        showTopToastError(
+            context, _settingsL10n(context).settingsCacheClearFailed);
+      }
     }
   }
 
   Future<void> _showAbout() async {
+    final l10n = _settingsL10n(context);
     final info = await PackageInfo.fromPlatform();
     if (!mounted) return;
     await showDialog<void>(
@@ -1495,13 +1517,12 @@ class _AppSettingsState extends State<AppSettings>
       builder: (dialogContext) => AlertDialog(
         title: Text(info.appName.isNotEmpty ? info.appName : 'HERO DRAMA'),
         content: Text(
-          'Version ${info.version} (build ${info.buildNumber})\n\n'
-          'Short dramas, anytime.',
+          l10n.settingsAboutVersion(info.version, info.buildNumber),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('OK'),
+            child: Text(l10n.paywallGotIt),
           ),
         ],
       ),
@@ -1514,7 +1535,7 @@ class _AppSettingsState extends State<AppSettings>
     try {
       final success = await AuthService.instance.signInWithGoogle();
       if (!mounted) return;
-      final l10n = AppLocalizations.of(context)!;
+      final l10n = _settingsL10n(context);
       if (success) {
         showTopToastSuccess(context, l10n.successfullySignedInWithGoogle);
         await Provider.of<UserProvider>(context, listen: false)
@@ -1541,7 +1562,7 @@ class _AppSettingsState extends State<AppSettings>
     if (_signInSheetAppleBusy.value) return;
     if (!Platform.isIOS && !Platform.isMacOS) {
       if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
+        final l10n = _settingsL10n(context);
         showTopToastError(context, l10n.appleSignInOnlyAvailableOnIOS);
       }
       return;
@@ -1550,7 +1571,7 @@ class _AppSettingsState extends State<AppSettings>
     try {
       final success = await AuthService.instance.signInWithApple();
       if (!mounted) return;
-      final l10n = AppLocalizations.of(context)!;
+      final l10n = _settingsL10n(context);
       if (success) {
         showTopToastSuccess(context, l10n.successfullySignedInWithApple);
         await Provider.of<UserProvider>(context, listen: false)

@@ -1,13 +1,14 @@
 import '../../core/zt.dart';
+import '../../l10n/app_localizations.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../services/character_service.dart';
-import '../../widgets/character_companion.dart';
-import '../../widgets/character_peek.dart';
+import '../../services/character/character_service.dart';
+import '../character/widgets/character_companion.dart';
+import '../character/widgets/character_peek.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 
 /// Watch-party lobby built on the delivered stage art: four stone pedestals
@@ -48,7 +49,7 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
   void _copyCode() {
     Clipboard.setData(ClipboardData(text: _roomCode));
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Room code $_roomCode copied')),
+      SnackBar(content: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).watchpartyRoomCodeCopied(_roomCode))),
     );
   }
 
@@ -67,8 +68,8 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Invite a companion',
-                style: TextStyle(
+            Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).watchpartyInviteCompanion,
+                style: const TextStyle(
                     color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
             Row(
@@ -105,16 +106,15 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
   void _startParty() {
     setState(() => _started = true);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-            'Lobby is ready on this device. Real-time sync needs the party '
-            'server, so friends cannot join yet.'),
+      SnackBar(
+        content: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).watchpartyLobbyReady),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final svc = context.watch<CharacterService>();
     final me = svc.current;
     if (me != null) _seats[0] = me.id;
@@ -140,7 +140,7 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
             Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Watch party',
+                  Text(l10n.watchpartyTitle,
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 24,
@@ -208,8 +208,8 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
                       const SizedBox(height: 6),
                       Text(
                         _started
-                            ? 'Video plays here — nothing is drawn over it'
-                            : 'Video area (open sky)',
+                            ? l10n.watchpartyVideoPlaysHere
+                            : l10n.watchpartyVideoArea,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.7), fontSize: 11.5),
@@ -285,9 +285,9 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
                           const SizedBox(height: 4),
                           Text(
                             i == 0
-                                ? 'You'
+                                ? l10n.watchpartyYou
                                 : _seats[i] == null
-                                    ? 'Empty'
+                                    ? l10n.watchpartyEmptySeat
                                     : CharacterService.all
                                         .firstWhere((ch) => ch.id == _seats[i])
                                         .name
@@ -308,7 +308,7 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
               key: const ValueKey('party-start'),
               onPressed: _startParty,
               icon: const Icon(Icons.play_arrow_rounded),
-              label: Text(_started ? 'Party started' : 'Start watching together'),
+              label: Text(_started ? l10n.watchpartyPartyStarted : l10n.watchpartyStartTogether),
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFFB98A3A),
                 foregroundColor: Colors.white,
@@ -318,9 +318,7 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
             ),
             const SizedBox(height: 10),
             Text(
-              'Local lobby: the room code and the seats are kept on this device. '
-              'Real-time sync needs the party server, so friends cannot join from '
-              'their phones yet. ${seatChars.length} of 4 seats taken.',
+              l10n.watchpartyLocalLobbyNote(seatChars.length),
               style: const TextStyle(color: Colors.white38, fontSize: 11, height: 1.4),
             ),
           ],

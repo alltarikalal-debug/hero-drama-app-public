@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../models/drama/content_type.dart';
 
 /// The top filter tabs on Discover: Popular · New · Ranking · Categories.
@@ -15,12 +16,12 @@ class DiscoverFilterTabs extends StatelessWidget {
   final DiscoverFilter selected;
   final ValueChanged<DiscoverFilter> onSelected;
 
-  static const _labels = {
-    DiscoverFilter.popular: 'Popular',
-    DiscoverFilter.latest: 'New',
-    DiscoverFilter.ranking: 'Ranking',
-    DiscoverFilter.categories: 'Categories',
-  };
+  static Map<DiscoverFilter, String> _labels(AppLocalizations l10n) => {
+        DiscoverFilter.popular: l10n.discoverFilterPopular,
+        DiscoverFilter.latest: l10n.discoverFilterNew,
+        DiscoverFilter.ranking: l10n.discoverFilterRanking,
+        DiscoverFilter.categories: l10n.discoverFilterCategories,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +36,7 @@ class DiscoverFilterTabs extends StatelessWidget {
         children: [
           for (final filter in DiscoverFilter.values)
             _Tab(
-              label: _labels[filter]!,
+              label: _labels((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))))[filter]!,
               active: filter == selected,
               textColor: textColor,
               onTap: () => onSelected(filter),
@@ -65,7 +66,13 @@ class _Tab extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Padding(
-        padding: EdgeInsets.only(right: 5.w),
+        // Directional end, not physical right (V2 audit D14): with a
+        // physical right padding, an RTL row gives the FIRST tab a stray
+        // outer gap and leaves the LAST tab (Categories) flush against —
+        // and visually clipped by — the screen's left edge. End padding
+        // puts the gap after every tab in reading direction instead; in
+        // LTR the geometry is identical to before.
+        padding: EdgeInsetsDirectional.only(end: 5.w),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

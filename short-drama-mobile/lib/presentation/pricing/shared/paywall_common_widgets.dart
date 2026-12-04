@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../core/zt.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../services/legal_url_launcher.dart';
 import '../../../theme/app_theme.dart';
@@ -217,6 +218,8 @@ class PaywallNoPackagesView extends StatelessWidget {
               children: [
                 Text(
                   l10n.paywallNoPackages,
+                  // Own-content direction (V2 audit D5).
+                  textDirection: textDirectionFor(l10n.paywallNoPackages),
                   textAlign: TextAlign.center,
                   style: GoogleFonts.inter(
                     fontSize: 14.sp,

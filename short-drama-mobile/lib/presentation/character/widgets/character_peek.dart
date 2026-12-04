@@ -1,5 +1,6 @@
 import '../../../core/zt.dart';
 import 'dart:async';
+import '../../../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -214,7 +215,7 @@ class SmartBackButton extends StatelessWidget {
     return GestureDetector(
       onLongPress: () => _menu(context, inWorld),
       child: IconButton(
-        tooltip: 'Back',
+        tooltip: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).backLabel,
         icon: Icon(Icons.arrow_back_rounded, color: color),
         onPressed: () async {
           AudioService.instance?.sfx('tap');

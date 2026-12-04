@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:provider/provider.dart';
@@ -146,7 +147,7 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
           .requireValue;
       if (series == null || eps.isEmpty || !ctx.mounted) {
         if (ctx.mounted) {
-          showTopToastInfo(ctx, 'Episode unavailable right now, try again',
+          showTopToastInfo(ctx, (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).coinBubbleUnavailable,
               useOverlay: true);
         }
         return; // bubble is not consumed
@@ -163,7 +164,7 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
       final again = appNavigatorKey.currentContext;
       if (_svc.current.value?.id == b.id && again != null && again.mounted) {
         showTopToastInfo(
-            again, 'Finish the episode to collect ${CoinBubbleConfig.reward} coins',
+            again, (AppLocalizations.of(again) ?? lookupAppLocalizations(const Locale('en'))).coinBubbleFinishToCollect(CoinBubbleConfig.reward),
             useOverlay: true);
       }
     } finally {
@@ -212,7 +213,7 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
             button: true,
             excludeSemantics: true,
             label:
-                '${CoinBubbleConfig.reward} coin bubble, collect by finishing this episode',
+                (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).coinBubbleSemantics(CoinBubbleConfig.reward),
             child: GestureDetector(
               key: const ValueKey('coin-bubble'),
               behavior: HitTestBehavior.opaque,
@@ -225,7 +226,7 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
                     const SizedBox(height: 6),
                     _Pill(
                         text:
-                            '${CoinBubbleConfig.reward} coins · finish the episode'),
+                            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).coinBubblePill(CoinBubbleConfig.reward)),
                   ],
                 ),
               ),

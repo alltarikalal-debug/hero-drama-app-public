@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/app_localizations.dart';
+
 /// Country code (ISO 3166 alpha-2) to flag emoji. Unknown or empty gives null.
 String? countryFlag(String? code) {
   if (code == null) return null;
@@ -76,7 +78,7 @@ class EpisodeCountChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: Colors.white24, width: 0.6),
         ),
-        child: Text('$count EP',
+        child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).posterEpisodeCount(count),
             style: TextStyle(
                 color: Colors.white,
                 fontSize: fontSize,

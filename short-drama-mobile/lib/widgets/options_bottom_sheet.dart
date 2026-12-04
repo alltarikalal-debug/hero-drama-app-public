@@ -1,3 +1,4 @@
+import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
@@ -8,13 +9,13 @@ import 'top_toast.dart';
 class OptionsBottomSheet extends StatefulWidget {
   final List<Map<String, dynamic>> items;
   final String title;
-  final String subtitle;
+  final String? subtitle;
 
   const OptionsBottomSheet({
     Key? key,
     required this.items,
     required this.title,
-    this.subtitle = 'Select the options you want to apply',
+    this.subtitle,
   }) : super(key: key);
 
   @override
@@ -64,7 +65,7 @@ class _OptionsBottomSheetState extends State<OptionsBottomSheet> {
           ),
           SizedBox(height: 1.h),
           Text(
-            widget.subtitle,
+            widget.subtitle ?? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).optionsSelectSubtitle,
             style: AppTheme.darkTheme.textTheme.bodyMedium?.copyWith(
               color: AppTheme.textSecondary,
               fontSize: 3.5.w,
@@ -104,7 +105,7 @@ class _OptionsBottomSheetState extends State<OptionsBottomSheet> {
                 borderRadius: BorderRadius.circular(30),
               ),
               child: Text(
-                'Continue',
+                (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).continueButton,
                 textAlign: TextAlign.center,
                 style: AppTheme.darkTheme.textTheme.titleMedium?.copyWith(
                   color: AppTheme.onPrimary,
@@ -185,15 +186,15 @@ class _OptionsBottomSheetState extends State<OptionsBottomSheet> {
 /// Bottom sheet for text input
 class InputPromptBottomSheet extends StatefulWidget {
   final String title;
-  final String subtitle;
-  final String hintText;
+  final String? subtitle;
+  final String? hintText;
   final bool isMandatory;
 
   const InputPromptBottomSheet({
     Key? key,
     required this.title,
-    this.subtitle = 'Describe what you want to do',
-    this.hintText = 'Enter your description...',
+    this.subtitle,
+    this.hintText,
     this.isMandatory = false,
   }) : super(key: key);
 
@@ -241,7 +242,7 @@ class _InputPromptBottomSheetState extends State<InputPromptBottomSheet> {
           ),
           SizedBox(height: 1.h),
           Text(
-            widget.subtitle,
+            widget.subtitle ?? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).optionsDescribeSubtitle,
             style: AppTheme.darkTheme.textTheme.bodyMedium?.copyWith(
               color: AppTheme.textSecondary,
               fontSize: 3.5.w,
@@ -268,7 +269,7 @@ class _InputPromptBottomSheetState extends State<InputPromptBottomSheet> {
                 color: AppTheme.textPrimary,
               ),
               decoration: InputDecoration(
-                hintText: widget.hintText,
+                hintText: widget.hintText ?? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).optionsDescriptionHint,
                 hintStyle: AppTheme.darkTheme.textTheme.bodyMedium?.copyWith(
                   color: AppTheme.textSecondary,
                 ),
@@ -285,7 +286,7 @@ class _InputPromptBottomSheetState extends State<InputPromptBottomSheet> {
             onTap: () {
               final text = _controller.text.trim();
               if (widget.isMandatory && text.isEmpty) {
-                showTopToastError(context, 'Please enter a description');
+                showTopToastError(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).optionsEnterDescription);
                 return;
               }
               Navigator.pop(context, text.isEmpty ? null : text);
@@ -300,7 +301,7 @@ class _InputPromptBottomSheetState extends State<InputPromptBottomSheet> {
                 borderRadius: BorderRadius.circular(30),
               ),
               child: Text(
-                'Continue',
+                (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).continueButton,
                 textAlign: TextAlign.center,
                 style: AppTheme.darkTheme.textTheme.titleMedium?.copyWith(
                   color: AppTheme.onPrimary,

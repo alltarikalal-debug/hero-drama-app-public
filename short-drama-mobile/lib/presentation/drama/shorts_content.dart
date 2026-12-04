@@ -12,6 +12,7 @@ import '../../services/system/wakelock_service.dart';
 import '../../widgets/network_state_view.dart';
 import '../../widgets/tile_image.dart';
 import '../../widgets/top_toast.dart';
+import '../../l10n/app_localizations.dart';
 import 'drama_navigation.dart';
 import '../../widgets/bubble_keepout.dart';
 import '../../theme/app_theme.dart';
@@ -135,7 +136,7 @@ class _ShortsContentState extends ConsumerState<ShortsContent> {
   @override
   Widget build(BuildContext context) {
     if (_flagOff) {
-      return const Center(child: Text('Shorts are unavailable right now'));
+      return Center(child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).shortsUnavailable));
     }
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
@@ -153,13 +154,12 @@ class _ShortsContentState extends ConsumerState<ShortsContent> {
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Trial mode: the short feed is not loaded. This build carries the '
-              'trial set only - four series, ten local episodes.',
+            Text(
+              (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).shortsTrialBody,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
-            OutlinedButton(onPressed: _loadFirst, child: const Text('Retry')),
+            OutlinedButton(onPressed: _loadFirst, child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).retry)),
           ],
         ),
       );
@@ -308,7 +308,7 @@ class _ShortPageState extends State<_ShortPage> {
         .valueOrNull;
     if (!mounted) return;
     if (detail == null) {
-      showTopToastError(context, 'Could not load this series');
+      showTopToastError(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailLoadFailed);
       return;
     }
     final idx =
@@ -407,6 +407,7 @@ class LockedShortOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Center(
       child: InkWell(
         key: const ValueKey('short-locked-cta'),
@@ -420,7 +421,7 @@ class LockedShortOverlay extends StatelessWidget {
               const Icon(Icons.lock_rounded, size: 44, color: Colors.white),
               const SizedBox(height: 8),
               Text(
-                item.isVipOnly ? 'VIP episode' : 'Locked episode',
+                item.isVipOnly ? l10n.shortsVipEpisode : l10n.shortsLockedEpisode,
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 15,
@@ -429,7 +430,7 @@ class LockedShortOverlay extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'EP ${item.episodeNumber} · ${item.seriesTitle}',
+                l10n.shortsEpisodeSeries(item.episodeNumber, item.seriesTitle),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Colors.white70, fontSize: 12),
@@ -443,7 +444,7 @@ class LockedShortOverlay extends StatelessWidget {
                         size: 15, color: Color(0xFFFFC107)),
                     const SizedBox(width: 4),
                     Text(
-                      'Unlock for ${item.coinCost} coins',
+                      l10n.shortsUnlockFor(item.coinCost),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 13,
@@ -461,14 +462,14 @@ class LockedShortOverlay extends StatelessWidget {
                   border: Border.all(color: Colors.white54),
                   borderRadius: BorderRadius.circular(50),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.play_circle_outline,
+                    const Icon(Icons.play_circle_outline,
                         size: 16, color: Colors.white),
-                    SizedBox(width: 6),
+                    const SizedBox(width: 6),
                     Text(
-                      'Watch full episode',
+                      l10n.shortsWatchFullEpisode,
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 13,
@@ -534,8 +535,9 @@ class ShortFeedCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   (item.title.isEmpty || item.title.toLowerCase().startsWith('episode'))
-                      ? 'Episode ${item.episodeNumber}'
-                      : '${item.captionTitle} · Episode ${item.episodeNumber}',
+                      ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).shortsEpisodeNumber(item.episodeNumber)
+                      : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).shortsCaptionEpisode(
+                          item.captionTitle, item.episodeNumber),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: Colors.white70, fontSize: 13),
@@ -545,7 +547,7 @@ class ShortFeedCard extends StatelessWidget {
                   key: const ValueKey('short-watch-full'),
                   onPressed: onWatchFull,
                   icon: const Icon(Icons.play_circle_outline, size: 18),
-                  label: const Text('Watch full episode'),
+                  label: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).shortsWatchFullEpisode),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
                     side: const BorderSide(color: Colors.white54),

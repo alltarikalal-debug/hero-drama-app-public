@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
+
+
 import '../../services/api/api_client.dart';
 import '../../services/app_config_service.dart';
 import '../../theme/app_theme.dart';
@@ -97,6 +100,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final message = AppConfigService.instance.maintenanceMessage;
     // Kill switch: no way out via Android back while maintenance is on.
     // _onRetry flips _cleared (and defers its exit one frame) once a
@@ -135,8 +139,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                "We'll be right back",
+              Text(
+                l10n.maintenanceTitle,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white,
@@ -148,8 +152,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
               Text(
                 (message != null && message.isNotEmpty)
                     ? message
-                    : 'HERO DRAMA is temporarily down for maintenance. '
-                        'Please try again soon!',
+                    : l10n.maintenanceDefaultMessage,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Color(0xFFB0B0B0),
@@ -181,8 +184,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                             color: Colors.white,
                           ),
                         )
-                      : const Text(
-                          'Retry',
+                      : Text(
+                          l10n.retry,
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
@@ -192,8 +195,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
               ),
               if (_stillDown) ...[
                 const SizedBox(height: 16),
-                const Text(
-                  'Still under maintenance — please try again in a little while.',
+                Text(
+                  l10n.maintenanceStillDown,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Color(0xFF909090), fontSize: 13),
                 ),

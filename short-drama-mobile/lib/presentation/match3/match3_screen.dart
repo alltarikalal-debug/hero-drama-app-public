@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/hero_config.dart';
 import '../../services/media/audio_service.dart';
+import '../../l10n/app_localizations.dart';
 import '../../services/hero/snake_repository.dart';
 import '../../theme/world_theme.dart';
 import '../../widgets/confetti_burst.dart';
@@ -503,7 +504,7 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
           ]),
           const SizedBox(height: 2),
           Text(
-            'Tap a tile, then a neighbour · 4 in a row = rocket · corner = bomb · 5 = firecracker · swap a special to fire it',
+            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).match3HowToPlay,
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -518,21 +519,24 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
   Widget _rewardCard(int ppc) => _rewardBody(ppc);
 
   Widget _rewardBody(int ppc) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final r = _reward;
     final score = _e.score;
     String maths, note = '';
     if (_submitting || r == null) {
-      maths = 'Counting your reward…';
+      maths = l10n.gameCountingReward;
     } else if (!r.credited) {
-      maths = '$score points ÷ $ppc = ${score ~/ ppc} coins (not credited)';
-      note = r.message ?? 'Crediting is unavailable right now. Your score is kept on this device.';
+      maths = l10n.gameRewardNotCredited(score, ppc, score ~/ ppc);
+      note = r.message ?? l10n.gameRewardCreditingUnavailable;
     } else if (r.capped && r.coins == 0) {
-      maths = '$score points ÷ ${r.pointsPerCoin} = ${score ~/ r.pointsPerCoin} coins, but today\'s limit is used up (${r.earnedToday}/${r.dailyCap}).';
-      note = 'You can keep playing for fun. The limit resets tomorrow.';
+      maths = l10n.gameRewardLimitUsedUp(score, r.pointsPerCoin, score ~/ r.pointsPerCoin, r.earnedToday, r.dailyCap);
+      note = l10n.gameRewardKeepPlaying;
     } else {
       final raw = score ~/ r.pointsPerCoin;
-      maths = '$score points ÷ ${r.pointsPerCoin} = $raw coins${r.coins < raw ? ' (limit reached, ${r.coins} credited)' : ''}';
-      note = 'Earned: +${r.coins} coins. Left today: ${r.remainingToday} of ${r.dailyCap}.';
+      maths = r.coins < raw
+          ? l10n.gameRewardMathsLimited(score, r.pointsPerCoin, raw, r.coins)
+          : l10n.gameRewardMaths(score, r.pointsPerCoin, raw);
+      note = l10n.gameRewardEarned(r.coins, r.remainingToday, r.dailyCap);
     }
     return Positioned.fill(
       child: Container(

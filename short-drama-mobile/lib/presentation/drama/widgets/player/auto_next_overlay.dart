@@ -1,3 +1,4 @@
+import '../../../../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 /// What the player should do when an episode ends (round 5, item 8).
@@ -53,6 +54,7 @@ class AutoNextOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return GestureDetector(
       onTap: onCancel,
       child: Container(
@@ -62,7 +64,7 @@ class AutoNextOverlay extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Up next',
+            Text(l10n.playerUpNext,
                 style: TextStyle(
                     color: Colors.white70,
                     fontSize: 13,
@@ -126,7 +128,7 @@ class AutoNextOverlay extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(24)),
                   ),
-                  child: const Text('Cancel'),
+                  child: Text(l10n.cancel),
                 ),
                 const SizedBox(width: 14),
                 FilledButton(
@@ -137,7 +139,7 @@ class AutoNextOverlay extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(24)),
                   ),
-                  child: const Text('Play next'),
+                  child: Text(l10n.playerPlayNext),
                 ),
               ],
             ),

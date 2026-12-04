@@ -1,8 +1,10 @@
 import '../../core/zt.dart';
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../services/trial_service.dart';
-import '../../widgets/character_peek.dart';
+import '../character/widgets/character_peek.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 import '../../widgets/parallax_backdrop.dart';
 
@@ -50,7 +52,7 @@ class _TrialScreenState extends State<TrialScreen> {
     if (!mounted) return;
     setState(() => _state = s);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Trial started on this device.')),
+      SnackBar(content: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).trialStarted)),
     );
   }
 
@@ -63,6 +65,7 @@ class _TrialScreenState extends State<TrialScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final now = widget.now ?? DateTime.now();
     final active = _state.activeAt(now);
     final left = _state.daysLeftAt(now);
@@ -131,7 +134,7 @@ class _TrialScreenState extends State<TrialScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            Text('Free trial',
+            Text(l10n.profileFreeTrial,
                 style: TextStyle(
                     color: ink, fontSize: 30, fontWeight: FontWeight.w900, height: 1.1)),
             const SizedBox(height: 4),
@@ -143,7 +146,7 @@ class _TrialScreenState extends State<TrialScreen> {
                     letterSpacing: 1)),
             const SizedBox(height: 10),
               Text(
-                'Seven days with the full companion experience, on this device.',
+                l10n.trialIntro,
                 style: TextStyle(
                     color: ink.withValues(alpha: 0.8), fontSize: 13.5, height: 1.45),
               ),
@@ -163,7 +166,7 @@ class _TrialScreenState extends State<TrialScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Trial active — $left day${left == 1 ? '' : 's'} left',
+                        left == 1 ? l10n.trialActiveOneDay : l10n.trialActiveDays(left),
                         style: const TextStyle(
                             color: ink, fontSize: 14, fontWeight: FontWeight.w800),
                       ),
@@ -179,7 +182,7 @@ class _TrialScreenState extends State<TrialScreen> {
                     side: BorderSide(color: ink.withValues(alpha: 0.45)),
                     minimumSize: const Size.fromHeight(48),
                   ),
-                  child: const Text('Manage subscription'),
+                  child: Text(l10n.trialManageSubscription),
                 ),
               ] else ...[
                 FilledButton(
@@ -192,12 +195,12 @@ class _TrialScreenState extends State<TrialScreen> {
                     textStyle:
                         const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                   ),
-                  child: const Text('Start the 7-day trial'),
+                  child: Text(l10n.trialStart),
                 ),
                 const SizedBox(height: 10),
                 TextButton(
                   onPressed: () => Navigator.pushNamed(context, '/pricing'),
-                  child: Text('See subscription plans',
+                  child: Text(l10n.trialSeePlans,
                       style: TextStyle(color: ink.withValues(alpha: 0.75))),
                 ),
               ],
@@ -216,26 +219,24 @@ class _TrialScreenState extends State<TrialScreen> {
                   ],
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('What the trial covers',
+                  Text(l10n.trialCoversTitle,
                       style: TextStyle(
                           color: ink.withValues(alpha: 0.85),
                           fontSize: 12,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 0.6)),
                   const SizedBox(height: 6),
-                  benefit(Icons.auto_awesome_rounded, 'Every world and companion',
-                      'All five worlds with their night scenes, weather and poses.'),
-                  benefit(Icons.theaters_rounded, 'Cinema mode, danmaku, share cards',
-                      'Watch with the comment layer and export a share card.'),
-                  benefit(Icons.menu_book_rounded, 'Bond diary, watch party, scrapbook',
-                      'The companion screens: constellation card, party lobby, album.'),
+                  benefit(Icons.auto_awesome_rounded, l10n.trialBenefitWorldsTitle,
+                      l10n.trialBenefitWorldsBody),
+                  benefit(Icons.theaters_rounded, l10n.trialBenefitCinemaTitle,
+                      l10n.trialBenefitCinemaBody),
+                  benefit(Icons.menu_book_rounded, l10n.trialBenefitBondTitle,
+                      l10n.trialBenefitBondBody),
                 ]),
               ),
               const SizedBox(height: 14),
               Text(
-                'The trial window is kept on this device. Billing is not started '
-                'from this screen: subscription state still comes from Google Play '
-                'or the App Store.',
+                l10n.trialBillingNote,
                 style: TextStyle(
                     color: ink.withValues(alpha: 0.6), fontSize: 11.5, height: 1.4),
               ),

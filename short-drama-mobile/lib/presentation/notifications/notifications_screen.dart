@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
+import '../../l10n/app_localizations.dart';
+
 import '../../models/drama/notification_model.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/notification_deep_link.dart';
@@ -147,6 +149,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     final secondaryTextColor =
         isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight;
     final hasUnread = _notifications.any((n) => n.isUnread);
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -166,7 +169,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           ),
         ),
         title: Text(
-          'Notifications',
+          l10n.notifications,
           style: GoogleFonts.inter(
             fontSize: 18,
             fontWeight: FontWeight.w600,
@@ -181,7 +184,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
               child: TextButton(
                 onPressed: _markAllRead,
                 child: Text(
-                  'Mark all read',
+                  l10n.notificationsMarkAllRead,
                   style: GoogleFonts.inter(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
@@ -218,7 +221,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           ),
           SizedBox(height: 1.5.h),
           Text(
-            'No notifications yet',
+            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).notificationsEmptyTitle,
             style: GoogleFonts.inter(
               fontSize: 16,
               fontWeight: FontWeight.w600,
@@ -227,7 +230,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           ),
           SizedBox(height: 0.6.h),
           Text(
-            "We'll let you know when something new happens.",
+            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).notificationsEmptyBody,
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(
               fontSize: 13,
@@ -241,6 +244,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
   }
 
   Widget _buildList(bool isDark, Color textColor, Color secondaryTextColor) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
     final weekStart = todayStart.subtract(const Duration(days: 6));
@@ -307,9 +311,9 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       }
     }
 
-    addSection('Today', today);
-    addSection('This Week', thisWeek);
-    addSection('Earlier', earlier);
+    addSection(l10n.sectionToday, today);
+    addSection(l10n.sectionThisWeek, thisWeek);
+    addSection(l10n.sectionEarlier, earlier);
 
     return ListView(
       padding: EdgeInsets.only(top: 0.5.h, bottom: bottomPadding + 4.h),
@@ -374,14 +378,14 @@ class _NotificationRow extends StatelessWidget {
     }
   }
 
-  String _relativeTime(DateTime dt) {
+  String _relativeTime(AppLocalizations l10n, DateTime dt) {
     final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 1) return 'just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    if (diff.inDays == 1) return 'yesterday';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
-    return '${(diff.inDays / 7).floor()}w ago';
+    if (diff.inMinutes < 1) return l10n.notificationsJustNow;
+    if (diff.inMinutes < 60) return l10n.minutesAgo(diff.inMinutes);
+    if (diff.inHours < 24) return l10n.hoursAgo(diff.inHours);
+    if (diff.inDays == 1) return l10n.notificationsYesterday;
+    if (diff.inDays < 7) return l10n.daysAgo(diff.inDays);
+    return l10n.notificationsWeeksAgo((diff.inDays / 7).floor());
   }
 
   @override
@@ -444,7 +448,7 @@ class _NotificationRow extends StatelessWidget {
                       ),
                       SizedBox(width: 3.w),
                       Text(
-                        _relativeTime(notification.createdAt),
+                        _relativeTime((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))), notification.createdAt),
                         style: GoogleFonts.inter(
                           fontSize: 11,
                           color: secondaryTextColor.withValues(alpha: 0.5),

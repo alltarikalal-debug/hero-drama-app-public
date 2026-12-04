@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../models/drama/reward_models.dart';
 
 /// Target counts for each 'series_milestone' reward task, keyed by slug.
@@ -101,13 +102,14 @@ class SeriesRewardTile extends StatelessWidget {
             ),
           ),
           SizedBox(width: 2.w),
-          _trailing(done, reached, textColor),
+          _trailing(context, done, reached, textColor),
         ],
       ),
     );
   }
 
-  Widget _trailing(bool done, bool reached, Color textColor) {
+  Widget _trailing(
+      BuildContext context, bool done, bool reached, Color textColor) {
     if (done) {
       return Row(
         mainAxisSize: MainAxisSize.min,
@@ -116,7 +118,7 @@ class SeriesRewardTile extends StatelessWidget {
               color: Color(0xFF4CAF50), size: 18),
           SizedBox(width: 1.w),
           Text(
-            'Done',
+            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).rewardTaskDone,
             style: TextStyle(
               color: textColor.withValues(alpha: 0.5),
               fontSize: 9.5.sp,

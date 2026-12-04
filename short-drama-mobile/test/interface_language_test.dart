@@ -1,12 +1,13 @@
 import 'package:drama_now/models/drama/series_model.dart';
 import 'package:drama_now/services/language_service.dart';
-import 'package:drama_now/services/locale_provider.dart';
+import 'package:drama_now/providers/app/locale_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The picker lists the seven main languages. Only Chinese and English
-/// translate the interface; every other pick keeps the English text (the
-/// documented fallback) and is remembered as the subtitle/dub language.
+/// The picker lists the seven main languages. Chinese, English and Arabic
+/// translate the interface (Arabic added by the F4 localization fix); every
+/// other pick keeps the current interface text (the documented fallback)
+/// and is remembered as the subtitle/dub language.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -29,17 +30,19 @@ void main() {
     }
   });
 
-  test('only Chinese and English translate the interface', () {
-    expect(LanguageService.interfaceLanguages, {'en', 'zh'});
+  test('Chinese, English and Arabic translate the interface', () {
+    expect(LanguageService.interfaceLanguages, {'en', 'zh', 'ar'});
     expect(LanguageService.interfaceLanguageFor('zh'), 'zh');
     expect(LanguageService.interfaceLanguageFor('en'), 'en');
-    for (final other in const ['es', 'ar', 'fr', 'hi', 'pt']) {
+    expect(LanguageService.interfaceLanguageFor('ar'), 'ar');
+    for (final other in const ['es', 'fr', 'hi', 'pt']) {
       expect(LanguageService.interfaceLanguageFor(other), 'en',
           reason: '$other must fall back to the English interface');
       expect(LanguageService.isSubtitleOnly(other), isTrue);
     }
     expect(LanguageService.isSubtitleOnly('en'), isFalse);
     expect(LanguageService.isSubtitleOnly('zh'), isFalse);
+    expect(LanguageService.isSubtitleOnly('ar'), isFalse);
   });
 
   test('a Spanish pick keeps English text and is saved for subtitles',
@@ -74,12 +77,21 @@ void main() {
   });
 
   test('a saved non-interface language loads as English text', () async {
+    SharedPreferences.setMockInitialValues({'app_locale': 'es'});
+    final provider = LocaleProvider();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(provider.preferredLanguage, 'es');
+    expect(provider.locale?.languageCode, 'en');
+  });
+
+  test('a saved Arabic preference loads as the Arabic interface', () async {
     SharedPreferences.setMockInitialValues({'app_locale': 'ar'});
     final provider = LocaleProvider();
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
     expect(provider.preferredLanguage, 'ar');
-    expect(provider.locale?.languageCode, 'en');
+    expect(provider.locale?.languageCode, 'ar');
   });
 
   test('a language saved by an older build still resolves', () async {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../l10n/app_localizations.dart';
+
 /// A gold coin glyph used across the Rewards UI and header chip.
 class CoinGlyph extends StatelessWidget {
   const CoinGlyph({super.key, this.size = 20});
@@ -82,7 +84,9 @@ class _CoinBalanceHeaderState extends State<CoinBalanceHeader>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            widget.label,
+            widget.label == 'Your coins'
+                ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).coinYourCoins
+                : widget.label,
             style: TextStyle(
               color: const Color(0xFFFFCC80),
               fontSize: 10.sp,

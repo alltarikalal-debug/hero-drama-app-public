@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
+
+
 /// Type-to-confirm delete-account dialog.
 ///
 /// The confirm button stays disabled until the user types `DELETE`.
@@ -65,27 +68,24 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return AlertDialog(
       icon: const Icon(Icons.warning_amber_rounded, color: Color(0xFFE53935)),
-      title: const Text('Delete account?'),
+      title: Text(l10n.deleteAccountDialogTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'This permanently deletes your account, coins, watch history '
-            'and subscription data. This cannot be undone.\n\n'
-            'Type DELETE to confirm.',
-          ),
+          Text(l10n.deleteAccountWarningText),
           const SizedBox(height: 16),
           TextField(
             key: const ValueKey('delete_confirm_field'),
             controller: _confirmController,
             autocorrect: false,
             textCapitalization: TextCapitalization.characters,
-            decoration: const InputDecoration(
-              labelText: 'Type DELETE',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l10n.deleteAccountTypeDelete,
+              border: const OutlineInputBorder(),
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -95,9 +95,9 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
               key: const ValueKey('delete_password_field'),
               controller: _passwordController,
               obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Password (email accounts)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.deleteAccountPasswordLabel,
+                border: const OutlineInputBorder(),
               ),
             ),
           ],
@@ -106,7 +106,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         ElevatedButton(
           key: const ValueKey('delete_confirm_button'),
@@ -122,7 +122,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                   child: CircularProgressIndicator(
                       strokeWidth: 2, color: Colors.white),
                 )
-              : const Text('Delete account'),
+              : Text(l10n.deleteAccountConfirmButton),
         ),
       ],
     );

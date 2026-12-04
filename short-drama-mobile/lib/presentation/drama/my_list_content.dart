@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/drama/content_type.dart';
 import '../../models/drama/watch_history_model.dart';
 import '../../providers/drama/drama_providers.dart';
@@ -87,13 +88,21 @@ class _MyListContentState extends ConsumerState<MyListContent> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(label.toUpperCase(),
-                style: TextStyle(
-                    color:
-                        active ? textColor : textColor.withValues(alpha: 0.5),
-                    fontSize: active ? 12.5.sp : 12.sp,
-                    fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-                    letterSpacing: 0.3)),
+            // The label scales down before it can ever push the tab row
+            // past the screen edge (V2 audit D7: the row overflowed by
+            // 136 px at 390 dp). The FittedBox only shrinks; at widths
+            // where the label fits, the layout is unchanged.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label.toUpperCase(),
+                  style: TextStyle(
+                      color: active
+                          ? textColor
+                          : textColor.withValues(alpha: 0.5),
+                      fontSize: active ? 12.5.sp : 12.sp,
+                      fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                      letterSpacing: 0.3)),
+            ),
             SizedBox(height: 0.5.h),
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
@@ -113,9 +122,21 @@ class _MyListContentState extends ConsumerState<MyListContent> {
       padding: EdgeInsets.symmetric(horizontal: 4.w),
       child: Row(
         children: [
-          tab('Recently Watched', MyListTab.recentlyWatched),
+          // Flex caps sized to the labels (16 vs 13 chars): each tab may
+          // use up to its share of the row and no more, so the pair can
+          // never overflow the row (D7); with loose fit, narrower content
+          // keeps its natural size and the old left-aligned layout.
+          Flexible(
+            flex: 16,
+            fit: FlexFit.loose,
+            child: tab((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).myListRecentlyWatched, MyListTab.recentlyWatched),
+          ),
           SizedBox(width: 6.w),
-          tab('My Collection', MyListTab.collection),
+          Flexible(
+            flex: 13,
+            fit: FlexFit.loose,
+            child: tab((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).myListCollection, MyListTab.collection),
+          ),
         ],
       ),
     );
@@ -204,7 +225,8 @@ class _MyListContentState extends ConsumerState<MyListContent> {
             .where((e) => !_removedHistoryIds.contains(e.series.id))
             .toList();
         if (visible.isEmpty) {
-          return _empty('Nothing watched yet', 'Start a drama to see it here');
+          return _empty((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).myListNothingWatched,
+              (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).myListStartDramaHint);
         }
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final textColor =
@@ -261,8 +283,8 @@ class _MyListContentState extends ConsumerState<MyListContent> {
       onRefresh: () => ref.refresh(myListProvider.future),
       builder: (context, series) {
         if (series.isEmpty) {
-          return _empty('Your collection is empty',
-              'Tap "My List" on any drama to save it');
+          return _empty((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).myListCollectionEmpty,
+              (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).myListSaveHint);
         }
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 3.h),

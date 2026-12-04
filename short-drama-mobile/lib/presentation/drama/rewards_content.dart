@@ -1,4 +1,5 @@
 import 'daily_hub.dart';
+import '../../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import '../character/widgets/character_companion.dart';
 import 'package:flutter/services.dart';
@@ -68,6 +69,7 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final async = ref.watch(rewardsProvider);
     final isPro =
         TestFlags.forceProForTest || context.watch<UserProvider>().isPro;
@@ -113,10 +115,10 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                   BubbleKeepOutZone(
                       child: CoinBalanceHeader(balance: state.coinBalance)),
                   const ThiefCard(),
-                  const CharacterBanner(
+                  CharacterBanner(
                       pose: 'celebrate',
                       height: 140,
-                      message: 'Keep your streak going to open the chest.'),
+                      message: l10n.rewardsStreakChestMessage),
                   SizedBox(height: 1.6.h),
                   BubbleKeepOutZone(
                     child: StreakLevelHeader(
@@ -151,7 +153,7 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                       if (!context.mounted) return;
                       if (!earned) {
                         showTopToastInfo(
-                            context, 'Ad not available, try again later');
+                            context, l10n.rewardsAdUnavailable);
                         return;
                       }
                       final coins = (await DramaService.instance
@@ -160,10 +162,10 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                       if (!context.mounted) return;
                       if (coins != null) {
                         _celebrate();
-                        showTopToastSuccess(context, '+$coins bonus coins!');
+                        showTopToastSuccess(context, l10n.rewardsBonusCoins(coins));
                         context.read<UserProvider>().refreshUserInBackground();
                       } else {
-                        showTopToastInfo(context, 'Daily bonus limit reached');
+                        showTopToastInfo(context, l10n.rewardsDailyBonusLimit);
                       }
                       await refresh();
                     },
@@ -178,9 +180,9 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                     ),
                     SizedBox(height: 1.h),
                   ],
-                  const DramaSectionHeader(
-                      title: 'Starter tasks',
-                      subtitle: 'Complete once for bonus coins'),
+                  DramaSectionHeader(
+                      title: l10n.rewardsStarterTasks,
+                      subtitle: l10n.rewardsStarterTasksSubtitle),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 4.w),
                     child: Column(
@@ -195,12 +197,12 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                               if (!context.mounted) return;
                               if (coins != null) {
                                 _celebrate();
-                                showTopToastSuccess(context, '+$coins coins!');
+                                showTopToastSuccess(context, l10n.rewardsCoinsEarned(coins));
                                 context
                                     .read<UserProvider>()
                                     .refreshUserInBackground();
                               } else {
-                                showTopToastInfo(context, 'Already completed');
+                                showTopToastInfo(context, l10n.rewardsAlreadyCompleted);
                               }
                               await refresh();
                             },
@@ -214,9 +216,9 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                   ],
                   if (seriesTasks.isNotEmpty) ...[
                     SizedBox(height: 1.h),
-                    const DramaSectionHeader(
-                        title: 'Series Rewards',
-                        subtitle: 'Keep watching to earn more coins'),
+                    DramaSectionHeader(
+                        title: l10n.rewardsSeriesRewards,
+                        subtitle: l10n.rewardsSeriesRewardsSubtitle),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4.w),
                       child: Column(
@@ -234,12 +236,12 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                                 if (coins != null) {
                                   _celebrate();
                                   showTopToastSuccess(
-                                      context, '+$coins coins!');
+                                      context, l10n.rewardsCoinsEarned(coins));
                                   context
                                       .read<UserProvider>()
                                       .refreshUserInBackground();
                                 } else {
-                                  showTopToastInfo(context, 'Already claimed');
+                                  showTopToastInfo(context, l10n.rewardsAlreadyClaimed);
                                 }
                                 await refresh();
                               },
@@ -253,15 +255,15 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                       state.wheel.enabled &&
                       state.wheel.segments.isNotEmpty) ...[
                     SizedBox(height: 1.h),
-                    const DramaSectionHeader(
-                        title: 'Lucky Wheel',
-                        subtitle: 'Spin daily for bonus coins'),
+                    DramaSectionHeader(
+                        title: l10n.rewardsLuckyWheel,
+                        subtitle: l10n.rewardsLuckyWheelSubtitle),
                     WheelWidget(
                       wheel: state.wheel,
                       onWin: (coins) {
                         _celebrate();
                         showTopToastSuccess(
-                            context, '+$coins coins from the wheel!');
+                            context, l10n.rewardsWheelCoins(coins));
                         context.read<UserProvider>().refreshUserInBackground();
                       },
                       onRefresh: refresh,
@@ -269,9 +271,9 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                   ],
                   if (config.feature('chests') && state.chests.isNotEmpty) ...[
                     SizedBox(height: 1.h),
-                    const DramaSectionHeader(
-                        title: 'Treasure Chests',
-                        subtitle: 'Watch episodes to unlock chests'),
+                    DramaSectionHeader(
+                        title: l10n.rewardsTreasureChests,
+                        subtitle: l10n.rewardsTreasureChestsSubtitle),
                     ChestRow(
                       chests: state.chests,
                       onClaim: (chest) async {
@@ -281,12 +283,12 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                         if (!context.mounted) return;
                         if (coins != null) {
                           _celebrate();
-                          showTopToastSuccess(context, '+$coins coins!');
+                          showTopToastSuccess(context, l10n.rewardsCoinsEarned(coins));
                           context
                               .read<UserProvider>()
                               .refreshUserInBackground();
                         } else {
-                          showTopToastInfo(context, 'Chest not ready yet');
+                          showTopToastInfo(context, l10n.rewardsChestNotReady);
                         }
                         await refresh();
                       },
@@ -295,9 +297,9 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                   if (config.feature('watch_time') &&
                       state.watchTime.enabled) ...[
                     SizedBox(height: 1.h),
-                    const DramaSectionHeader(
-                        title: 'Watch Time Rewards',
-                        subtitle: 'Earn coins just for watching'),
+                    DramaSectionHeader(
+                        title: l10n.rewardsWatchTime,
+                        subtitle: l10n.rewardsWatchTimeSubtitle),
                     _WatchTimeCard(
                       watchTime: state.watchTime,
                       onClaim: () async {
@@ -307,12 +309,12 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                         if (!context.mounted) return;
                         if (coins != null) {
                           _celebrate();
-                          showTopToastSuccess(context, '+$coins coins!');
+                          showTopToastSuccess(context, l10n.rewardsCoinsEarned(coins));
                           context
                               .read<UserProvider>()
                               .refreshUserInBackground();
                         } else {
-                          showTopToastInfo(context, 'Nothing to claim yet');
+                          showTopToastInfo(context, l10n.rewardsNothingToClaim);
                         }
                         await refresh();
                       },
@@ -328,9 +330,9 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                   ],
                   if (config.feature('referrals')) ...[
                     SizedBox(height: 1.h),
-                    const DramaSectionHeader(
-                        title: 'Invite Friends',
-                        subtitle: 'Share your code, both of you earn coins'),
+                    DramaSectionHeader(
+                        title: l10n.rewardsInviteFriends,
+                        subtitle: l10n.rewardsInviteFriendsSubtitle),
                     _ReferralCard(
                       referralCode: state.referralCode,
                       controller: _referralController,
@@ -350,12 +352,12 @@ class _RewardsContentState extends ConsumerState<RewardsContent> {
                           _celebrate();
                           _referralController.clear();
                           showTopToastSuccess(
-                              context, '+$coins referral bonus coins!');
+                              context, l10n.rewardsReferralBonus(coins));
                           context
                               .read<UserProvider>()
                               .refreshUserInBackground();
                         } else {
-                          showTopToastInfo(context, 'Invalid referral code');
+                          showTopToastInfo(context, l10n.rewardsInvalidReferral);
                         }
                         await refresh();
                       },
@@ -399,7 +401,7 @@ class _StreakRiskBanner extends StatelessWidget {
             SizedBox(width: 2.w),
             Expanded(
               child: Text(
-                'Your streak ends today — check in below to keep it alive!',
+                (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).rewardsStreakRisk,
                 style: TextStyle(
                   color: Theme.of(context).brightness == Brightness.dark
                       ? Colors.white
@@ -443,7 +445,7 @@ class _EventBanner extends StatelessWidget {
             SizedBox(width: 2.w),
             Expanded(
               child: Text(
-                '${event.name} — rewards ×$multiplierLabel!',
+                (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).rewardsEventBanner(event.name, multiplierLabel),
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 10.5.sp,
@@ -485,6 +487,7 @@ class _WatchTimeCardState extends State<_WatchTimeCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final watchTime = widget.watchTime;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor =
@@ -508,7 +511,7 @@ class _WatchTimeCardState extends State<_WatchTimeCard> {
               Icon(Icons.schedule, color: AppTheme.accentBlue, size: 5.5.w),
               SizedBox(width: 2.w),
               Text(
-                '${watchTime.minutesToday} min watched today',
+                l10n.rewardsMinWatchedToday(watchTime.minutesToday),
                 style: TextStyle(
                   color: textColor,
                   fontSize: 11.sp,
@@ -517,7 +520,7 @@ class _WatchTimeCardState extends State<_WatchTimeCard> {
               ),
               const Spacer(),
               Text(
-                '${watchTime.claimedCoinsToday}/${watchTime.dailyCapCoins} today',
+                l10n.rewardsTodayProgress(watchTime.claimedCoinsToday, watchTime.dailyCapCoins),
                 style: TextStyle(color: subColor, fontSize: 8.5.sp),
               ),
             ],
@@ -535,8 +538,7 @@ class _WatchTimeCardState extends State<_WatchTimeCard> {
             ),
             SizedBox(height: 0.5.h),
             Text(
-              '${watchTime.minutesIntoCurrentBlock}/${watchTime.blockMinutes} min '
-              'toward the next +${watchTime.coinsPerBlock} coins',
+              l10n.rewardsWatchProgress(watchTime.minutesIntoCurrentBlock, watchTime.blockMinutes, watchTime.coinsPerBlock),
               style: TextStyle(color: subColor, fontSize: 8.5.sp),
             ),
           ],
@@ -556,8 +558,8 @@ class _WatchTimeCardState extends State<_WatchTimeCard> {
               ),
               child: Text(
                 canClaim
-                    ? 'Claim ${watchTime.claimableCoins} coins'
-                    : 'No coins to claim yet',
+                    ? l10n.rewardsClaimCoins(watchTime.claimableCoins)
+                    : l10n.rewardsNoCoinsToClaim,
                 style:
                     TextStyle(fontSize: 10.5.sp, fontWeight: FontWeight.w800),
               ),
@@ -592,6 +594,7 @@ class _ReferralCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor =
         isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
@@ -609,7 +612,7 @@ class _ReferralCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Your referral code',
+            l10n.rewardsYourReferralCode,
             style: TextStyle(color: subColor, fontSize: 9.5.sp),
           ),
           SizedBox(height: 0.7.h),
@@ -621,7 +624,7 @@ class _ReferralCard extends StatelessWidget {
                     await Clipboard.setData(ClipboardData(text: referralCode));
                     if (!context.mounted) return;
                     HapticsService.instance.light();
-                    showTopToastSuccess(context, 'Referral code copied');
+                    showTopToastSuccess(context, l10n.rewardsReferralCopied);
                   },
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.1.h),
@@ -650,7 +653,7 @@ class _ReferralCard extends StatelessWidget {
           ),
           SizedBox(height: 1.4.h),
           Text(
-            'Have a friend\'s code?',
+            l10n.rewardsHaveFriendCode,
             style: TextStyle(color: subColor, fontSize: 9.5.sp),
           ),
           SizedBox(height: 0.7.h),
@@ -662,7 +665,7 @@ class _ReferralCard extends StatelessWidget {
                   textCapitalization: TextCapitalization.characters,
                   style: TextStyle(color: textColor, fontSize: 11.sp),
                   decoration: InputDecoration(
-                    hintText: 'Enter code',
+                    hintText: l10n.rewardsEnterCode,
                     hintStyle: TextStyle(color: subColor, fontSize: 11.sp),
                     isDense: true,
                     contentPadding:
@@ -695,7 +698,7 @@ class _ReferralCard extends StatelessWidget {
                         ),
                       )
                     : Text(
-                        'Apply',
+                        l10n.rewardsApply,
                         style: TextStyle(
                             fontSize: 10.5.sp, fontWeight: FontWeight.w800),
                       ),
@@ -708,9 +711,8 @@ class _ReferralCard extends StatelessWidget {
             SizedBox(height: 1.h),
             Text(
               applyBy!.isAfter(DateTime.now())
-                  ? 'Codes can be applied within 24 hours of sign-up — '
-                      'until ${_fmtDeadline(applyBy!)}.'
-                  : 'The 24-hour window to apply a code has closed.',
+                  ? l10n.rewardsReferralWindowOpen(_fmtDeadline(applyBy!))
+                  : l10n.rewardsReferralWindowClosed,
               style: TextStyle(color: subColor, fontSize: 9.sp),
             ),
           ],

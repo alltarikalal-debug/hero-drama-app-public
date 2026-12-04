@@ -135,32 +135,35 @@ class HeroConfig {
 
   /// Label for a sort key, shown on the chips.
   static String searchSortLabel(String key) => switch (key) {
-        'newest' => 'Newest',
-        'rating' => 'Top rated',
-        'views' => 'Most watched',
-        _ => 'Best match',
+        'newest' => zt('最新', 'Newest'),
+        'rating' => zt('评分最高', 'Top rated'),
+        'views' => zt('观看最多', 'Most watched'),
+        _ => zt('最佳匹配', 'Best match'),
       };
 
   // ---- Network states (dashboard: Hero settings > network) ----
   /// Shown instead of an empty screen when the phone has no connection.
   static String get networkOfflineTitle =>
-      _str(_sec('network'), 'offlineTitle', 'No internet connection');
+      _str(_sec('network'), 'offlineTitle', zt('无网络连接', 'No internet connection'));
   static String get networkOfflineBody => _str(_sec('network'), 'offlineBody',
-      'Check your connection, then tap Retry. Your coins and progress are safe.');
+      zt('请检查网络连接，然后点“重试”。你的金币和进度都是安全的。',
+          'Check your connection, then tap Retry. Your coins and progress are safe.'));
 
   /// Shown when a request keeps timing out (slow mobile data, weak Wi-Fi).
   static String get networkSlowTitle =>
-      _str(_sec('network'), 'slowTitle', 'Slow connection');
+      _str(_sec('network'), 'slowTitle', zt('网络连接较慢', 'Slow connection'));
   static String get networkSlowBody => _str(_sec('network'), 'slowBody',
-      'This is taking too long. Try again where the signal is better.');
+      zt('加载时间太长了。请到信号更好的地方再试一次。',
+          'This is taking too long. Try again where the signal is better.'));
 
   /// Shown when the server itself answered with an error.
   static String get networkServerTitle =>
-      _str(_sec('network'), 'serverTitle', 'We could not load this');
+      _str(_sec('network'), 'serverTitle', zt('加载失败', 'We could not load this'));
   static String get networkServerBody => _str(_sec('network'), 'serverBody',
-      'Something went wrong on our side. Try again in a moment.');
+      zt('我们这边出了点问题。请稍后再试。',
+          'Something went wrong on our side. Try again in a moment.'));
   static String get networkRetryLabel =>
-      _str(_sec('network'), 'retryLabel', 'Retry');
+      _str(_sec('network'), 'retryLabel', zt('重试', 'Retry'));
 
   /// A request still running after this many seconds is reported as slow.
   static int get networkSlowSeconds =>
@@ -326,7 +329,7 @@ class HeroConfig {
   static String get shareBase =>
       _str(_sec('share'), 'baseUrl', 'https://www.herodramaapp.com');
   static String get shareText =>
-      _str(_sec('share'), 'text', 'Watch this on HERO Drama');
+      _str(_sec('share'), 'text', zt('在 HERO Drama 观看', 'Watch this on HERO Drama'));
 
   // ---- Notifications (types switchable from the dashboard) ----
   /// OneSignal app id from the dashboard (`hero.push.appId`); used when the app config and remote config have none.

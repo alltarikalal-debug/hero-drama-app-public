@@ -2,6 +2,7 @@ import '../core/zt.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
+import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:provider/provider.dart';
@@ -548,7 +549,7 @@ class _BubbleLayerState extends State<BubbleLayer>
                 top: p.dy,
                 child: Semantics(
                   button: true,
-                  label: 'Bubble ${b.series.title}',
+                  label: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).bubbleSemanticsLabel(b.series.title),
                   child: GestureDetector(
                     key: ValueKey('bubble-${b.series.id}'),
                     behavior: HitTestBehavior.opaque,
@@ -592,7 +593,7 @@ class _BubbleLayerState extends State<BubbleLayer>
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Watch ${b.series.title} \u203A',
+                            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).bubbleWatchTitle(b.series.title),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(

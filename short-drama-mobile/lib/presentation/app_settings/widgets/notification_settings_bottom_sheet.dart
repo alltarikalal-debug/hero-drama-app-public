@@ -7,6 +7,14 @@ import '../../../l10n/app_localizations.dart';
 import '../../../services/account_service.dart';
 import '../../../services/onesignal_service.dart';
 
+/// D4 hardening (V2 audit): never force-unwrap the localization lookup on
+/// the settings path — fall back to English via the generated lookup when
+/// the active locale lacks ARB coverage.
+AppLocalizations _safeL10n(BuildContext context) =>
+    AppLocalizations.of(context) ??
+    lookupAppLocalizations(const Locale('en'));
+
+
 class NotificationSettingsBottomSheet extends StatefulWidget {
   const NotificationSettingsBottomSheet({super.key});
 
@@ -94,7 +102,7 @@ class _NotificationSettingsBottomSheetState
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _safeL10n(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dividerColor = isDark ? AppTheme.dividerDark : AppTheme.dividerLight;
     final primaryText =

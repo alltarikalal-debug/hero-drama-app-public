@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 import '../../../theme/world_theme.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../models/drama/sponsor_model.dart';
 import '../../../providers/drama/drama_providers.dart';
 import '../../../services/app_config_service.dart';
@@ -150,7 +151,7 @@ class _PromoBannerState extends ConsumerState<PromoBanner> {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                         color: Colors.white70, fontSize: 9.sp)),
-                              Text('Ad',
+                              Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).promoAdLabel,
                                   style: TextStyle(
                                       color: Colors.white38, fontSize: 8.sp)),
                             ],

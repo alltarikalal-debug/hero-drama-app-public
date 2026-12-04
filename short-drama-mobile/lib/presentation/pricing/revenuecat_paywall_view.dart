@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/zt.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/legal_url_launcher.dart';
 import '../../services/paywall_preload_service.dart';
 import '../../services/revenuecat_service.dart';
-import '../../services/user_provider.dart';
+import '../../providers/app/user_provider.dart';
 import '../../services/marketing/marketing_event_names.dart';
 import '../../services/marketing/marketing_funnel_events.dart';
 import '../../services/auth/auth_service.dart';
@@ -108,7 +109,7 @@ class _RevenueCatPaywallViewState extends State<RevenueCatPaywallView> {
 
       if (mounted) {
         showTopToastSuccess(
-            context, 'Purchase successful! Pro features unlocked.',
+            context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).paywallPurchaseSuccess,
             useOverlay: true);
         widget.onPurchaseComplete?.call();
         if (widget.onPurchaseComplete == null &&
@@ -122,7 +123,8 @@ class _RevenueCatPaywallViewState extends State<RevenueCatPaywallView> {
 
       if (mounted) {
         showTopToastError(
-            context, 'Purchase completed but error saving data: $e');
+            context,
+            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).paywallPurchaseSaveError('$e'));
       }
     }
   }
@@ -158,6 +160,9 @@ class _RevenueCatPaywallViewState extends State<RevenueCatPaywallView> {
                 children: [
                   Text(
                     message,
+                    // LTR copy: keep its punctuation at its own end of the
+                    // line under an RTL locale (V2 audit D5).
+                    textDirection: textDirectionFor(message),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: AppTheme.textPrimaryDark,
@@ -176,7 +181,8 @@ class _RevenueCatPaywallViewState extends State<RevenueCatPaywallView> {
                         Navigator.of(context).pop();
                       }
                     },
-                    child: const Text('Continue to the app'),
+                    child:
+                        Text(l10n?.paywallContinueToApp ?? 'Continue to the app'),
                   ),
                   const SizedBox(height: 8),
                   Wrap(

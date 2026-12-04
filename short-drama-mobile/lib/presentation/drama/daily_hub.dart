@@ -2,6 +2,7 @@ import '../../core/zt.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../models/drama/genre_model.dart';
 import '../../models/drama/series_model.dart';
 import '../../services/app_config_service.dart';
@@ -201,8 +202,8 @@ class _DailyHubCardState extends State<DailyHubCard> {
                   color: gold, fontWeight: FontWeight.w700, fontSize: 15)),
           const SizedBox(height: 6),
           Text(
-              'Finish 3 series in "$qg" this week  ($_qn/3)'
-              '${_classic(context) ? '' : '  +60 XP'}',
+              (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).dailyQuestFinish(qg, _qn) +
+                  (_classic(context) ? '' : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).dailyQuestXpBonus),
               key: const Key('quest_text'),
               softWrap: true,
               style: const TextStyle(color: Colors.white, fontSize: 13)),
@@ -225,7 +226,7 @@ class _DailyHubCardState extends State<DailyHubCard> {
             child: Text(zt('品味测试  Which world suits you? (5 questions)',
                 'Which world suits you? (5 questions)')),
           ),
-        Text('Peak hour today: $peak:00 to ${peak + 1}:00, watch points x2',
+        Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).dailyPeakHour(peak, peak + 1),
             key: const Key('peak_text'),
             style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
       ]),

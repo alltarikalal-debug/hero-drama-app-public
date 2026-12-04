@@ -1,3 +1,4 @@
+import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
@@ -136,7 +137,7 @@ class _WorldCup26BadgeState extends State<WorldCup26Badge>
               Text('⚽', style: TextStyle(fontSize: 8.sp, height: 1)),
               SizedBox(width: 1.2.w),
               Text(
-                "Cup '26",
+                (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).worldCup26Badge,
                 style: TextStyle(
                   color: textColor,
                   fontSize: 8.sp,

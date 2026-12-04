@@ -9,12 +9,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
+import '../../l10n/app_localizations.dart';
 import '../../core/hero_config.dart';
 import '../../widgets/network_state_view.dart';
 import '../../providers/drama/drama_providers.dart';
 import 'drama_navigation.dart';
 import 'widgets/series_poster_card.dart';
-import '../../l10n/app_localizations.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -104,8 +104,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       key: const Key('search_try_section'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (genres.isNotEmpty) group(AppLocalizations.of(context)!.searchBrowseGenres, genres.toList()),
-        if (titles.isNotEmpty) group(AppLocalizations.of(context)!.searchTryTitle, titles),
+        if (genres.isNotEmpty)
+          group((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).searchBrowseGenres,
+              genres.toList()),
+        if (titles.isNotEmpty)
+          group((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).searchTryTitle, titles),
       ],
     );
   }
@@ -203,7 +206,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       textInputAction: TextInputAction.search,
                       style: TextStyle(color: textColor, fontSize: 11.sp),
                       decoration: InputDecoration(
-                        hintText: AppLocalizations.of(context)!.searchHint,
+                        hintText: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).searchHint,
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffixIcon: _controller.text.isEmpty
                             ? null
@@ -239,19 +242,21 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           key: const Key('surprise_me_button'),
                           onPressed: _surprise,
                           icon: const Icon(Icons.casino_rounded),
-                          label: Text(AppLocalizations.of(context)!.searchSurpriseMe),
+                          label:
+                              Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).searchSurpriseMe),
                         ),
                         SizedBox(height: 2.h),
                         if (_recent.isNotEmpty) ...[
                           Row(children: [
-                            Text(AppLocalizations.of(context)!.searchRecent,
+                            Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).searchRecent,
                                 style: TextStyle(
                                     color: textColor,
                                     fontWeight: FontWeight.w700)),
                             const Spacer(),
                             TextButton(
                                 onPressed: _clearRecent,
-                                child: Text(AppLocalizations.of(context)!.searchClear)),
+                                child: Text(
+                                    (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).searchClear)),
                           ]),
                           Wrap(spacing: 2.w, children: [
                             for (final r in _recent)
@@ -261,7 +266,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         ] else
                           Center(
                             child: Text(
-                              'Find your next binge',
+                              (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).searchFindNextBinge,
                               style: TextStyle(
                                   color: textColor.withValues(alpha: 0.5),
                                   fontSize: 11.sp),
@@ -295,7 +300,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                       EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 4.h),
                                   children: [
                                     Center(
-                                      child: Text(AppLocalizations.of(context)!.searchNoResults(query),
+                                      child: Text(
+                                          (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')))
+                                              .searchNoResults(query),
                                           style: TextStyle(
                                               color: textColor.withValues(
                                                   alpha: 0.6))),

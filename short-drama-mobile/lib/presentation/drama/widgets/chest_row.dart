@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../models/drama/reward_models.dart';
 
 /// Horizontal row of milestone treasure chests.
@@ -94,7 +95,7 @@ class _ChestCardState extends State<_ChestCard> {
             Icon(icon, color: iconColor, size: 8.w),
             SizedBox(height: 0.7.h),
             Text(
-              '+${chest.coins} coins',
+              (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).chestCoins(chest.coins),
               style: TextStyle(
                 color: textColor,
                 fontSize: 10.5.sp,
@@ -103,7 +104,7 @@ class _ChestCardState extends State<_ChestCard> {
             ),
             SizedBox(height: 0.3.h),
             if (chest.claimed)
-              Text('Claimed',
+              Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).rewardClaimed,
                   style: TextStyle(color: subColor, fontSize: 8.5.sp))
             else if (claimable)
               SizedBox(
@@ -119,7 +120,7 @@ class _ChestCardState extends State<_ChestCard> {
                     ),
                   ),
                   child: Text(
-                    'Claim',
+                    (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).rewardClaim,
                     style:
                         TextStyle(fontSize: 9.sp, fontWeight: FontWeight.w800),
                   ),
@@ -127,7 +128,7 @@ class _ChestCardState extends State<_ChestCard> {
               )
             else
               Text(
-                'Watch ${chest.threshold} episodes',
+                (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).chestWatchEpisodes(chest.threshold),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: subColor, fontSize: 8.5.sp),
               ),

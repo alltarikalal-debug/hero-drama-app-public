@@ -4,8 +4,9 @@ import 'package:sizer/sizer.dart';
 
 import '../../../services/marketing/marketing_event_names.dart';
 import '../../../services/paywall_preload_service.dart';
-import '../../../services/user_provider.dart';
+import '../../../providers/app/user_provider.dart';
 import '../../../widgets/discount_offer.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../theme/app_theme.dart';
 import '../../../theme/world_theme.dart';
 import '../../pricing/shared/paywall_packages.dart';
@@ -63,7 +64,7 @@ class RewardsPremiumBanner extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Premium Member',
+                    (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).premiumMember,
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 13.sp,
@@ -72,7 +73,7 @@ class RewardsPremiumBanner extends StatelessWidget {
                   ),
                   SizedBox(height: 0.3.h),
                   Text(
-                    'Unlock the full drama experience',
+                    (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).premiumUnlockFull,
                     style: TextStyle(
                       color: const Color(0xFFFFCC80),
                       fontSize: 9.5.sp,
@@ -82,7 +83,7 @@ class RewardsPremiumBanner extends StatelessWidget {
                   if (yearly != null) ...[
                     SizedBox(height: 0.7.h),
                     Text(
-                      '$yearly/year',
+                      (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).premiumPerYear(yearly),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 10.sp,

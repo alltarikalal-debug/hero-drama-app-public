@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../services/api/api_client.dart';
 
 /// Star rating + comments for a series. Talks to:
@@ -55,9 +56,7 @@ class _SeriesFeedbackState extends State<SeriesFeedback> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text(
-                  'Could not save your rating. Please sign in and try again.')),
+          SnackBar(content: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).feedbackRatingSaveFailed)),
         );
       }
     } finally {
@@ -85,8 +84,8 @@ class _SeriesFeedbackState extends State<SeriesFeedback> {
       children: [
         Text(
           _avg == null
-              ? 'Rate this series'
-              : 'Rating ${_avg!.toStringAsFixed(1)} ($_count)',
+              ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).feedbackRateThisSeries
+              : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).feedbackRatingSummary(_avg!.toStringAsFixed(1), _count),
           style: TextStyle(color: c, fontWeight: FontWeight.w600, fontSize: 15),
         ),
         const SizedBox(height: 6),
@@ -113,7 +112,7 @@ class _SeriesFeedbackState extends State<SeriesFeedback> {
                 onPressed: _openComments,
                 icon:
                     Icon(Icons.chat_bubble_outline_rounded, color: c, size: 18),
-                label: Text('Comments', style: TextStyle(color: c)),
+                label: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).feedbackComments, style: TextStyle(color: c)),
               ),
           ],
         ),
@@ -172,7 +171,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Could not load comments';
+        _error = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).feedbackCommentsLoadFailed;
       });
     }
   }
@@ -189,9 +188,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text(
-                  'Could not post your comment. Please sign in and try again.')),
+          SnackBar(content: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).feedbackCommentPostFailed)),
         );
       }
     } finally {
@@ -216,7 +213,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
         child: Column(
           children: [
             const SizedBox(height: 12),
-            const Text('Comments',
+            Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).feedbackComments,
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             const Divider(),
             Expanded(
@@ -225,8 +222,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                   : _error != null
                       ? Center(child: Text(_error!))
                       : _items.isEmpty
-                          ? const Center(
-                              child: Text('No comments yet. Be the first.'))
+                          ? Center(child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).feedbackNoComments))
                           : ListView.builder(
                               itemCount: _items.length,
                               itemBuilder: (_, i) {
@@ -234,7 +230,8 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                                 final mine = it['mine'] == true;
                                 return ListTile(
                                   title: Text(
-                                      (it['userName'] as String?) ?? 'Viewer'),
+                                      (it['userName'] as String?) ??
+                                          (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).feedbackViewer),
                                   subtitle: Text((it['body'] as String?) ?? ''),
                                   trailing: mine
                                       ? IconButton(
@@ -256,8 +253,8 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                     child: TextField(
                       controller: _controller,
                       maxLength: 500,
-                      decoration: const InputDecoration(
-                        hintText: 'Write a comment',
+                      decoration: InputDecoration(
+                        hintText: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).feedbackWriteComment,
                         counterText: '',
                       ),
                       onSubmitted: (_) => _send(),

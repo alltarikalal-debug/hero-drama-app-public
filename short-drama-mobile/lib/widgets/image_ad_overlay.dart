@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -197,7 +198,7 @@ class _ImageAdOverlayState extends State<ImageAdOverlay> {
                             : Navigator.of(context).pop(),
                         icon: const Icon(Icons.close_rounded, size: 20),
                         // A word, not just an icon: nobody has to recognise it.
-                        label: const Text('Close',
+                        label: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).paywallClose,
                             style: TextStyle(
                                 fontSize: 16, fontWeight: FontWeight.w700)),
                       )
@@ -208,7 +209,7 @@ class _ImageAdOverlayState extends State<ImageAdOverlay> {
                         decoration: BoxDecoration(
                             color: Colors.black54,
                             borderRadius: BorderRadius.circular(16)),
-                        child: Text('Skip in $_left s',
+                        child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).imageAdSkipIn(_left),
                             style: const TextStyle(
                                 color: Colors.white, fontSize: 13)),
                       ),
@@ -218,7 +219,7 @@ class _ImageAdOverlayState extends State<ImageAdOverlay> {
                 // instead of in the corner's curve zone.
                 left: 22,
                 bottom: 22,
-                child: Text('Ad',
+                child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).promoAdLabel,
                     style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.8),
                         fontSize: 11)),

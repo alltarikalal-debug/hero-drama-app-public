@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../weather/widgets/weather_layer.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../models/drama/catalogue_facets.dart';
 import '../../services/drama/drama_service.dart';
 import '../../widgets/network_state_view.dart';
@@ -108,6 +109,7 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final f = _facets;
     return Theme(
       data: Theme.of(context).copyWith(
@@ -133,7 +135,7 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('What do you like?',
+                    child: Text(l10n.interestPickerTitle,
                         style: TextStyle(
                             color: Colors.white,
                             fontSize: 18.sp,
@@ -142,7 +144,7 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
                   TextButton(
                     key: const Key('interests_skip'),
                     onPressed: () => _finish(skip: true),
-                    child: const Text('Skip', style: TextStyle(color: Colors.white70)),
+                    child: Text(l10n.interestPickerSkip, style: const TextStyle(color: Colors.white70)),
                   ),
                 ],
               ),
@@ -151,7 +153,7 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
               padding: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.h),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Text('Pick a few genres and your shows come first on Discover.',
+                child: Text(l10n.interestPickerSubtitle,
                     style: TextStyle(color: Colors.white60, fontSize: 11.sp)),
               ),
             ),
@@ -173,7 +175,7 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
                       padding: EdgeInsets.symmetric(horizontal: 5.w),
                       children: [
                         SizedBox(height: 1.h),
-                        Text('Genres',
+                        Text(l10n.interestPickerGenres,
                             style: TextStyle(
                                 color: const Color(0xFFE8C65A),
                                 fontSize: 12.sp,
@@ -217,7 +219,7 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
                         ),
                         if (f.countries.length > 1) ...[
                           SizedBox(height: 2.h),
-                          Text('Country',
+                          Text(l10n.interestPickerCountry,
                               style: TextStyle(
                                   color: const Color(0xFFE8C65A),
                                   fontSize: 12.sp,
@@ -256,7 +258,9 @@ class _InterestPickerScreenState extends State<InterestPickerScreen> {
                   ),
                   onPressed: _saving ? null : () => _finish(),
                   child: Text(
-                      _genres.isEmpty ? 'Continue' : 'Continue with ${_genres.length}',
+                      _genres.isEmpty
+                          ? l10n.continueButton
+                          : l10n.interestPickerContinueWithCount(_genres.length),
                       style: const TextStyle(fontWeight: FontWeight.w800)),
                 ),
               ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/hero_config.dart';
 import '../../core/zt.dart';
+import '../../l10n/app_localizations.dart';
 import '../../services/arena/arena_social.dart';
 import '../../services/api/mock_api.dart';
 import '../../services/arena/arena_watch.dart';
@@ -367,8 +368,8 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
       if (mounted && gain > 0) {
         showTopToastInfo(
             context,
-            '+$gain power · ${ArenaWatchClock.instance.sessionViews()} '
-            'views this visit');
+            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).arenaWatchGainToast(
+                gain, ArenaWatchClock.instance.sessionViews()));
       }
     } finally {
       _opening = false;
@@ -502,12 +503,24 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
               // "simulated" line (screen pass, 1.1.9g).
               // Ladder and Groups add a card under the bars: take its height
               // out of the stage, or the screen grows past the fold again.
+              // The two constants are the MEASURED fixed heights (rendered
+              // at 390x844): 465 = every in-scroll row except the stage,
+              // including the 40 px bottom padding; 92 = the pinned CTA
+              // block below (6 + 58 + 6 + footer line + 12). They used to be
+              // 430/76 — 51 px short in total — so the stage ran long and
+              // the cheer row slid under the CTA (V2 audit D11).
               final cardH = _modeId == 'challenge' ? 0.0 : 68.0;
-              _stageH = (cs.maxHeight - 430 - cardH - 76).clamp(250.0, 400.0);
+              _stageH = (cs.maxHeight - 465 - cardH - 92).clamp(250.0, 400.0);
               return Column(children: [
-              Expanded(child: SingleChildScrollView(
+              Expanded(child: LayoutBuilder(
+                builder: (context, viewCs) => SingleChildScrollView(
               child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: cs.maxHeight),
+                // Min height = the scroll VIEWPORT's height, not the whole
+                // SafeArea height: the pinned CTA below takes its share of
+                // this column, and forcing the content to the full height
+                // pushed the last block (the cheer row) exactly that far
+                // below the fold, half-hidden behind the CTA (V2 audit D11).
+                constraints: BoxConstraints(minHeight: viewCs.maxHeight),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 4, 14, 40),
                   child: Column(children: [
@@ -590,7 +603,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                   ]),
                 ),
               ),
-              )),
+              ))),
               // Pinned: the watch CTA never scrolls away or sits under the system bar.
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),

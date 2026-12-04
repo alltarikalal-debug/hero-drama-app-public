@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/drama/cast_member.dart';
 import '../../models/drama/episode_model.dart';
 import '../../models/drama/season_model.dart';
@@ -146,8 +147,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
         child: Column(
           children: [
             _topBar(),
-            const Expanded(
-              child: Center(child: Text('Could not load this series')),
+            Expanded(
+              child: Center(child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailLoadFailed)),
             ),
           ],
         ),
@@ -185,7 +186,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
             controller: _scroll,
             padding: EdgeInsets.zero,
             children: [
-              _hero(s, episodes, isDark, resumeEp, resumeId),
+              _hero(s, episodes, isDark, resumeEp, resumeId,
+                  loading: loading),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 4.w),
                 child: Column(
@@ -193,12 +195,11 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                   children: [
                     SizedBox(height: 2.h),
                     _actionRow(s, isFav, isLiked, isFollowing),
-                    const CharacterBanner(
+                    CharacterBanner(
                         pose: 'watching',
                         height: 130,
-                        margin: EdgeInsets.fromLTRB(0, 40, 0, 4),
-                        message:
-                            'Pick an episode below. I will watch with you.'),
+                        margin: const EdgeInsets.fromLTRB(0, 40, 0, 4),
+                        message: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailCompanionMessage),
                     SizedBox(height: 2.h),
                     if (s.synopsis != null && s.synopsis!.isNotEmpty)
                       _synopsis(s, textColor),
@@ -266,7 +267,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
       );
 
   Widget _hero(SeriesModel s, List<EpisodeModel> episodes, bool isDark,
-      int? resumeEp, String? resumeId) {
+      int? resumeEp, String? resumeId,
+      {bool loading = false}) {
     // Item 10: blend the poster's dominant color into the page
     // background for the hero's fade-out base (plain background when
     // no palette is available).
@@ -274,6 +276,10 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
     final heroBase = _posterTint == null
         ? pageBg
         : Color.alphaBlend(_posterTint!.withValues(alpha: 0.45), pageBg);
+    final trialLabel = zt(
+        '试看 · 本地试播集：${s.totalEpisodes} 集，离线可播',
+        'Trial set: ${s.totalEpisodes} bundled '
+            'episode${s.totalEpisodes == 1 ? '' : 's'}, plays offline');
     return Stack(
       children: [
         // Item 11: Hero pair with the player's poster backdrop — the
@@ -390,10 +396,10 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                     padding: EdgeInsets.symmetric(
                         horizontal: 1.5.w, vertical: 0.3.h),
                     child: Text(
-                      zt(
-                          '试看 · 本地试播集：${s.totalEpisodes} 集，离线可播',
-                          'Trial set: ${s.totalEpisodes} bundled '
-                              'episode${s.totalEpisodes == 1 ? '' : 's'}, plays offline'),
+                      trialLabel,
+                      // Own-content direction, like the synopsis (D5): the
+                      // pill is LTR catalogue copy even in an RTL locale.
+                      textDirection: textDirectionFor(trialLabel),
                       style: TextStyle(
                         color: const Color(0xFFF5F0FF),
                         fontSize: 9.sp,
@@ -405,7 +411,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                 ),
               ],
               SizedBox(height: 1.5.h),
-              _playButton(s, episodes, resumeEp, resumeId),
+              _playButton(s, episodes, resumeEp, resumeId, loading: loading),
             ],
           ),
         ),
@@ -414,7 +420,20 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
   }
 
   Widget _playButton(SeriesModel s, List<EpisodeModel> episodes, int? resumeEp,
-      String? resumeId) {
+      String? resumeId,
+      {bool loading = false}) {
+    // While the episode list is still loading, the hero must not show a
+    // live-looking CTA: the disabled FilledButton paints near-black text
+    // on a dark translucent pill (unreadable over the poster) and its
+    // "Play · 0 EP" label is false until the list lands (V2 audit D6).
+    // Render a skeleton pill with the button's footprint instead.
+    if (loading && episodes.isEmpty) {
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      return SizedBox(
+        width: double.infinity,
+        child: _skeletonBox(isDark, height: 5.6.h, radius: 30),
+      );
+    }
     // S3 (round 2): the hero button used to always start at episode 1 even
     // though the resume episode was fetched and highlighted in the grid.
     // Resolve the resume target exactly (id) or by unique number; the
@@ -440,8 +459,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
         icon: const Icon(Icons.play_arrow_rounded, color: Colors.black),
         label: Text(
           resuming
-              ? 'Continue  ·  EP ${target.episodeNumber}'
-              : 'Play  ·  ${episodes.length} EP',
+              ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailContinueEpisode(target.episodeNumber)
+              : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailPlayEpisodes(episodes.length),
           style:
               const TextStyle(color: Colors.black, fontWeight: FontWeight.w800),
         ),
@@ -462,7 +481,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
       children: [
         _action(
           icon: isFav ? Icons.check_rounded : Icons.add_rounded,
-          label: 'My List',
+          label: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).tabMyList,
           active: isFav,
           onTap: () async {
             HapticsService.instance.selection();
@@ -479,18 +498,19 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
             // and resurrected on the next fetch. Roll back either way.
             if (result == null) {
               setState(() => _favOverride = isFav);
-              showTopToastError(context, 'Could not update My List');
+              showTopToastError(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailMyListUpdateFailed);
               return;
             }
             ref.invalidate(myListProvider);
             showTopToastSuccess(
-                context, add ? 'Added to My List' : 'Removed from My List');
+                context,
+                add ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailAddedToMyList : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailRemovedFromMyList);
           },
         ),
         _action(
           icon:
               isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-          label: likeCount > 0 ? _fmtK(likeCount) : 'Like',
+          label: likeCount > 0 ? _fmtK(likeCount) : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailLike,
           active: isLiked,
           activeColor: _wc(const Color(0xFFFF4D6D), AppTheme.accentBlue),
           onTap: () => _toggleLike(s, isLiked, likeCount),
@@ -499,7 +519,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
           icon: isFollowing
               ? Icons.notifications_active_rounded
               : Icons.notifications_none_rounded,
-          label: isFollowing ? 'Following' : 'Follow',
+          label: isFollowing ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailFollowing : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailFollow,
           active: isFollowing,
           onTap: () async {
             // Wiring v2: toggleFollow + POST /series/:id/follow + the
@@ -516,16 +536,17 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
             if (!mounted) return;
             if (follow && !ok) {
               setState(() => _followOverride = isFollowing);
-              showTopToastError(context, 'Could not update follow');
+              showTopToastError(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailFollowUpdateFailed);
               return;
             }
             showTopToastSuccess(
-                context, follow ? 'Following this series' : 'Unfollowed');
+                context,
+                follow ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailFollowingSeries : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailUnfollowed);
           },
         ),
         _action(
           icon: Icons.share_outlined,
-          label: 'Share',
+          label: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).rewardShare,
           onTap: () => _shareSeries(s),
         ),
         // Round 4 (user decision): the Download action is REMOVED, not
@@ -558,7 +579,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
         _likeOverride = isLiked;
         _likeCountOverride = likeCount;
       });
-      showTopToastError(context, 'Could not update like');
+      showTopToastError(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailLikeUpdateFailed);
     }
   }
 
@@ -566,7 +587,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
     // Credit share missions on the server (fire-and-forget).
     DramaService.instance.shareSeries(s.id);
     final parts = <String>[
-      'Watch "${s.title}" on HERO DRAMA',
+      (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailShareText(s.title),
       if (s.tagline != null && s.tagline!.isNotEmpty) s.tagline!,
     ];
     try {
@@ -576,7 +597,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
       }
       await SharePlus.instance.share(ShareParams(text: parts.join('\n')));
     } catch (_) {
-      if (mounted) showTopToastError(context, 'Could not open share');
+      if (mounted) showTopToastError(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailShareFailed);
     }
   }
 
@@ -607,15 +628,20 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
   }
 
   Widget _synopsis(SeriesModel s, Color textColor) {
+    // The catalogue sends the synopsis with its Chinese segment still
+    // in it ("Modern family / 现代家庭. Trial set: ...").
+    final text = ztOneLanguage(s.synopsis!);
     return GestureDetector(
       onTap: () => setState(() => _expandedSynopsis = !_expandedSynopsis),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            // The catalogue sends the synopsis with its Chinese segment still
-            // in it ("Modern family / 现代家庭. Trial set: ...").
-            ztOneLanguage(s.synopsis!),
+            text,
+            // The synopsis is catalogue copy in its own language; under an
+            // RTL locale the ambient directionality reorders its trailing
+            // punctuation to the wrong end of the line (V2 audit D5).
+            textDirection: textDirectionFor(text),
             maxLines: _expandedSynopsis ? null : 3,
             overflow: _expandedSynopsis ? null : TextOverflow.ellipsis,
             style: TextStyle(
@@ -626,7 +652,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
           ),
           SizedBox(height: 0.5.h),
           Text(
-            _expandedSynopsis ? 'Show less' : 'Show more',
+            _expandedSynopsis ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailShowLess : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailShowMore,
             style: TextStyle(
                 color: AppTheme.accentBlue,
                 fontSize: 9.sp,
@@ -677,10 +703,10 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
       children: [
         SponsorStrip(seriesId: s.id),
         DramaSectionHeader(
-          title: 'Episodes',
+          title: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailEpisodes,
           subtitle: multiSeason
-              ? '${seasons.length} seasons · ${episodes.length} episodes'
-              : '${episodes.length} episodes',
+              ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailSeasonsEpisodes(seasons.length, episodes.length)
+              : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailEpisodesCount(episodes.length),
         ),
         if (multiSeason) _seasonSelector(seasons, selected, textColor),
         Padding(
@@ -769,7 +795,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const DramaSectionHeader(title: 'Episodes'),
+        DramaSectionHeader(title: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailEpisodes),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 4.w),
           child: GridView.builder(
@@ -795,7 +821,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(height: 2.h),
-        const DramaSectionHeader(title: 'More Like This'),
+        DramaSectionHeader(title: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailMoreLikeThis),
         SizedBox(
           height: posterCarouselHeight(context),
           child: ListView.separated(
@@ -824,7 +850,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(height: 2.h),
-        const DramaSectionHeader(title: 'Cast'),
+        DramaSectionHeader(title: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailCast),
         SizedBox(
           height: 14.h,
           child: ListView.separated(
@@ -889,7 +915,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(height: 2.h),
-        const DramaSectionHeader(title: 'More Like This'),
+        DramaSectionHeader(title: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailMoreLikeThis),
         SizedBox(
           height: posterCarouselHeight(context),
           child: ListView.separated(

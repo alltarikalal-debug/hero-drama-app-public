@@ -14,6 +14,7 @@ import '../../services/character/character_lines.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_export.dart';
+import '../../l10n/app_localizations.dart';
 import '../../core/tab_router.dart';
 import '../../services/system/app_lock_service.dart';
 import '../../providers/app/user_provider.dart';
@@ -35,7 +36,6 @@ import '../thief/thief_card.dart';
 import '../drama/drama_navigation.dart';
 import '../../services/media/weather_service.dart';
 import '../../widgets/bubble_keepout.dart';
-import '../../l10n/app_localizations.dart';
 
 /// Main 5-tab shell: Discover, Shorts, Rewards, My List, Profile.
 ///
@@ -389,7 +389,7 @@ class _MainTabsState extends State<MainTabs>
     if (_exitGuard.registerPress(DateTime.now())) {
       SystemNavigator.pop();
     } else if (mounted) {
-      showTopToastInfo(context, 'Press back again to exit');
+      showTopToastInfo(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).pressAgainToExit);
     }
     return false;
   }
@@ -413,7 +413,7 @@ class _MainTabsState extends State<MainTabs>
               if (_currentIndex != 5)
                 _CollapsingHeader(
                   controller: _headerController,
-                  title: _tabTitlesFor(AppLocalizations.of(context)!)[_currentIndex],
+                  title: _tabTitlesFor((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))))[_currentIndex],
                   progress: _cwProgress,
                 ),
               // Coin Thief deadline, visible on every tab except Shorts, the

@@ -116,7 +116,7 @@ class OnboardingActionButton extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final label = isLastPage
         ? (lastPageLabel ?? l10n?.continueButton ?? 'Get Started')
-        : 'Next';
+        : (l10n?.playerNext ?? 'Next');
 
     return SizedBox(
       width: double.infinity,
@@ -454,7 +454,7 @@ class _OnboardingLegalTextState extends State<OnboardingLegalText> {
           height: 1.4,
         ),
         children: [
-          const TextSpan(text: 'By continuing, you agree to our '),
+          TextSpan(text: l10n?.onboardingLegalPrefix ?? 'By continuing, you agree to our '),
           TextSpan(
             text: termsText,
             recognizer: _termsRecognizer,
@@ -465,7 +465,7 @@ class _OnboardingLegalTextState extends State<OnboardingLegalText> {
               fontWeight: FontWeight.w500,
             ),
           ),
-          const TextSpan(text: ' and confirm you\'ve read our '),
+          TextSpan(text: l10n?.onboardingLegalMiddle ?? ' and confirm you\'ve read our '),
           TextSpan(
             text: privacyText,
             recognizer: _privacyRecognizer,

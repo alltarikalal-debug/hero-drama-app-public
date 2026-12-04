@@ -1,11 +1,13 @@
 import '../../core/zt.dart';
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../services/pack_characters.dart';
+import '../../services/character/pack_characters.dart';
 
-import '../../services/character_service.dart';
+import '../../services/character/character_service.dart';
 import '../../services/scrapbook_store.dart';
-import '../../widgets/character_peek.dart';
+import '../character/widgets/character_peek.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
@@ -113,15 +115,15 @@ class _ScrapbookScreenState extends State<ScrapbookScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Choose a memory',
-                style: TextStyle(
+            Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).scrapbookChooseMemory,
+                style: const TextStyle(
                     color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             if (ch != null) ...[
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
-                child: Text('Companion poses',
-                    style: TextStyle(color: Colors.white54, fontSize: 11.5)),
+                child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).scrapbookCompanionPoses,
+                    style: const TextStyle(color: Colors.white54, fontSize: 11.5)),
               ),
               const SizedBox(height: 6),
               Row(
@@ -149,10 +151,10 @@ class _ScrapbookScreenState extends State<ScrapbookScreen> {
               ),
               const SizedBox(height: 10),
             ],
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
-              child: Text('Posters',
-                  style: TextStyle(color: Colors.white54, fontSize: 11.5)),
+              child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).scrapbookPosters,
+                  style: const TextStyle(color: Colors.white54, fontSize: 11.5)),
             ),
             const SizedBox(height: 6),
             SizedBox(
@@ -181,7 +183,7 @@ class _ScrapbookScreenState extends State<ScrapbookScreen> {
             const SizedBox(height: 6),
             TextButton(
               onPressed: () => Navigator.pop(ctx, 'none'),
-              child: const Text('Leave the frame empty'),
+              child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).scrapbookLeaveEmpty),
             ),
           ]),
         ),
@@ -201,7 +203,7 @@ class _ScrapbookScreenState extends State<ScrapbookScreen> {
           Icon(Icons.add_photo_alternate_outlined,
               size: h * 0.22, color: const Color(0xFF6B4B22).withValues(alpha: 0.65)),
           const SizedBox(height: 2),
-          Text('Tap to add',
+          Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).scrapbookTapToAdd,
               style: TextStyle(
                   color: const Color(0xFF6B4B22).withValues(alpha: 0.7), fontSize: 10)),
         ]),
@@ -241,7 +243,7 @@ class _ScrapbookScreenState extends State<ScrapbookScreen> {
               const SizedBox(width: 2),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Scrapbook',
+                  Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).profileScrapbook,
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 20,
@@ -351,7 +353,7 @@ class _ScrapbookScreenState extends State<ScrapbookScreen> {
         Row(children: [
           Expanded(
             child: Text(
-              _selected == null ? 'Pick a sticker, then tap the page' : 'Tap the page to place it',
+              _selected == null ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).scrapbookPickSticker : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).scrapbookTapToPlace,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: Colors.white60, fontSize: 10.5),
@@ -363,7 +365,7 @@ class _ScrapbookScreenState extends State<ScrapbookScreen> {
                 setState(() => _state = _state.copyWith(stickers: const []));
                 _save();
               },
-              child: const Text('Clear stickers',
+              child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).scrapbookClearStickers,
                   style: TextStyle(color: Color(0xFFE8C65A), fontSize: 10.5)),
             ),
         ]),

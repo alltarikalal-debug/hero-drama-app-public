@@ -7,7 +7,8 @@ library;
 
 import '../../core/zt.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/character_peek.dart';
+import '../character/widgets/character_peek.dart';
+import '../../l10n/app_localizations.dart';
 
 import 'legal_config.dart';
 import 'legal_extra.dart';
@@ -25,7 +26,8 @@ class LegalRoutes {
   static String page(String slug) => '/legal/$slug';
 }
 
-String get _kLastUpdated => 'Effective date: ${LegalConfig.effectiveDate}';
+String _lastUpdated(AppLocalizations l10n) =>
+    l10n.legalEffectiveDate(LegalConfig.effectiveDate);
 
 /// Hub listing every legal document and the licenses/about screen.
 class LegalHubScreen extends StatelessWidget {
@@ -34,8 +36,9 @@ class LegalHubScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Scaffold(
-      appBar: AppBar(leading: const SmartBackButton(), title: const Text('Legal')),
+      appBar: AppBar(leading: const SmartBackButton(), title: Text(l10n.profileLegal)),
       body: ListView(
         children: [
           Padding(
@@ -49,7 +52,7 @@ class LegalHubScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Text(
-              'Legal documents and information about the app.',
+              l10n.legalHubSubtitle,
               style: theme.textTheme.bodyMedium
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
@@ -57,20 +60,20 @@ class LegalHubScreen extends StatelessWidget {
           const Divider(height: 1),
           _LegalRow(
             icon: Icons.privacy_tip_outlined,
-            title: 'Privacy Policy',
-            subtitle: 'What data we collect and how we use it',
+            title: l10n.privacyPolicy,
+            subtitle: l10n.legalPrivacySubtitle,
             onTap: () => Navigator.of(context).pushNamed(LegalRoutes.privacy),
           ),
           _LegalRow(
             icon: Icons.description_outlined,
-            title: 'Terms of Service',
-            subtitle: 'The rules for using HERO DRAMA',
+            title: l10n.termsOfService,
+            subtitle: l10n.legalTermsSubtitle,
             onTap: () => Navigator.of(context).pushNamed(LegalRoutes.terms),
           ),
           _LegalRow(
             icon: Icons.subscriptions_outlined,
-            title: 'Subscription & Purchases',
-            subtitle: 'Billing, renewal, cancellation and refunds',
+            title: l10n.legalSubscriptionTitle,
+            subtitle: l10n.legalSubscriptionSubtitle,
             onTap: () =>
                 Navigator.of(context).pushNamed(LegalRoutes.subscription),
           ),
@@ -83,15 +86,15 @@ class LegalHubScreen extends StatelessWidget {
             ),
           _LegalRow(
             icon: Icons.info_outline,
-            title: 'Licenses & About',
-            subtitle: 'Open source licenses and app information',
+            title: l10n.legalLicensesTitle,
+            subtitle: l10n.legalLicensesSubtitle,
             onTap: () => Navigator.of(context).pushNamed(LegalRoutes.licenses),
           ),
           const Divider(height: 1),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              _kLastUpdated,
+              _lastUpdated(l10n),
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
@@ -149,6 +152,7 @@ class _LegalDocumentScreenState extends State<_LegalDocumentScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final bodyStyle = (theme.textTheme.bodyMedium ?? const TextStyle())
         .copyWith(height: 1.6, fontSize: 15);
     final o = widget.slug == null ? null : LegalConfig.overrides[widget.slug!];
@@ -176,7 +180,7 @@ class _LegalDocumentScreenState extends State<_LegalDocumentScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                showZh ? '生效日期：${LegalConfig.effectiveDate}' : _kLastUpdated,
+                showZh ? '生效日期：${LegalConfig.effectiveDate}' : _lastUpdated(l10n),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                   fontStyle: FontStyle.italic,
@@ -214,8 +218,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const _LegalDocumentScreen(
-      title: 'Privacy Policy',
+    return _LegalDocumentScreen(
+      title: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).privacyPolicy,
       slug: 'privacy',
       text: privacyPolicy,
     );
@@ -228,8 +232,8 @@ class TermsOfServiceScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const _LegalDocumentScreen(
-      title: 'Terms of Service',
+    return _LegalDocumentScreen(
+      title: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).termsOfService,
       slug: 'terms',
       text: termsOfService,
     );
@@ -242,8 +246,8 @@ class SubscriptionTermsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const _LegalDocumentScreen(
-      title: 'Subscription & Purchases',
+    return _LegalDocumentScreen(
+      title: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).legalSubscriptionTitle,
       slug: 'subscription',
       text: subscriptionTerms,
     );
@@ -262,8 +266,9 @@ class LicensesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Scaffold(
-      appBar: AppBar(leading: const SmartBackButton(), title: const Text('Licenses & About')),
+      appBar: AppBar(leading: const SmartBackButton(), title: Text(l10n.legalLicensesTitle)),
       body: ListView(
         children: [
           Padding(
@@ -277,7 +282,7 @@ class LicensesScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
             child: Text(
-              'Microdrama',
+              l10n.splashTagline,
               style: theme.textTheme.titleMedium
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
@@ -285,7 +290,7 @@ class LicensesScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Text(
-              'Version $version',
+              l10n.legalVersionLabel(version),
               style: theme.textTheme.bodyMedium
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
@@ -293,10 +298,8 @@ class LicensesScreen extends StatelessWidget {
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.code_outlined),
-            title: const Text('Open source licenses'),
-            subtitle: const Text(
-              'Licenses for the open source software used in this app',
-            ),
+            title: Text(l10n.legalOpenSourceLicenses),
+            subtitle: Text(l10n.legalOpenSourceLicensesSubtitle),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => showLicensePage(
               context: context,
@@ -308,7 +311,7 @@ class LicensesScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              _kLastUpdated,
+              _lastUpdated(l10n),
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),

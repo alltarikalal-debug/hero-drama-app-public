@@ -5,9 +5,17 @@ import 'package:provider/provider.dart';
 
 import '../../../core/app_export.dart';
 import 'package:drama_now/services/auth/auth_service.dart';
-import '../../../services/user_provider.dart';
+import '../../../providers/app/user_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../widgets/top_toast.dart';
+
+/// D4 hardening (V2 audit): never force-unwrap the localization lookup on
+/// the settings path — fall back to English via the generated lookup when
+/// the active locale lacks ARB coverage.
+AppLocalizations _safeL10n(BuildContext context) =>
+    AppLocalizations.of(context) ??
+    lookupAppLocalizations(const Locale('en'));
+
 
 class EmailAuthBottomSheet extends StatefulWidget {
   const EmailAuthBottomSheet({Key? key}) : super(key: key);
@@ -45,7 +53,7 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _safeL10n(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor =
         isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
@@ -268,7 +276,7 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
 
   Widget _buildSignInForm(
       bool isDark, Color textColor, Color secondaryTextColor) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _safeL10n(context);
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 4.h),
       child: Form(
@@ -355,7 +363,7 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
 
   Widget _buildRegisterForm(
       bool isDark, Color textColor, Color secondaryTextColor) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _safeL10n(context);
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 4.h),
       child: Form(
@@ -441,9 +449,9 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
               ),
               validator: (value) {
                 if (value == null || value.isEmpty)
-                  return 'Please confirm your password';
+                  return l10n.pleaseConfirmYourPassword;
                 if (value != _passwordController.text)
-                  return 'Passwords do not match';
+                  return l10n.passwordsDoNotMatch;
                 return null;
               },
             ),
@@ -455,7 +463,7 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
             ),
             SizedBox(height: 2.h),
             Text(
-              'By creating an account, you agree to our Terms of Service and Privacy Policy',
+              l10n.emailAuthTermsAgreement,
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
                 color: secondaryTextColor,
@@ -484,13 +492,13 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
       );
 
       if (userCredential != null && mounted) {
-        final l10n = AppLocalizations.of(context)!;
+        final l10n = _safeL10n(context);
         await Provider.of<UserProvider>(context, listen: false)
             .refreshUser(syncProStatus: true);
         Navigator.pop(context);
         showTopToastSuccess(context, l10n.successfullySignedIn);
       } else if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
+        final l10n = _safeL10n(context);
         showTopToastError(context, l10n.signInFailed);
       }
     } catch (e) {
@@ -528,9 +536,9 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
         if (Navigator.of(context).canPop()) {
           Navigator.pop(context);
         }
-        showTopToastSuccess(context, 'Account created successfully');
+        showTopToastSuccess(context, _safeL10n(context).emailAuthAccountCreated);
       } else if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
+        final l10n = _safeL10n(context);
         showTopToastError(context, l10n.registrationFailed);
       }
     } catch (e) {
@@ -546,7 +554,7 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
   }
 
   Future<void> _handleForgotPassword() async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _safeL10n(context);
     final email = _emailController.text.trim();
 
     if (email.isEmpty || !email.contains('@')) {
@@ -560,7 +568,7 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
       final success = await AuthService.instance.sendPasswordResetEmail(email);
 
       if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
+        final l10n = _safeL10n(context);
         if (success) {
           showTopToastSuccess(context, l10n.passwordResetEmailSent);
         } else {
@@ -569,7 +577,7 @@ class _EmailAuthBottomSheetState extends State<EmailAuthBottomSheet>
       }
     } catch (e) {
       if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
+        final l10n = _safeL10n(context);
         showTopToastError(context, l10n.error(e.toString()));
       }
     } finally {

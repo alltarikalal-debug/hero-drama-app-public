@@ -40,11 +40,12 @@ class _Onboarding1ScaffoldState extends State<Onboarding1Scaffold> {
   int _currentPage = 0;
 
   List<_LegacyOnboardingPageData> _pages(BuildContext context) {
-    final appName = AppLocalizations.of(context)?.appTitle ?? 'HERO DRAMA';
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    final appName = l10n.appTitle;
     return [
       _LegacyOnboardingPageData(
-        title: 'Welcome to $appName',
-        description: 'Thousands of short dramas, ready to binge anytime.',
+        title: l10n.onboardingWelcomeTo(appName),
+        description: l10n.onboardingPageWelcomeDesc,
         imageAsset: 'assets/images/onboarding/onboarding_welcome.webp',
         heroType: OnboardingHeroType.welcome,
       ),
@@ -161,7 +162,7 @@ class _Onboarding1ScaffoldState extends State<Onboarding1Scaffold> {
           SizedBox(height: 3.h),
           if (index == 0) ...[
             Text(
-              'Welcome to',
+              (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).onboardingWelcomeToLabel,
               style: GoogleFonts.inter(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w500,

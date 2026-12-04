@@ -14,6 +14,27 @@ class ZT {
 
 String zt(String zh, String en) => ZT.code == 'zh' ? zh : en;
 
+final _rtlStrong = RegExp(r'[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]');
+final _ltrStrong = RegExp(
+    r'[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]');
+
+/// Paragraph direction for [text], from its first strong character (the
+/// Unicode bidi "first strong" rule). Most copy in this app is LTR text
+/// rendered inside whatever directionality the ambient locale imposes:
+/// under an RTL locale the sentence keeps its LTR word order, but the
+/// bidi algorithm reorders its trailing period to the START of the line
+/// (".Subscriptions are not available right now", V2 audit D5). Giving a
+/// Text the direction of its own content isolates it from the ambient
+/// directionality, so its punctuation stays where it was written.
+TextDirection textDirectionFor(String text) {
+  for (final rune in text.runes) {
+    final ch = String.fromCharCode(rune);
+    if (_rtlStrong.hasMatch(ch)) return TextDirection.rtl;
+    if (_ltrStrong.hasMatch(ch)) return TextDirection.ltr;
+  }
+  return TextDirection.ltr;
+}
+
 final _cjk = RegExp(r'[\u3400-\u9fff]');
 
 /// Catalogue text can arrive carrying both languages in one field, either as

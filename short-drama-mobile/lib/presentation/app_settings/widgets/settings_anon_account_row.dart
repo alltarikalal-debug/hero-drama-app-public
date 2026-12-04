@@ -6,9 +6,17 @@ import 'package:sizer/sizer.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../services/guest_profile_store.dart';
-import '../../../services/user_provider.dart';
+import '../../../providers/app/user_provider.dart';
 import '../../../widgets/top_toast.dart';
 import 'settings_opacity_tap.dart';
+
+/// D4 hardening (V2 audit): never force-unwrap the localization lookup on
+/// the settings path — fall back to English via the generated lookup when
+/// the active locale lacks ARB coverage.
+AppLocalizations _safeL10n(BuildContext context) =>
+    AppLocalizations.of(context) ??
+    lookupAppLocalizations(const Locale('en'));
+
 
 /// Anonymous account row: icon + name, truncated ID + copy (full ID on copy).
 class SettingsAnonAccountRow extends StatefulWidget {
@@ -44,7 +52,7 @@ class _SettingsAnonAccountRowState extends State<SettingsAnonAccountRow> {
   }
 
   void _copyUserId(String userId) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _safeL10n(context);
     Clipboard.setData(ClipboardData(text: userId));
     showBottomToast(
       context,
@@ -56,7 +64,7 @@ class _SettingsAnonAccountRowState extends State<SettingsAnonAccountRow> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _safeL10n(context);
 
     return Consumer<UserProvider>(
       builder: (context, userProvider, _) {

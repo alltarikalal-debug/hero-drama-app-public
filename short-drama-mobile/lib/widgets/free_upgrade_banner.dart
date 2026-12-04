@@ -3,11 +3,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:sizer/sizer.dart';
 
-import '../core/test_flags.dart';
+import '../qa/test_flags.dart';
 import '../l10n/app_localizations.dart';
 import '../presentation/app_settings/widgets/settings_opacity_tap.dart';
 import '../services/marketing/marketing_event_names.dart';
-import '../services/user_provider.dart';
+import '../providers/app/user_provider.dart';
 import '../theme/app_theme.dart';
 import 'discount_offer.dart';
 
@@ -125,7 +125,7 @@ class FreeUpgradeBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final resolvedDark = Theme.of(context).brightness == Brightness.dark;
     final palette = PromoBannerPalette.of(resolvedDark);
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
 
     return SettingsOpacityTap(
       focusDebugLabel: 'free_upgrade_banner',

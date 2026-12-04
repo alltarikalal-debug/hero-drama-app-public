@@ -3,7 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
-import '../../services/character_service.dart';
+import '../../services/character/character_service.dart';
+import '../../l10n/app_localizations.dart';
 import '../../services/missions/mission_catalog.dart';
 import '../../services/missions/mission_service.dart';
 import 'missions_screen.dart';
@@ -59,23 +60,24 @@ class _MissionsEntryCardState extends State<MissionsEntryCard> {
     final accent = _accent(context);
     final textColor =
         isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final summary = _summary;
 
     final String subtitle;
     if (summary == null) {
       subtitle =
-          'Watch an episode to start · up to $kDailyMissionCoins coins today';
+          l10n.missionsEntryStart(kDailyMissionCoins);
     } else if (summary.done == 0 && summary.coins == 0) {
       // First open of a fresh day: say what to do, never a row of zeros.
       subtitle =
-          'Watch an episode to start · up to $kDailyMissionCoins coins today';
+          l10n.missionsEntryStart(kDailyMissionCoins);
     } else if (summary.coins > 0) {
-      subtitle = '${summary.done} of ${summary.total} done today · '
-          '${summary.coins} coins waiting';
+      subtitle = l10n.missionsEntryProgressWaiting(
+          summary.done, summary.total, summary.coins);
     } else if (summary.done >= summary.total && summary.total > 0) {
-      subtitle = 'All done today · back tomorrow';
+      subtitle = l10n.missionsAllDoneToday;
     } else {
-      subtitle = '${summary.done} of ${summary.total} done today';
+      subtitle = l10n.missionsEntryProgress(summary.done, summary.total);
     }
 
     return Padding(
@@ -117,7 +119,7 @@ class _MissionsEntryCardState extends State<MissionsEntryCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Missions',
+                        l10n.missionsTitle,
                         style: TextStyle(
                           color: textColor,
                           fontSize: 10.5.sp,

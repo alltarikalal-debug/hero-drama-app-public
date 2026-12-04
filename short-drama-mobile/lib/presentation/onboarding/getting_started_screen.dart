@@ -127,11 +127,17 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                SizedBox(height: 2.h),
+                                // Heights trimmed (2.h/7.h/2.5.h/3.h ->
+                                // 1.h/6.2.h/1.6.h/1.8.h): the block's fixed
+                                // content measured 26.8 px taller than its
+                                // flex-4 area at 390x844, so the legal line
+                                // was sliced by the bottom edge and only
+                                // reachable by scrolling (V2 audit D10).
+                                SizedBox(height: 1.h),
 
                                 // Headline
                                 Text(
-                                  AppLocalizations.of(context)!
+                                  (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')))
                                       .gettingStartedHeadline,
                                   style: AppType.display(
                                     fontSize: 32,
@@ -147,12 +153,12 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
                                 // Get Started button
                                 _buildGetStartedButton(),
 
-                                SizedBox(height: 2.5.h),
+                                SizedBox(height: 1.6.h),
 
                                 // Terms and Privacy text
                                 _buildLegalText(),
 
-                                SizedBox(height: 3.h),
+                                SizedBox(height: 1.8.h),
                               ],
                             ),
                           ),
@@ -337,7 +343,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
   Widget _buildGetStartedButton() {
     return SizedBox(
       width: double.infinity,
-      height: 7.h,
+      height: 6.2.h,
       child: ElevatedButton(
         onPressed: () {
           // Wiring v2: '/privacy-consent' is not registered in
@@ -360,7 +366,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              AppLocalizations.of(context)!.getStarted,
+              (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).getStarted,
               style: GoogleFonts.inter(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -376,7 +382,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
   }
 
   Widget _buildLegalText() {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return RichText(
       textAlign: TextAlign.center,
       text: TextSpan(

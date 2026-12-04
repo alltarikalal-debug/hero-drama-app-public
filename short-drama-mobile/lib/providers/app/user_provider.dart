@@ -34,7 +34,23 @@ class UserProvider extends ChangeNotifier {
   }
   bool get isAuthenticated => _fbUser != null;
   bool get isAnonymous => _fbUser?.isAnonymous ?? (_user?.isAnonymous ?? true);
-  String? get userId => AuthService.instance.currentUserId;
+
+  /// The signed-in user's id, or null when there is none — including the
+  /// no-Firebase mode, where `AuthService.instance` itself throws
+  /// [core/no-app] (its field initializer binds `FirebaseAuth.instance`).
+  /// This getter is read from widget builds (the settings account row);
+  /// the unguarded throw landed inside the settings list's unbounded
+  /// column as a ~100,000 px-tall ErrorWidget — the solid red void of
+  /// V2 audit D3. Guarded here, at the build-path read, so AuthService's
+  /// construction-throw signal stays intact for the session-exit flow
+  /// that deliberately relies on it (onboarding_flow_controller).
+  String? get userId {
+    try {
+      return AuthService.instance.currentUserId;
+    } catch (_) {
+      return null;
+    }
+  }
 
   String? get activePlanId => _activePlanId;
 

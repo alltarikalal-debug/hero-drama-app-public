@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
-import '../../../services/character_service.dart';
+import '../../../services/character/character_service.dart';
+import '../../../l10n/app_localizations.dart';
 import 'package:provider/provider.dart' as prov;
 
 /// Streak flame + level ring shown under the coin balance on the Rewards tab.
@@ -79,7 +80,7 @@ class StreakLevelHeader extends StatelessWidget {
           ),
           SizedBox(width: 1.w),
           Text(
-            streak == 1 ? 'day' : 'days',
+            streak == 1 ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).streakDay : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).streakDays,
             style: TextStyle(color: subColor, fontSize: 9.sp),
           ),
         ],
@@ -128,7 +129,7 @@ class StreakLevelHeader extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'LEVEL',
+                      (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).streakLevel,
                       style: TextStyle(
                         color: subColor,
                         fontSize: 6.5.sp,
@@ -147,7 +148,7 @@ class StreakLevelHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '$xp / $nextLevelXp XP',
+                  (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).streakXpProgress(xp, nextLevelXp),
                   style: TextStyle(
                     color: textColor,
                     fontSize: 10.5.sp,
@@ -157,8 +158,8 @@ class StreakLevelHeader extends StatelessWidget {
                 SizedBox(height: 0.3.h),
                 Text(
                   nextLevelXp > xp
-                      ? '${nextLevelXp - xp} XP to level ${level + 1}'
-                      : 'Level up ready!',
+                      ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).streakXpToLevel(nextLevelXp - xp, level + 1)
+                      : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).streakLevelUpReady,
                   style: TextStyle(color: subColor, fontSize: 9.sp),
                 ),
               ],

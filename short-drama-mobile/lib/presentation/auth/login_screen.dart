@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../core/app_export.dart';
 import '../../core/hero_config.dart';
 import '../../l10n/app_localizations.dart';
-import '../../l10n/app_localizations_en.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/hero/cn_auth_service.dart';
 import '../../widgets/world_picker.dart';
@@ -271,7 +270,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final password = _passwordController.text;
     if (email.isEmpty || password.isEmpty) {
       setState(() =>
-          _error = (AppLocalizations.of(context) ?? AppLocalizationsEn()).loginEnterEmailPassword);
+          _error = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).loginEnterEmailPassword);
       return;
     }
     await _runGuarded(
@@ -442,7 +441,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(width: 12),
                 Flexible(
                   child: Text(
-                    (AppLocalizations.of(context) ?? AppLocalizationsEn()).continueWithGoogle,
+                    (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).continueWithGoogle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -484,7 +483,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(width: 10),
               Flexible(
                 child: Text(
-                  (AppLocalizations.of(context) ?? AppLocalizationsEn()).continueWithApple,
+                  (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).continueWithApple,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -502,7 +501,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _forgotPassword() async {
-    final l10n = (AppLocalizations.of(context) ?? AppLocalizationsEn());
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final email = _emailController.text.trim();
     if (email.isEmpty) {
       _showSnack(l10n.loginForgotEmailFirst, isError: true);
@@ -524,7 +523,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = (AppLocalizations.of(context) ?? AppLocalizationsEn());
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     // Small phones (the 320x640 class): the world picker is a preference, not
     // a step in signing in, so on a short screen it moves below the form.
     // Above it, the email/password fields and every provider button sat off

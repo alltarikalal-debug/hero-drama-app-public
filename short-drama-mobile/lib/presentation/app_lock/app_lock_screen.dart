@@ -5,6 +5,7 @@ import 'package:local_auth/local_auth.dart';
 
 import '../../core/app_navigator.dart';
 import '../../services/system/app_lock_service.dart';
+import '../../l10n/app_localizations.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/haptics_service.dart';
 import '../../theme/app_theme.dart';
@@ -124,7 +125,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
       HapticsService.instance.heavy();
       setState(() {
         _pin = '';
-        _error = 'Incorrect PIN — try again';
+        _error = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).appLockIncorrectPin;
       });
     }
   }
@@ -184,20 +185,21 @@ class _AppLockScreenState extends State<AppLockScreen> {
   }
 
   Widget _pinView() {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Column(
       children: [
         const Spacer(flex: 2),
         const Icon(Icons.lock_rounded, color: Colors.white, size: 44),
         const SizedBox(height: 14),
-        const Text(
-          'HERO DRAMA is locked',
-          style: TextStyle(
+        Text(
+          l10n.appLockLockedTitle,
+          style: const TextStyle(
               color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
-        const Text(
-          'Enter your PIN to continue',
-          style: TextStyle(color: Colors.white54, fontSize: 13),
+        Text(
+          l10n.appLockEnterPin,
+          style: const TextStyle(color: Colors.white54, fontSize: 13),
         ),
         const SizedBox(height: 22),
         // PIN dots (buffer length only — never the digits).
@@ -237,13 +239,13 @@ class _AppLockScreenState extends State<AppLockScreen> {
                 onPressed: _tryBiometric,
                 icon: const Icon(Icons.fingerprint_rounded,
                     color: Colors.white70, size: 20),
-                label: const Text('Use biometrics',
-                    style: TextStyle(color: Colors.white70)),
+                label: Text(l10n.appLockUseBiometrics,
+                    style: const TextStyle(color: Colors.white70)),
               ),
             TextButton(
               onPressed: () => setState(() => _confirmingForgot = true),
-              child: const Text('Forgot PIN?',
-                  style: TextStyle(color: Colors.white54)),
+              child: Text(l10n.appLockForgotPin,
+                  style: const TextStyle(color: Colors.white54)),
             ),
           ],
         ),
@@ -305,6 +307,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
   }
 
   Widget _forgotView() {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final guest = _isGuest;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -313,9 +316,9 @@ class _AppLockScreenState extends State<AppLockScreen> {
         children: [
           const Icon(Icons.lock_reset_rounded, color: Colors.white, size: 44),
           const SizedBox(height: 16),
-          const Text(
-            'Reset app lock?',
-            style: TextStyle(
+          Text(
+            l10n.appLockResetTitle,
+            style: const TextStyle(
                 color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
@@ -326,8 +329,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                     'account only — if you sign out now they are lost for '
                     'good, because a guest account cannot be signed back '
                     'into.\n\nLink an account first to keep everything.'
-                : 'This signs you out and removes the app lock. After signing '
-                    'back in you can set a new PIN in Settings.',
+                : l10n.appLockResetBody,
             textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.white54, fontSize: 13, height: 1.5),
           ),
@@ -377,13 +379,13 @@ class _AppLockScreenState extends State<AppLockScreen> {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24)),
             ),
-            child: Text(guest ? 'Sign out & reset lock anyway' : 'Sign out & reset lock'),
+            child: Text(guest ? 'Sign out & reset lock anyway' : l10n.appLockSignOutReset),
           ),
           const SizedBox(height: 10),
           TextButton(
             onPressed: () => setState(() => _confirmingForgot = false),
-            child:
-                const Text('Cancel', style: TextStyle(color: Colors.white70)),
+            child: Text(l10n.cancel,
+                style: const TextStyle(color: Colors.white70)),
           ),
         ],
       ),

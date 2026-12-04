@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/hero_config.dart';
+import '../../l10n/app_localizations.dart';
 import '../../services/hero/snake_repository.dart';
 import '../../theme/world_theme.dart';
 import 'snake_engine.dart';
@@ -441,7 +442,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
               _legendRow(kSnakeTrapColor, zt('紫灯笼: 陷阱, 更快且方向反转', 'Purple: trap, faster and reversed')),
             ],
             const SizedBox(height: 10),
-            Text('1 coin per ${HeroConfig.gamePointsPerCoin} points · daily limit ${HeroConfig.gameDailyCapCoins} coins',
+            Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).snakeCoinRateLine(HeroConfig.gamePointsPerCoin, HeroConfig.gameDailyCapCoins),
                 style: const TextStyle(color: Colors.white60, fontSize: 12)),
                     ]),
                   ),
@@ -455,23 +456,26 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
   Widget _rewardCard(int ppc, int cap) => _rewardBody(ppc, cap);
 
   Widget _rewardBody(int ppc, int cap) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final r = _reward;
     final score = _e.score;
     String maths;
     String note;
     if (_submitting || r == null) {
-      maths = 'Counting your reward…';
+      maths = l10n.gameCountingReward;
       note = '';
     } else if (!r.credited) {
-      maths = '$score points ÷ $ppc = ${HeroConfig.snakeCoinsFor(score)} coins (not credited)';
-      note = r.message ?? 'Crediting is unavailable right now. Your score is kept on this device.';
+      maths = l10n.gameRewardNotCredited(score, ppc, HeroConfig.snakeCoinsFor(score));
+      note = r.message ?? l10n.gameRewardCreditingUnavailable;
     } else if (r.capped && r.coins == 0) {
-      maths = '$score points ÷ ${r.pointsPerCoin} = ${score ~/ r.pointsPerCoin} coins, but today\'s limit is used up (${r.earnedToday}/${r.dailyCap}).';
-      note = 'You can keep playing for fun. The limit resets tomorrow.';
+      maths = l10n.gameRewardLimitUsedUp(score, r.pointsPerCoin, score ~/ r.pointsPerCoin, r.earnedToday, r.dailyCap);
+      note = l10n.gameRewardKeepPlaying;
     } else {
       final raw = score ~/ r.pointsPerCoin;
-      maths = '$score points ÷ ${r.pointsPerCoin} = $raw coins${r.coins < raw ? ' (limit reached, ${r.coins} credited)' : ''}';
-      note = 'Earned: +${r.coins} coins. Left today: ${r.remainingToday} of ${r.dailyCap}.';
+      maths = r.coins < raw
+          ? l10n.gameRewardMathsLimited(score, r.pointsPerCoin, raw, r.coins)
+          : l10n.gameRewardMaths(score, r.pointsPerCoin, raw);
+      note = l10n.gameRewardEarned(r.coins, r.remainingToday, r.dailyCap);
     }
     // Let the crash effects play for a moment, then fade the card in.
     final op = ((_sinceOverMs - 450) / 300).clamp(0.0, 1.0);
@@ -488,7 +492,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(zt('游戏结束', 'Game over'), style: TextStyle(color: kSnakeGold, fontSize: 22, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 10),
-                Text('Score $score', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
+                Text(l10n.snakeScoreLine(score), style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 4),
                 Text('${zt('第', 'Level ')}${_e.level}${zt('关', '')}', style: const TextStyle(color: Colors.white70, fontSize: 13)),
                 const SizedBox(height: 10),

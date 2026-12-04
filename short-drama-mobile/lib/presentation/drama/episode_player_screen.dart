@@ -13,6 +13,7 @@ import 'package:drama_now/services/api/video_controller_factory.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import '../../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import '../../services/level_service.dart';
 import '../../services/arena/arena_watch_clock.dart';
@@ -360,7 +361,15 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       if (mounted && CinemaModeService.instance.enabled)
         setState(() => _controlsVisible = false);
     });
-    _audioHook(true);
+    // NOT _audioHook(true) directly: enterPlayer() calls notifyListeners()
+    // on AudioService, and initState can run inside the build phase (this
+    // screen is inflated during a parent's rebuild), where marking the
+    // provider scope dirty throws "setState() called during build"
+    // (V2 audit D13). Post-frame is a legal phase for the notification;
+    // _load() below is deferred the same way.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _audioHook(true);
+    });
     WidgetsBinding.instance.addObserver(this);
     _episodes = List.of(widget.episodes);
     // Guard the empty list: clamp(0, -1) throws, and _current would
@@ -412,7 +421,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         ContentProtectionService.instance.screenshotEvents.listen((_) {
       if (mounted) {
         showTopToastInfo(
-            context, 'Screenshots are disabled for protected content');
+            context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerScreenshotsDisabled);
       }
     });
     unawaited(ContentProtectionService.instance.isCaptured().then((captured) {
@@ -1168,7 +1177,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Series finished',
+                  (AppLocalizations.of(sheetContext) ?? lookupAppLocalizations(const Locale('en'))).playerSeriesFinished,
                   style: theme.textTheme.labelMedium
                       ?.copyWith(color: Colors.white54, letterSpacing: 1.2),
                 ),
@@ -1195,7 +1204,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Up next',
+                            (AppLocalizations.of(sheetContext) ?? lookupAppLocalizations(const Locale('en'))).playerUpNext,
                             style: theme.textTheme.titleSmall?.copyWith(
                                 color: const Color(0xFFE8C57A),
                                 fontWeight: FontWeight.w700),
@@ -1214,7 +1223,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                             [
                               if ((next.genreName ?? '').isNotEmpty)
                                 next.genreName!,
-                              '${next.totalEpisodes} episodes',
+                              (AppLocalizations.of(sheetContext) ?? lookupAppLocalizations(const Locale('en'))).detailEpisodesCount(next.totalEpisodes),
                             ].join('  ·  '),
                             style: theme.textTheme.bodySmall
                                 ?.copyWith(color: Colors.white60),
@@ -1230,7 +1239,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                     Expanded(
                       child: TextButton(
                         onPressed: () => Navigator.of(sheetContext).pop(),
-                        child: const Text('Not now',
+                        child: Text((AppLocalizations.of(sheetContext) ?? lookupAppLocalizations(const Locale('en'))).playerNotNow,
                             style: TextStyle(color: Colors.white70)),
                       ),
                     ),
@@ -1245,7 +1254,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                           Navigator.of(sheetContext).pop();
                           DramaNav.openSeries(context, next);
                         },
-                        child: const Text('Watch'),
+                        child: Text((AppLocalizations.of(sheetContext) ?? lookupAppLocalizations(const Locale('en'))).playerWatch),
                       ),
                     ),
                   ],
@@ -1263,7 +1272,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       _sleepAtEpisodeEnd = false;
       _controller?.pause();
       if (mounted) {
-        showTopToastInfo(context, 'Sleep timer: end of episode');
+        showTopToastInfo(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerSleepTimerEndToast);
       }
       return;
     }
@@ -1336,14 +1345,14 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
 
   // --- Sleep timer --------------------------------------------------------------
   String? get _sleepChipLabel {
-    if (_sleepAtEpisodeEnd) return 'Sleep: end of episode';
+    if (_sleepAtEpisodeEnd) return (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerSleepEndLabel;
     final d = _sleepDeadline;
     if (d == null) return null;
     final remaining = d.difference(DateTime.now());
     if (remaining.isNegative) return null;
     final m = remaining.inMinutes;
     final s = remaining.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return 'Sleep: $m:$s';
+    return (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerSleepRemaining('$m:$s');
   }
 
   void _setSleepTimer(int? minutes, {bool atEpisodeEnd = false}) {
@@ -1408,7 +1417,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       _sleepFading = false;
     }
     if (paused && mounted) {
-      showTopToastInfo(context, 'Sleep timer: playback paused');
+      showTopToastInfo(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerSleepTimerPaused);
     }
   }
 
@@ -1628,7 +1637,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       final ep = _episodes[index];
       _swipeToastTimer?.cancel();
       setState(
-          () => _swipeToast = 'EP ${ep.episodeNumber} · ${ep.displayTitle}');
+          () => _swipeToast = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerEpisodeTitleLabel(ep.episodeNumber, ep.displayTitle));
       _swipeToastTimer = Timer(const Duration(milliseconds: 1600), () {
         if (mounted) setState(() => _swipeToast = null);
       });
@@ -1691,7 +1700,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         HeroEvents.unlockSuccess(_current.id.toString(), _current.coinCost);
         if (mounted) {
           HapticsService.instance.success();
-          showTopToastSuccess(context, 'Episode unlocked');
+          showTopToastSuccess(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerEpisodeUnlocked);
           context.read<UserProvider>().refreshUserInBackground();
         }
         final fresh = (await DramaService.instance
@@ -1710,7 +1719,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
           _showInsufficientCoins(resMap['message'] as String?);
         }
       } else {
-        if (mounted) showTopToastError(context, 'Could not unlock episode');
+        if (mounted) showTopToastError(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerCouldNotUnlock);
       }
     } finally {
       _unlocking = false;
@@ -1723,22 +1732,20 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.backgroundDark,
-        title: const Text('Unlock in order', style: TextStyle(color: Colors.white)),
+        title: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerUnlockInOrderTitle, style: const TextStyle(color: Colors.white)),
         content: Text(
-          'Episode ${_current.episodeNumber} opens after episode ${prev.episodeNumber}. '
-          'Unlock episode ${prev.episodeNumber} first (${prev.coinCost} coins). '
-          'VIP unlocks everything at once.',
+          (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerUnlockInOrderBody(_current.episodeNumber, prev.episodeNumber, prev.episodeNumber, prev.coinCost),
           style: const TextStyle(color: Colors.white70),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Later')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerLater)),
           FilledButton(
             onPressed: () {
               Navigator.of(ctx).pop();
               setState(() => _index = _index - 1);
               _load();
             },
-            child: Text('Go to episode ${prev.episodeNumber}'),
+            child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerGoToEpisode(prev.episodeNumber)),
           ),
         ],
       ),
@@ -1754,31 +1761,28 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     final balance = context.read<UserProvider>().user?.coinBalance ?? 0;
     final shortfall = cost - balance;
     final body = shortfall > 0
-        ? 'You need $shortfall more coins to unlock this episode '
-            '(cost: $cost · your balance: $balance). Daily check-ins, '
-            'missions and the lucky wheel all pay out coins.'
+        ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerInsufficientCoinsBody(shortfall, cost, balance)
         : (serverMessage != null && serverMessage.isNotEmpty
             ? serverMessage
-            : 'Earn more coins with daily check-ins, missions and the '
-                'lucky wheel, then try again.');
+            : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerEarnMoreCoinsBody);
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.backgroundDark,
-        title: const Text('Not enough coins',
-            style: TextStyle(color: Colors.white)),
+        title: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerNotEnoughCoinsTitle,
+            style: const TextStyle(color: Colors.white)),
         content: Text(body, style: const TextStyle(color: Colors.white70)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Later'),
+            child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerLater),
           ),
           FilledButton(
             onPressed: () {
               Navigator.of(ctx).pop();
               _goEarnCoins();
             },
-            child: const Text('Earn coins'),
+            child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerEarnCoins),
           ),
         ],
       ),
@@ -1802,7 +1806,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   void _onBackIntent() {
     if (_controlsLocked) {
       showTopToastInfo(
-          context, 'Screen is locked — long-press the lock icon to unlock');
+          context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerScreenLockedHint);
       return;
     }
     if (_unlocking) {
@@ -1828,24 +1832,23 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.backgroundDark,
-        title: const Text('Purchase in progress',
-            style: TextStyle(color: Colors.white)),
-        content: const Text(
-          'An unlock is still being processed. Leaving now may lose its '
-          'result — wait a moment, or leave anyway.',
-          style: TextStyle(color: Colors.white70),
+        title: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerPurchaseInProgressTitle,
+            style: const TextStyle(color: Colors.white)),
+        content: Text(
+          (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerPurchaseInProgressBody,
+          style: const TextStyle(color: Colors.white70),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Stay'),
+            child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerStay),
           ),
           FilledButton(
             onPressed: () {
               Navigator.of(ctx).pop();
               _exitPlayer();
             },
-            child: const Text('Leave anyway'),
+            child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerLeaveAnyway),
           ),
         ],
       ),
@@ -1949,7 +1952,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                     onSubmitted: (_) => send(),
                     style: const TextStyle(color: Colors.white),
                     decoration: InputDecoration(
-                      hintText: 'Write a comment',
+                      hintText: (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).feedbackWriteComment,
                       hintStyle: const TextStyle(color: Colors.white54),
                       counterText: '',
                       filled: true,
@@ -2105,12 +2108,13 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     _pipIntentAt = DateTime.now();
     final ok = await PlayerPlatformService.instance.enterPip();
     if (!ok && mounted) {
-      showTopToastInfo(context, 'PiP not supported here');
+      showTopToastInfo(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerPipNotSupported);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     if (_episodes.isEmpty) {
       return Scaffold(
         backgroundColor: Colors.black,
@@ -2122,13 +2126,13 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 const Icon(Icons.movie_outlined,
                     color: Colors.white54, size: 56),
                 SizedBox(height: 2.h),
-                const Text('No episodes available',
+                Text(l10n.playerNoEpisodes,
                     style: TextStyle(color: Colors.white, fontSize: 15)),
                 SizedBox(height: 2.h),
                 TextButton(
                   onPressed: () => Navigator.of(context).maybePop(),
-                  child: const Text('Back',
-                      style: TextStyle(color: Colors.white70)),
+                  child: Text(l10n.backLabel,
+                      style: const TextStyle(color: Colors.white70)),
                 ),
               ],
             ),
@@ -2380,7 +2384,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20)),
                     ),
-                    child: const Text('Skip Intro',
+                    child: Text(l10n.playerSkipIntro,
                         style: TextStyle(fontWeight: FontWeight.w800)),
                   ),
                   ),
@@ -2404,7 +2408,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Resume from ${_fmt(Duration(seconds: _resumeBannerSeconds!))}',
+                            l10n.playerResumeFrom(_fmt(Duration(seconds: _resumeBannerSeconds!))),
                             style: const TextStyle(
                                 color: Colors.white, fontSize: 12),
                           ),
@@ -2416,7 +2420,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                               _controller?.play();
                               setState(() => _showResumeBanner = false);
                             },
-                            child: Text('Restart',
+                            child: Text(l10n.playerRestart,
                                 style: TextStyle(
                                     color: _wc(AppTheme.rose, AppTheme.accentBlue),
                                     fontSize: 12,
@@ -2439,7 +2443,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
               if (_showAutoNext && _index < _episodes.length - 1)
                 AutoNextOverlay(
                   nextLabel:
-                      'EP ${_episodes[_index + 1].episodeNumber} · ${_episodes[_index + 1].displayTitle}',
+                      l10n.playerEpisodeTitleLabel(_episodes[_index + 1].episodeNumber, _episodes[_index + 1].displayTitle),
                   progress: _autoNextProgress,
                   secondsLeft: _autoNextSecondsLeft,
                   posterUrl: _episodes[_index + 1].thumbnailUrl ??
@@ -2521,14 +2525,14 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   child: Container(
                     color: Colors.black,
                     alignment: Alignment.center,
-                    child: const Column(
+                    child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.screen_lock_portrait_rounded,
                             color: Colors.white54, size: 44),
                         SizedBox(height: 12),
                         Text(
-                          'Content hidden while screen is being recorded',
+                          l10n.playerContentHiddenRecording,
                           style: TextStyle(color: Colors.white70, fontSize: 13),
                         ),
                       ],
@@ -2578,6 +2582,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   }
 
   Widget _lockOverlay() {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final vip = _access == EpisodeAccess.vipRequired;
     return Container(
       color: Colors.black.withValues(alpha: 0.7),
@@ -2590,7 +2595,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
               color: vip ? AppTheme.amber : Colors.white, size: 56),
           SizedBox(height: 2.h),
           Text(
-            vip ? 'VIP episode' : 'Unlock this episode',
+            vip ? l10n.shortsVipEpisode : l10n.playerUnlockThisEpisode,
             style: TextStyle(
                 color: Colors.white,
                 fontSize: 15.sp,
@@ -2599,8 +2604,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
           SizedBox(height: 1.h),
           Text(
             vip
-                ? 'Subscribe to VIP to watch this and every episode.'
-                : 'Spend ${_current.coinCost} coins to unlock this episode, or go VIP for unlimited access.',
+                ? l10n.playerVipSubscribeBody
+                : l10n.playerSpendCoinsBody(_current.coinCost),
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white70, fontSize: 10.5.sp),
           ),
@@ -2618,7 +2623,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
               children: [
                 if (!vip) ...[const CoinGlyph(size: 18), SizedBox(width: 2.w)],
                 Text(
-                  vip ? 'Go VIP' : 'Unlock for ${_current.coinCost}',
+                  vip ? l10n.goVip : l10n.playerUnlockForCoins(_current.coinCost),
                   style: TextStyle(
                       color: Colors.black87,
                       fontSize: 11.sp,
@@ -2632,7 +2637,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
           SizedBox(height: 1.h),
           TextButton(
             onPressed: _onBackIntent,
-            child: const Text('Back', style: TextStyle(color: Colors.white70)),
+            child: Text(l10n.backLabel, style: const TextStyle(color: Colors.white70)),
           ),
         ],
       )),
@@ -2643,11 +2648,12 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   /// (`hero.subscription.*`). Shown with the unlock price so the choice is
   /// visible before any coins are spent.
   Widget _vipPerksCard() {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final perks = <String>[
-      if (HeroConfig.subUnlockAll) 'Every episode unlocked',
-      if (HeroConfig.subNoAds) 'No ads',
-      if (HeroConfig.subHdQuality) 'Higher video quality',
-      if (HeroConfig.subBonusCoins) 'Bonus coins',
+      if (HeroConfig.subUnlockAll) l10n.playerPerkUnlockAll,
+      if (HeroConfig.subNoAds) l10n.playerPerkNoAds,
+      if (HeroConfig.subHdQuality) l10n.playerPerkHdQuality,
+      if (HeroConfig.subBonusCoins) l10n.playerPerkBonusCoins,
     ];
     if (perks.isEmpty) return const SizedBox.shrink();
     return Container(
@@ -2666,7 +2672,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
             const SizedBox(width: 6),
             Text('VIP', style: TextStyle(color: AppTheme.amber, fontWeight: FontWeight.w800, fontSize: 11.sp)),
             const SizedBox(width: 8),
-            Text('Free: coins + ads', style: TextStyle(color: Colors.white54, fontSize: 9.sp)),
+            Text(l10n.playerFreeCoinsAds, style: TextStyle(color: Colors.white54, fontSize: 9.sp)),
           ]),
           for (final p in perks)
             Padding(
@@ -2686,7 +2692,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 _load();
               }
             },
-            child: const Text('See VIP', style: TextStyle(color: AppTheme.amber)),
+            child: Text(l10n.playerSeeVip, style: const TextStyle(color: AppTheme.amber)),
           ),
         ],
       ),
@@ -2694,6 +2700,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   }
 
   Widget _controls(VideoPlayerController? c) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final sleepLabel = _sleepChipLabel;
     return SafeArea(
       child: Stack(
@@ -2722,7 +2729,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                               color: Colors.white,
                               fontSize: 11.sp,
                               fontWeight: FontWeight.w700)),
-                      Text('Episode ${_current.episodeNumber}',
+                      Text(l10n.playerEpisodeNumber(_current.episodeNumber),
                           style: const TextStyle(
                               color: Colors.white70, fontSize: 11)),
                     ],
@@ -2741,7 +2748,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                         color: Colors.black.withValues(alpha: 0.45),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Text(_qualityLabel,
+                      child: Text(_qualityLabel == 'Original' ? l10n.playerOriginal : _qualityLabel,
                           style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11,
@@ -2838,7 +2845,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   _RailButton(
                     icon: Icons.translate_rounded,
                     label: _selectedLang == null
-                        ? 'Dub'
+                        ? l10n.playerDub
                         : _selectedLang!.toUpperCase(),
                     onTap: _showLanguageSheet,
                   ),
@@ -2872,7 +2879,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 SizedBox(height: 1.1.h),
                 _RailButton(
                   icon: Icons.list_rounded,
-                  label: 'Episodes',
+                  label: l10n.detailEpisodes,
                   onTap: _showEpisodeSheet,
                 ),
                 SizedBox(height: 1.1.h),
@@ -2880,7 +2887,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   _RailButton(
                     icon: Icons.closed_caption_rounded,
                     label: _captionLang == 'off'
-                        ? 'Subtitles'
+                        ? l10n.playerSubtitlesRail
                         : _captionLang.toUpperCase(),
                     onTap: _showCaptionSheet,
                   ),
@@ -2888,13 +2895,13 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 ],
                 _RailButton(
                   icon: Icons.share_rounded,
-                  label: 'Share',
+                  label: l10n.rewardShare,
                   onTap: _shareEpisode,
                 ),
                 SizedBox(height: 1.1.h),
                 _RailButton(
                   icon: Icons.settings_rounded,
-                  label: 'Settings',
+                  label: l10n.settings,
                   onTap: _showSettingsSheet,
                 ),
                 SizedBox(height: 1.1.h),
@@ -2902,7 +2909,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   icon: _index < _episodes.length - 1
                       ? Icons.skip_next_rounded
                       : Icons.replay_rounded,
-                  label: _index < _episodes.length - 1 ? 'Next' : 'Replay',
+                  label: _index < _episodes.length - 1 ? l10n.playerNext : l10n.playerReplay,
                   onTap: () {
                     if (_index < _episodes.length - 1) {
                       _playNext();
@@ -3041,7 +3048,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Audio & Dubbing',
+                Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerAudioDubbing,
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 13.sp,
@@ -3049,7 +3056,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 SizedBox(height: 2.h),
                 for (final lang in _languages)
                   _LangRow(
-                    label: lang == null ? 'Original' : langName(lang),
+                    label: lang == null ? (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerOriginal : langName(lang),
                     flag: lang == null ? '' : flagFor(lang),
                     selected: lang == _selectedLang,
                     onTap: () {
@@ -3083,14 +3090,14 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Quality',
+                Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerQuality,
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w800)),
                 SizedBox(height: 2.h),
                 _LangRow(
-                  label: 'Original',
+                  label: (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerOriginal,
                   flag: '',
                   selected: _qualityLabel == 'Original',
                   onTap: () {
@@ -3162,14 +3169,14 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Captions',
+                  Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerCaptions,
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w800)),
                   SizedBox(height: 2.h),
                   _LangRow(
-                    label: 'Off',
+                    label: (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).offLabel,
                     flag: '',
                     selected: _captionLang == 'off',
                     onTap: () {
@@ -3179,7 +3186,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   ),
                   for (final lang in ordered)
                     _LangRow(
-                      label: _captionLangName(lang),
+                      label: lang == 'orig' ? (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerOriginal : _captionLangName(lang),
                       flag: '',
                       selected: _captionLang == lang,
                       onTap: () {
@@ -3190,12 +3197,12 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   if (ordered.isEmpty)
                     Padding(
                       padding: EdgeInsets.only(bottom: 1.h),
-                      child: Text('No subtitles uploaded for this episode yet.',
+                      child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerNoSubtitles,
                           style: TextStyle(
                               color: Colors.white60, fontSize: 10.sp)),
                     ),
                   SizedBox(height: 1.h),
-                  Text('Caption size',
+                  Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerCaptionSize,
                       style: TextStyle(
                           color: Colors.white70,
                           fontSize: 11.sp,
@@ -3207,8 +3214,11 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                         Padding(
                           padding: EdgeInsets.only(right: 2.w),
                           child: ChoiceChip(
-                            label:
-                                Text(size[0].toUpperCase() + size.substring(1)),
+                            label: Text(size == 'small'
+                                ? (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).topUpTierSmall
+                                : size == 'medium'
+                                    ? (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).topUpTierMedium
+                                    : (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).topUpTierLarge),
                             selected: _captionFontSize == size,
                             onSelected: (_) async {
                               setSheet(() => _captionFontSize = size);
@@ -3251,14 +3261,14 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Playback settings',
+                  Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerPlaybackSettings,
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w800)),
                   SizedBox(height: 2.h),
                   if (_cfg.feature('speed_menu')) ...[
-                    Text('Speed',
+                    Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerSpeed,
                         style: TextStyle(
                             color: Colors.white70,
                             fontSize: 11.sp,
@@ -3289,9 +3299,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   if (_cfg.feature('binge_mode'))
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Binge mode',
+                      title: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerBingeMode,
                           style: TextStyle(color: Colors.white)),
-                      subtitle: const Text('Play the next episode immediately',
+                      subtitle: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerBingeModeSubtitle,
                           style: TextStyle(color: Colors.white54)),
                       value: _bingeOn,
                       onChanged: (v) async {
@@ -3306,10 +3316,10 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   if (_cfg.feature('pip'))
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Background audio',
+                      title: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerBackgroundAudio,
                           style: TextStyle(color: Colors.white)),
-                      subtitle: const Text(
-                          'Keep playing when the app is in background',
+                      subtitle: Text(
+                          (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerBackgroundAudioSubtitle,
                           style: TextStyle(color: Colors.white54)),
                       value: _bgAudioOn,
                       onChanged: (v) async {
@@ -3323,7 +3333,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                     ),
                   if (_cfg.feature('sleep_timer')) ...[
                     SizedBox(height: 1.h),
-                    Text('Sleep timer',
+                    Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerSleepTimer,
                         style: TextStyle(
                             color: Colors.white70,
                             fontSize: 11.sp,
@@ -3333,7 +3343,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                       spacing: 8,
                       children: [
                         ChoiceChip(
-                          label: const Text('Off'),
+                          label: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).offLabel),
                           selected:
                               _sleepDeadline == null && !_sleepAtEpisodeEnd,
                           onSelected: (_) {
@@ -3343,7 +3353,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                         ),
                         for (final m in const [15, 30, 60])
                           ChoiceChip(
-                            label: Text('$m min'),
+                            label: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerMinutes(m)),
                             selected: !_sleepAtEpisodeEnd &&
                                 _sleepSelectedMinutes == m,
                             onSelected: (_) {
@@ -3352,7 +3362,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                             },
                           ),
                         ChoiceChip(
-                          label: const Text('End of episode'),
+                          label: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerEndOfEpisode),
                           selected: _sleepAtEpisodeEnd,
                           onSelected: (_) {
                             _setSleepTimer(null, atEpisodeEnd: true);
@@ -3381,7 +3391,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
           seriesId: widget.series.id.toString(),
           episode: ep.episodeNumber);
     } catch (_) {
-      if (mounted) showTopToastError(context, 'Could not open share');
+      if (mounted) showTopToastError(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailShareFailed);
     }
   }
 
@@ -3455,7 +3465,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                                       fontSize: 10.5.sp,
                                       fontWeight: FontWeight.w600)),
                               SizedBox(height: 0.4.h),
-                              Text('Total $total Episodes',
+                              Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerTotalEpisodes(total),
                                   style: TextStyle(
                                       color:
                                           Colors.white.withValues(alpha: 0.6),
@@ -3485,15 +3495,15 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                             setState(() => _inMyList = !add);
                             setSheet(() {});
                             showTopToastError(
-                                context, 'Could not update My List');
+                                context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailMyListUpdateFailed);
                             return;
                           }
                           ref.invalidate(myListProvider);
                           showTopToastSuccess(
                               context,
                               add
-                                  ? 'Added to My List'
-                                  : 'Removed from My List');
+                                  ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailAddedToMyList
+                                  : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailRemovedFromMyList);
                         }),
                       ],
                     ),
@@ -3587,7 +3597,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
           children: [
             Expanded(
               child: Text(
-                'Activate VIP to unlock all episodes',
+                (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerActivateVipBanner,
                 style: TextStyle(
                   color: const Color(0xFF5A3D00),
                   fontSize: 10.5.sp,
@@ -3601,7 +3611,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 color: const Color(0xFF7A5200),
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text('Activate',
+              child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerActivate,
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 10.sp,
@@ -3630,7 +3640,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
             Icon(inList ? Icons.check_rounded : Icons.add_rounded,
                 color: Colors.white, size: 16),
             SizedBox(width: 1.w),
-            Text('My List',
+            Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).tabMyList,
                 style: TextStyle(
                     color: Colors.white,
                     fontSize: 10.sp,
@@ -3893,6 +3903,7 @@ class PlaybackErrorOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Container(
       color: Colors.black.withValues(alpha: 0.7),
       alignment: Alignment.center,
@@ -3908,7 +3919,7 @@ class PlaybackErrorOverlay extends StatelessWidget {
           SizedBox(height: 2.h),
           Text(
             title ??
-                (needsSignIn ? 'Sign in to watch' : "Couldn't load this episode"),
+                (needsSignIn ? l10n.playerSignInToWatch : l10n.playerLoadFailed),
             style: TextStyle(
                 color: Colors.white,
                 fontSize: 15.sp,
@@ -3918,8 +3929,8 @@ class PlaybackErrorOverlay extends StatelessWidget {
           Text(
             message ??
                 (needsSignIn
-                    ? 'You need to sign in before this episode can play.'
-                    : 'Check your connection and try again.'),
+                    ? l10n.playerSignInBody
+                    : l10n.playerConnectionBody),
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white70, fontSize: 10.5.sp),
           ),
@@ -3934,13 +3945,13 @@ class PlaybackErrorOverlay extends StatelessWidget {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30)),
             ),
-            child: Text(needsSignIn ? 'Sign in' : 'Retry',
+            child: Text(needsSignIn ? l10n.settingsProfileSignIn : l10n.retry,
                 style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w800)),
           ),
           SizedBox(height: 2.h),
           TextButton(
             onPressed: onBack,
-            child: const Text('Back', style: TextStyle(color: Colors.white70)),
+            child: Text(l10n.backLabel, style: const TextStyle(color: Colors.white70)),
           ),
         ],
       ),

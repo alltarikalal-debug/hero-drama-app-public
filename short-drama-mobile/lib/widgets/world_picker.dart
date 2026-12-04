@@ -1,11 +1,12 @@
+import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/zt.dart';
 import '../core/hero_config.dart';
-import '../services/audio_service.dart';
-import '../services/character_service.dart';
-import 'character_companion.dart';
+import '../services/media/audio_service.dart';
+import '../services/character/character_service.dart';
+import '../presentation/character/widgets/character_companion.dart';
 import 'glow_border.dart';
 
 /// Compact world choice for the login screen: animated preview of the
@@ -62,9 +63,9 @@ class WorldPicker extends StatelessWidget {
         if (classicTop) ...[
           // Classic is the primary choice: one large card on its own, above
           // the character worlds (dashboard: hero.worlds.classicOnTop).
-          _classicCard(svc, classic, true, compact: compact),
+          _classicCard(context, svc, classic, true, compact: compact),
           const SizedBox(height: 14),
-          Text('Or pick a companion world',
+          Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).worldPickerOrPick,
               style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 12, letterSpacing: 0.4)),
           const SizedBox(height: 8),
         ],
@@ -136,7 +137,7 @@ class WorldPicker extends StatelessWidget {
                             cacheWidth: 120),
                       )),
                 ),
-              if (!classicTop) SizedBox(width: w, child: _classicCard(svc, classic, false)),
+              if (!classicTop) SizedBox(width: w, child: _classicCard(context, svc, classic, false)),
             ],
           );
         }),
@@ -144,7 +145,7 @@ class WorldPicker extends StatelessWidget {
     );
   }
 
-  Widget _classicCard(CharacterService svc, bool selected, bool big,
+  Widget _classicCard(BuildContext context, CharacterService svc, bool selected, bool big,
       {bool compact = false}) {
     const color = Color(0xFFB0B7C3);
     void tap() {
@@ -157,8 +158,8 @@ class WorldPicker extends StatelessWidget {
           glowId: 'classic',
           selected: selected,
           color: color,
-          label: 'Classic',
-          sub: 'Just watch',
+          label: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).worldClassic,
+          sub: (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).worldJustWatch,
           onTap: tap,
           child: const Icon(Icons.movie_filter_rounded, color: Colors.white, size: 28));
     }
@@ -185,7 +186,7 @@ class WorldPicker extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Text(zt('经典', 'Classic'), style: TextStyle(color: Colors.white, fontSize: compact ? 16 : 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
-                Text(compact ? 'Just watch.' : 'The pure watching experience. Just watch.',
+                Text(compact ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).worldJustWatchShort : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).worldPureWatching,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12)),

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
-import '../../widgets/character_peek.dart';
+import '../character/widgets/character_peek.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/user/coin_transaction.dart';
 import '../../services/account_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
+import '../../l10n/app_localizations.dart';
+
 
 /// Coin balance header + paginated transaction history
 /// (`GET /me/transactions?limit=50&offset=0`).
@@ -77,8 +79,9 @@ class _CoinHistoryScreenState extends State<CoinHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Scaffold(
-      appBar: AppBar(leading: const SmartBackButton(), title: const Text('My coins')),
+      appBar: AppBar(leading: const SmartBackButton(), title: Text(l10n.coinHistoryTitle)),
       body: Column(
         children: [
           Container(
@@ -106,7 +109,7 @@ class _CoinHistoryScreenState extends State<CoinHistoryScreen> {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const Text('Coin balance',
+                Text(l10n.coinBalanceLabel,
                     style: TextStyle(color: Colors.white70)),
               ],
             ),
@@ -118,6 +121,7 @@ class _CoinHistoryScreenState extends State<CoinHistoryScreen> {
   }
 
   Widget _buildList() {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -126,20 +130,19 @@ class _CoinHistoryScreenState extends State<CoinHistoryScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Could not load your coin history.'),
+            Text(l10n.coinHistoryLoadError),
             const SizedBox(height: 12),
             ElevatedButton(
               onPressed: () => _load(first: true),
-              child: const Text('Retry'),
+              child: Text(l10n.retry),
             ),
           ],
         ),
       );
     }
     if (_items.isEmpty) {
-      return const Center(
-        child: Text('No transactions yet.\nEarn coins by watching and '
-            'completing rewards!'),
+      return Center(
+        child: Text(l10n.coinHistoryEmpty),
       );
     }
     final dateFmt = DateFormat.yMMMd().add_jm();
@@ -155,7 +158,7 @@ class _CoinHistoryScreenState extends State<CoinHistoryScreen> {
                   ? const CircularProgressIndicator()
                   : OutlinedButton(
                       onPressed: () => _load(),
-                      child: const Text('Load more'),
+                      child: Text(l10n.loadMore),
                     ),
             ),
           );
@@ -169,7 +172,7 @@ class _CoinHistoryScreenState extends State<CoinHistoryScreen> {
           ),
           title: Text(tx.typeLabel),
           subtitle: Text(
-              '${dateFmt.format(tx.createdAt.toLocal())} • Balance: ${tx.balanceAfter}'),
+              l10n.coinHistoryBalanceLine(dateFmt.format(tx.createdAt.toLocal()), tx.balanceAfter)),
           trailing: Text(
             positive ? '+${tx.amount}' : '${tx.amount}',
             style: TextStyle(

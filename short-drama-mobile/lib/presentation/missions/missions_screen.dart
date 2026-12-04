@@ -3,14 +3,81 @@ import 'package:provider/provider.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
-import '../../services/character_service.dart';
+import '../../services/character/character_service.dart';
+import '../../l10n/app_localizations.dart';
 import '../../services/haptics_service.dart';
 import '../../services/missions/mission_board.dart';
 import '../../services/missions/mission_catalog.dart';
 import '../../services/missions/mission_service.dart';
-import '../../services/user_provider.dart';
+import '../../providers/app/user_provider.dart';
 import '../../widgets/top_toast.dart';
 import '../drama/widgets/coin_balance_header.dart';
+
+/// Localized mission title for [def]; falls back to the catalog's English
+/// title for any id without a key.
+String missionTitle(AppLocalizations l10n, MissionDef def) {
+  switch (def.id) {
+    case 'd_peak':
+      return l10n.mission_d_peak_title;
+    case 'd_min20':
+      return l10n.mission_d_min20_title;
+    case 'd_series3':
+      return l10n.mission_d_series3_title;
+    case 'd_worlds2':
+      return l10n.mission_d_worlds2_title;
+    case 'd_ep3':
+      return l10n.mission_d_ep3_title;
+    case 'w_min180':
+      return l10n.mission_w_min180_title;
+    case 'w_ep15':
+      return l10n.mission_w_ep15_title;
+    case 'w_days5':
+      return l10n.mission_w_days5_title;
+    case 'w_series2':
+      return l10n.mission_w_series2_title;
+    case 'l_min600':
+      return l10n.mission_l_min600_title;
+    case 'l_ep100':
+      return l10n.mission_l_ep100_title;
+    case 'l_series10':
+      return l10n.mission_l_series10_title;
+    default:
+      return def.title;
+  }
+}
+
+/// Localized mission description for [def]; falls back to the catalog's
+/// English description for any id without a key.
+String missionDescription(AppLocalizations l10n, MissionDef def) {
+  switch (def.id) {
+    case 'd_peak':
+      return l10n.mission_d_peak_desc;
+    case 'd_min20':
+      return l10n.mission_d_min20_desc;
+    case 'd_series3':
+      return l10n.mission_d_series3_desc;
+    case 'd_worlds2':
+      return l10n.mission_d_worlds2_desc;
+    case 'd_ep3':
+      return l10n.mission_d_ep3_desc;
+    case 'w_min180':
+      return l10n.mission_w_min180_desc;
+    case 'w_ep15':
+      return l10n.mission_w_ep15_desc;
+    case 'w_days5':
+      return l10n.mission_w_days5_desc;
+    case 'w_series2':
+      return l10n.mission_w_series2_desc;
+    case 'l_min600':
+      return l10n.mission_l_min600_desc;
+    case 'l_ep100':
+      return l10n.mission_l_ep100_desc;
+    case 'l_series10':
+      return l10n.mission_l_series10_desc;
+    default:
+      return def.description;
+  }
+}
 
 /// The one missions screen, shared by every world and by Classic.
 ///
@@ -48,7 +115,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
         if (result.balance != null) {
           context.read<UserProvider>().applyCoinBalance(result.balance!);
         }
-        showTopToastSuccess(context, '+${result.coins} coins');
+        showTopToastSuccess(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).chestCoins(result.coins));
       } else if (result.message != null) {
         showTopToastInfo(context, result.message!);
       }
@@ -72,6 +139,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final accent = _accent(context);
     final textColor =
         isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
@@ -84,7 +152,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
         elevation: 0,
         foregroundColor: textColor,
         title: Text(
-          'Missions',
+          l10n.missionsTitle,
           style: TextStyle(
             color: textColor,
             fontSize: 14.sp,
@@ -102,7 +170,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
                   ? TextButton(
                       onPressed: _reload,
                       child: Text(
-                        'Missions could not load. Retry',
+                        l10n.missionsLoadFailed,
                         style: TextStyle(color: textColor, fontSize: 10.sp),
                       ),
                     )
@@ -115,8 +183,8 @@ class _MissionsScreenState extends State<MissionsScreen> {
               _Header(board: board, accent: accent),
               SizedBox(height: 2.h),
               _SectionTitle(
-                title: 'Today',
-                note: 'Resets in ${board.dailyResetLabel}',
+                title: l10n.sectionToday,
+                note: l10n.missionsResetsIn(board.dailyResetLabel),
                 accent: accent,
               ),
               for (final status in board.daily)
@@ -129,8 +197,8 @@ class _MissionsScreenState extends State<MissionsScreen> {
                 ),
               SizedBox(height: 1.6.h),
               _SectionTitle(
-                title: 'This week',
-                note: 'Resets in ${board.weeklyResetLabel}',
+                title: l10n.sectionThisWeek,
+                note: l10n.missionsResetsIn(board.weeklyResetLabel),
                 accent: accent,
               ),
               for (final status in board.weekly)
@@ -143,8 +211,8 @@ class _MissionsScreenState extends State<MissionsScreen> {
                 ),
               SizedBox(height: 1.6.h),
               _SectionTitle(
-                title: 'Long game',
-                note: 'Never resets. Pays once.',
+                title: l10n.missionsLongGame,
+                note: l10n.missionsNeverResets,
                 accent: accent,
               ),
               for (final status in board.lifetime)
@@ -157,9 +225,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
                 ),
               SizedBox(height: 2.h),
               Text(
-                'Every mission counts watching only: an episode counts once '
-                'it has played to its end, and minutes come from time actually '
-                'played, never from the scrubber.',
+                l10n.missionsCountingNote,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: textColor.withValues(alpha: 0.45),
@@ -177,9 +243,11 @@ class _MissionsScreenState extends State<MissionsScreen> {
   String _progressText(MissionStatus status) {
     switch (status.def.metric) {
       case MissionMetric.minutes:
-        return '${status.shownProgress}/${status.def.target} min';
+        return (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')))
+            .missionsProgressMin(status.shownProgress, status.def.target);
       case MissionMetric.activeDays:
-        return '${status.shownProgress}/${status.def.target} days';
+        return (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')))
+            .missionsProgressDays(status.shownProgress, status.def.target);
       default:
         return status.progressLabel;
     }
@@ -199,6 +267,7 @@ class _Header extends StatelessWidget {
     final textColor =
         isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
     final subColor = textColor.withValues(alpha: 0.55);
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
 
     return Container(
       padding: EdgeInsets.all(4.w),
@@ -223,7 +292,7 @@ class _Header extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _headline(board),
+                  _headline(l10n, board),
                   style: TextStyle(
                     color: textColor,
                     fontSize: 11.sp,
@@ -233,10 +302,10 @@ class _Header extends StatelessWidget {
                 SizedBox(height: 0.4.h),
                 Text(
                   board.claimableCoins > 0
-                      ? '${board.claimableCoins} coins ready to claim · '
-                          'today resets in ${board.dailyResetLabel}'
-                      : '${board.coinsEarnedToday} coins from missions today · '
-                          'today resets in ${board.dailyResetLabel}',
+                      ? l10n.missionsCoinsReadyHeader(
+                          board.claimableCoins, board.dailyResetLabel)
+                      : l10n.missionsCoinsEarnedHeader(
+                          board.coinsEarnedToday, board.dailyResetLabel),
                   style: TextStyle(color: subColor, fontSize: 9.sp),
                 ),
               ],
@@ -249,13 +318,13 @@ class _Header extends StatelessWidget {
 
   /// What unlocks the next claim, in the player's words: the next episode, not
   /// the balance.
-  String _headline(MissionBoard board) {
+  String _headline(AppLocalizations l10n, MissionBoard board) {
     final next = board.nextUp;
     if (next != null) return _nextUpLine(next);
     if (board.claimableCoins > 0) {
-      return '${board.claimableCoins} coins ready to claim';
+      return l10n.missionsCoinsReady(board.claimableCoins);
     }
-    return 'All done today · back tomorrow';
+    return l10n.missionsAllDoneToday;
   }
 
   String _nextUpLine(MissionStatus status) {
@@ -373,6 +442,7 @@ class _MissionTile extends StatelessWidget {
         isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
     final subColor = textColor.withValues(alpha: 0.55);
     final def = status.def;
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
 
     return Container(
       margin: EdgeInsets.only(bottom: 1.2.h),
@@ -404,7 +474,7 @@ class _MissionTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  def.title,
+                  missionTitle(l10n, def),
                   style: TextStyle(
                     color: textColor,
                     fontSize: 10.5.sp,
@@ -413,7 +483,7 @@ class _MissionTile extends StatelessWidget {
                 ),
                 SizedBox(height: 0.2.h),
                 Text(
-                  def.description,
+                  missionDescription(l10n, def),
                   style: TextStyle(color: subColor, fontSize: 8.5.sp),
                 ),
                 SizedBox(height: 0.7.h),
@@ -477,7 +547,7 @@ class _MissionTile extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      'Claim',
+                      l10n.rewardClaim,
                       style: TextStyle(
                           fontSize: 9.sp, fontWeight: FontWeight.w800),
                     ),

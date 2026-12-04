@@ -1,6 +1,7 @@
+import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
-import '../services/audio_service.dart';
+import '../services/media/audio_service.dart';
 
 /// Small always-reachable music on/off button. Hidden during the intro and
 /// over the video player. One tap mutes the background music, the choice is
@@ -121,7 +122,7 @@ class _MusicMuteButtonState extends State<MusicMuteButton>
                         size: 18,
                         color:
                             Colors.white.withValues(alpha: muted ? 0.5 : 0.7),
-                        semanticLabel: muted ? 'Music off' : 'Music on',
+                        semanticLabel: muted ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).musicOff : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).musicOn,
                       ),
                     ),
                   ),

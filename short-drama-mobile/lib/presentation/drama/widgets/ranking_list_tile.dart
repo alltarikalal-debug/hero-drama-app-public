@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../models/drama/series_model.dart';
 import '../../../widgets/tile_image.dart';
 import 'series_badge.dart';
@@ -126,7 +127,7 @@ class RankingListTile extends StatelessWidget {
                             size: 14, color: textColor.withValues(alpha: 0.55)),
                         SizedBox(width: 0.5.w),
                         Text(
-                          '${series.viewCountLabel} views',
+                          (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).seriesViewsCount(series.viewCountLabel),
                           style: TextStyle(
                             color: textColor.withValues(alpha: 0.55),
                             fontSize: 8.5.sp,

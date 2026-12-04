@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/app_export.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../services/app_config_service.dart';
 import '../../../models/drama/sponsor_model.dart';
 import '../../../providers/drama/drama_providers.dart';
@@ -50,7 +51,7 @@ class SponsorStrip extends ConsumerWidget {
         children: [
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 4.w),
-            child: Text('Sponsored by',
+            child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).sponsorSponsoredBy,
                 style: TextStyle(
                     color: textColor.withValues(alpha: 0.55),
                     fontSize: 9.sp,

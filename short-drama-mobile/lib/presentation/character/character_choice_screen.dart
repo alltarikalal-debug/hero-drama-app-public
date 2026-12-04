@@ -142,12 +142,19 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                         fontSize: 20,
                         fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
-                Text(
-                    zt('同一个应用，同样的剧。可随时在“我的”中更换。',
-                        'Same app, same dramas. You can change this anytime in Profile.'),
-                    style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.7),
-                        fontSize: 12.5)),
+                // Side padding + centred wrap: unpadded, this line runs
+                // edge to edge at 390 dp and its final period is clipped
+                // (V2 audit D9).
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(
+                      zt('同一个应用，同样的剧。可随时在“我的”中更换。',
+                          'Same app, same dramas. You can change this anytime in Profile.'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.7),
+                          fontSize: 12.5)),
+                ),
                 TextButton(
                   key: const Key('choice_quiz'),
                   onPressed: _openQuiz,

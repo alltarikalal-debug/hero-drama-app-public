@@ -10,6 +10,14 @@ import '../../../widgets/top_toast.dart';
 import 'settings_menu_card.dart';
 import 'settings_opacity_tap.dart';
 
+/// D4 hardening (V2 audit): never force-unwrap the localization lookup on
+/// the settings path — fall back to English via the generated lookup when
+/// the active locale lacks ARB coverage.
+AppLocalizations _safeL10n(BuildContext context) =>
+    AppLocalizations.of(context) ??
+    lookupAppLocalizations(const Locale('en'));
+
+
 enum _SocialBrand { instagram, facebook, x, tiktok }
 
 class SettingsSocialContactCard extends StatelessWidget {
@@ -38,7 +46,7 @@ class SettingsSocialContactCard extends StatelessWidget {
     // The template's social accounts were removed (they belonged to another brand).
     // The card stays hidden until the owner's own accounts are added.
     if (_links.values.every((u) => u.isEmpty)) return const SizedBox.shrink();
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _safeL10n(context);
 
     return SettingsMenuCard(
       isDark: isDark,
@@ -88,7 +96,7 @@ class SettingsSocialContactCard extends StatelessWidget {
       if (context.mounted) {
         showTopToastError(
           context,
-          AppLocalizations.of(context)!.couldNotOpenLink,
+          _safeL10n(context).couldNotOpenLink,
         );
       }
     }

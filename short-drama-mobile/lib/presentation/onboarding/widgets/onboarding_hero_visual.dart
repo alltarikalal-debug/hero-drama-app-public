@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// Hero treatments for the onboarding pages — all drawn from the drama
 /// product itself: poster art, the episode player, continue watching and
@@ -197,7 +198,7 @@ class _OnboardingHeroVisualState extends State<OnboardingHeroVisual>
                     color: const Color(0xFFFFD700), size: 16.sp),
                 SizedBox(width: 1.5.w),
                 Text(
-                  'Thousands of dramas',
+                  (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).onboardingHeroThousandsOfDramas,
                   style: TextStyle(
                     color: const Color(0xFFFFD700),
                     fontSize: 11.sp,

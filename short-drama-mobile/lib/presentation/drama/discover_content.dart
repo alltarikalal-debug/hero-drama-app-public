@@ -91,7 +91,7 @@ class DiscoverContent extends ConsumerWidget {
               // It is a button that opens the search screen, so it is styled as
               // one: action wording and a chevron, no placeholder ellipsis.
               Expanded(
-                child: Text(AppLocalizations.of(context)!.discoverSearchHint,
+                child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).discoverSearchHint,
                     style: TextStyle(color: textColor, fontSize: 11.sp)),
               ),
               Icon(Icons.chevron_right_rounded, color: textColor, size: 20),
@@ -454,7 +454,7 @@ class _PagedSeriesListState extends State<_PagedSeriesList> {
                       height: 200,
                     ),
                   const SizedBox(height: 8),
-                  Text(AppLocalizations.of(context)!.discoverEmpty),
+                  Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).discoverEmpty),
                 ],
               ),
       );
@@ -693,7 +693,7 @@ class _GenreChips extends ConsumerWidget {
           Padding(
             padding: EdgeInsets.only(right: 2.w),
             child: ChoiceChip(
-              label: Text(AppLocalizations.of(context)!.discoverGenreAll),
+              label: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).discoverGenreAll),
               labelStyle: sel == null ? chipLabelSelected : chipLabel,
               selected: sel == null,
               onSelected: (_) =>
@@ -754,7 +754,7 @@ class _GenreResults extends ConsumerWidget {
       data: (items) => items.isEmpty
           ? Padding(
               padding: EdgeInsets.all(8.w),
-              child: Center(child: Text(AppLocalizations.of(context)!.discoverGenreEmpty)),
+              child: Center(child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).discoverGenreEmpty)),
             )
           : Padding(
               padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
@@ -799,7 +799,7 @@ class _SortChips extends ConsumerWidget {
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.symmetric(horizontal: 4.w),
         children: [
-          for (final o in _optionsFor(AppLocalizations.of(context)!))
+          for (final o in _optionsFor((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')))))
             Padding(
               padding: EdgeInsets.only(right: 2.w),
               child: ChoiceChip(
@@ -825,6 +825,8 @@ class _BecauseYouWatched extends StatefulWidget {
 }
 
 class _BecauseYouWatchedState extends State<_BecauseYouWatched> {
+  String? _watchedTitle;
+
   /// Fetched once per mount. Calling _load() from build() fired two catalogue
   /// requests on every rebuild of Discover and blanked the shelf in between.
   late final Future<HomeSectionModel?> _future = _load();
@@ -836,6 +838,7 @@ class _BecauseYouWatchedState extends State<_BecauseYouWatched> {
         .valueOr(const []);
     if (hist.isEmpty) return null;
     final last = hist.first.series;
+    _watchedTitle = last.title;
     final gid = last.genreId;
     if (gid == null) return null;
     final items = (await DramaService.instance.fetchSeriesByGenre(gid))
@@ -864,7 +867,11 @@ class _BecauseYouWatchedState extends State<_BecauseYouWatched> {
           key: const Key('because_you_watched'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            DramaSectionHeader(title: section.title),
+            DramaSectionHeader(
+                title: _watchedTitle != null
+                    ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')))
+                        .discoverBecauseYouWatched(_watchedTitle!)
+                    : section.title),
             SizedBox(
               height: posterCarouselHeight(context),
               child: ListView.separated(
@@ -922,13 +929,14 @@ class _ArenaEntry extends StatelessWidget {
                         key: 'arena', builder: (_) => const ArenaScreen()),
                     child: Padding(
                       padding:
-                          EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       child: Row(children: [
                         Icon(Icons.emoji_events_rounded,
                             color: Color(0xFFE8C77B)),
                         SizedBox(width: 10),
                         Expanded(
-                            child: Text(AppLocalizations.of(context)!.discoverArenaRank,
+                            child: Text(
+                                (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).discoverArenaRank,
                                 style: TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w800,
@@ -953,7 +961,8 @@ class _PlayNow extends StatefulWidget {
 
 class _PlayNowState extends State<_PlayNow> {
   bool _busy = false;
-  String _label = 'Play now';
+  String? _continueTitle;
+  int? _continueEpisode;
 
   @override
   void initState() {
@@ -968,8 +977,10 @@ class _PlayNowState extends State<_PlayNow> {
       for (final e in h) {
         if (!e.completed) {
           if (mounted) {
-            setState(() =>
-                _label = 'Continue: ${e.series.title} · Ep ${e.episodeNumber}');
+            setState(() {
+              _continueTitle = e.series.title;
+              _continueEpisode = e.episodeNumber;
+            });
           }
           return;
         }
@@ -1007,14 +1018,15 @@ class _PlayNowState extends State<_PlayNow> {
       if (!mounted) return;
       if (series == null) {
         showTopToastInfo(
-            context, 'Nothing to play yet. Pick a drama from Discover.');
+            context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).discoverNothingToPlay);
         return;
       }
       final eps = (await svc.fetchEpisodes(series.id)).valueOrNull;
       if (!mounted) return;
       if (eps == null || eps.isEmpty) {
         showTopToastInfo(
-            context, 'Could not load episodes. Check your connection.');
+            context,
+            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).discoverEpisodesLoadFailed);
         return;
       }
       await DramaNav.openPlayer(context,
@@ -1051,7 +1063,12 @@ class _PlayNowState extends State<_PlayNow> {
                         color: Colors.white, size: 26),
                 const SizedBox(width: 10),
                 Expanded(
-                    child: Text(_label,
+                    child: Text(
+                        _continueTitle == null
+                            ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).discoverPlayNow
+                            : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')))
+                                .discoverContinueLabel(
+                                    _continueTitle!, _continueEpisode!),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -1154,6 +1171,7 @@ class _ResumeCardState extends ConsumerState<_ResumeCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final e = widget.entry;
     final left = e.durationSeconds > 0
         ? Duration(
@@ -1162,8 +1180,8 @@ class _ResumeCardState extends ConsumerState<_ResumeCard> {
     final leftLabel = left == null
         ? ''
         : left.inMinutes >= 1
-            ? '${left.inMinutes} min left'
-            : '${left.inSeconds} s left';
+            ? l10n.continueWatchingMinLeft(left.inMinutes)
+            : l10n.continueWatchingSecLeft(left.inSeconds);
     final card = Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1196,7 +1214,7 @@ class _ResumeCardState extends ConsumerState<_ResumeCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Continue watching',
+                    Text(l10n.continueWatchingTitle,
                         style: TextStyle(
                             color: AppTheme.brandGold,
                             fontSize: 10.5.sp,
@@ -1313,7 +1331,7 @@ class _PickedForYouState extends ConsumerState<_PickedForYou> {
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.h),
-              child: Text(AppLocalizations.of(context)!.discoverPickedForYou,
+              child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).discoverPickedForYou,
                   style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w800,

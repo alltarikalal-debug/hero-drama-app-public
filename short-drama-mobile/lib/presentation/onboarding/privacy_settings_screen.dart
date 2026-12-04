@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../services/onboarding_service.dart';
 import '../legal/legal_screens.dart';
 import 'shared/onboarding_flow_controller.dart';
@@ -107,6 +108,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Scaffold(
       backgroundColor: AppTheme.black,
       body: SafeArea(
@@ -128,7 +130,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
 
                       // Description
                       Text(
-                        'With your consent, we and our third-party partners will use the following in-app tracking technologies. You can choose which non-technical tracking technologies we use.',
+                        l10n.privacySettingsIntro,
                         style: GoogleFonts.inter(
                           fontSize: 15,
                           fontWeight: FontWeight.w400,
@@ -149,9 +151,8 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                             height: 1.6,
                           ),
                           children: [
-                            const TextSpan(
-                              text:
-                                  'For more information about how we process your personal data through tracking technologies, take a look at our ',
+                            TextSpan(
+                              text: l10n.forMoreInformationAboutHowWeProcess,
                             ),
                             WidgetSpan(
                               alignment: PlaceholderAlignment.baseline,
@@ -162,7 +163,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                                 onTap: () => Navigator.of(context)
                                     .pushNamed(LegalRoutes.privacy),
                                 child: Text(
-                                  'Privacy Policy',
+                                  l10n.privacyPolicy,
                                   style: GoogleFonts.inter(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
@@ -207,6 +208,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
   }
 
   Widget _buildHeader() {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
       child: Row(
@@ -227,7 +229,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
 
           // Title
           Text(
-            'Privacy Settings',
+            l10n.privacySettingsTitle,
             style: GoogleFonts.inter(
               fontSize: 17,
               fontWeight: FontWeight.w600,
@@ -264,6 +266,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
   }
 
   Widget _buildTechnicalCard() {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.ink,
@@ -278,7 +281,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Technical',
+                  l10n.privacySettingsTechnical,
                   style: GoogleFonts.inter(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -287,7 +290,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                 ),
                 SizedBox(height: 1.h),
                 Text(
-                  'Essential for the app to function correctly or used only by us to perform aggregated statistical analysis.',
+                  l10n.privacySettingsTechnicalDesc,
                   style: GoogleFonts.inter(
                     fontSize: 14,
                     fontWeight: FontWeight.w400,
@@ -314,6 +317,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
   }
 
   Widget _buildAnalyticsCard() {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.ink,
@@ -331,7 +335,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Analytics',
+                        l10n.privacySettingsAnalytics,
                         style: GoogleFonts.inter(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -340,7 +344,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                       ),
                       SizedBox(height: 1.h),
                       Text(
-                        'Used to track the app\'s traffic and performance, the most and least popular features, and how you navigate the app. These trackers may be set by us or our third-party partners.',
+                        l10n.privacySettingsAnalyticsDesc,
                         style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
@@ -398,7 +402,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                 bottom: 4.w,
               ),
               child: Text(
-                'Analytics trackers help us understand how users interact with our app, identify popular features, and improve the overall user experience.',
+                l10n.privacySettingsAnalyticsDetail,
                 style: GoogleFonts.inter(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
@@ -413,6 +417,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
   }
 
   Widget _buildProfilingCard() {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.ink,
@@ -430,7 +435,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Profiling',
+                        l10n.privacySettingsProfiling,
                         style: GoogleFonts.inter(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -439,7 +444,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                       ),
                       SizedBox(height: 1.h),
                       Text(
-                        'Used to provide customized services and advertising based on the data you share and your in-app behavior, and to measure the effectiveness of our ads. These trackers may be set by us or our third-party partners.',
+                        l10n.privacySettingsProfilingDesc,
                         style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
@@ -497,7 +502,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                 bottom: 4.w,
               ),
               child: Text(
-                'Profiling trackers allow us to personalize your experience and show you relevant content and advertisements based on your interests and behavior.',
+                l10n.privacySettingsProfilingDetail,
                 style: GoogleFonts.inter(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
@@ -512,6 +517,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
   }
 
   Widget _buildBottomButtons() {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
       decoration: const BoxDecoration(
@@ -536,7 +542,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                     ),
                   ),
                   child: Text(
-                    'Deny Non-Essential',
+                    l10n.privacySettingsDenyNonEssential,
                     style: GoogleFonts.inter(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -563,7 +569,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                     ),
                   ),
                   child: Text(
-                    'Accept All',
+                    l10n.privacySettingsAcceptAll,
                     style: GoogleFonts.inter(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,

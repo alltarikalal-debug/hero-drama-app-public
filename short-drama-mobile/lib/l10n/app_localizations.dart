@@ -1052,7 +1052,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Welcome to HERO DRAMA!'**
-  String get welcomeToHeroDrama;
+  String get welcomeToAiMusicMaker;
 
   /// Privacy consent screen title
   ///
@@ -1419,36 +1419,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'HD streaming'**
   String get paywallFeatureNoAds;
-
-  /// No description provided for @paywallFeatureUnlockAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlimited episodes'**
-  String get paywallFeatureUnlockAll;
-
-  /// No description provided for @paywallFeatureAdFree.
-  ///
-  /// In en, this message translates to:
-  /// **'Ad-free watching'**
-  String get paywallFeatureAdFree;
-
-  /// No description provided for @paywallFeatureHdQuality.
-  ///
-  /// In en, this message translates to:
-  /// **'HD streaming'**
-  String get paywallFeatureHdQuality;
-
-  /// No description provided for @paywallFeatureBonusCoins.
-  ///
-  /// In en, this message translates to:
-  /// **'Bonus coins'**
-  String get paywallFeatureBonusCoins;
-
-  /// No description provided for @paywallFeatureVipOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'VIP-only dramas'**
-  String get paywallFeatureVipOnly;
 
   /// Chip that opens Pro help dialog on paywall
   ///
@@ -2293,7 +2263,7 @@ abstract class AppLocalizations {
   /// Shown when the picked language is not an interface language
   ///
   /// In en, this message translates to:
-  /// **'{languageName} saved for subtitles and dubbing. The app stays in English.'**
+  /// **'{languageName} saved for subtitles and dubbing. The app text stays unchanged.'**
   String subtitleOnlySaved(String languageName);
 
   /// Hint under the language picker title
@@ -2410,6 +2380,3740 @@ abstract class AppLocalizations {
   /// **'Onboarding reset! Restart the app to see onboarding.'**
   String get splashOnboardingResetToast;
 
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get offLabel;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get onLabel;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} (build {build})\n\nShort dramas, anytime.'**
+  String settingsAboutVersion(String build, String version);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get settingsAppLock;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'App lock is on'**
+  String get settingsAppLockOn;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Set up app lock'**
+  String get settingsAppLockSetup;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Create a PIN to lock the app'**
+  String get settingsAppLockSetupSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off app lock'**
+  String get settingsAppLockTurnOff;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on app lock'**
+  String get settingsAppLockTurnOn;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Autoplay next episode'**
+  String get settingsAutoplayNextEpisode;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save autoplay setting'**
+  String get settingsAutoplaySaveFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not clear cache'**
+  String get settingsCacheClearFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Cache cleared'**
+  String get settingsCacheCleared;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Cache cleared ({count} files)'**
+  String settingsCacheClearedFiles(int count);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Clear cache'**
+  String get settingsClearCache;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open email. Please contact support@domain.com'**
+  String get settingsContactSupportFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Content protection'**
+  String get settingsContentProtection;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Haptic feedback'**
+  String get settingsHapticFeedback;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Keep screen on while watching'**
+  String get settingsKeepScreenOn;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Change PIN'**
+  String get settingsPinChange;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the same PIN again.'**
+  String get settingsPinConfirmSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm PIN'**
+  String get settingsPinConfirmTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a 4–6 digit PIN. Biometrics can also unlock when your device offers them.'**
+  String get settingsPinCreateSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Create app-lock PIN'**
+  String get settingsPinCreateTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Enter current PIN'**
+  String get settingsPinEnterCurrent;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 4–6 digits'**
+  String get settingsPinEnterError;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Enter PIN to remove it'**
+  String get settingsPinEnterToRemove;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Enter PIN to turn off app lock'**
+  String get settingsPinEnterToTurnOff;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'4–6 digits'**
+  String get settingsPinHint;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect PIN'**
+  String get settingsPinIncorrect;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'PINs did not match'**
+  String get settingsPinMismatch;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Remove PIN'**
+  String get settingsPinRemove;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the PIN on this device'**
+  String get settingsPinSaveFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshots and screen recording are blocked to protect the content.'**
+  String get settingsProtectionLockedNotice;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshots and recording are allowed'**
+  String get settingsProtectionOffDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Player only'**
+  String get settingsProtectionPlayerOnly;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Block screenshots/recording in the video player'**
+  String get settingsProtectionPlayerOnlyDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Whole app'**
+  String get settingsProtectionWholeApp;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Block screenshots/recording across the whole app'**
+  String get settingsProtectionWholeAppDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'The arena is not open right now.'**
+  String get arenaNotOpenMessage;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get backLabel;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Arena'**
+  String get arenaTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Overall'**
+  String get arenaTabOverall;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'By Character'**
+  String get arenaTabByCharacter;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{points} pts'**
+  String arenaPointsValue(int points);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Lv. {level}'**
+  String arenaLevelValue(int level);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Bond {bond}'**
+  String arenaBondValue(int bond);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Ranked by points earned this week'**
+  String get arenaRankedByPointsWeek;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Ranked by level, then bond'**
+  String get arenaRankedByLevelBond;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'My Rank'**
+  String get arenaMyRank;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Rank'**
+  String get arenaStatRank;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Level'**
+  String get arenaStatLevel;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Bond'**
+  String get arenaStatBond;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'+{gain} power · {views} views this visit'**
+  String arenaWatchGainToast(int gain, int views);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE'**
+  String get arenaLiveLabel;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Counting your reward…'**
+  String get gameCountingReward;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{score} points ÷ {ppc} = {coins} coins (not credited)'**
+  String gameRewardNotCredited(int score, int ppc, int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Crediting is unavailable right now. Your score is kept on this device.'**
+  String get gameRewardCreditingUnavailable;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{score} points ÷ {ppc} = {coins} coins, but today\'s limit is used up ({earned}/{cap}).'**
+  String gameRewardLimitUsedUp(
+      int score, int ppc, int coins, int earned, int cap);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'You can keep playing for fun. The limit resets tomorrow.'**
+  String get gameRewardKeepPlaying;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{score} points ÷ {ppc} = {raw} coins'**
+  String gameRewardMaths(int score, int ppc, int raw);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{score} points ÷ {ppc} = {raw} coins (limit reached, {credited} credited)'**
+  String gameRewardMathsLimited(int score, int ppc, int raw, int credited);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Earned: +{coins} coins. Left today: {remaining} of {cap}.'**
+  String gameRewardEarned(int coins, int remaining, int cap);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'1 coin per {points} points · daily limit {cap} coins'**
+  String snakeCoinRateLine(int points, int cap);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Score {score}'**
+  String snakeScoreLine(int score);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a tile, then a neighbour · 4 in a row = rocket · corner = bomb · 5 = firecracker · swap a special to fire it'**
+  String get match3HowToPlay;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'1 min'**
+  String get thiefOneMin;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String thiefMinutes(int count);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'The Coin Thief is coming'**
+  String get thiefComingTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'He arrives in {mins}. Stay in the app.'**
+  String thiefArrivesIn(String mins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Learning visit: nothing is taken this time.'**
+  String get thiefLearningVisitFree;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch {needed} episodes to keep your coins.'**
+  String thiefWatchEpisodesKeepCoins(int needed);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'The Coin Thief is here'**
+  String get thiefHereTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch 1 episode today to protect your coin box.'**
+  String get thiefWatchOneProtect;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch {needed} episodes today to protect your coin box.'**
+  String thiefWatchManyProtect(int needed);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{progress} of {needed} today. {remaining} more to go.'**
+  String thiefProgressToday(int progress, int needed, int remaining);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'He strikes at {time} ({left} left).'**
+  String thiefStrikesAt(String time, String left);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Coin box protected'**
+  String get thiefProtectedTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'You beat the thief: +{amount} coins.'**
+  String thiefBeatThief(int amount);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'He is back tomorrow evening.'**
+  String get thiefBackTomorrow;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'The thief got away'**
+  String get thiefGotAwayTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'He took {amount} coins.'**
+  String thiefTookCoins(int amount);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Win tomorrow ({day}) and get {amount} back.'**
+  String thiefWinTomorrowRefund(String day, int amount);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'The thief found nothing'**
+  String get thiefFoundNothingTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Learning visit: nothing was taken.'**
+  String get thiefLearningVisitFreePast;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to take today.'**
+  String get thiefNothingToTake;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Win: +{reward} coins. Miss: he takes {percent}%.'**
+  String thiefWinMiss(int reward, int percent);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Win: +{reward} coins. Miss: he takes {percent}% (max {cap}).'**
+  String thiefWinMissCapped(int reward, int percent, int cap);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Coin log'**
+  String get thiefCoinLog;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Coin Thief log'**
+  String get thiefLogTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet.'**
+  String get thiefNothingYet;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'The Coin Thief arrives in {mins}. Stay in the app.'**
+  String thiefBannerArrives(String mins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Coin Thief: {progress} of {needed} today. Strikes at {time} ({left}).'**
+  String thiefBannerActive(int progress, int needed, String time, String left);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Room code {code} copied'**
+  String watchpartyRoomCodeCopied(String code);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Invite a companion'**
+  String get watchpartyInviteCompanion;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Lobby is ready on this device. Real-time sync needs the party server, so friends cannot join yet.'**
+  String get watchpartyLobbyReady;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch party'**
+  String get watchpartyTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Video plays here — nothing is drawn over it'**
+  String get watchpartyVideoPlaysHere;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Video area (open sky)'**
+  String get watchpartyVideoArea;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get watchpartyYou;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get watchpartyEmptySeat;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Party started'**
+  String get watchpartyPartyStarted;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Start watching together'**
+  String get watchpartyStartTogether;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Local lobby: the room code and the seats are kept on this device. Real-time sync needs the party server, so friends cannot join from their phones yet. {taken} of 4 seats taken.'**
+  String watchpartyLocalLobbyNote(int taken);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Discover'**
+  String get tabDiscover;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Shorts'**
+  String get tabShorts;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Rewards'**
+  String get tabRewards;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'My List'**
+  String get tabMyList;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get tabProfile;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Games'**
+  String get tabGames;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Search dramas'**
+  String get discoverSearchDramas;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get discoverNothingHereYet;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get discoverGenreAll;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue'**
+  String get discoverSortCatalogue;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Most watched'**
+  String get discoverSortMostWatched;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get discoverSortNewest;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Shortest'**
+  String get discoverSortShortest;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this genre yet'**
+  String get discoverNothingInGenre;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Because you watched {title}'**
+  String discoverBecauseYouWatched(String title);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'ARENA  ·  see your rank'**
+  String get discoverArenaRank;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Play now'**
+  String get discoverPlayNow;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Continue: {title} · Ep {episode}'**
+  String discoverContinueLabel(String title, int episode);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to play yet. Pick a drama from Discover.'**
+  String get discoverNothingToPlay;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load episodes. Check your connection.'**
+  String get discoverEpisodesLoadFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Continue watching'**
+  String get discoverContinueWatching;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min left'**
+  String discoverMinutesLeft(int count);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{count} s left'**
+  String discoverSecondsLeft(int count);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Picked for you'**
+  String get discoverPickedForYou;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Popular'**
+  String get discoverFilterPopular;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get discoverFilterNew;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Ranking'**
+  String get discoverFilterRanking;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get discoverFilterCategories;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this series'**
+  String get detailLoadFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an episode below. I will watch with you.'**
+  String get detailCompanionMessage;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Continue  ·  EP {episode}'**
+  String detailContinueEpisode(int episode);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Play  ·  {count} EP'**
+  String detailPlayEpisodes(int count);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update My List'**
+  String get detailMyListUpdateFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Added to My List'**
+  String get detailAddedToMyList;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from My List'**
+  String get detailRemovedFromMyList;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Like'**
+  String get detailLike;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get detailFollow;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get detailFollowing;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update follow'**
+  String get detailFollowUpdateFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Following this series'**
+  String get detailFollowingSeries;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Unfollowed'**
+  String get detailUnfollowed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update like'**
+  String get detailLikeUpdateFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open share'**
+  String get detailShareFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch \"{title}\" on HERO DRAMA'**
+  String detailShareText(String title);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get detailShowLess;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get detailShowMore;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes'**
+  String get detailEpisodes;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{seasons} seasons · {episodes} episodes'**
+  String detailSeasonsEpisodes(int seasons, int episodes);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{count} episodes'**
+  String detailEpisodesCount(int count);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'More Like This'**
+  String get detailMoreLikeThis;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Cast'**
+  String get detailCast;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Browse genres'**
+  String get searchBrowseGenres;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Try a title'**
+  String get searchTryTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Search dramas…'**
+  String get searchHint;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Surprise me'**
+  String get searchSurpriseMe;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Recent searches'**
+  String get searchRecent;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get searchClear;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Find your next binge'**
+  String get searchFindNextBinge;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'No results for \"{query}\"'**
+  String searchNoResults(String query);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Shorts are unavailable right now'**
+  String get shortsUnavailable;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Trial mode: the short feed is not loaded. This build carries the trial set only - four series, ten local episodes.'**
+  String get shortsTrialBody;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'VIP episode'**
+  String get shortsVipEpisode;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Locked episode'**
+  String get shortsLockedEpisode;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'EP {episode} · {title}'**
+  String shortsEpisodeSeries(int episode, String title);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock for {coins} coins'**
+  String shortsUnlockFor(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch full episode'**
+  String get shortsWatchFullEpisode;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Episode {episode}'**
+  String shortsEpisodeNumber(int episode);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{caption} · Episode {episode}'**
+  String shortsCaptionEpisode(String caption, int episode);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Finish 3 series in \"{genre}\" this week  ({progress}/3)'**
+  String dailyQuestFinish(String genre, int progress);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'  +60 XP'**
+  String get dailyQuestXpBonus;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Peak hour today: {start}:00 to {end}:00, watch points x2'**
+  String dailyPeakHour(int start, int end);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Recently Watched'**
+  String get myListRecentlyWatched;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'My Collection'**
+  String get myListCollection;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing watched yet'**
+  String get myListNothingWatched;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Start a drama to see it here'**
+  String get myListStartDramaHint;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Your collection is empty'**
+  String get myListCollectionEmpty;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Tap \"My List\" on any drama to save it'**
+  String get myListSaveHint;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'No dramas here yet'**
+  String get categoryNoDramas;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'+{coins} coins'**
+  String chestCoins(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch {count} episodes'**
+  String chestWatchEpisodes(int count);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Your coins'**
+  String get coinYourCoins;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Daily check-in'**
+  String get checkinTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'+{coins} Bonus Coins'**
+  String checkinBonusCoins(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}'**
+  String checkinDay(int day);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} · {coins} coins to unlock'**
+  String episodeCoinsToUnlock(String duration, int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch Now'**
+  String get featuredWatchNow;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{label} views'**
+  String seriesViewsCount(String label);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{count} EP'**
+  String posterEpisodeCount(int count);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Ad'**
+  String get promoAdLabel;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get rewardTaskDone;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Premium Member'**
+  String get premiumMember;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock the full drama experience'**
+  String get premiumUnlockFull;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{price}/year'**
+  String premiumPerYear(String price);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your rating. Please sign in and try again.'**
+  String get feedbackRatingSaveFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Rate this series'**
+  String get feedbackRateThisSeries;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Rating {rating} ({count})'**
+  String feedbackRatingSummary(String rating, int count);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Comments'**
+  String get feedbackComments;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load comments'**
+  String get feedbackCommentsLoadFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not post your comment. Please sign in and try again.'**
+  String get feedbackCommentPostFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'No comments yet. Be the first.'**
+  String get feedbackNoComments;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer'**
+  String get feedbackViewer;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Write a comment'**
+  String get feedbackWriteComment;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsored by'**
+  String get sponsorSponsoredBy;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'day'**
+  String get streakDay;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get streakDays;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'LEVEL'**
+  String get streakLevel;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{xp} / {next} XP'**
+  String streakXpProgress(int xp, int next);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{remaining} XP to level {level}'**
+  String streakXpToLevel(int remaining, int level);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Level up ready!'**
+  String get streakLevelUpReady;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}'**
+  String badgesLevel(int level);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{episodes} episodes · {series} series · {minutes} min'**
+  String badgesStats(int episodes, int series, int minutes);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more episodes to reach level {level}'**
+  String badgesMoreToLevel(int count, int level);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{title} · Locked'**
+  String badgesLocked(String title);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'First episode'**
+  String get badgeFirstEpisode;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Binge watcher (10 eps)'**
+  String get badgeBingeWatcher;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Marathoner (50 eps)'**
+  String get badgeMarathoner;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Collector (5 in My List)'**
+  String get badgeCollector;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Explorer (5 series)'**
+  String get badgeExplorer;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Warm-up: 10 min watched'**
+  String get achievementWarmUp;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Hooked: 1 hour watched'**
+  String get achievementHooked;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Night owl: 5 hours watched'**
+  String get achievementNightOwl;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Drama king: 24 hours watched'**
+  String get achievementDramaKing;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'No spins available right now'**
+  String get wheelNoSpins;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Spinning…'**
+  String get wheelSpinning;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Spin ({count} free)'**
+  String wheelSpinFree(int count);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Spin ({cost} coins)'**
+  String wheelSpinCoins(int cost);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{count} free spins every day'**
+  String wheelFreeSpinsDaily(int count);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Bubble {title}'**
+  String bubbleSemanticsLabel(String title);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch {title} ›'**
+  String bubbleWatchTitle(String title);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the episode to collect {coins} coins'**
+  String coinBubbleFinishToCollect(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{coins} coins · finish the episode'**
+  String coinBubblePill(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{coins} coin bubble, collect by finishing this episode'**
+  String coinBubbleSemantics(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Episode unavailable right now, try again'**
+  String get coinBubbleUnavailable;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'You  '**
+  String get danmakuYouPrefix;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Go VIP'**
+  String get goVip;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Skip in {seconds} s'**
+  String imageAdSkipIn(int seconds);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Music off'**
+  String get musicOff;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Music on'**
+  String get musicOn;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Describe what you want to do'**
+  String get optionsDescribeSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your description...'**
+  String get optionsDescriptionHint;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a description'**
+  String get optionsEnterDescription;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Select the options you want to apply'**
+  String get optionsSelectSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get playerActivate;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Activate VIP to unlock all episodes'**
+  String get playerActivateVipBanner;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Audio & Dubbing'**
+  String get playerAudioDubbing;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Background audio'**
+  String get playerBackgroundAudio;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Keep playing when the app is in background'**
+  String get playerBackgroundAudioSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Binge mode'**
+  String get playerBingeMode;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Play the next episode immediately'**
+  String get playerBingeModeSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Caption size'**
+  String get playerCaptionSize;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Captions'**
+  String get playerCaptions;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get playerConnectionBody;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Content hidden while screen is being recorded'**
+  String get playerContentHiddenRecording;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not unlock episode'**
+  String get playerCouldNotUnlock;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Dub'**
+  String get playerDub;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Earn coins'**
+  String get playerEarnCoins;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Earn more coins with daily check-ins, missions and the lucky wheel, then try again.'**
+  String get playerEarnMoreCoinsBody;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'End of episode'**
+  String get playerEndOfEpisode;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Episode {number}'**
+  String playerEpisodeNumber(int number);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'EP {number} · {title}'**
+  String playerEpisodeTitleLabel(int number, String title);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Episode unlocked'**
+  String get playerEpisodeUnlocked;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Free: coins + ads'**
+  String get playerFreeCoinsAds;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Go to episode {episode}'**
+  String playerGoToEpisode(int episode);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'You need {shortfall} more coins to unlock this episode (cost: {cost} · your balance: {balance}). Daily check-ins, missions and the lucky wheel all pay out coins.'**
+  String playerInsufficientCoinsBody(int balance, int cost, int shortfall);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get playerLater;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Leave anyway'**
+  String get playerLeaveAnyway;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this episode'**
+  String get playerLoadFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String playerMinutes(int minutes);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get playerNext;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'No episodes available'**
+  String get playerNoEpisodes;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'No subtitles uploaded for this episode yet.'**
+  String get playerNoSubtitles;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough coins'**
+  String get playerNotEnoughCoinsTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get playerNotNow;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get playerOriginal;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Bonus coins'**
+  String get playerPerkBonusCoins;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Higher video quality'**
+  String get playerPerkHdQuality;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'No ads'**
+  String get playerPerkNoAds;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Every episode unlocked'**
+  String get playerPerkUnlockAll;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'PiP not supported here'**
+  String get playerPipNotSupported;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Play next'**
+  String get playerPlayNext;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Playback settings'**
+  String get playerPlaybackSettings;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'An unlock is still being processed. Leaving now may lose its result — wait a moment, or leave anyway.'**
+  String get playerPurchaseInProgressBody;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase in progress'**
+  String get playerPurchaseInProgressTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get playerQuality;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Replay'**
+  String get playerReplay;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get playerRestart;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Resume from {time}'**
+  String playerResumeFrom(String time);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Screen is locked — long-press the lock icon to unlock'**
+  String get playerScreenLockedHint;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshots are disabled for protected content'**
+  String get playerScreenshotsDisabled;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'See VIP'**
+  String get playerSeeVip;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Series finished'**
+  String get playerSeriesFinished;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'You need to sign in before this episode can play.'**
+  String get playerSignInBody;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to watch'**
+  String get playerSignInToWatch;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Skip Intro'**
+  String get playerSkipIntro;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep: end of episode'**
+  String get playerSleepEndLabel;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep: {time}'**
+  String playerSleepRemaining(String time);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer'**
+  String get playerSleepTimer;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer: end of episode'**
+  String get playerSleepTimerEndToast;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer: playback paused'**
+  String get playerSleepTimerPaused;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get playerSpeed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Spend {coins} coins to unlock this episode, or go VIP for unlimited access.'**
+  String playerSpendCoinsBody(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Stay'**
+  String get playerStay;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles'**
+  String get playerSubtitlesRail;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Total {total} Episodes'**
+  String playerTotalEpisodes(int total);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock for {coins}'**
+  String playerUnlockForCoins(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Episode {current} opens after episode {previous}. Unlock episode {previousAgain} first ({coins} coins). VIP unlocks everything at once.'**
+  String playerUnlockInOrderBody(
+      int coins, int current, int previous, int previousAgain);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock in order'**
+  String get playerUnlockInOrderTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock this episode'**
+  String get playerUnlockThisEpisode;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get playerUpNext;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe to VIP to watch this and every episode.'**
+  String get playerVipSubscribeBody;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get playerWatch;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Account linked'**
+  String get profileAccountLinked;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Account & privacy'**
+  String get profileAccountPrivacy;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Apple sign-in cancelled or failed'**
+  String get profileAppleLinkFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Apple sign-in is only available on iOS'**
+  String get profileAppleOnlyIos;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Arena card on Home: off'**
+  String get profileArenaCardOff;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Arena card on Home: on'**
+  String get profileArenaCardOn;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Change world'**
+  String get profileChangeWorld;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Coins'**
+  String get profileCoins;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Collection'**
+  String get profileCollection;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Companion banner: off'**
+  String get profileCompanionBannerOff;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Companion banner: on'**
+  String get profileCompanionBannerOn;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Companion: {name}'**
+  String profileCompanionName(String name);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get profileEditProfile;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Exit world (Classic)'**
+  String get profileExitWorldClassic;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Free member'**
+  String get profileFreeMember;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Free trial'**
+  String get profileFreeTrial;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in cancelled or failed'**
+  String get profileGoogleLinkFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Guest'**
+  String get profileGuest;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Guest account'**
+  String get profileGuestAccount;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Legal'**
+  String get profileLegal;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Level & progress'**
+  String get profileLevelProgress;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Link account'**
+  String get profileLinkAccount;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get profileLogout;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'You will need to sign in again to continue.'**
+  String get profileLogoutBody;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Log out?'**
+  String get profileLogoutTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get profileMember;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'My coins ({coins})'**
+  String profileMyCoins(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase history'**
+  String get profilePurchaseHistory;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Rewards & coins'**
+  String get profileRewardsCoins;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Scrapbook'**
+  String get profileScrapbook;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get profileSound;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get profileSubscription;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions are managed in the App Store / Google Play'**
+  String get profileSubscriptionsManaged;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited episodes, ad-free, HD'**
+  String get profileUpgradeSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'VIP MEMBER'**
+  String get profileVipMember;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'VIP until {date}'**
+  String profileVipUntil(String date);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Ad not available, try again later'**
+  String get rewardsAdUnavailable;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Already claimed'**
+  String get rewardsAlreadyClaimed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Already completed'**
+  String get rewardsAlreadyCompleted;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get rewardsApply;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'+{coins} bonus coins!'**
+  String rewardsBonusCoins(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Chest not ready yet'**
+  String get rewardsChestNotReady;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Claim {coins} coins'**
+  String rewardsClaimCoins(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'+{coins} coins!'**
+  String rewardsCoinsEarned(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Daily bonus limit reached'**
+  String get rewardsDailyBonusLimit;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Enter code'**
+  String get rewardsEnterCode;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{name} — rewards ×{multiplier}!'**
+  String rewardsEventBanner(String multiplier, String name);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Have a friend\'s code?'**
+  String get rewardsHaveFriendCode;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid referral code'**
+  String get rewardsInvalidReferral;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Invite Friends'**
+  String get rewardsInviteFriends;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Share your code, both of you earn coins'**
+  String get rewardsInviteFriendsSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Lucky Wheel'**
+  String get rewardsLuckyWheel;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Spin daily for bonus coins'**
+  String get rewardsLuckyWheelSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min watched today'**
+  String rewardsMinWatchedToday(int minutes);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'No coins to claim yet'**
+  String get rewardsNoCoinsToClaim;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to claim yet'**
+  String get rewardsNothingToClaim;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'+{coins} referral bonus coins!'**
+  String rewardsReferralBonus(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Referral code copied'**
+  String get rewardsReferralCopied;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'The 24-hour window to apply a code has closed.'**
+  String get rewardsReferralWindowClosed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Codes can be applied within 24 hours of sign-up — until {deadline}.'**
+  String rewardsReferralWindowOpen(String deadline);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Series Rewards'**
+  String get rewardsSeriesRewards;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Keep watching to earn more coins'**
+  String get rewardsSeriesRewardsSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Starter tasks'**
+  String get rewardsStarterTasks;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Complete once for bonus coins'**
+  String get rewardsStarterTasksSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your streak going to open the chest.'**
+  String get rewardsStreakChestMessage;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Your streak ends today — check in below to keep it alive!'**
+  String get rewardsStreakRisk;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{claimed}/{cap} today'**
+  String rewardsTodayProgress(int cap, int claimed);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Treasure Chests'**
+  String get rewardsTreasureChests;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch episodes to unlock chests'**
+  String get rewardsTreasureChestsSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{into}/{block} min toward the next +{coins} coins'**
+  String rewardsWatchProgress(int block, int coins, int into);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch Time Rewards'**
+  String get rewardsWatchTime;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Earn coins just for watching'**
+  String get rewardsWatchTimeSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'+{coins} coins from the wheel!'**
+  String rewardsWheelCoins(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Your referral code'**
+  String get rewardsYourReferralCode;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Choose this world'**
+  String get tasteQuizChooseWorld;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my current world'**
+  String get tasteQuizKeepWorld;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get worldClassic;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Cup \'26'**
+  String get worldCup26Badge;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Just watch'**
+  String get worldJustWatch;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Just watch.'**
+  String get worldJustWatchShort;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Or pick a companion world'**
+  String get worldPickerOrPick;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'The pure watching experience. Just watch.'**
+  String get worldPureWatching;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'My coins'**
+  String get coinHistoryTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Coin balance'**
+  String get coinBalanceLabel;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your coin history.'**
+  String get coinHistoryLoadError;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yet.\nEarn coins by watching and completing rewards!'**
+  String get coinHistoryEmpty;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get loadMore;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{date} • Balance: {balance}'**
+  String coinHistoryBalanceLine(String date, int balance);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account?'**
+  String get deleteAccountDialogTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your account, coins, watch history and subscription data. This cannot be undone.\n\nType DELETE to confirm.'**
+  String get deleteAccountWarningText;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Type DELETE'**
+  String get deleteAccountTypeDelete;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Password (email accounts)'**
+  String get deleteAccountPasswordLabel;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccountConfirmButton;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Name must be 1–60 characters.'**
+  String get editProfileNameLengthError;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Profile saved'**
+  String get editProfileSaved;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save: {error}'**
+  String editProfileSaveError(String error);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get editProfileDisplayName;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an avatar'**
+  String get editProfileChooseAvatar;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in provider'**
+  String get editProfileSignInProvider;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect PIN — try again'**
+  String get appLockIncorrectPin;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'HERO DRAMA is locked'**
+  String get appLockLockedTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your PIN to continue'**
+  String get appLockEnterPin;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Use biometrics'**
+  String get appLockUseBiometrics;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot PIN?'**
+  String get appLockForgotPin;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Reset app lock?'**
+  String get appLockResetTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'This signs you out and removes the app lock. After signing back in you can set a new PIN in Settings.'**
+  String get appLockResetBody;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out & reset lock'**
+  String get appLockSignOutReset;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Sound is not available'**
+  String get soundNotAvailable;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get soundMusic;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Plays while browsing, never during video'**
+  String get soundMusicSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Sound effects'**
+  String get soundEffects;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Taps, tabs, equip and level-up sounds'**
+  String get soundEffectsSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Larger, calmer subtitles for late evening'**
+  String get soundNightSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Open episodes with controls hidden and no flying comments'**
+  String get soundCinemaSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'A few preset emoji and phrases drift over the video. No typing, no chat'**
+  String get soundDanmakuSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Weather events'**
+  String get soundWeatherEvents;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Rain, clouds and more, your character reacts. Never over video'**
+  String get soundWeatherSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Calm mode'**
+  String get soundCalmMode;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Ambient sound only, no animation'**
+  String get soundCalmSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency'**
+  String get soundFrequency;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Rare'**
+  String get soundFreqRare;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get soundFreqNormal;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Often'**
+  String get soundFreqOften;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Preview {name}'**
+  String soundPreviewKind(String name);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm your password'**
+  String get pleaseConfirmYourPassword;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'By creating an account, you agree to our Terms of Service and Privacy Policy'**
+  String get emailAuthTermsAgreement;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Account created successfully'**
+  String get emailAuthAccountCreated;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Legal documents and information about the app.'**
+  String get legalHubSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'What data we collect and how we use it'**
+  String get legalPrivacySubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'The rules for using HERO DRAMA'**
+  String get legalTermsSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription & Purchases'**
+  String get legalSubscriptionTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Billing, renewal, cancellation and refunds'**
+  String get legalSubscriptionSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Licenses & About'**
+  String get legalLicensesTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Open source licenses and app information'**
+  String get legalLicensesSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Effective date: {date}'**
+  String legalEffectiveDate(String date);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String legalVersionLabel(String version);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Open source licenses'**
+  String get legalOpenSourceLicenses;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Licenses for the open source software used in this app'**
+  String get legalOpenSourceLicensesSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Missions'**
+  String get missionsTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Missions could not load. Retry'**
+  String get missionsLoadFailed;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get sectionToday;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get sectionThisWeek;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get sectionEarlier;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Resets in {label}'**
+  String missionsResetsIn(String label);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Long game'**
+  String get missionsLongGame;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Never resets. Pays once.'**
+  String get missionsNeverResets;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Every mission counts watching only: an episode counts once it has played to its end, and minutes come from time actually played, never from the scrubber.'**
+  String get missionsCountingNote;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{coins} coins ready to claim · today resets in {label}'**
+  String missionsCoinsReadyHeader(int coins, String label);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{coins} coins from missions today · today resets in {label}'**
+  String missionsCoinsEarnedHeader(int coins, String label);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{coins} coins ready to claim'**
+  String missionsCoinsReady(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'All done today · back tomorrow'**
+  String get missionsAllDoneToday;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{progress}/{target} min'**
+  String missionsProgressMin(int progress, int target);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{progress}/{target} days'**
+  String missionsProgressDays(int progress, int target);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch an episode to start · up to {coins} coins today'**
+  String missionsEntryStart(int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done today · {coins} coins waiting'**
+  String missionsEntryProgressWaiting(int done, int total, int coins);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done today'**
+  String missionsEntryProgress(int done, int total);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Peak hour'**
+  String get mission_d_peak_title;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Finish an episode between 20:00 and 23:00.'**
+  String get mission_d_peak_desc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Twenty minutes in'**
+  String get mission_d_min20_title;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch 20 minutes today.'**
+  String get mission_d_min20_desc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Sampler'**
+  String get mission_d_series3_title;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Finish an episode in 3 different series today.'**
+  String get mission_d_series3_desc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Two worlds'**
+  String get mission_d_worlds2_title;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Finish an episode in 2 different worlds today.'**
+  String get mission_d_worlds2_desc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Three tonight'**
+  String get mission_d_ep3_title;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Finish 3 episodes today.'**
+  String get mission_d_ep3_desc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Three hours'**
+  String get mission_w_min180_title;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch 3 hours this week.'**
+  String get mission_w_min180_desc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Fifteen this week'**
+  String get mission_w_ep15_title;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Finish 15 episodes this week.'**
+  String get mission_w_ep15_desc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Five days running'**
+  String get mission_w_days5_title;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Finish an episode on 5 different days this week.'**
+  String get mission_w_days5_desc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Two whole series'**
+  String get mission_w_series2_title;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch 2 series through to their last episode this week.'**
+  String get mission_w_series2_desc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Ten-hour marathon'**
+  String get mission_l_min600_title;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch 10 hours in total.'**
+  String get mission_l_min600_desc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Hundred-episode club'**
+  String get mission_l_ep100_title;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Finish 100 episodes in total.'**
+  String get mission_l_ep100_desc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Ten series done'**
+  String get mission_l_series10_title;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch 10 series through to their last episode.'**
+  String get mission_l_series10_desc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all read'**
+  String get notificationsMarkAllRead;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications yet'**
+  String get notificationsEmptyTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll let you know when something new happens.'**
+  String get notificationsEmptyBody;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get notificationsJustNow;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'yesterday'**
+  String get notificationsYesterday;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks}w ago'**
+  String notificationsWeeksAgo(int weeks);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase History'**
+  String get purchaseHistoryTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading purchase history: {error}'**
+  String purchaseHistoryLoadError(String error);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'No Purchase History'**
+  String get purchaseHistoryEmptyTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Your purchase history will appear here'**
+  String get purchaseHistoryEmptyBody;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction ID copied'**
+  String get purchaseHistoryTxnCopied;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a memory'**
+  String get scrapbookChooseMemory;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Companion poses'**
+  String get scrapbookCompanionPoses;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Posters'**
+  String get scrapbookPosters;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the frame empty'**
+  String get scrapbookLeaveEmpty;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to add'**
+  String get scrapbookTapToAdd;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a sticker, then tap the page'**
+  String get scrapbookPickSticker;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the page to place it'**
+  String get scrapbookTapToPlace;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Clear stickers'**
+  String get scrapbookClearStickers;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Trial started on this device.'**
+  String get trialStarted;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Seven days with the full companion experience, on this device.'**
+  String get trialIntro;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Trial active — 1 day left'**
+  String get trialActiveOneDay;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Trial active — {days} days left'**
+  String trialActiveDays(int days);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get trialManageSubscription;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Start the 7-day trial'**
+  String get trialStart;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'See subscription plans'**
+  String get trialSeePlans;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'What the trial covers'**
+  String get trialCoversTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Every world and companion'**
+  String get trialBenefitWorldsTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'All five worlds with their night scenes, weather and poses.'**
+  String get trialBenefitWorldsBody;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Cinema mode, danmaku, share cards'**
+  String get trialBenefitCinemaTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watch with the comment layer and export a share card.'**
+  String get trialBenefitCinemaBody;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Bond diary, watch party, scrapbook'**
+  String get trialBenefitBondTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'The companion screens: constellation card, party lobby, album.'**
+  String get trialBenefitBondBody;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'The trial window is kept on this device. Billing is not started from this screen: subscription state still comes from Google Play or the App Store.'**
+  String get trialBillingNote;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll be right back'**
+  String get maintenanceTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'HERO DRAMA is temporarily down for maintenance. Please try again soon!'**
+  String get maintenanceDefaultMessage;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Still under maintenance — please try again in a little while.'**
+  String get maintenanceStillDown;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Max level'**
+  String get progressMaxLevel;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{xp} / {next} XP to level {level}'**
+  String progressXpToLevel(int xp, int next, int level);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Streak'**
+  String get progressStreak;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app on consecutive days. Miss a day and it restarts.'**
+  String get progressStreakHow;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'1 day'**
+  String get progressOneDay;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days'**
+  String progressDays(int count);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Bond with {name}'**
+  String progressBondWith(String name);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Grows each day you open the app. Unlocks looks at day 3 and 7.'**
+  String get progressBondHow;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Watching'**
+  String get progressWatching;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{xp} XP'**
+  String progressXpAmount(int xp);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Each episode you finish, each series you complete, each daily visit.'**
+  String get progressWatchingHow;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Accessories'**
+  String get progressAccessories;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Accessories you buy or gift for your companion.'**
+  String get progressAccessoriesHow;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Store purchases. Optional, never needed to progress.'**
+  String get progressSupportHow;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase successful! Pro features unlocked.'**
+  String get paywallPurchaseSuccess;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase completed but error saving data: {error}'**
+  String paywallPurchaseSaveError(String error);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to the app'**
+  String get paywallContinueToApp;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Pro Features'**
+  String get featureListTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited Recordings'**
+  String get featureUnlimitedRecordingsTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Record as much as you want without any time limits'**
+  String get featureUnlimitedRecordingsDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud Synchronization'**
+  String get featureCloudSyncTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic backup and sync across all your devices'**
+  String get featureCloudSyncDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced Audio Processing'**
+  String get featureAudioProcessingTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Noise reduction, echo cancellation, and audio enhancement'**
+  String get featureAudioProcessingDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple Export Formats'**
+  String get featureExportFormatsTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Export to MP3, WAV, FLAC, and more professional formats'**
+  String get featureExportFormatsDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Categories'**
+  String get featureCustomCategoriesTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Organize your recordings with unlimited custom categories'**
+  String get featureCustomCategoriesDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-Backup'**
+  String get featureAutoBackupTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic backup to prevent data loss'**
+  String get featureAutoBackupDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Priority Support'**
+  String get featurePrioritySupportTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Get help faster with priority customer support'**
+  String get featurePrioritySupportDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced Analytics'**
+  String get featureAdvancedAnalyticsTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed insights about your recording patterns and usage'**
+  String get featureAdvancedAnalyticsDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Why Choose Pro?'**
+  String get benefitsTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Professional Quality'**
+  String get benefitProQualityTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Record studio-quality audio with advanced processing and noise reduction'**
+  String get benefitProQualityDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Never Lose Your Work'**
+  String get benefitNeverLoseTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic cloud backup ensures your recordings are always safe'**
+  String get benefitNeverLoseDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Work Anywhere'**
+  String get benefitWorkAnywhereTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Access your recordings from any device with seamless synchronization'**
+  String get benefitWorkAnywhereDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Save Time & Money'**
+  String get benefitSaveTimeTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Professional features that would cost hundreds in separate tools'**
+  String get benefitSaveTimeDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'YEARLY PRO PLAN'**
+  String get discountYearlyProPlan;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'No thanks'**
+  String get discountNoThanks;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'SPECIAL OFFER'**
+  String get discountSpecialOffer;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'{discount} OFF'**
+  String discountOffLabel(String discount);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'CLAIM {discount} OFF'**
+  String discountClaimOff(String discount);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited music creation'**
+  String get discountFeatureUnlimited;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'All AI voices & styles'**
+  String get discountFeatureVoices;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'No ads · Priority support'**
+  String get discountFeatureNoAds;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'What do you like?'**
+  String get interestPickerTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get interestPickerSkip;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a few genres and your shows come first on Discover.'**
+  String get interestPickerSubtitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Genres'**
+  String get interestPickerGenres;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get interestPickerCountry;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with {count}'**
+  String interestPickerContinueWithCount(int count);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Settings'**
+  String get privacySettingsTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'With your consent, we and our third-party partners will use the following in-app tracking technologies. You can choose which non-technical tracking technologies we use.'**
+  String get privacySettingsIntro;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Technical'**
+  String get privacySettingsTechnical;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Essential for the app to function correctly or used only by us to perform aggregated statistical analysis.'**
+  String get privacySettingsTechnicalDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Analytics'**
+  String get privacySettingsAnalytics;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Used to track the app\'s traffic and performance, the most and least popular features, and how you navigate the app. These trackers may be set by us or our third-party partners.'**
+  String get privacySettingsAnalyticsDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Analytics trackers help us understand how users interact with our app, identify popular features, and improve the overall user experience.'**
+  String get privacySettingsAnalyticsDetail;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Profiling'**
+  String get privacySettingsProfiling;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Used to provide customized services and advertising based on the data you share and your in-app behavior, and to measure the effectiveness of our ads. These trackers may be set by us or our third-party partners.'**
+  String get privacySettingsProfilingDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Profiling trackers allow us to personalize your experience and show you relevant content and advertisements based on your interests and behavior.'**
+  String get privacySettingsProfilingDetail;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Deny Non-Essential'**
+  String get privacySettingsDenyNonEssential;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Accept All'**
+  String get privacySettingsAcceptAll;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing, you agree to our '**
+  String get onboardingLegalPrefix;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **' and confirm you\'ve read our '**
+  String get onboardingLegalMiddle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to {appName}'**
+  String onboardingWelcomeTo(String appName);
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to'**
+  String get onboardingWelcomeToLabel;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Thousands of short dramas, ready to binge anytime.'**
+  String get onboardingPageWelcomeDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Bite-Sized Drama'**
+  String get onboardingPageBiteSizedTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Addictive stories told in fast, vertical episodes.'**
+  String get onboardingPageBiteSizedDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Never Miss an Episode'**
+  String get onboardingPageNeverMissTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Follow your favorites and pick up right where you left off.'**
+  String get onboardingPageNeverMissDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Earn & Unlock'**
+  String get onboardingPageEarnTitle;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Collect daily coins and unlock premium episodes.'**
+  String get onboardingPageEarnDesc;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Start Watching'**
+  String get onboardingStartWatching;
+
+  /// Added in F18 (UI l10n wiring)
+  ///
+  /// In en, this message translates to:
+  /// **'Thousands of dramas'**
+  String get onboardingHeroThousandsOfDramas;
+
+  /// Privacy consent screen welcome message
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to HERO DRAMA!'**
+  String get welcomeToHeroDrama;
+
+  /// No description provided for @paywallFeatureUnlockAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited episodes'**
+  String get paywallFeatureUnlockAll;
+
+  /// No description provided for @paywallFeatureAdFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad-free watching'**
+  String get paywallFeatureAdFree;
+
+  /// No description provided for @paywallFeatureHdQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'HD streaming'**
+  String get paywallFeatureHdQuality;
+
+  /// No description provided for @paywallFeatureBonusCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'Bonus coins'**
+  String get paywallFeatureBonusCoins;
+
+  /// No description provided for @paywallFeatureVipOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'VIP-only dramas'**
+  String get paywallFeatureVipOnly;
+
   /// Guest sign-in failure when the server cannot be reached, shown on the login screen
   ///
   /// In en, this message translates to:
@@ -2427,58 +6131,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Guest sign-in failed. Check your connection and try again.'**
   String get guestSignInFailedConnection;
-  /// U4: discovery / search / main-tab strings (were hardcoded English).
-  String get tabDiscover;
 
-  String get tabShorts;
-
-  String get tabRewards;
-
-  String get tabMyList;
-
-  String get tabProfile;
-
-  String get tabGames;
-
+  /// No description provided for @discoverSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search dramas'**
   String get discoverSearchHint;
 
+  /// No description provided for @discoverEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
   String get discoverEmpty;
 
-  String get discoverGenreAll;
-
+  /// No description provided for @discoverGenreEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this genre yet'**
   String get discoverGenreEmpty;
 
-  String get discoverPickedForYou;
-
-  String get discoverArenaRank;
-
+  /// No description provided for @continueWatchingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue watching'**
   String get continueWatchingTitle;
 
+  /// U4 discovery/search string: continueWatchingMinLeft
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min left'**
   String continueWatchingMinLeft(int minutes);
 
+  /// U4 discovery/search string: continueWatchingSecLeft
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s left'**
   String continueWatchingSecLeft(int seconds);
 
+  /// No description provided for @sortCatalogue.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue'**
   String get sortCatalogue;
 
+  /// No description provided for @sortMostWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Most watched'**
   String get sortMostWatched;
 
+  /// No description provided for @sortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
   String get sortNewest;
 
+  /// No description provided for @sortShortest.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortest'**
   String get sortShortest;
-
-  String get searchHint;
-
-  String get searchBrowseGenres;
-
-  String get searchTryTitle;
-
-  String get searchSurpriseMe;
-
-  String get searchRecent;
-
-  String get searchClear;
-
-  String searchNoResults(String query);
 }
 
 class _AppLocalizationsDelegate
@@ -2492,6 +6204,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) => <String>[
+        'ar',
         'de',
         'en',
         'es',
@@ -2543,5 +6256,4 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       'an issue with the localizations generation tool. Please file an issue '
       'on GitHub with a reproducible sample app and the gen-l10n configuration '
       'that was used.');
-
 }
