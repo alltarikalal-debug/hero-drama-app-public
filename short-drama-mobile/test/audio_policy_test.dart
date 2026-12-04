@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:drama_now/services/audio_service.dart';
+import 'package:drama_now/services/media/audio_service.dart';
 
 bool ok({bool m = false, bool p = false, bool b = false, bool s = false, double v = .35}) =>
     AudioService.musicAllowed(muted: m, inPlayer: p, background: b, splash: s, volume: v);

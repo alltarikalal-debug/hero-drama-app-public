@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:drama_now/presentation/drama/taste_quiz.dart';
-import 'package:drama_now/services/character_service.dart';
+import 'package:drama_now/services/character/character_service.dart';
 
 void main() {
   testWidgets('quiz: 5 answers, result, choose applies the world', (t) async {

@@ -6,7 +6,7 @@ import 'package:sizer/sizer.dart';
 
 import 'package:drama_now/l10n/app_localizations.dart';
 import 'package:drama_now/presentation/app_settings/widgets/language_selection_bottom_sheet.dart';
-import 'package:drama_now/services/locale_provider.dart';
+import 'package:drama_now/providers/app/locale_provider.dart';
 
 /// The picker lists the seven main languages and ticks the one the user
 /// actually picked, even when that language only changes the subtitle text.

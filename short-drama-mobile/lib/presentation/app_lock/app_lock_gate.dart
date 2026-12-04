@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../services/app_lock_service.dart';
+import '../../services/system/app_lock_service.dart';
 import 'app_lock_screen.dart';
 
 /// Round 5 (item 12): the app-lock gate.

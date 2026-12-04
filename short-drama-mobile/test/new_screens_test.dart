@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:drama_now/widgets/pack_character.dart';
-import 'package:drama_now/services/pack_characters.dart';
+import 'package:drama_now/presentation/character/widgets/pack_character.dart';
+import 'package:drama_now/services/character/pack_characters.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,10 +9,10 @@ import 'package:drama_now/presentation/scrapbook/scrapbook_screen.dart';
 import 'package:drama_now/presentation/trial/trial_screen.dart';
 import 'package:drama_now/presentation/watchparty/watchparty_lobby_screen.dart';
 import 'package:drama_now/services/accessory_service.dart';
-import 'package:drama_now/services/character_expression.dart';
-import 'package:drama_now/services/character_service.dart';
+import 'package:drama_now/services/character/character_expression.dart';
+import 'package:drama_now/services/character/character_service.dart';
 import 'package:drama_now/services/scrapbook_store.dart';
-import 'package:drama_now/widgets/character_companion.dart';
+import 'package:drama_now/presentation/character/widgets/character_companion.dart';
 
 Future<CharacterService> _svc() async {
   final s = CharacterService();

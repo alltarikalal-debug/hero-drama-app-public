@@ -11,9 +11,9 @@ import 'package:drama_now/presentation/scrapbook/scrapbook_screen.dart';
 import 'package:drama_now/presentation/trial/trial_screen.dart';
 import 'package:drama_now/presentation/watchparty/watchparty_lobby_screen.dart';
 import 'package:drama_now/services/accessory_service.dart';
-import 'package:drama_now/services/character_expression.dart';
-import 'package:drama_now/services/character_service.dart';
-import 'package:drama_now/widgets/character_companion.dart';
+import 'package:drama_now/services/character/character_expression.dart';
+import 'package:drama_now/services/character/character_service.dart';
+import 'package:drama_now/presentation/character/widgets/character_companion.dart';
 
 final _key = GlobalKey();
 

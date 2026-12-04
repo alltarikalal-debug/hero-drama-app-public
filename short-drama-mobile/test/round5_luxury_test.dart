@@ -4,12 +4,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:drama_now/presentation/drama/widgets/player/auto_next_overlay.dart';
 import 'package:drama_now/presentation/drama/widgets/player/lock_overlay.dart';
-import 'package:drama_now/services/app_lock_service.dart';
+import 'package:drama_now/services/system/app_lock_service.dart';
 import 'package:drama_now/services/content_protection_service.dart';
 import 'package:drama_now/services/double_back_guard.dart';
 import 'package:drama_now/services/luxury_settings_service.dart';
-import 'package:drama_now/services/poster_palette_service.dart';
-import 'package:drama_now/services/wakelock_service.dart';
+import 'package:drama_now/services/media/poster_palette_service.dart';
+import 'package:drama_now/services/system/wakelock_service.dart';
 
 class FakeWakelockGateway implements WakelockGateway {
   int enables = 0;

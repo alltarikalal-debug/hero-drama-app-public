@@ -4,8 +4,8 @@ import 'dart:ui' as ui;
 import '../api/api_client.dart';
 
 
-import '../character_service.dart';
-import '../pack_characters.dart';
+import '../character/character_service.dart';
+import '../character/pack_characters.dart';
 import '../level_service.dart';
 
 class ArenaPlayer {

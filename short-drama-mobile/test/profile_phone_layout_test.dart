@@ -1,6 +1,6 @@
 import 'package:drama_now/presentation/drama/profile_content.dart';
-import 'package:drama_now/services/character_service.dart';
-import 'package:drama_now/services/user_provider.dart';
+import 'package:drama_now/services/character/character_service.dart';
+import 'package:drama_now/providers/app/user_provider.dart';
 import 'package:drama_now/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

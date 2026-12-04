@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../services/weather_service.dart';
+import '../services/media/weather_service.dart';
 
 /// A thin gold line with a highlight that glides along it every few seconds.
 /// Static (no controller) under reduce-motion or calm mode.

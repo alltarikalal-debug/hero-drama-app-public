@@ -1,6 +1,6 @@
 import 'package:drama_now/presentation/arena/arena_lobby_screen.dart';
 import 'package:drama_now/presentation/arena/arena_screen.dart';
-import 'package:drama_now/services/character_service.dart';
+import 'package:drama_now/services/character/character_service.dart';
 import 'package:drama_now/widgets/music_mute_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

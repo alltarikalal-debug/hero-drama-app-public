@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../services/audio_service.dart';
-import '../../services/character_service.dart';
-import '../../widgets/character_companion.dart';
+import '../../services/media/audio_service.dart';
+import '../../services/character/character_service.dart';
+import 'widgets/character_companion.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 
 /// Character splash: shown once per world after the world is chosen. The

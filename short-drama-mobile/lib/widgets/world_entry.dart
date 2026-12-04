@@ -4,11 +4,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../services/audio_service.dart';
-import '../services/character_service.dart';
-import '../services/weather_service.dart';
-import 'character_companion.dart';
-import 'weather_layer.dart';
+import '../services/media/audio_service.dart';
+import '../services/character/character_service.dart';
+import '../services/media/weather_service.dart';
+import '../presentation/character/widgets/character_companion.dart';
+import '../presentation/weather/widgets/weather_layer.dart';
 
 /// Simplified Chinese display names for the five companions.
 const ZhNames kCnName = ZhNames();

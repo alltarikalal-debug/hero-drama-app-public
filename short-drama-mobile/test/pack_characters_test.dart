@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:drama_now/core/hero_config.dart';
-import 'package:drama_now/services/pack_characters.dart';
+import 'package:drama_now/services/character/pack_characters.dart';
 
 /// The pack is only real if every clip it names is actually in the bundle.
 /// These tests catch a missing file or a dashboard switch that stops working

@@ -1,11 +1,11 @@
 import 'package:drama_now/presentation/games/games_hub.dart';
 import 'package:drama_now/services/accessory_service.dart';
-import 'package:drama_now/services/audio_service.dart';
-import 'package:drama_now/services/character_service.dart';
-import 'package:drama_now/services/locale_provider.dart';
-import 'package:drama_now/services/theme_provider.dart';
-import 'package:drama_now/services/user_provider.dart';
-import 'package:drama_now/widgets/character_peek.dart';
+import 'package:drama_now/services/media/audio_service.dart';
+import 'package:drama_now/services/character/character_service.dart';
+import 'package:drama_now/providers/app/locale_provider.dart';
+import 'package:drama_now/providers/app/theme_provider.dart';
+import 'package:drama_now/providers/app/user_provider.dart';
+import 'package:drama_now/presentation/character/widgets/character_peek.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';

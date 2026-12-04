@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/zt.dart';
 
 import '../../widgets/bubble_keepout.dart';
-import '../../widgets/character_peek.dart';
+import '../character/widgets/character_peek.dart';
 import '../match3/match3_screen.dart';
 import '../snake/snake_screen.dart';
 import 'game_result.dart';

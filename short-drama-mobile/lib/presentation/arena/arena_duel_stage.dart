@@ -6,8 +6,8 @@ import 'package:flutter/scheduler.dart';
 
 import '../../services/arena/arena_sound.dart';
 import '../../services/haptics_service.dart';
-import '../../services/pack_characters.dart';
-import '../../widgets/pack_character.dart';
+import '../../services/character/pack_characters.dart';
+import '../character/widgets/pack_character.dart';
 import 'arena_fx.dart';
 
 /// Lets the match screen tell the stage what happened (a cheer, the end of

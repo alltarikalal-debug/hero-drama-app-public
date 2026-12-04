@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:drama_now/core/hero_config.dart';
-import 'package:drama_now/services/pack_bust.dart';
+import 'package:drama_now/services/character/pack_bust.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The bust set ships as `<character>_<state>.png` under

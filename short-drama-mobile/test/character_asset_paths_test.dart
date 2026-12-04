@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:drama_now/services/character_service.dart';
+import 'package:drama_now/services/character/character_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

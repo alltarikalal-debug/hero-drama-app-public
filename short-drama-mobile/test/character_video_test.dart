@@ -1,4 +1,4 @@
-import 'package:drama_now/widgets/character_video.dart';
+import 'package:drama_now/presentation/character/widgets/character_video.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

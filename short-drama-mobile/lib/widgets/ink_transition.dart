@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../services/weather_service.dart';
+import '../services/media/weather_service.dart';
 
 /// Page transition: an ink-and-cloud circle opens from the centre and reveals
 /// the new page. Cheap (one clip, one fade). Calm mode and reduce-motion fall

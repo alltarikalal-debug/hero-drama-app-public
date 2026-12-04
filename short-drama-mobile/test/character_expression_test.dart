@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:drama_now/services/character_expression.dart';
+import 'package:drama_now/services/character/character_expression.dart';
 
 void main() {
   test('trigger sets a live mood and the sequence moves', () {

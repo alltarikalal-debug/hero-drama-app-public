@@ -8,11 +8,11 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:drama_now/services/accessory_service.dart';
-import 'package:drama_now/services/character_expression.dart';
-import 'package:drama_now/services/character_service.dart';
-import 'package:drama_now/services/weather_service.dart';
-import 'package:drama_now/widgets/character_companion.dart';
-import 'package:drama_now/widgets/weather_overlay.dart';
+import 'package:drama_now/services/character/character_expression.dart';
+import 'package:drama_now/services/character/character_service.dart';
+import 'package:drama_now/services/media/weather_service.dart';
+import 'package:drama_now/presentation/character/widgets/character_companion.dart';
+import 'package:drama_now/presentation/weather/widgets/weather_overlay.dart';
 
 final _key = GlobalKey();
 const _fps = 24;

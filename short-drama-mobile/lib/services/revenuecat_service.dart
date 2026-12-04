@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:drama_now/services/auth/auth_service.dart';
-import 'package:drama_now/core/test_flags.dart';
+import 'package:drama_now/qa/test_flags.dart';
 import 'package:drama_now/services/firebase/remote_config_service.dart';
 import 'package:drama_now/services/paywall_preload_service.dart';
 

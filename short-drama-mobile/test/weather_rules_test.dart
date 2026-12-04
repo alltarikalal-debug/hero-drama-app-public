@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:drama_now/services/weather_service.dart';
+import 'package:drama_now/services/media/weather_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'pack_characters.dart';
+import 'character/pack_characters.dart';
 
 /// Stable display name + bundled avatar for anonymous users (mirrors web:
 /// `display_name` + `avatar_url` on the auth user, backed by [SharedPreferences]).

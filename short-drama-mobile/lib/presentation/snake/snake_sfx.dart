@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
-import '../../services/audio_service.dart';
+import '../../services/media/audio_service.dart';
 
 enum SnakeSound { turn, eat, bonusSpawn, power, slow, trap, levelUp, crush, die }
 

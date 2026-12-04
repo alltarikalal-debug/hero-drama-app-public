@@ -7,7 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../services/marketing/marketing_funnel_events.dart';
 import '../../../services/marketing/marketing_purchase_helper.dart';
 import '../../../services/revenuecat_service.dart';
-import '../../../services/user_provider.dart';
+import '../../../providers/app/user_provider.dart';
 import '../../../widgets/top_toast.dart';
 
 class PaywallPurchaseHandler {

@@ -2,9 +2,9 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:drama_now/services/audio_service.dart';
-import 'package:drama_now/services/weather_service.dart';
-import 'package:drama_now/widgets/weather_overlay.dart';
+import 'package:drama_now/services/media/audio_service.dart';
+import 'package:drama_now/services/media/weather_service.dart';
+import 'package:drama_now/presentation/weather/widgets/weather_overlay.dart';
 
 void main() {
   soundTests();

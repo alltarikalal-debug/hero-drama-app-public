@@ -1,5 +1,5 @@
-import 'package:drama_now/services/pack_characters.dart';
-import 'package:drama_now/widgets/pack_character.dart';
+import 'package:drama_now/services/character/pack_characters.dart';
+import 'package:drama_now/presentation/character/widgets/pack_character.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:drama_now/services/character_service.dart';
+import 'package:drama_now/services/character/character_service.dart';
 import 'package:drama_now/widgets/world_picker.dart';
-import 'package:drama_now/widgets/character_peek.dart';
+import 'package:drama_now/presentation/character/widgets/character_peek.dart';
 import 'package:drama_now/widgets/bubble_keepout.dart';
 import 'package:drama_now/presentation/character/character_splash.dart';
 

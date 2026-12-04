@@ -8,10 +8,10 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:drama_now/presentation/character/character_splash.dart';
 import 'package:drama_now/services/accessory_service.dart';
-import 'package:drama_now/services/character_service.dart';
+import 'package:drama_now/services/character/character_service.dart';
 import 'package:drama_now/services/time_of_day_scene.dart';
 import 'package:drama_now/widgets/bond_constellation.dart';
-import 'package:drama_now/widgets/character_companion.dart';
+import 'package:drama_now/presentation/character/widgets/character_companion.dart';
 import 'package:drama_now/widgets/share_card.dart';
 
 final _key = GlobalKey();

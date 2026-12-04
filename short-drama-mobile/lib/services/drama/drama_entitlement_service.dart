@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import '../hero/hero_events.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/test_flags.dart';
+import '../../qa/test_flags.dart';
 import '../../models/drama/episode_model.dart';
 import '../../models/drama/series_model.dart';
 import '../../services/app_config_service.dart';
 import '../../services/firebase/remote_config_service.dart';
 import '../../services/marketing/marketing_event_names.dart';
-import '../../services/user_provider.dart';
+import '../../providers/app/user_provider.dart';
 import '../../widgets/discount_offer.dart';
 
 /// How strictly playback is gated for non-VIP users (Firebase RC driven).

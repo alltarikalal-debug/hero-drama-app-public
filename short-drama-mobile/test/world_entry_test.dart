@@ -1,6 +1,6 @@
 import 'package:drama_now/presentation/character/character_choice_screen.dart';
-import 'package:drama_now/widgets/pack_character.dart';
-import 'package:drama_now/services/character_service.dart';
+import 'package:drama_now/presentation/character/widgets/pack_character.dart';
+import 'package:drama_now/services/character/character_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';

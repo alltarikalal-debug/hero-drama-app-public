@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../audio_service.dart';
+import '../media/audio_service.dart';
 import 'arena_synth.dart';
 
 /// Top-level so it can run in an isolate through [compute].
