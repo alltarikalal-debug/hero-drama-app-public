@@ -109,6 +109,51 @@ void main() {
       await svc.reset();
       expect(await svc.hasConsentRecord(), isFalse);
     });
+
+    test(
+        'isAnalyticsEnabled reads the stored record ONLY (C1/F11 repair): '
+        'no record -> false even with onboarding completed; a stored '
+        'Refuse stays false; only an explicit Accept reads true', () async {
+      SharedPreferences.setMockInitialValues({});
+      final svc = OnboardingService.instance;
+      await svc.reset(); // normalize regardless of test order
+
+      // No consent decision at all: onboarding completion alone must NOT
+      // read as consent (the removed legacy fallback did exactly that).
+      await svc.setOnboardingCompleted();
+      expect(await svc.isAnalyticsEnabled(), isFalse,
+          reason: 'no record must mean collection OFF');
+
+      // A stored Refuse is sticky at the gate.
+      await svc.refuseNonEssentialPrivacy();
+      expect(await svc.isAnalyticsEnabled(), isFalse,
+          reason: 'a Refuser must not read as consented');
+
+      // Granular save with analytics off stays off; on reads on.
+      await svc.savePrivacyPreferences(
+        accepted: true,
+        analyticsEnabled: false,
+        profilingEnabled: true,
+      );
+      expect(await svc.isAnalyticsEnabled(), isFalse);
+      await svc.savePrivacyPreferences(
+        accepted: true,
+        analyticsEnabled: true,
+        profilingEnabled: false,
+      );
+      expect(await svc.isAnalyticsEnabled(), isTrue);
+
+      // Accept-all is an explicit Accept.
+      await svc.acceptAllPrivacy();
+      expect(await svc.isAnalyticsEnabled(), isTrue);
+
+      // Back to Refuse: still false, onboarding state irrelevant.
+      await svc.refuseNonEssentialPrivacy();
+      expect(await svc.isAnalyticsEnabled(), isFalse);
+
+      await svc.reset();
+      expect(await svc.isAnalyticsEnabled(), isFalse);
+    });
   });
 
   group('ShortItem mapping (round 4, item 3)', () {

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/zt.dart';
 import '../../services/hero/share_service.dart';
-import '../../widgets/character_companion.dart';
+import '../character/widgets/character_companion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sizer/sizer.dart';
@@ -14,7 +14,7 @@ import '../../models/drama/series_model.dart';
 import '../../providers/drama/drama_providers.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/haptics_service.dart';
-import '../../services/poster_palette_service.dart';
+import '../../services/media/poster_palette_service.dart';
 import '../../widgets/header_glass_chip.dart';
 import '../../widgets/tile_image.dart';
 import '../../widgets/tile_image_shimmer.dart';
@@ -341,6 +341,12 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
               SizedBox(height: 1.h),
               Text(
                 s.title,
+                // R10-F1 (F11): the hero is fixed-height and this column is
+                // bottom-anchored — an uncapped title grows up over the art
+                // and the floating top bar. Cap + ellipsis, the same
+                // pattern FeaturedHeroCard already uses.
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 19.sp,
@@ -357,6 +363,9 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
                   if (s.releaseYear != null) '${s.releaseYear}',
                   if (s.ratingAvg > 0) '★ ${s.ratingAvg.toStringAsFixed(1)}',
                 ].join('  ·  '),
+                // R10-F1 (F11): same cap for the meta line.
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.85),
                   fontSize: 9.5.sp,
@@ -459,15 +468,16 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
             HapticsService.instance.selection();
             final add = !isFav;
             setState(() => _favOverride = add);
-            final ok = await DramaService.instance.toggleFavorite(s.id, add);
+            final result = (await DramaService.instance
+                    .toggleFavorite(s.id, add))
+                .valueOrNull;
             if (!mounted) return;
-            // toggleFavorite returns the requested state on success, so a
-            // failed ADD comes back false and is distinguishable (a
-            // successful REMOVE also returns false). Unlike _toggleLike,
-            // this handler used to ignore the result entirely: the heart
-            // stayed filled and a success toast showed even when the API
-            // call had failed. Roll the add path back on failure.
-            if (add && !ok) {
+            // toggleFavorite returns the resulting state on success and
+            // null on failure, so BOTH paths can now tell the truth: a
+            // failed REMOVE used to fall through to the "Removed from My
+            // List" success toast while the series stayed on the server
+            // and resurrected on the next fetch. Roll back either way.
+            if (result == null) {
               setState(() => _favOverride = isFav);
               showTopToastError(context, 'Could not update My List');
               return;
@@ -500,7 +510,9 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
             // can distinguish failure — roll that path back on failure.
             final follow = !isFollowing;
             setState(() => _followOverride = follow);
-            final ok = await DramaService.instance.toggleFollow(s.id, follow);
+            final ok =
+                (await DramaService.instance.toggleFollow(s.id, follow))
+                    .valueOr(false);
             if (!mounted) return;
             if (follow && !ok) {
               setState(() => _followOverride = isFollowing);
@@ -533,7 +545,10 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
       _likeOverride = like;
       _likeCountOverride = (likeCount + (like ? 1 : -1)).clamp(0, 1 << 31);
     });
-    final newCount = await DramaService.instance.toggleLike(s.id, like);
+    // Null = the like was not confirmed (server refusal or a failed
+    // call); either way the optimistic update is reverted below.
+    final newCount =
+        (await DramaService.instance.toggleLike(s.id, like)).valueOrNull;
     if (!mounted) return;
     if (newCount != null) {
       setState(() => _likeCountOverride = newCount);

@@ -3,7 +3,9 @@ import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 
 /// Remote Config service — runtime values from Firebase Console.
-/// In-app SDK defaults are empty/zero/false only (not product fallbacks).
+/// In-app SDK defaults are empty/zero/false only (not product fallbacks),
+/// with ONE deliberate exception: `show_ready_to_start` defaults to true
+/// in code (see [_emptyDefaults]) so the first run is deterministic.
 class RemoteConfigService {
   static final RemoteConfigService _instance = RemoteConfigService._internal();
   static RemoteConfigService get instance => _instance;
@@ -67,11 +69,21 @@ class RemoteConfigService {
     'android_latest_build_number',
   ];
 
-  static Map<String, dynamic> get _emptyDefaults => {
-        for (final key in _allStringKeys) key: '',
-        for (final key in _allBoolKeys) key: false,
-        for (final key in _allIntKeys) key: 0,
-      };
+  static Map<String, dynamic> get _emptyDefaults {
+    final defaults = <String, dynamic>{
+      for (final key in _allStringKeys) key: '',
+      for (final key in _allBoolKeys) key: false,
+      for (final key in _allIntKeys) key: 0,
+    };
+    // R6-C4 (F11): the first run must be deterministic. Onboarding +
+    // consent is the product default; `show_ready_to_start` is only a
+    // remote KILL-switch. An empty, unfetched or failed Remote Config
+    // must never read as "onboarding disabled" — that silently skipped
+    // the consent chain and landed fresh users session-less on Home.
+    // Only an explicitly published remote `false` disables onboarding.
+    defaults['show_ready_to_start'] = true;
+    return defaults;
+  }
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -195,7 +207,14 @@ class RemoteConfigService {
 
   // ==================== ONBOARDING & LEGAL ====================
 
-  bool get showReadyToStart => _getBool('show_ready_to_start');
+  /// Kill-switch for the first-run onboarding + consent chain. Defaults
+  /// to TRUE (see [_emptyDefaults]): when Remote Config never initialized
+  /// or carries no published value, onboarding runs. Only an explicitly
+  /// published remote `false` disables it.
+  bool get showReadyToStart {
+    if (!_initialized) return true;
+    return _getBool('show_ready_to_start');
+  }
 
   String get readyToStartHeadline => _getString('ready_to_start_headline');
 

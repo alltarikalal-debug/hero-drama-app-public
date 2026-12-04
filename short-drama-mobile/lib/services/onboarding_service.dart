@@ -129,12 +129,17 @@ class OnboardingService {
   }
 
   /// Get analytics enabled status.
-  /// Returning users who completed onboarding before consent prefs existed
-  /// are treated as consented (Continue = accept).
+  ///
+  /// Reads the STORED CONSENT RECORD only (consent repair, C1/F11): an
+  /// explicit Accept returns its stored [ConsentRecord.analyticsEnabled];
+  /// a stored Refuse returns false; and no record at all returns false —
+  /// no consent decision means no collection. The previous fallback
+  /// ("onboarding completed = consented") made every returning Refuser
+  /// read as consented at the marketing gate (`_hasConsent`) and showed
+  /// the Privacy Settings analytics toggle ON for them.
   Future<bool> isAnalyticsEnabled() async {
-    await initialize();
-    if (_prefs?.getBool(_keyAnalyticsEnabled) ?? false) return true;
-    return _prefs?.getBool(_keyOnboardingCompleted) ?? false;
+    final record = await consentRecord();
+    return record?.analyticsEnabled ?? false;
   }
 
   /// Get profiling enabled status

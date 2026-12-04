@@ -8,6 +8,7 @@ import '../../../services/marketing/marketing_analytics_service.dart';
 import '../../../services/marketing/marketing_funnel_events.dart';
 import '../../../services/onesignal_service.dart';
 import '../../../services/onboarding_service.dart';
+import '../privacy_consent_screen.dart';
 import '../../../services/paywall_preload_service.dart';
 import '../../../services/rating_service.dart';
 
@@ -87,10 +88,32 @@ class OnboardingFlowController {
   }
 
   Future<void> completeOnboarding() async {
-    await OnboardingService.instance.acceptAllPrivacy();
-    await OnboardingService.instance.setOnboardingCompleted();
+    // R6-H4 (F11): completing onboarding is NOT a consent decision. This
+    // method used to call acceptAllPrivacy() unconditionally, so a user
+    // routed through the variants (splash → '/ready-to-start') granted
+    // full tracking consent merely by paging through onboarding — and a
+    // previously stored Refuse was silently overwritten. Now:
+    //  • no recorded decision → detour to the explicit consent screen
+    //    (Accept All / Refuse / Customize are all offered there); it
+    //    stamps the consent record and exits the flow itself, exactly
+    //    like the GettingStarted → PrivacyConsent chain;
+    //  • a recorded decision → honoured verbatim, never re-written here,
+    //    and analytics collection follows the stored choice.
+    final onboarding = OnboardingService.instance;
+    final record = await onboarding.consentRecord();
+    if (record == null) {
+      if (context.mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const PrivacyConsentScreen()),
+        );
+      }
+      return;
+    }
+    await onboarding.setOnboardingCompleted();
     await OneSignalService.optInAfterOnboarding();
-    await MarketingAnalyticsService.instance.setCollectionEnabled(true);
+    await MarketingAnalyticsService.instance
+        .setCollectionEnabled(record.analyticsEnabled);
     await MarketingFunnelEvents.trackOnboardingStarted();
     final durationMs = DateTime.now().difference(screenOpenedAt).inMilliseconds;
     await MarketingFunnelEvents.trackOnboardingCompleted(
