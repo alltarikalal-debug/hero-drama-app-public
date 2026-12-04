@@ -38,6 +38,13 @@ const DEFAULTS = {
   wheel_weights: [20, 18, 15, 14, 12, 10, 6, 5],
   wheel_free_spins_per_day: 3,
   wheel_extra_spin_cost: 20,
+  // F6 (economy hardening): paid spins were UNCAPPED and winnings were
+  // multiplied by the raw event multiplier (admin events up to 100x), so at
+  // any multiplier >= 2 a paid spin was positive-EV — an unbounded mint.
+  wheel_paid_spins_per_day: 25, // hard daily cap on PAID spins (free spins are separate)
+  wheel_max_payout_multiplier: 1, // wheel payouts use min(eventMultiplier, this); at 1 the wheel EV (~13.3) stays below the 20-coin paid-spin cost, so no event can make paid spins profitable
+  ad_token_ttl_seconds: 600, // F6: lifetime of a rewarded-ad session token (see POST /rewards/ad/session)
+  ad_min_watch_seconds: 15, // F6R: minimum age of an ad session token before it can be claimed — a rewarded ad cannot plausibly complete faster than this
   chests_enabled: true,
   chest_milestones: [
     { threshold: 3, coins: 15 }, { threshold: 7, coins: 10 },
@@ -123,7 +130,7 @@ const BOOL_KEYS = new Set([
 const INT_KEYS = new Set([
   'exp_danmaku_gap_seconds', 'exp_peak_hour', 'exp_featured_series_id',
   'welcome_coin_bonus', 'episode_unlock_coin_cost', 'ad_reward_amount', 'ad_daily_cap',
-  'wheel_free_spins_per_day', 'wheel_extra_spin_cost',
+  'wheel_free_spins_per_day', 'wheel_extra_spin_cost', 'wheel_paid_spins_per_day', 'ad_token_ttl_seconds', 'ad_min_watch_seconds',
   'watch_time_coins_per_block', 'watch_time_block_minutes', 'watch_time_daily_cap_coins',
   'referral_bonus_referrer', 'referral_bonus_referee', 'referral_daily_reward_cap',
   'checkin_level_bonus', 'checkin_streak_bonus', 'checkin_streak_cap',
@@ -218,6 +225,10 @@ function updateSettings(patch) {
     } else if (k === 'accent_color_override') {
       if (typeof v !== 'string' || (v !== '' && !/^#[0-9a-fA-F]{6}$/.test(v))) return { error: "accent_color_override must be '' or #RRGGBB" };
       clean[k] = v;
+    } else if (k === 'wheel_max_payout_multiplier') {
+      const n = Number(v);
+      if (!Number.isFinite(n) || n < 0 || n > 10) return { error: 'wheel_max_payout_multiplier must be a number between 0 and 10' };
+      clean[k] = n;
     } else if (INT_KEYS.has(k)) {
       const n = Number(v);
       // 1e20 etc. are "integers" to Number.isInteger but overflow SQLite

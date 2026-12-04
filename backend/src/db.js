@@ -125,6 +125,7 @@ CREATE TABLE IF NOT EXISTS watch_time_daily(
   PRIMARY KEY(userId, watchDate));
 CREATE TABLE IF NOT EXISTS watch_progress(
   userId TEXT NOT NULL, episodeId TEXT NOT NULL, eventDate TEXT NOT NULL, maxPosition INTEGER DEFAULT 0,
+  anchorMs INTEGER DEFAULT 0, lastReportMs INTEGER DEFAULT 0, creditedSeconds INTEGER DEFAULT 0,
   PRIMARY KEY(userId, episodeId, eventDate));
 CREATE TABLE IF NOT EXISTS share_events(
   userId TEXT NOT NULL, seriesId TEXT NOT NULL, eventDate TEXT NOT NULL,
@@ -162,6 +163,11 @@ try { db.exec('ALTER TABLE series ADD COLUMN titleEn TEXT'); } catch { /* alread
 try { db.exec('ALTER TABLE series ADD COLUMN synopsisAr TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE series ADD COLUMN synopsisEn TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE series ADD COLUMN sourceLinks TEXT'); } catch { /* already present */ }
+// F8 (R12 H2/H3): the content shards carry two facts the schema had nowhere to
+// land — whether releaseYear is the owner-defaulted 2024 (vs source-verified),
+// and how many separate SRT subtitle files the series' pack contains.
+try { db.exec('ALTER TABLE series ADD COLUMN releaseYearDefaulted INTEGER DEFAULT 0'); } catch { /* already present */ }
+try { db.exec('ALTER TABLE series ADD COLUMN srtSubtitleCount INTEGER DEFAULT 0'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE episodes ADD COLUMN qualityUrls TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE episodes ADD COLUMN blurSegments TEXT'); } catch { /* already present */ }
 db.exec(`CREATE TABLE IF NOT EXISTS sponsors(
@@ -175,6 +181,73 @@ db.exec(`CREATE TABLE IF NOT EXISTS image_ads(
   sortOrder INTEGER DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, createdAt TEXT)`);
 db.exec(`CREATE TABLE IF NOT EXISTS scheduled_push(id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, deepLink TEXT, imageUrl TEXT, sendAt TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', detail TEXT, createdAt TEXT)`);
 db.exec(`CREATE TABLE IF NOT EXISTS push_log(id TEXT PRIMARY KEY, title TEXT, body TEXT, deepLink TEXT, imageUrl TEXT, inboxCount INTEGER, pushSent INTEGER, detail TEXT, createdAt TEXT)`);
+// ---- F7: Arena + Coin Thief (server backend) ----
+// arena_settlements: one row per settled main-match round. sourceId is the
+// client-supplied idempotency key ('arena-round:<roundKey>'); the UNIQUE
+// (userId, sourceId) pair makes a re-settle return the original result
+// instead of paying twice. The pot credit itself lands in coin_transactions
+// with type 'arena' (see routes.js snakeEarned, which counts it toward the
+// ONE shared games pot).
+db.exec(`CREATE TABLE IF NOT EXISTS arena_settlements(
+  id TEXT PRIMARY KEY, userId TEXT NOT NULL, sourceId TEXT NOT NULL,
+  roundKey TEXT NOT NULL, outcome TEXT NOT NULL, countedViews INTEGER DEFAULT 0,
+  points INTEGER DEFAULT 0, factor REAL DEFAULT 1, ladderPoints INTEGER DEFAULT 0,
+  coins INTEGER DEFAULT 0, opponentId TEXT, charId TEXT, mode TEXT,
+  createdAt TEXT NOT NULL, UNIQUE(userId, sourceId))`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_arena_settlements_user ON arena_settlements(userId, createdAt)`);
+// arena_ladder_rounds: the ladder factor for a round slot, recorded exactly
+// once per (user, roundKey) — a repeat settle can never stack a second
+// factor. ladderPoints here are the ONLY rank currency (see routes.js
+// arenaRankScore): the three device-local rank formulas are replaced by
+// SUM(ladderPoints) over this table.
+db.exec(`CREATE TABLE IF NOT EXISTS arena_ladder_rounds(
+  userId TEXT NOT NULL, roundKey TEXT NOT NULL, factor REAL NOT NULL,
+  outcome TEXT, ladderPoints INTEGER DEFAULT 0, settledAt TEXT NOT NULL,
+  PRIMARY KEY(userId, roundKey))`);
+// arena_social_settlements: the social-screen challenge. A SEPARATE table on
+// purpose: a social settle is an independent fact from a match settle and
+// neither may gate, consume or mark the other (R4-H2).
+db.exec(`CREATE TABLE IF NOT EXISTS arena_social_settlements(
+  userId TEXT NOT NULL, roundKey TEXT NOT NULL, sourceId TEXT,
+  xp INTEGER DEFAULT 0, settledAt TEXT NOT NULL, PRIMARY KEY(userId, roundKey))`);
+// arena_house_members: one tea-house membership per user (GDD Q7: one
+// membership in v1). The houses themselves stay the seeded cast in routes.js.
+db.exec(`CREATE TABLE IF NOT EXISTS arena_house_members(
+  userId TEXT PRIMARY KEY, houseId TEXT NOT NULL, joinedAt TEXT NOT NULL)`);
+// arena_matches (F7R): server-ISSUED matches. Dealing an opponent
+// (GET /arena/opponents) writes one row per opponent, bound to
+// (userId, roundKey, opponentId) by the UNIQUE constraint, pinning the
+// opponent's final power (server formula, server pace) and the user's
+// engagement baseline (credited seconds / finished episodes from the
+// F6R watch ledger) at deal time. Settlement accepts only an issued,
+// unsettled match and counts only engagement earned after issuance —
+// the client-declared outcome / countedViews are ignored.
+db.exec(`CREATE TABLE IF NOT EXISTS arena_matches(
+  id TEXT PRIMARY KEY, userId TEXT NOT NULL, roundKey TEXT NOT NULL,
+  opponentId TEXT NOT NULL, pace REAL DEFAULT 0, finalPower INTEGER DEFAULT 0,
+  issueDay TEXT NOT NULL, baseCredited INTEGER DEFAULT 0, baseFinished INTEGER DEFAULT 0,
+  issuedAt TEXT NOT NULL, settledSourceId TEXT, settledAt TEXT,
+  UNIQUE(userId, roundKey, opponentId))`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_arena_matches_user_round ON arena_matches(userId, roundKey)`);
+// thief_state: the Coin Thief state machine, one row per user. Mirrors the
+// client coin_thief.dart fields 1:1 (day/state/window/base/seen/visits/
+// refund), but every transition is resolved against the SERVER clock and
+// the server balance, and episode progress is read from watch_progress
+// CREDITED seconds (the F6R per-user wall-clock budget — a claimed
+// position never counts). strikeBase: the steal amount frozen at
+// activation, so spending after the warning cannot dodge the percentage.
+db.exec(`CREATE TABLE IF NOT EXISTS thief_state(
+  userId TEXT PRIMARY KEY, dayKey TEXT, state TEXT DEFAULT 'dropped',
+  windowStartMs INTEGER DEFAULT 0, baseCount INTEGER DEFAULT 0, seenCount INTEGER DEFAULT 0,
+  amount INTEGER DEFAULT 0, strikeBase INTEGER DEFAULT 0, visits INTEGER DEFAULT 0, stolenTotal INTEGER DEFAULT 0,
+  refundCoins INTEGER DEFAULT 0, refundDay TEXT DEFAULT '',
+  firstOpenMs INTEGER DEFAULT 0, lastOpenMs INTEGER DEFAULT 0, updatedAt TEXT)`);
+db.exec(`CREATE TABLE IF NOT EXISTS thief_log(
+  id TEXT PRIMARY KEY, userId TEXT NOT NULL, dayKey TEXT NOT NULL, outcome TEXT NOT NULL,
+  coins INTEGER DEFAULT 0, refund INTEGER DEFAULT 0, balanceAfter INTEGER DEFAULT 0, createdAt TEXT NOT NULL)`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_thief_log_user ON thief_log(userId, createdAt)`);
+// F7R: the thief's strike basis, frozen at activation (existing DBs).
+try { db.exec('ALTER TABLE thief_state ADD COLUMN strikeBase INTEGER DEFAULT 0'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE image_ads ADD COLUMN repeatSeconds INTEGER NOT NULL DEFAULT 0'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE sponsors ADD COLUMN body TEXT'); } catch { /* already present */ }
 for (const c of ['episodeNumber INTEGER', 'atSeconds INTEGER DEFAULT 0', "position TEXT DEFAULT 'bottom-right'"]) { try { db.exec('ALTER TABLE sponsors ADD COLUMN ' + c); } catch { /* already present */ } }
@@ -185,6 +258,12 @@ try { db.exec('ALTER TABLE users ADD COLUMN referredBy TEXT'); } catch { /* alre
 try { db.exec('ALTER TABLE users ADD COLUMN notificationsEnabled INTEGER DEFAULT 1'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE users ADD COLUMN consentJson TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE watch_time_daily ADD COLUMN paidCoins INTEGER DEFAULT 0'); } catch { /* already present */ }
+// F6/F7R: credited-watch columns on watch_progress (anchor = the day's
+// earliest playback grant per user; creditedSeconds = the only time that
+// counts anywhere watch time is spent).
+try { db.exec('ALTER TABLE watch_progress ADD COLUMN anchorMs INTEGER DEFAULT 0'); } catch { /* already present */ }
+try { db.exec('ALTER TABLE watch_progress ADD COLUMN lastReportMs INTEGER DEFAULT 0'); } catch { /* already present */ }
+try { db.exec('ALTER TABLE watch_progress ADD COLUMN creditedSeconds INTEGER DEFAULT 0'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE caption_jobs ADD COLUMN targets TEXT'); } catch { /* already present */ }
 try { db.exec('ALTER TABLE orders ADD COLUMN periodEnd TEXT'); } catch { /* already present */ }
 // Generate referral codes for users that do not have one yet:

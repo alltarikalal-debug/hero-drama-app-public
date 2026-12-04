@@ -5,6 +5,7 @@ const { putThumb } = require('./thumbs');
 const auth = require('./auth');
 const settings = require('./settings');
 const captions = require('./captions');
+const searchRank = require('./search_rank');
 // Runtime economy values come from the settings store (admin-editable);
 // these helpers read live on every call so PATCH /admin/settings applies instantly.
 const sWelcome = () => settings.getSetting('welcome_coin_bonus');
@@ -22,6 +23,10 @@ const now = () => new Date().toISOString();
 const today = () => { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 const utcToday = () => new Date().toISOString().slice(0, 10);
 const J = (v) => { try { return JSON.parse(v || '[]'); } catch { return []; } };
+// Escape the LIKE wildcards (\, %, _) in user input so they match
+// literally; paired with ESCAPE '\' in the SQL. Without this, a query
+// like q=% becomes the pattern '%%%' and matches every row (C1 S1).
+const likeEscape = (s) => String(s).replace(/[\\%_]/g, (c) => '\\' + c);
 
 // Blur segments: [{from,to,x,y,w,h,sigma}] seconds + fractions of the frame.
 function cleanBlur(v) {
@@ -36,7 +41,7 @@ function ok(res, data, status = 200) { send(res, status, { data }); }
 function err(res, status, code, message) { send(res, status, { error: { code, message } }); }
 function send(res, status, obj) {
   const body = JSON.stringify(obj);
-  res.writeHead(status, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Platform, X-Locale, X-App-Version, X-Device-Id, X-Admin-Token', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS' });
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'X-Server-Time-Ms', 'X-Server-Time-Ms': String(Date.now()), 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Platform, X-Locale, X-App-Version, X-Device-Id, X-Admin-Token', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS' });
   res.end(body);
 }
 // ---- Signed playback URLs (CODE_READINESS item 3) ----
@@ -48,6 +53,61 @@ function send(res, status, obj) {
 const playbackSecret = () => process.env.PLAYBACK_SIGNING_SECRET || '';
 function playbackSig(episodeId, userId, exp) {
   return crypto.createHmac('sha256', playbackSecret()).update(`${episodeId}.${userId}.${exp}`).digest('base64url');
+}
+// ---- Rewarded-ad session tokens (F6) ----
+// POST /rewards/ad used to pay out on a bare authenticated POST — no proof
+// of anything, so the full daily allowance was scriptable in five calls.
+// A claim now requires a single-use session token: the client requests one
+// when the ad starts (POST /rewards/ad/session) and presents it on claim.
+// The token is an HMAC over (userId, claim day, slot, issued-at, expiry) where the
+// slot is the claim's ordinal for the day — after a successful claim the
+// day's count advances, the slot no longer matches, and the same token can
+// never be redeemed twice. Tokens also die at the day boundary or after
+// ad_token_ttl_seconds, whichever comes first. This proves the client went
+// through the server-issued ad flow; ad-network SSV would be stronger
+// still and can supersede the session step if an SSV-capable network is
+// integrated later.
+// F6R (C1 repair): the HMAC secret no longer falls back to a published
+// constant (fail closed — see adTokenSecret), and the token carries its
+// issued-at instant: a claim is rejected while the token is younger than
+// ad_min_watch_seconds, because a rewarded ad cannot plausibly complete
+// faster than that. Every payout is thus bound to real elapsed time —
+// the same wall-clock principle as the watch-credit budget.
+const AD_PUBLISHED_DEV_SECRET = 'dev-only-change-me-jwt-secret';
+function adTokenSecret() {
+  const s = process.env.JWT_SECRET;
+  if (!s || s === AD_PUBLISHED_DEV_SECRET) {
+    // F6R (C1 repair): FAIL CLOSED. The old fallback signed tokens with a
+    // constant printed in this repo, so in any deployment that forgot
+    // JWT_SECRET the tokens were forgeable by anyone — the misconfigured
+    // case is exactly the one that needed protection. Refuse to issue or
+    // verify, and say so loudly in the log on every attempt.
+    console.error('[SECURITY] rewarded-ad tokens DISABLED: JWT_SECRET is unset or still the published dev default. Set a real JWT_SECRET to enable ad rewards.');
+    return null;
+  }
+  return s;
+}
+function adToken(userId, day, slot, iat, exp) {
+  const secret = adTokenSecret();
+  if (!secret) return null;
+  const payload = `${userId}.${day}.${slot}.${iat}.${exp}`;
+  return payload + '.' + crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+}
+function verifyAdToken(token, userId) {
+  const secret = adTokenSecret();
+  if (!secret) return null;
+  if (typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 6) return null;
+  const [uid, day, slotRaw, iatRaw, expRaw, sig] = parts;
+  if (uid !== userId) return null;
+  const expect = crypto.createHmac('sha256', secret).update(`${uid}.${day}.${slotRaw}.${iatRaw}.${expRaw}`).digest('base64url');
+  const a = Buffer.from(sig); const b = Buffer.from(expect);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  const slot = parseInt(slotRaw, 10); const iat = parseInt(iatRaw, 10); const exp = parseInt(expRaw, 10);
+  if (!Number.isInteger(slot) || slot < 1 || !Number.isInteger(iat) || iat < 1 || !Number.isInteger(exp)) return null;
+  if (day !== today() || exp < Math.floor(Date.now() / 1000)) return null;
+  return { slot, iat };
 }
 // ---- serializers (exact app model fields) ----
 // ---- Phase 2 helpers: XP/levels, streaks, events, missions, daily events ----
@@ -754,7 +814,7 @@ async function handle(req, res, url, body) {
     return ok(res, { tokens, user: userJson(user) });
   }
   // all routes below need auth except public catalog GETs (still accept optional auth)
-  const PUBLIC = req.method === 'GET' && ['/categories', '/discover', '/for-you', '/search', '/home', '/shorts', '/sponsors', '/legal', '/image-ads'].includes(p) || (req.method === 'GET' && /^\/genres\/[^/]+\/series$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+\/episodes$/.test(p));
+  const PUBLIC = req.method === 'GET' && ['/categories', '/discover', '/for-you', '/search', '/time', '/home', '/shorts', '/sponsors', '/legal', '/image-ads'].includes(p) || (req.method === 'GET' && /^\/genres\/[^/]+\/series$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+\/episodes$/.test(p));
   let user = PUBLIC ? optionalAuth(req) : requireAuth(req, res);
   if (!PUBLIC && !user) return;
   if (req.method === 'POST' && p === '/auth/relink') {
@@ -1002,21 +1062,66 @@ async function handle(req, res, url, body) {
     // SIM-C Bug 2: same personalized logic as GET /home's For You section
     // (affinity-ranked, completed excluded; guests get trending fallback).
     return ok(res, { series: forYouSeries(user, limit).map(seriesJson) });
+  if (req.method === 'GET' && p === '/time') {
+    // Server time anchor (U4): clients compute their clock offset from
+    // this (and from the X-Server-Time-Ms header stamped on every
+    // response) so daily caps/streaks roll on server time, not on the
+    // device clock. dayKey is the server's reward day (see today()).
+    return ok(res, { now: Date.now(), dayKey: today(), utcDayKey: utcToday() });
+  }
   if (req.method === 'GET' && p === '/search') {
-    // Chinese-first search: titles and synopses in zh are matched like any other
-    // language, and the caller can pick a sort. Sort options and the suggestion
-    // list are dashboard settings (hero.search), with the defaults below.
+    // U4 ranked search (search_rank.js): weighted field tiers (exact
+    // title > titleZh > prefix > substring), pinyin matching for Chinese
+    // titles, and edit-distance typo tolerance. The LIKE pass below is
+    // only the first candidate source now; pinyin/fuzzy candidates are
+    // gathered from a light title projection and hydrated, then the union
+    // is ranked in JS. Sort options and the suggestion list are dashboard
+    // settings (hero.search), with the defaults below. The response adds
+    // total/hasMore and honours ?offset= alongside the existing ?limit=.
     const rawQ = String(q.get('q') || '').trim();
-    const term = '%' + rawQ + '%';
-    const needle = rawQ.toLowerCase();
-    const matched = all('SELECT * FROM series WHERE title LIKE ? OR titleAr LIKE ? OR titleEn LIKE ? OR titleZh LIKE ? OR synopsis LIKE ? OR synopsisAr LIKE ? OR synopsisZh LIKE ? OR tags LIKE ?', term, term, term, term, term, term, term, term);
-    const rankOf = (s) => {
-      if (needle && [s.title, s.titleAr, s.titleEn, s.titleZh].some((x) => (x || '').toLowerCase().includes(needle))) return 0;
-      let tags = [];
-      try { tags = JSON.parse(s.tags || '[]'); } catch { tags = []; }
-      if (needle && ((Array.isArray(tags) && tags.some((t) => String(t).toLowerCase().includes(needle))) || (s.tags || '').toLowerCase().includes(needle))) return 1;
-      return 2;
+    const term = '%' + likeEscape(rawQ) + '%';
+    const needle = searchRank.normalizeText(rawQ);
+    const pq = searchRank.pinyinQueryOf(rawQ);
+    // C1 repair (S1): a non-empty query carrying no searchable content
+    // (only LIKE wildcards / punctuation — q=%, q=_, q=\) normalizes to
+    // an empty needle and must match NOTHING, never the whole
+    // catalogue. A truly empty q keeps the browse behaviour below.
+    const junkQuery = rawQ.length > 0 && !needle && !pq;
+    const byId = new Map();
+    if (!junkQuery) {
+      for (const s of all('SELECT * FROM series WHERE title LIKE ? ESCAPE \'\\\' OR titleAr LIKE ? ESCAPE \'\\\' OR titleEn LIKE ? ESCAPE \'\\\' OR titleZh LIKE ? ESCAPE \'\\\' OR synopsis LIKE ? ESCAPE \'\\\' OR synopsisAr LIKE ? ESCAPE \'\\\' OR synopsisZh LIKE ? ESCAPE \'\\\' OR tags LIKE ? ESCAPE \'\\\'', term, term, term, term, term, term, term, term)) {
+        byId.set(s.id, s);
+      }
+    }
+    if (needle && (pq || searchRank.fuzzyBudget(needle) > 0)) {
+      const light = all('SELECT id, title, titleAr, titleEn, titleZh, tags FROM series');
+      const extra = [];
+      for (const s of light) {
+        if (byId.has(s.id)) continue;
+        if (searchRank.pinyinHit(s, pq) || searchRank.fuzzyTitleHit(s, needle, searchRank.fuzzyBudget(needle))) {
+          extra.push(s.id);
+        }
+      }
+      if (extra.length) {
+        const marks = extra.map(() => '?').join(',');
+        for (const s of all('SELECT * FROM series WHERE id IN (' + marks + ')', ...extra)) {
+          byId.set(s.id, s);
+        }
+      }
+    }
+    const tierCache = new Map();
+    const tier = (s) => {
+      let t = tierCache.get(s.id);
+      if (t === undefined) {
+        // Browse (genuinely empty q): every gathered row is an equal
+        // hit. tierOf itself refuses an empty needle, so no query can
+        // ever be scored tier-0 through an empty needle again.
+        t = needle ? searchRank.tierOf(s, needle, pq) : 0;
+        tierCache.set(s.id, t);
+      }
+      return t;
     };
+    const matched = Array.from(byId.values()).filter((s) => tier(s) >= 0);
     const hs = heroCfg().search || {};
     const ALL_SORTS = ['relevance', 'newest', 'rating', 'views'];
     const enabledRaw = Array.isArray(hs.enabledSorts)
@@ -1031,25 +1136,30 @@ async function handle(req, res, url, body) {
       if (sort === 'newest') return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
       if (sort === 'rating') return (num(b.ratingAvg) - num(a.ratingAvg)) || (num(b.ratingCount) - num(a.ratingCount));
       if (sort === 'views') return num(b.viewCount) - num(a.viewCount);
-      return rankOf(a) - rankOf(b);
+      return searchRank.compareRelevance(tier(a), tier(b), a, b);
     });
-    // Suggestions: the titles that actually matched, prefix hits first. Capped
-    // by hero.search.maxSuggestions (default 6); switched off with
-    // hero.search.suggestionsEnabled = false.
+    // Suggestions: the titles that actually matched, best tier first.
+    // Capped by hero.search.maxSuggestions (default 6); switched off with
+    // hero.search.suggestionsEnabled = false. Pinyin/fuzzy-only matches
+    // fall back to the display title (their label cannot contain the
+    // latin needle by construction).
     let suggestions = [];
     if (hs.suggestionsEnabled !== false && rawQ) {
       const capRaw = Number.isInteger(hs.maxSuggestions) ? hs.maxSuggestions : 6;
       const cap = Math.min(Math.max(capRaw, 0), 20);
       const seen = new Set();
+      const rawNeedle = rawQ.toLowerCase();
       for (const s of ranked) {
         if (suggestions.length >= cap) break;
-        const label = [s.titleZh, s.title, s.titleEn].find((t) => t && String(t).toLowerCase().includes(needle));
+        const label = [s.titleZh, s.title, s.titleEn].find((t) => t && String(t).toLowerCase().includes(rawNeedle)) || s.titleZh || s.title || s.titleEn;
         if (!label || seen.has(label)) continue;
         seen.add(label);
         suggestions.push(label);
       }
     }
-    return ok(res, { series: ranked.slice(0, limit).map(seriesJson), sort, sorts, suggestions });
+    const offset = Math.max(parseInt(q.get('offset') || '0', 10) || 0, 0);
+    const total = ranked.length;
+    return ok(res, { series: ranked.slice(offset, offset + limit).map(seriesJson), sort, sorts, suggestions, total, hasMore: offset + limit < total });
   }
   if (req.method === 'GET' && p === '/home') {
     // Honor the app's ?locale= when sections exist for it; fall back to 'en'.
@@ -1175,6 +1285,11 @@ async function handle(req, res, url, body) {
       out.playbackToken = { exp, sig };
       out.signedVideoUrl = `${resolvedUrl}${resolvedUrl.includes('?') ? '&' : '?'}exp=${exp}&sig=${sig}`;
     }
+    // F6/F6R: watch-accrual anchor. POST /me/watch-history credits
+    // against a per-USER daily budget anchored at the day's earliest
+    // anchor (see there), so record when the server handed out the
+    // episode.
+    run('INSERT INTO watch_progress(userId,episodeId,eventDate,maxPosition,anchorMs) VALUES(?,?,?,0,?) ON CONFLICT(userId,episodeId,eventDate) DO UPDATE SET anchorMs=excluded.anchorMs', user.id, e.id, today(), Date.now());
     return ok(res, out);
   }
   // ---------- CAPTIONS (raw WebVTT is NOT the JSON envelope — the player fetches it raw) ----------
@@ -1264,7 +1379,16 @@ async function handle(req, res, url, body) {
     if (!c.enabled) return ok(res, { success: false, coins: 0, message: 'The game is switched off.' });
     const score = Math.max(0, Math.min(1000000, parseInt(body && body.score, 10) || 0));
     const ms = Math.max(0, Math.min(86400000, parseInt(body && body.durationMs, 10) || 0));
-    const valid = game === 'match3' ? score <= Math.floor(ms / 1000 * 10) + 60 : score <= Math.floor(ms / 1000 * 2.5) + 10; // snake: a lantern is 5 points and takes time to reach
+    // F6: snake ceiling aligned to the shipped engine (snake_engine.dart):
+    // a lantern is 5 pts (10 under the power effect), the step interval
+    // bottoms at 85 ms (55 ms under trap) and a lantern takes ~10 steps to
+    // reach on the 17x23 board, so legitimate full-speed play sustains
+    // ~4-5 pts/s — the old 2.5 pts/s ceiling zeroed genuine high-speed
+    // runs. 6 pts/s + 30 leaves headroom for power-mode bursts while still
+    // rejecting scripts. (The client MockApi ceiling is looser — 10 pts/s
+    // + 10 — but the mock economy is local and non-authoritative; this
+    // server value is the one that actually pays out.)
+    const valid = game === 'match3' ? score <= Math.floor(ms / 1000 * 10) + 60 : score <= Math.floor(ms / 1000 * 6) + 30;
     const earned = snakeEarned(user.id, c);
     const grant = valid ? Math.min(Math.floor(score / c.ppc), Math.max(0, c.cap - earned)) : 0;
     let balance = user.coinBalance;
@@ -1350,6 +1474,21 @@ async function handle(req, res, url, body) {
     const rows = all('SELECT episodeId, episodeNumber, positionSeconds, durationSeconds, completed FROM episode_progress WHERE userId=? AND seriesId=? ORDER BY episodeNumber', user.id, sid);
     return ok(res, { episodes: rows.map((r) => ({ episodeId: r.episodeId, episodeNumber: r.episodeNumber, positionSeconds: r.positionSeconds, durationSeconds: r.durationSeconds, completed: !!r.completed })) });
   }
+  if (req.method === 'DELETE' && p === '/me/library/history') {
+    // Clear-all: the per-series shelf rows AND the per-episode progress
+    // behind them, so cleared checkmarks/resume positions do not resurrect
+    // inside the player.
+    run('DELETE FROM watch_history WHERE userId=?', user.id);
+    run('DELETE FROM episode_progress WHERE userId=?', user.id);
+    return ok(res, { success: true });
+  }
+  if (req.method === 'DELETE' && (m = /^\/me\/library\/history\/([^/]+)$/.exec(p))) {
+    // Per-item remove. Idempotent: removing an absent row is still success.
+    const sid = decodeURIComponent(m[1]);
+    run('DELETE FROM watch_history WHERE userId=? AND seriesId=?', user.id, sid);
+    run('DELETE FROM episode_progress WHERE userId=? AND seriesId=?', user.id, sid);
+    return ok(res, { success: true });
+  }
   if (req.method === 'POST' && p === '/me/watch-history') {
     // FIX-1 V1: type-validate every body field BEFORE it is bound into a
     // query — node:sqlite throws TypeError binding arrays/objects, which
@@ -1367,6 +1506,9 @@ async function handle(req, res, url, body) {
     // seek-back loops, episode-switch posts and invented durations/ids earn
     // nothing. (Previously the client-supplied durationSeconds and position
     // were trusted verbatim and a watch_event was recorded for ANY post.)
+    // F6 adds the missing half: credited seconds are bounded by elapsed
+    // server wall-clock time (see the accrual block below) — the high-water
+    // mark alone still let one POST bank a whole episode instantly.
     const seriesRow = get('SELECT * FROM series WHERE id=?', body.seriesId);
     if (!seriesRow) return err(res, 404, 'NOT_FOUND', 'Series not found');
     let ep = null;
@@ -1379,13 +1521,49 @@ async function handle(req, res, url, body) {
     const reported = Math.max(0, Math.min(body.positionSeconds || 0, maxPos));
     let delta = 0;
     if (ep) {
-      const hw = get('SELECT maxPosition FROM watch_progress WHERE userId=? AND episodeId=? AND eventDate=?', user.id, ep.id, today());
+      // F6R: PER-USER WATCH-CREDIT BUDGET (repairs the C1-audit FAIL of
+      // F6). F6 bounded credit per (episode, report): the allowance
+      // chained off lastReportMs, which every POST rewrites, so the +15s
+      // grace was re-earned on EVERY report (two rapid POSTs credited
+      // 30s and crossed the watch_events threshold with zero watching),
+      // and each episode carried its own playback anchor, so N episodes
+      // reported "in parallel" multiplied the same wall-clock seconds
+      // N-fold. The budget is now per USER per day, derived from the
+      // day's watch_progress rows:
+      //   allowance = floor(elapsed since the day's FIRST anchor)
+      //             + WATCH_GRACE_SECONDS (once per user per day)
+      //             - SUM(creditedSeconds over ALL episodes today)
+      // Credited seconds can therefore never exceed server wall-clock
+      // elapsed since the session's first anchor plus one bounded
+      // grace, no matter how the reports are split across episodes or
+      // POSTs. Deliberate trade-off: credit is 1x wall-clock, so a
+      // 2x-speed viewer earns watch-time at the rate time actually
+      // passed for them; position credit beyond elapsed time is
+      // precisely the farm being closed. The high-water mark still
+      // advances by the full reported delta, so seeking ahead banks
+      // nothing and a skipped span can never be earned later.
+      const WATCH_GRACE_SECONDS = 15;
+      const nowMs = Date.now();
+      const hw = get('SELECT * FROM watch_progress WHERE userId=? AND episodeId=? AND eventDate=?', user.id, ep.id, today());
       const prevMax = hw ? hw.maxPosition : 0;
       delta = Math.max(0, reported - prevMax);
-      if (reported > prevMax) run('INSERT INTO watch_progress(userId,episodeId,eventDate,maxPosition) VALUES(?,?,?,?) ON CONFLICT(userId,episodeId,eventDate) DO UPDATE SET maxPosition=excluded.maxPosition', user.id, ep.id, today(), reported);
-      if (delta > 0) {
-        run('INSERT INTO watch_time_daily(userId,watchDate,seconds,blocksClaimed) VALUES(?,?,?,0) ON CONFLICT(userId,watchDate) DO UPDATE SET seconds=seconds+excluded.seconds', user.id, today(), delta);
-        run('INSERT OR IGNORE INTO watch_events(userId,episodeId,eventDate) VALUES(?,?,?)', user.id, ep.id, today());
+      const agg = get(`SELECT COALESCE(SUM(creditedSeconds),0) AS creditedTotal,
+        MIN(NULLIF(CASE WHEN anchorMs>0 AND lastReportMs>0 THEN MIN(anchorMs,lastReportMs) WHEN anchorMs>0 THEN anchorMs ELSE lastReportMs END, 0)) AS firstAnchorMs
+        FROM watch_progress WHERE userId=? AND eventDate=?`, user.id, today());
+      const creditedTotal = agg ? agg.creditedTotal || 0 : 0;
+      const firstAnchorMs = agg && agg.firstAnchorMs ? agg.firstAnchorMs : nowMs;
+      const elapsedSec = Math.max(0, (nowMs - firstAnchorMs) / 1000);
+      const allowance = Math.max(0, Math.floor(elapsedSec) + WATCH_GRACE_SECONDS - creditedTotal);
+      const credited = Math.min(delta, allowance);
+      run('INSERT INTO watch_progress(userId,episodeId,eventDate,maxPosition,lastReportMs,creditedSeconds) VALUES(?,?,?,?,?,?) ON CONFLICT(userId,episodeId,eventDate) DO UPDATE SET maxPosition=MAX(maxPosition, excluded.maxPosition), lastReportMs=excluded.lastReportMs, creditedSeconds=creditedSeconds+excluded.creditedSeconds',
+        user.id, ep.id, today(), reported, nowMs, credited);
+      if (credited > 0) {
+        run('INSERT INTO watch_time_daily(userId,watchDate,seconds,blocksClaimed) VALUES(?,?,?,0) ON CONFLICT(userId,watchDate) DO UPDATE SET seconds=seconds+excluded.seconds', user.id, today(), credited);
+        // Chest/mission credit requires a genuinely watched slice of the
+        // episode (>= 30 credited seconds today), not a touched episode —
+        // previously any delta > 0 inserted the watch_event.
+        const totalCredited = (hw ? hw.creditedSeconds || 0 : 0) + credited;
+        if (totalCredited >= 30) run('INSERT OR IGNORE INTO watch_events(userId,episodeId,eventDate) VALUES(?,?,?)', user.id, ep.id, today());
       }
     }
     if (body.completed && body.episodeId) {
@@ -1452,6 +1630,15 @@ async function handle(req, res, url, body) {
     const freePerDay = settings.getSetting('wheel_free_spins_per_day');
     const row = get('SELECT * FROM wheel_spins WHERE userId=? AND spinDate=?', user.id, today());
     const freeUsed = row ? row.freeUsed : 0;
+    const totalSpins = row ? row.totalSpins : 0;
+    const isFreeSpin = freeUsed < freePerDay;
+    // F6: paid spins are capped per day. They were UNCAPPED, and with the
+    // event multiplier applied to winnings (admin events up to 100x) any
+    // multiplier >= 2 made a 20-coin paid spin positive-EV (EV 13.3 at 1x)
+    // — an unbounded mint bounded only by the API rate limit.
+    const paidCap = settings.getSetting('wheel_paid_spins_per_day');
+    const paidUsed = Math.max(0, totalSpins - freeUsed);
+    if (!isFreeSpin && paidUsed >= paidCap) return err(res, 429, 'WHEEL_PAID_CAP', 'Daily paid spin limit reached');
     const segments = settings.getSetting('wheel_segments');
     const weights = settings.getSetting('wheel_weights');
     let segmentIndex = 0;
@@ -1459,11 +1646,17 @@ async function handle(req, res, url, body) {
       let r = Math.random() * weights.reduce((a, b) => a + b, 0);
       for (let i = 0; i < weights.length; i++) { r -= weights[i]; if (r < 0) { segmentIndex = i; break; } segmentIndex = i; }
     } else segmentIndex = Math.floor(Math.random() * segments.length);
-    const coins = Math.round((segments[segmentIndex] || 0) * eventMultiplier());
+    // F6: payouts use a CLAMPED multiplier — min(active event multiplier,
+    // wheel_max_payout_multiplier). At the default cap of 1 the wheel EV
+    // stays below the paid-spin cost at all times, so no event can turn
+    // paid spins profitable; free spins are bounded by
+    // wheel_free_spins_per_day regardless of the multiplier.
+    const payoutMult = Math.min(eventMultiplier(), settings.getSetting('wheel_max_payout_multiplier'));
+    const coins = Math.round((segments[segmentIndex] || 0) * payoutMult);
     // Spin consumption + optional paid cost + winnings + XP commit together.
     const balance = tx(() => {
       let b = user.coinBalance;
-      if (freeUsed < freePerDay) {
+      if (isFreeSpin) {
         run('INSERT INTO wheel_spins(userId,spinDate,freeUsed,totalSpins) VALUES(?,?,1,1) ON CONFLICT(userId,spinDate) DO UPDATE SET freeUsed=freeUsed+1, totalSpins=totalSpins+1', user.id, today());
       } else {
         const cost = settings.getSetting('wheel_extra_spin_cost');
@@ -1477,7 +1670,8 @@ async function handle(req, res, url, body) {
     });
     if (balance === null) return; // 402 already sent inside the transaction
     const after = get('SELECT * FROM wheel_spins WHERE userId=? AND spinDate=?', user.id, today());
-    return ok(res, { success: true, segmentIndex, coins, balance, spinsLeft: Math.max(0, freePerDay - (after ? after.freeUsed : 0)) });
+    const afterPaidUsed = after ? Math.max(0, after.totalSpins - after.freeUsed) : paidUsed;
+    return ok(res, { success: true, segmentIndex, coins, balance, spinsLeft: Math.max(0, freePerDay - (after ? after.freeUsed : 0)), paidSpinsLeft: Math.max(0, paidCap - afterPaidUsed) });
   }
   if (req.method === 'POST' && (m = /^\/rewards\/chests\/([^/]+)\/claim$/.exec(p))) {
     if (!settings.getSetting('chests_enabled')) return err(res, 403, 'FEATURE_DISABLED', 'Watch chests are disabled');
@@ -1526,11 +1720,43 @@ async function handle(req, res, url, body) {
     });
     return ok(res, { success: true, coins: mission.coins, balance });
   }
+  if (req.method === 'POST' && p === '/rewards/ad/session') {
+    // F6: issue the single-use session token for the NEXT ad claim slot.
+    // The client requests this when the ad starts and presents the token
+    // to POST /rewards/ad when the ad completes (see verifyAdToken).
+    // F6R: the token embeds its issued-at instant and the claim enforces
+    // a minimum ad dwell (ad_min_watch_seconds), so an instant
+    // session->claim round trip (a script, not an ad) earns nothing.
+    if (!settings.getSetting('ads_enabled')) return ok(res, { success: false, reason: 'ADS_DISABLED' });
+    const row = get('SELECT * FROM ad_rewards WHERE userId=? AND claimDate=?', user.id, today());
+    const count = row ? row.count : 0;
+    if (count >= sAdCap()) return ok(res, { success: false, reason: 'AD_DAILY_CAP' });
+    // F6R: fail closed when no real HMAC secret is configured (see
+    // adTokenSecret) — never mint forgeable tokens.
+    if (!adTokenSecret()) return err(res, 503, 'AD_NOT_CONFIGURED', 'Rewarded ads are not configured on this server');
+    const slot = count + 1;
+    const iat = Math.floor(Date.now() / 1000);
+    const exp = iat + settings.getSetting('ad_token_ttl_seconds');
+    return ok(res, { success: true, adToken: adToken(user.id, today(), slot, iat, exp), expiresAt: exp });
+  }
   if (req.method === 'POST' && p === '/rewards/ad') {
     if (!settings.getSetting('ads_enabled')) return ok(res, { success: false, coins: 0, reason: 'ADS_DISABLED' });
     const amount = sAdAmount(); // settings store is authoritative for the rewarded-ad amount
     const row = get('SELECT * FROM ad_rewards WHERE userId=? AND claimDate=?', user.id, today());
-    if ((row ? row.count : 0) >= sAdCap()) return ok(res, { success: false, coins: 0 }); // no row yet = 0 claims: a cap of 0 must block the FIRST claim too
+    const count = row ? row.count : 0;
+    if (count >= sAdCap()) return ok(res, { success: false, coins: 0 }); // no row yet = 0 claims: a cap of 0 must block the FIRST claim too
+    // F6: a bare POST no longer pays. The claim must carry the single-use
+    // session token issued for exactly this claim slot — replayed,
+    // out-of-order, expired or foreign tokens are rejected.
+    if (!adTokenSecret()) return err(res, 503, 'AD_NOT_CONFIGURED', 'Rewarded ads are not configured on this server');
+    const tok = verifyAdToken(body && body.adToken, user.id);
+    if (!tok || tok.slot !== count + 1) return err(res, 403, 'AD_TOKEN_INVALID', 'A valid ad session token is required');
+    // F6R: plausible ad-start state — the token must have aged at least
+    // ad_min_watch_seconds since the session was issued (the moment the
+    // ad supposedly started). A younger token means no rewarded ad can
+    // have played to completion; reject instead of paying.
+    const adAgeSec = Math.floor(Date.now() / 1000) - tok.iat;
+    if (adAgeSec < settings.getSetting('ad_min_watch_seconds')) return err(res, 403, 'AD_TOO_FAST', 'This ad session is too young to claim');
     tx(() => {
       run('INSERT INTO ad_rewards(userId,claimDate,count) VALUES(?,?,1) ON CONFLICT(userId,claimDate) DO UPDATE SET count=count+1', user.id, today());
       grantCoins(user.id, amount, 'ad_reward', null);
@@ -2102,7 +2328,7 @@ function adminHandle(req, res, url, body) {
   if (req.method === 'GET' && p === '/users') {
     const search = (url.searchParams.get('q') || url.searchParams.get('search') || '').trim();
     const rows = search
-      ? all('SELECT * FROM users WHERE email LIKE ? OR name LIKE ? ORDER BY createdAt DESC LIMIT 500', '%' + search + '%', '%' + search + '%')
+      ? all('SELECT * FROM users WHERE email LIKE ? ESCAPE \'\\\' OR name LIKE ? ESCAPE \'\\\' ORDER BY createdAt DESC LIMIT 500', '%' + likeEscape(search) + '%', '%' + likeEscape(search) + '%')
       : all('SELECT * FROM users ORDER BY createdAt DESC LIMIT 500');
     return ok(res, { items: rows.map((u) => ({ ...userJson(u), devices: all('SELECT * FROM user_devices WHERE userId=?', u.id) })) });
   }

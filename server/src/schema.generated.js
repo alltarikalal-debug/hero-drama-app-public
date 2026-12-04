@@ -12,5 +12,9 @@ module.exports = [
   {
     "name": "0003_indexes.sql",
     "sql": "-- Indexes that depend on columns added in 0002_columns.sql.\n-- (In the Node build this ran inside a try/catch after the ALTERs; as a\n-- migration file it must run after them, not before.)\n\nCREATE UNIQUE INDEX IF NOT EXISTS idx_users_referral_code ON users(referralCode);\n"
+  },
+  {
+    "name": "0004_watch_progress_time.sql",
+    "sql": "-- F6: watch accrual elapsed-time validation — server wall-clock anchor of the\n-- playback grant, wall-clock of the last accrual report, and the seconds\n-- actually credited, per (user, episode, day). See POST /me/watch-history.\n\nALTER TABLE watch_progress ADD COLUMN anchorMs INTEGER DEFAULT 0;\nALTER TABLE watch_progress ADD COLUMN lastReportMs INTEGER DEFAULT 0;\nALTER TABLE watch_progress ADD COLUMN creditedSeconds INTEGER DEFAULT 0;\n"
   }
 ];
