@@ -1,0 +1,28 @@
+Economy tester tab walk, run 47234535739 (wip-review bb344b7).
+
+s00.png  <-  shot_00_home_before_app.png
+s01.png  <-  shot_01_launch.png
+s02.png  <-  shot_03_snap.png
+s03.png  <-  shot_04_step.png
+s04.png  <-  shot_05_snap.png
+s05.png  <-  shot_06_step.png
+s06.png  <-  shot_07_snap.png
+s07.png  <-  shot_09_snap.png
+s08.png  <-  shot_10_snap.png
+s09.png  <-  shot_11_step.png
+s10.png  <-  shot_12_snap.png
+s11.png  <-  shot_14_snap.png
+s12.png  <-  shot_15_snap.png
+s13.png  <-  shot_16_step.png
+s14.png  <-  shot_17_snap.png
+s15.png  <-  shot_19_snap.png
+s16.png  <-  shot_20_snap.png
+s17.png  <-  shot_21_step.png
+s18.png  <-  shot_22_snap.png
+s19.png  <-  shot_24_snap.png
+s20.png  <-  shot_25_snap.png
+s21.png  <-  shot_27_snap.png
+s22.png  <-  shot_28_snap.png
+s23.png  <-  shot_29_step.png
+s24.png  <-  shot_30_snap.png
+s25.png  <-  shot_32_snap.png
