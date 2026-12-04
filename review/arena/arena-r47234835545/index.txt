@@ -1,0 +1,20 @@
+Arena tester run 47234835545 (wip-review bb344b7).
+
+s00.png  <-  shot_00_home_before_app.png
+s01.png  <-  shot_01_launch.png
+s02.png  <-  shot_07_snap.png
+s03.png  <-  shot_08_step.png
+s04.png  <-  shot_10_snap.png
+s05.png  <-  shot_12_snap.png
+s06.png  <-  shot_14_snap.png
+s07.png  <-  shot_15_step.png
+s08.png  <-  shot_17_snap.png
+s09.png  <-  shot_20_snap.png
+s10.png  <-  shot_23_snap.png
+s11.png  <-  shot_24_step.png
+s12.png  <-  shot_26_snap.png
+s13.png  <-  shot_27_step.png
+s14.png  <-  shot_29_snap.png
+s15.png  <-  shot_32_snap.png
+s16.png  <-  shot_33_step.png
+s17.png  <-  shot_35_snap.png
