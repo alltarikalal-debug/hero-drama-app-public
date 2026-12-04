@@ -14,22 +14,46 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
-// Release builds must NEVER fall back to the debug signing key: Google Play
-// rejects debug-signed bundles, and the old silent fallback only surfaced at
-// upload time. Fail fast, with a clear message, when any release task is
-// requested but android/key.properties (the upload key) is missing. Debug and
-// other non-release builds are unaffected. In CI, .github/workflows/aab.yml
-// installs key.properties from repository secrets before building.
+// Signing policy (scoped after the T1 review of the first version of this
+// guard, which blocked EVERY release task without key.properties and so
+// broke .github/workflows/emulator.yml — the project's only runtime QA
+// pipeline, which builds a release APK with no keystore at all):
+//  * Store builds can NEVER be debug-signed. A store build is an app-bundle
+//    build (the bundle*Release task family driven by `flutter build
+//    appbundle` and .github/workflows/aab.yml). If any such task is
+//    requested while android/key.properties (the upload key) is missing, the
+//    build aborts with a clear error — no fallback, no exceptions.
+//  * QA release-APK builds MAY use the debug key, but never silently. When
+//    a non-bundle release task runs without key.properties, the build prints
+//    the loud warning banner below and the release build type (further down)
+//    uses the debug signing config — visibly, and only on a path that can
+//    never produce a store artifact. The signed pipelines (apk.yml, aab.yml)
+//    install key.properties from repository secrets before building.
+// Debug and other non-release builds are unaffected.
 gradle.taskGraph.whenReady { taskGraph ->
-    def releaseTaskRequested = taskGraph.allTasks.any { task ->
-        task.name.toLowerCase().contains("release")
-    }
-    if (releaseTaskRequested && !keystorePropertiesFile.exists()) {
+    def taskNames = taskGraph.allTasks.collect { it.name.toLowerCase() }
+    def storeBundleRequested = taskNames.any { it.contains("bundle") && it.contains("release") }
+    def releaseTaskRequested = taskNames.any { it.contains("release") }
+    if (storeBundleRequested && !keystorePropertiesFile.exists()) {
         throw new GradleException(
-                "Release build requested but android/key.properties was not found. " +
-                "Refusing to sign with the debug key (Play Console rejects debug-signed bundles). " +
+                "Store bundle build requested but android/key.properties was not found. " +
+                "Refusing to build an app bundle without the upload key: a bundle must " +
+                "never fall back to the debug key (Play Console rejects debug-signed bundles). " +
                 "Create android/key.properties for the upload keystore (see docs/store/signing.md); " +
                 "in CI the aab.yml workflow installs it from repository secrets.")
+    }
+    if (releaseTaskRequested && !keystorePropertiesFile.exists()) {
+        def warning = "\n" +
+                "======================================================================\n" +
+                "WARNING: release build WITHOUT android/key.properties -- the release\n" +
+                "APK will be signed with the DEBUG key. This is allowed ONLY for\n" +
+                "QA / emulator runs (e.g. .github/workflows/emulator.yml). Such an\n" +
+                "APK must NEVER be shipped to a store. Store bundles (appbundle)\n" +
+                "are blocked outright without the upload key; the signed pipelines\n" +
+                "(apk.yml, aab.yml) install key.properties from repository secrets.\n" +
+                "======================================================================"
+        println warning
+        logger.error(warning)
     }
 }
 
@@ -86,10 +110,12 @@ android {
                     getDefaultProguardFile("proguard-android-optimize.txt"),
                     "proguard-rules.pro"
             )
-            // Always the release signing config. If key.properties is missing,
-            // the task-graph guard above aborts the build with a clear error
-            // instead of silently producing a debug-signed bundle.
-            signingConfig = signingConfigs.release
+            // With key.properties present: always the upload-key release
+            // config. Without it, only a QA release APK can be running —
+            // store bundle tasks are aborted by the task-graph guard above —
+            // and it signs with the debug key, announced by the guard's loud
+            // warning banner. Never a silent fallback.
+            signingConfig = keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
         }
     }
 }
