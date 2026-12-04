@@ -1,12 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../services/language_service.dart';
-import '../../../services/locale_provider.dart';
+import '../../../providers/app/locale_provider.dart';
+// Styles in this sheet use AppType.bodyFamily directly instead of
+// GoogleFonts.inter(): Inter is already a pubspec-declared family, and the
+// google_fonts call would re-register the same files through FontLoader.
+// That async registration makes the engine post a fontsChange message, and
+// every attached RenderParagraph answers it with a one-shot transient frame
+// callback — if the message lands after the tree's last frame (e.g. while
+// this sheet is being dismissed), the callback is stranded and the scheduler
+// reports "an animation is still running even after the widget tree was
+// disposed".
+import '../../../theme/typography.dart';
 import '../../../widgets/top_toast.dart';
 
 class LanguageSelectionBottomSheet extends StatelessWidget {
@@ -73,7 +82,9 @@ class LanguageSelectionBottomSheet extends StatelessWidget {
                 SizedBox(height: 2.h),
                 Text(
                   l10n.selectLanguage,
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
+                    fontFamily: AppType.bodyFamily,
+                    fontFamilyFallback: AppType.fallback,
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: primaryText,
@@ -85,7 +96,9 @@ class LanguageSelectionBottomSheet extends StatelessWidget {
                   child: Text(
                     l10n.languageSheetHint,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
+                      fontFamily: AppType.bodyFamily,
+                      fontFamilyFallback: AppType.fallback,
                       fontSize: 12.5,
                       height: 1.35,
                       color: secondaryText,
@@ -155,7 +168,9 @@ class LanguageSelectionBottomSheet extends StatelessWidget {
                                     Expanded(
                                       child: Text(
                                         languageName,
-                                        style: GoogleFonts.inter(
+                                        style: TextStyle(
+                                          fontFamily: AppType.bodyFamily,
+                                          fontFamilyFallback: AppType.fallback,
                                           fontSize: 15,
                                           fontWeight: isSelected
                                               ? FontWeight.w700

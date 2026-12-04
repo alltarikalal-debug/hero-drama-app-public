@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../core/app_export.dart';
+import '../theme/typography.dart';
 
 /// App-styled top toast: a frosted card (surface + accent border + status icon
 /// chip), matching the app's card language rather than a flat coloured pill.
@@ -73,6 +73,12 @@ void showTopToastInfo(BuildContext context, String message,
 }
 
 /// Shared toast body used by both the SnackBar and Overlay variants.
+///
+/// Styles reference AppType.bodyFamily directly rather than
+/// GoogleFonts.inter(): the google_fonts call re-registers the bundled Inter
+/// files through FontLoader, whose async completion makes the engine post a
+/// fontsChange message that can strand a transient frame callback on any
+/// attached text (see language_selection_bottom_sheet.dart).
 class _ToastCard extends StatelessWidget {
   const _ToastCard({
     required this.message,
@@ -122,7 +128,9 @@ class _ToastCard extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: GoogleFonts.inter(
+                style: TextStyle(
+                  fontFamily: AppType.bodyFamily,
+                  fontFamilyFallback: AppType.fallback,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: textColor,
@@ -174,7 +182,9 @@ void showBottomToast(
             Expanded(
               child: Text(
                 message,
-                style: GoogleFonts.inter(
+                style: TextStyle(
+                  fontFamily: AppType.bodyFamily,
+                  fontFamilyFallback: AppType.fallback,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                   color: isDark ? AppTheme.textPrimaryDark : Colors.white,
