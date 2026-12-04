@@ -8,21 +8,20 @@ import 'package:provider/provider.dart';
 
 import '../core/app_knobs.dart';
 import '../core/app_navigator.dart';
-import '../routes/app_routes.dart';
-import '../core/qa_autopilot.dart';
+import '../qa/qa_autopilot.dart';
 import '../models/drama/series_model.dart';
 import '../presentation/drama/drama_navigation.dart';
 import '../presentation/drama/widgets/coin_balance_header.dart';
 import '../providers/drama/drama_providers.dart'
     show rewardsProvider, coinBalanceProvider;
-import '../services/audio_service.dart';
+import '../services/media/audio_service.dart';
 import '../services/drama/drama_service.dart';
 import '../services/level_service.dart';
-import '../services/user_provider.dart';
-import '../services/weather_service.dart';
+import '../providers/app/user_provider.dart';
+import '../services/media/weather_service.dart';
 import 'app_header.dart';
 import 'bubble_keepout.dart';
-import 'character_peek.dart';
+import '../presentation/character/widgets/character_peek.dart';
 import 'tile_image.dart';
 
 /// Floating poster bubbles (replaces the lantern).
@@ -138,8 +137,11 @@ class _BubbleLayerState extends State<BubbleLayer>
     final fresh = DateTime.now().difference(_catAt).inSeconds <
         AppKnobs.bubbleCatalogueTtlSeconds;
     if (_cat.isNotEmpty && fresh) return _cat;
+    // Ambient bubbles: a failed catalogue read deliberately yields no
+    // bubbles this round (the TTL retry reads again later).
     final list = await (BubbleLayer.catalogueOverride ??
-        () => DramaService.instance.fetchForYou(limit: 30))();
+        () async => (await DramaService.instance.fetchForYou(limit: 30))
+            .valueOr(const []))();
     _cat = [
       for (final s in list)
         if ((s.posterUrl ?? '').isNotEmpty) s
@@ -157,23 +159,8 @@ class _BubbleLayerState extends State<BubbleLayer>
   bool _onBrowsingRoute() {
     final route = currentRouteName;
     if (route == null) return true; // unknown yet: behave as before
-    if (route == AppRoutes.qaScreen) {
-      // A QA boot lands on /qa-screen, which stands in for the tab screen named
-      // in QA_START_SCREEN. Treat the browsing tabs as browsing, so a QA run
-      // answers the bubble question instead of always saying skip_route.
-      return _qaTabScreens.contains(qaStartScreenName);
-    }
     return browsingRoutes.contains(route);
   }
-
-  static const _qaTabScreens = <String>{
-    'discover',
-    'shorts',
-    'rewards',
-    'my_list',
-    'profile',
-    'games',
-  };
 
   /// Drops any bubble still rising when the viewer leaves a browsing screen.
   void _clearBubbles() {
@@ -395,8 +382,10 @@ class _BubbleLayerState extends State<BubbleLayer>
       b.offer = true;
       b.at = p;
     });
+    // Null = no coin (daily cap reached, or the claim call failed).
     final coin = await (BubbleLayer.claimOverride ??
-        DramaService.instance.claimLanternCoin)();
+        () async =>
+            (await DramaService.instance.claimLanternCoin()).valueOrNull)();
     await LevelService().recordBonusXp(8);
     AudioService.instance?.sfx('success');
     if (!mounted) return;

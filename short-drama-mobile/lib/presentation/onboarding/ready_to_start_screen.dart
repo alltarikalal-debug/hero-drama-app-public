@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'onboarding_router.dart';
 
-export 'onboarding_config.dart';
 export 'onboarding_router.dart';
 
-/// Entry point for the onboarding flow.
-/// Layout is selected by [OnboardingConfig.kOnboardingVariant] (hot restart).
+/// Entry point for the onboarding flow (a single layout; see
+/// [OnboardingRouter]).
 class ReadyToStartScreen extends StatelessWidget {
   const ReadyToStartScreen({super.key});
 

@@ -1,16 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
-import 'paywall_config.dart';
 import 'variants/paywall_1_scaffold.dart';
-import 'variants/paywall_2_scaffold.dart';
-import 'variants/paywall_3_scaffold.dart';
-import 'variants/paywall_4_scaffold.dart';
-import 'variants/paywall_5_scaffold.dart';
-import 'variants/paywall_6_scaffold.dart';
-import 'variants/paywall_7_scaffold.dart';
 
-/// Routes to the active paywall layout ([PaywallConfig.kPaywallVariant]).
+/// The paywall. A single layout ships: paywall 1 (bento hero + social proof,
+/// rendered by CustomPaywallScaffold). The former variant switch and its six
+/// dormant scaffolds were removed in the U1 cleanup.
 class PaywallRouter extends StatelessWidget {
   const PaywallRouter({
     super.key,
@@ -28,22 +23,14 @@ class PaywallRouter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final args = PaywallScaffoldArgs(
-      offering: offering,
-      onDismiss: onDismiss,
-      onProUnlocked: onProUnlocked,
-      onPurchaseCompleted: onPurchaseCompleted,
+    return Paywall1Scaffold(
+      args: PaywallScaffoldArgs(
+        offering: offering,
+        onDismiss: onDismiss,
+        onProUnlocked: onProUnlocked,
+        onPurchaseCompleted: onPurchaseCompleted,
+      ),
     );
-
-    return switch (PaywallConfig.active) {
-      PaywallVariant.paywall1 => Paywall1Scaffold(args: args),
-      PaywallVariant.paywall2 => Paywall2Scaffold(args: args),
-      PaywallVariant.paywall3 => Paywall3Scaffold(args: args),
-      PaywallVariant.paywall4 => Paywall4Scaffold(args: args),
-      PaywallVariant.paywall5 => Paywall5Scaffold(args: args),
-      PaywallVariant.paywall6 => Paywall6Scaffold(args: args),
-      PaywallVariant.paywall7 => Paywall7Scaffold(args: args),
-    };
   }
 }
 
