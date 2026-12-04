@@ -9,9 +9,9 @@ import '../../services/api/mock_api.dart';
 import '../../services/arena/arena_watch.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/level_service.dart';
-import '../../services/pack_characters.dart';
-import '../../widgets/character_peek.dart';
-import '../../widgets/weather_layer.dart';
+import '../../services/character/pack_characters.dart';
+import '../character/widgets/character_peek.dart';
+import '../weather/widgets/weather_layer.dart';
 import '../../services/arena/arena_modes.dart';
 import '../../services/arena/arena_duel.dart';
 import '../../services/arena/arena_ladder.dart';
@@ -385,11 +385,14 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   Future<bool> _openNextEpisode(BuildContext ctx) async {
     final nav = Navigator.of(ctx);
     try {
-      final history = await DramaService.instance.fetchWatchHistory(limit: 5);
+      final history = (await DramaService.instance
+              .fetchWatchHistory(limit: 5))
+          .requireValue;
       final pick = arenaWatchPick(history);
       if (pick != null) {
-        final episodes =
-            await DramaService.instance.fetchEpisodes(pick.series.id);
+        final episodes = (await DramaService.instance
+                .fetchEpisodes(pick.series.id))
+            .requireValue;
         if (!mounted) return false;
         if (episodes.isNotEmpty) {
           await DramaNav.openPlayer(ctx,
@@ -399,14 +402,16 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
           return true;
         }
       }
-      final list = await DramaService.instance.fetchForYou(limit: 1);
+      final list =
+          (await DramaService.instance.fetchForYou(limit: 1)).requireValue;
       if (!mounted) return false;
       if (list.isEmpty) {
         _popToShell(nav);
         return false;
       }
-      final detail =
-          await DramaService.instance.fetchSeriesDetail(list.first.id);
+      final detail = (await DramaService.instance
+              .fetchSeriesDetail(list.first.id))
+          .requireValue;
       if (!mounted) return false;
       if (detail == null || detail.episodes.isEmpty) {
         _popToShell(nav);

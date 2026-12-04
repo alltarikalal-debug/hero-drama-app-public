@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/hero_config.dart';
 import '../../core/zt.dart';
-import '../../widgets/character_peek.dart';
-import '../../services/pack_characters.dart';
+import '../character/widgets/character_peek.dart';
+import '../../services/character/pack_characters.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
-import '../../widgets/weather_layer.dart';
+import '../weather/widgets/weather_layer.dart';
 import 'arena_match_screen.dart';
 import 'arena_world.dart';
 import 'arena_motion.dart';
@@ -28,15 +28,15 @@ Color _cw(Color classic, Color world) =>
 
 // Dark Arena room from the design sheet: near-black ground, gold for rewards,
 // crimson for the action.
-Color get _bg => _cw(const Color(0xFF0B0205), AppTheme.backgroundDarkBlue);
-Color get _bg2 => _cw(const Color(0xFF2A060B), AppTheme.surfaceDarkBlue);
-Color get _panel => _cw(const Color(0xFF1E0A0F), AppTheme.backgroundDarkBlueSecondary);
-const _ink = Color(0xFFF6EEE2); // primary text
-const _dim = Color(0xFFC4AC94);
-const _gold = Color(0xFFF5C451);
+Color get _bg => _cw(AppTheme.wineBlack, AppTheme.backgroundDarkBlue);
+Color get _bg2 => _cw(AppTheme.wineDeep, AppTheme.surfaceDarkBlue);
+Color get _panel => _cw(AppTheme.winePanel, AppTheme.backgroundDarkBlueSecondary);
+const _ink = AppTheme.cream; // primary text
+const _dim = AppTheme.bronzeDim;
+const _gold = AppTheme.goldBright;
 const _goldDeep = Color(0xFFD4902A); // the value on a bar, one step down from _gold
-Color get _line => _cw(const Color(0xFF785428), AppTheme.accentBlueDark.withValues(alpha: 0.7));
-Color get _red => _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark);
+Color get _line => _cw(AppTheme.bronze, AppTheme.accentBlueDark.withValues(alpha: 0.7));
+Color get _red => _cw(AppTheme.crimson, AppTheme.accentBlueDark);
 Color get _paper => _bg;
 
 /// Arena lobby (phase 2): today's round allowance, the peak window and the

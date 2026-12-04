@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../character_service.dart';
+import '../character/character_service.dart';
 
 /// Offline demo Arena social layer. No free text, no network. Players are
 /// generated; follows, likes, emotes and gifts are stored on the device.
@@ -139,8 +139,32 @@ class ArenaSocialStore {
   Future<void> joinRound(String key) => _p.setString('soc_round', key);
   int get seasonPoints => _p.getInt('soc_season') ?? 0;
   Future<void> addSeason(int n) => _p.setInt('soc_season', seasonPoints + n);
-  bool roundPaid(String key) => _p.getString('soc_round_paid') == key;
-  Future<void> markRoundPaid(String key) => _p.setString('soc_round_paid', key);
+  /// The round keys one flow has settled, kept as a set rather than a
+  /// single latest key: the lobby counts every slot of the day against
+  /// this store, and with only the most recent key kept, a slot settled
+  /// earlier in the day read as unspent and the rounds-left count
+  /// over-counted. The set rides the same string pref, newline-joined —
+  /// a value written by the single-key form still reads back as a
+  /// one-element set. A round key embeds its day ('yyyy-M-d-<slot>'), so
+  /// each mark prunes the stored set to the incoming key's day and
+  /// yesterday's keys can never read as settled today.
+  Set<String> _settledKeys(String pref) {
+    final raw = _p.getString(pref);
+    if (raw == null || raw.isEmpty) return <String>{};
+    return raw.split('\n').where((k) => k.isNotEmpty).toSet();
+  }
+
+  Future<void> _markSettled(String pref, String key) {
+    final day = key.substring(0, key.lastIndexOf('-'));
+    final keys = _settledKeys(pref)
+      ..removeWhere((k) => !k.startsWith('$day-'))
+      ..add(key);
+    return _p.setString(pref, keys.join('\n'));
+  }
+
+  bool roundPaid(String key) => _settledKeys('soc_round_paid').contains(key);
+  Future<void> markRoundPaid(String key) =>
+      _markSettled('soc_round_paid', key);
 
   /// The main match's own settled marker for a round slot, deliberately a
   /// different key from the social challenge's [roundPaid]. The two flows
@@ -149,7 +173,7 @@ class ArenaSocialStore {
   /// marker let whichever settled first silently consume the other's
   /// settlement for the same slot.
   bool matchRoundPaid(String key) =>
-      _p.getString('soc_match_round_paid') == key;
+      _settledKeys('soc_match_round_paid').contains(key);
   Future<void> markMatchRoundPaid(String key) =>
-      _p.setString('soc_match_round_paid', key);
+      _markSettled('soc_match_round_paid', key);
 }
