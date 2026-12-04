@@ -1313,8 +1313,80 @@
       }
     }
   },
-  "languageSheetHint": "The app text is in English and 中文. Other languages are saved for subtitles and dubbing.",
+  "languageSheetHint": "The app text is in English, 中文 and العربية. Other languages are saved for subtitles and dubbing.",
   "@languageSheetHint": {
     "description": "Hint under the language picker title"
+  },
+  "gettingStartedHeadline": "Short dramas,\nwatched your way",
+  "@gettingStartedHeadline": {
+    "description": "Headline on the Getting Started (first onboarding) screen"
+  },
+  "loginWelcomeBack": "Welcome back",
+  "@loginWelcomeBack": {
+    "description": "Login screen heading in sign-in mode"
+  },
+  "loginCreateAccount": "Create your account",
+  "@loginCreateAccount": {
+    "description": "Login screen heading in register mode"
+  },
+  "loginNameLabel": "Name",
+  "@loginNameLabel": {
+    "description": "Login register form name field label"
+  },
+  "loginNameHint": "Your name",
+  "@loginNameHint": {
+    "description": "Login register form name field hint"
+  },
+  "loginEnterEmailPassword": "Enter your email and password.",
+  "@loginEnterEmailPassword": {
+    "description": "Login error when email or password is empty"
+  },
+  "loginForgotEmailFirst": "Enter your email first, then tap Forgot password.",
+  "@loginForgotEmailFirst": {
+    "description": "Login snackbar when Forgot password is tapped with an empty email field"
+  },
+  "loginHaveAccount": "Already have an account? Sign in",
+  "@loginHaveAccount": {
+    "description": "Login mode switch link from register to sign-in"
+  },
+  "loginNoAccount": "Don't have an account? Create one",
+  "@loginNoAccount": {
+    "description": "Login mode switch link from sign-in to register"
+  },
+  "loginOrDivider": "or",
+  "@loginOrDivider": {
+    "description": "Divider label between email form and social sign-in options"
+  },
+  "loginContinueAsGuest": "Continue as Guest",
+  "@loginContinueAsGuest": {
+    "description": "Guest sign-in button on the login screen"
+  },
+  "loginGuestNote": "Guest progress is saved on this device — link an account later to keep it.",
+  "@loginGuestNote": {
+    "description": "Note under the guest sign-in button"
+  },
+  "loginAgreePrefix": "I agree to the ",
+  "@loginAgreePrefix": {
+    "description": "Register terms agreement sentence, part before Terms of Service link"
+  },
+  "loginAgreeMiddle": " and ",
+  "@loginAgreeMiddle": {
+    "description": "Register terms agreement sentence, between the two legal links"
+  },
+  "loginAgreeSuffix": " and confirm I am 13 or older.",
+  "@loginAgreeSuffix": {
+    "description": "Register terms agreement sentence, closing part"
+  },
+  "loginSignInFailedGeneric": "Sign-in failed. Please try again.",
+  "@loginSignInFailedGeneric": {
+    "description": "Generic email sign-in failure shown on the login screen"
+  },
+  "loginCreateAccountFailed": "Could not create your account. Please try again.",
+  "@loginCreateAccountFailed": {
+    "description": "Generic registration failure shown on the login screen"
+  },
+  "splashOnboardingResetToast": "Onboarding reset! Restart the app to see onboarding.",
+  "@splashOnboardingResetToast": {
+    "description": "Toast shown after the hidden logo-tap onboarding reset on the splash screen"
   }
 }

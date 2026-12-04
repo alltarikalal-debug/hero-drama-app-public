@@ -419,7 +419,8 @@ class _SplashScreenState extends State<SplashScreen>
 
       if (mounted) {
         showTopToastSuccess(
-            context, 'Onboarding reset! Restart the app to see onboarding.');
+            context,
+            AppLocalizations.of(context)!.splashOnboardingResetToast);
       }
     }
   }

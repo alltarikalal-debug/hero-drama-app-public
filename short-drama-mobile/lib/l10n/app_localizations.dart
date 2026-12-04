@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
+import 'app_localizations_ar.dart';
 import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
 import 'app_localizations_es.dart';
@@ -103,6 +104,7 @@ abstract class AppLocalizations {
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
     Locale('de'),
     Locale('en'),
     Locale('es'),
@@ -2267,8 +2269,116 @@ abstract class AppLocalizations {
   /// Hint under the language picker title
   ///
   /// In en, this message translates to:
-  /// **'The app text is in English and 中文. Other languages are saved for subtitles and dubbing.'**
+  /// **'The app text is in English, 中文 and العربية. Other languages are saved for subtitles and dubbing.'**
   String get languageSheetHint;
+
+  /// Headline on the Getting Started (first onboarding) screen
+  ///
+  /// In en, this message translates to:
+  /// **'Short dramas,\nwatched your way'**
+  String get gettingStartedHeadline;
+
+  /// Login screen heading in sign-in mode
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get loginWelcomeBack;
+
+  /// Login screen heading in register mode
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account'**
+  String get loginCreateAccount;
+
+  /// Login register form name field label
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get loginNameLabel;
+
+  /// Login register form name field hint
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get loginNameHint;
+
+  /// Login error when email or password is empty
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email and password.'**
+  String get loginEnterEmailPassword;
+
+  /// Login snackbar when Forgot password is tapped with an empty email field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email first, then tap Forgot password.'**
+  String get loginForgotEmailFirst;
+
+  /// Login mode switch link from register to sign-in
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Sign in'**
+  String get loginHaveAccount;
+
+  /// Login mode switch link from sign-in to register
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t have an account? Create one'**
+  String get loginNoAccount;
+
+  /// Divider label between email form and social sign-in options
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get loginOrDivider;
+
+  /// Guest sign-in button on the login screen
+  ///
+  /// In en, this message translates to:
+  /// **'Continue as Guest'**
+  String get loginContinueAsGuest;
+
+  /// Note under the guest sign-in button
+  ///
+  /// In en, this message translates to:
+  /// **'Guest progress is saved on this device — link an account later to keep it.'**
+  String get loginGuestNote;
+
+  /// Register terms agreement sentence, part before Terms of Service link
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the '**
+  String get loginAgreePrefix;
+
+  /// Register terms agreement sentence, between the two legal links
+  ///
+  /// In en, this message translates to:
+  /// **' and '**
+  String get loginAgreeMiddle;
+
+  /// Register terms agreement sentence, closing part
+  ///
+  /// In en, this message translates to:
+  /// **' and confirm I am 13 or older.'**
+  String get loginAgreeSuffix;
+
+  /// Generic email sign-in failure shown on the login screen
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in failed. Please try again.'**
+  String get loginSignInFailedGeneric;
+
+  /// Generic registration failure shown on the login screen
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create your account. Please try again.'**
+  String get loginCreateAccountFailed;
+
+  /// Toast shown after the hidden logo-tap onboarding reset on the splash screen
+  ///
+  /// In en, this message translates to:
+  /// **'Onboarding reset! Restart the app to see onboarding.'**
+  String get splashOnboardingResetToast;
 }
 
 class _AppLocalizationsDelegate
@@ -2302,6 +2412,8 @@ class _AppLocalizationsDelegate
 AppLocalizations lookupAppLocalizations(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
+    case 'ar':
+      return AppLocalizationsAr();
     case 'de':
       return AppLocalizationsDe();
     case 'en':

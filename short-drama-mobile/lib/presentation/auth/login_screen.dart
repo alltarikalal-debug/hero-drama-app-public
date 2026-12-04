@@ -3,15 +3,21 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_export.dart';
 import '../../core/hero_config.dart';
+import '../../l10n/app_localizations.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/hero/cn_auth_service.dart';
 import '../../widgets/world_picker.dart';
 
 /// Plain-language auth failure surfaced to the login UI.
 class AuthActionException implements Exception {
-  AuthActionException(this.message);
+  AuthActionException(this.message, {this.code});
 
   final String message;
+
+  /// Optional localization key name for failures whose text is produced
+  /// here, away from a BuildContext; the login UI resolves it through
+  /// AppLocalizations so the message follows the interface language.
+  final String? code;
 
   @override
   String toString() => message;
@@ -56,7 +62,10 @@ class FirebaseAuthActions implements AuthActions {
         password: password,
       );
       if (cred == null) {
-        throw AuthActionException('Sign-in failed. Please try again.');
+        throw AuthActionException(
+          'Sign-in failed. Please try again.',
+          code: 'loginSignInFailedGeneric',
+        );
       }
     } on AuthActionException {
       rethrow;
@@ -87,6 +96,7 @@ class FirebaseAuthActions implements AuthActions {
       if (cred == null) {
         throw AuthActionException(
           'Could not create your account. Please try again.',
+          code: 'loginCreateAccountFailed',
         );
       }
     } on AuthActionException {
@@ -205,14 +215,30 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  String _messageFor(Object e) =>
-      e is AuthActionException ? e.message : e.toString();
+  String _messageFor(Object e) {
+    if (e is AuthActionException) {
+      // Failures thrown by the context-free auth actions carry a
+      // localization code; resolve it here so the text is localized.
+      final l10n = AppLocalizations.of(context);
+      if (l10n != null) {
+        switch (e.code) {
+          case 'loginSignInFailedGeneric':
+            return l10n.loginSignInFailedGeneric;
+          case 'loginCreateAccountFailed':
+            return l10n.loginCreateAccountFailed;
+        }
+      }
+      return e.message;
+    }
+    return e.toString();
+  }
 
   Future<void> _submitEmail() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
     if (email.isEmpty || password.isEmpty) {
-      setState(() => _error = 'Enter your email and password.');
+      setState(() =>
+          _error = AppLocalizations.of(context)!.loginEnterEmailPassword);
       return;
     }
     await _runGuarded(
@@ -381,9 +407,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   height: 18,
                 ),
                 const SizedBox(width: 12),
-                const Flexible(
+                Flexible(
                   child: Text(
-                    'Continue with Google',
+                    AppLocalizations.of(context)!.continueWithGoogle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -423,9 +449,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 height: 18,
               ),
               const SizedBox(width: 10),
-              const Flexible(
+              Flexible(
                 child: Text(
-                  'Continue with Apple',
+                  AppLocalizations.of(context)!.continueWithApple,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -443,22 +469,19 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _forgotPassword() async {
+    final l10n = AppLocalizations.of(context)!;
     final email = _emailController.text.trim();
     if (email.isEmpty) {
-      _showSnack('Enter your email first, then tap Forgot password.',
-          isError: true);
+      _showSnack(l10n.loginForgotEmailFirst, isError: true);
       return;
     }
     await _runGuarded(
       () async {
         final sent = await _actions.sendPasswordReset(email);
         if (sent) {
-          _showSnack('Password reset email sent — check your inbox.');
+          _showSnack(l10n.passwordResetEmailSent);
         } else {
-          _showSnack(
-              'Could not send the reset email. Check the address '
-              'and try again.',
-              isError: true);
+          _showSnack(l10n.failedToSendPasswordResetEmail, isError: true);
         }
       },
       onError: (e) => _showSnack(_messageFor(e), isError: true),
@@ -468,6 +491,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     // Small phones (the 320x640 class): the world picker is a preference, not
     // a step in signing in, so on a short screen it moves below the form.
     // Above it, the email/password fields and every provider button sat off
@@ -509,7 +533,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                _isRegister ? 'Create your account' : 'Welcome back',
+                _isRegister ? l10n.loginCreateAccount : l10n.loginWelcomeBack,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: AppTheme.textSecondary,
@@ -547,9 +571,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: _nameController,
                     enabled: !_busy,
                     textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Name',
-                      hintText: 'Your name',
+                    decoration: InputDecoration(
+                      labelText: l10n.loginNameLabel,
+                      hintText: l10n.loginNameHint,
                     ),
                     onChanged: (_) => setState(() {}),
                   ),
@@ -561,8 +585,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   enabled: !_busy,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
+                  decoration: InputDecoration(
+                    labelText: l10n.email,
                     hintText: 'you@example.com',
                   ),
                   onChanged: (_) => setState(() {}),
@@ -580,7 +604,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     }
                   },
                   decoration: InputDecoration(
-                    labelText: 'Password',
+                    labelText: l10n.password,
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscurePassword
@@ -599,7 +623,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     alignment: Alignment.centerRight,
                     child: TextButton(
                       onPressed: _busy ? null : _forgotPassword,
-                      child: const Text('Forgot password?'),
+                      child: Text(l10n.forgotPassword),
                     ),
                   ),
                 if (_isRegister) ...[
@@ -624,26 +648,26 @@ class _LoginScreenState extends State<LoginScreen> {
                                 color: AppTheme.textSecondary,
                               ),
                               children: [
-                                const TextSpan(text: 'I agree to the '),
+                                TextSpan(text: l10n.loginAgreePrefix),
                                 TextSpan(
-                                  text: 'Terms of Service',
+                                  text: l10n.termsOfService,
                                   style: TextStyle(
                                     color: AppTheme.primary,
                                     decoration: TextDecoration.underline,
                                   ),
                                   recognizer: _termsRecognizer,
                                 ),
-                                const TextSpan(text: ' and '),
+                                TextSpan(text: l10n.loginAgreeMiddle),
                                 TextSpan(
-                                  text: 'Privacy Policy',
+                                  text: l10n.privacyPolicy,
                                   style: TextStyle(
                                     color: AppTheme.primary,
                                     decoration: TextDecoration.underline,
                                   ),
                                   recognizer: _privacyRecognizer,
                                 ),
-                                const TextSpan(
-                                  text: ' and confirm I am 13 or older.',
+                                TextSpan(
+                                  text: l10n.loginAgreeSuffix,
                                 ),
                               ],
                             ),
@@ -669,7 +693,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : Text(_isRegister ? 'Register' : 'Sign In'),
+                      : Text(_isRegister ? l10n.register : l10n.signIn),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
@@ -679,9 +703,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             _isRegister ? _AuthMode.signIn : _AuthMode.register,
                           ),
                   child: Text(
-                    _isRegister
-                        ? 'Already have an account? Sign in'
-                        : "Don't have an account? Create one",
+                    _isRegister ? l10n.loginHaveAccount : l10n.loginNoAccount,
                   ),
                 ),
               ],
@@ -693,7 +715,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Text(
-                        'or',
+                        l10n.loginOrDivider,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: AppTheme.textSecondary,
                         ),
@@ -718,12 +740,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 OutlinedButton(
                   key: const Key('auth_guest_button'),
                   onPressed: _busy ? null : () => _social(_actions.signInGuest),
-                  child: const Text('Continue as Guest'),
+                  child: Text(l10n.loginContinueAsGuest),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Guest progress is saved on this device — link an account '
-                  'later to keep it.',
+                  l10n.loginGuestNote,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: AppTheme.textSecondary,
@@ -745,7 +766,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     onPressed: () =>
                         Navigator.pushNamed(context, '/legal/privacy'),
-                    child: const Text('Privacy Policy'),
+                    child: Text(l10n.privacyPolicy),
                   ),
                   Text(
                     '·',
@@ -759,7 +780,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     onPressed: () =>
                         Navigator.pushNamed(context, '/legal/terms'),
-                    child: const Text('Terms of Service'),
+                    child: Text(l10n.termsOfService),
                   ),
                 ],
               ),

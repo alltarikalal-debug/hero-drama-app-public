@@ -10,8 +10,9 @@ class LocaleProvider extends ChangeNotifier {
   Locale? _locale;
 
   /// The language the user picked. It can be any of the languages the picker
-  /// offers; only Chinese changes the interface, everything else falls back to
-  /// English text and is kept as the subtitle/dub preference.
+  /// offers; English, Chinese and Arabic change the interface, everything
+  /// else falls back to English text and is kept as the subtitle/dub
+  /// preference.
   String _preferredLanguage = 'en';
   String get preferredLanguage => _preferredLanguage;
 
@@ -34,8 +35,8 @@ class LocaleProvider extends ChangeNotifier {
       final savedLocaleCode = prefs.getString(_localeKey);
 
       // A language saved by an older build may no longer be an interface
-      // language (Arabic was one once). Anything that is not English or Chinese
-      // falls through to the device check and then to English.
+      // language. Anything that is not English, Chinese or Arabic falls
+      // through to the device check and then to English.
       if (savedLocaleCode != null &&
           LanguageService.supportedLanguages.containsKey(savedLocaleCode)) {
         _preferredLanguage = savedLocaleCode;

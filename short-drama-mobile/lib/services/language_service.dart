@@ -13,14 +13,14 @@ class LanguageService {
   static const String _subtitleKey = 'preferred_subtitle_language';
   static const String _defaultLanguage = 'en';
 
-  /// Interface languages. The app UI is Chinese or English only: Chinese for
-  /// the zh locale, English for every other device language, Arabic included.
-  /// Arabic is still a subtitle and dub language inside the player; it is not
-  /// an interface language.
+  /// Interface languages. The app UI is English, Chinese or Arabic: each of
+  /// the three has a complete localization. Every other device language
+  /// falls back to English for the interface.
   /// The language picker lists the seven main languages, the way any app
-  /// does. Only Chinese and English translate the interface itself: picking
-  /// any other language keeps the interface in English (the documented
-  /// fallback) and is remembered as the preferred subtitle/dub language.
+  /// does. Only English, Chinese and Arabic translate the interface itself:
+  /// picking any other language keeps the interface in English (the
+  /// documented fallback) and is remembered as the preferred subtitle/dub
+  /// language.
   /// Add a language here and it shows up in the picker; add it to
   /// [interfaceLanguages] as well only when the interface is really
   /// translated into it.
@@ -35,11 +35,12 @@ class LanguageService {
   };
 
   /// Languages that actually translate the interface text.
-  static const Set<String> interfaceLanguages = {'en', 'zh'};
+  static const Set<String> interfaceLanguages = {'en', 'zh', 'ar'};
 
-  /// Interface language for a picked language: Chinese for zh, English for
-  /// everything else.
-  static String interfaceLanguageFor(String code) => code == 'zh' ? 'zh' : 'en';
+  /// Interface language for a picked language: the language itself when the
+  /// interface is translated into it, English for everything else.
+  static String interfaceLanguageFor(String code) =>
+      interfaceLanguages.contains(code) ? code : 'en';
 
   /// True when the picked language is a subtitle/dub preference only.
   static bool isSubtitleOnly(String code) => !interfaceLanguages.contains(code);

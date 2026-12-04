@@ -90,6 +90,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A0A),
       body: SafeArea(
@@ -112,8 +113,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                         Row(
                           children: [
                             Text(
-                              AppLocalizations.of(context)!
-                                  .welcomeToAiMusicMaker,
+                              l10n.welcomeToAiMusicMaker,
                               style: GoogleFonts.inter(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w400,
@@ -133,7 +133,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                           children: [
                             Expanded(
                               child: Text(
-                                'Customize your experience',
+                                l10n.customizeYourExperience,
                                 style: AppType.display(
                                   fontSize: 28,
                                   fontWeight: FontWeight.w700,
@@ -151,7 +151,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
 
                         // Description text
                         Text(
-                          'We use tracking technologies that either are essential for the app to function correctly or are used to produce aggregated statistics. With your consent, we and our third-party partners will also use tracking technologies to improve the in-app experience, and to provide you with personalized services and targeted advertising. To give your consent, tap Accept All and Continue.',
+                          l10n.privacyConsentDescription,
                           style: GoogleFonts.inter(
                             fontSize: 15,
                             fontWeight: FontWeight.w400,
@@ -163,7 +163,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                         SizedBox(height: 3.h),
 
                         Text(
-                          'Alternatively, you can customize your privacy settings by tapping Customize Preferences, or by going to Privacy Settings at any time. If you don\'t want us to use non-technical tracking technologies, tap Refuse.',
+                          l10n.privacyConsentAlternative,
                           style: GoogleFonts.inter(
                             fontSize: 15,
                             fontWeight: FontWeight.w400,
@@ -184,9 +184,8 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                               height: 1.6,
                             ),
                             children: [
-                              const TextSpan(
-                                text:
-                                    'For more information about how we process your personal data through tracking technologies, take a look at our ',
+                              TextSpan(
+                                text: l10n.forMoreInformationAboutHowWeProcess,
                               ),
                               WidgetSpan(
                                 alignment: PlaceholderAlignment.baseline,
@@ -197,7 +196,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                                   onTap: () => Navigator.of(context)
                                       .pushNamed(LegalRoutes.privacy),
                                   child: Text(
-                                    'Privacy Policy',
+                                    l10n.privacyPolicy,
                                     style: GoogleFonts.inter(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
@@ -244,7 +243,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
                           ),
                         ),
                         child: Text(
-                          'Customize Preferences',
+                          l10n.customizePreferences,
                           style: GoogleFonts.inter(
                             fontSize: 15,
                             fontWeight: FontWeight.w500,
@@ -282,7 +281,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
           ),
         ),
         child: Text(
-          'Accept All and Continue',
+          AppLocalizations.of(context)!.acceptAllAndContinue,
           style: GoogleFonts.inter(
             fontSize: 16,
             fontWeight: FontWeight.w600,
@@ -309,7 +308,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
           ),
         ),
         child: Text(
-          'Refuse',
+          AppLocalizations.of(context)!.refuse,
           style: GoogleFonts.inter(
             fontSize: 16,
             fontWeight: FontWeight.w600,

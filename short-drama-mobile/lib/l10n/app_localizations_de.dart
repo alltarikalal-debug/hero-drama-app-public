@@ -1245,4 +1245,61 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get languageSheetHint =>
       'The app text is in English and 中文. Other languages are saved for subtitles and dubbing.';
+  @override
+  String get gettingStartedHeadline => 'Short dramas,\nwatched your way';
+
+  @override
+  String get loginWelcomeBack => 'Welcome back';
+
+  @override
+  String get loginCreateAccount => 'Create your account';
+
+  @override
+  String get loginNameLabel => 'Name';
+
+  @override
+  String get loginNameHint => 'Your name';
+
+  @override
+  String get loginEnterEmailPassword => 'Enter your email and password.';
+
+  @override
+  String get loginForgotEmailFirst =>
+      'Enter your email first, then tap Forgot password.';
+
+  @override
+  String get loginHaveAccount => 'Already have an account? Sign in';
+
+  @override
+  String get loginNoAccount => 'Don\'t have an account? Create one';
+
+  @override
+  String get loginOrDivider => 'or';
+
+  @override
+  String get loginContinueAsGuest => 'Continue as Guest';
+
+  @override
+  String get loginGuestNote =>
+      'Guest progress is saved on this device — link an account later to keep it.';
+
+  @override
+  String get loginAgreePrefix => 'I agree to the ';
+
+  @override
+  String get loginAgreeMiddle => ' and ';
+
+  @override
+  String get loginAgreeSuffix => ' and confirm I am 13 or older.';
+
+  @override
+  String get loginSignInFailedGeneric => 'Sign-in failed. Please try again.';
+
+  @override
+  String get loginCreateAccountFailed =>
+      'Could not create your account. Please try again.';
+
+  @override
+  String get splashOnboardingResetToast =>
+      'Onboarding reset! Restart the app to see onboarding.';
 }

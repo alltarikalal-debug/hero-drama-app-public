@@ -12,324 +12,317 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTitle => 'HERO DRAMA';
 
   @override
-  String get settings => 'Settings';
+  String get settings => '设置';
 
   @override
-  String get language => 'Language';
+  String get language => '语言';
 
   @override
-  String get selectLanguage => 'Select Language';
+  String get selectLanguage => '选择语言';
 
   @override
   String languageChanged(String languageName) {
-    return 'Language changed to $languageName';
+    return '语言已切换为 ${languageName}';
   }
 
   @override
   String failedToChangeLanguage(String error) {
-    return 'Failed to change language: $error';
+    return '切换语言失败：${error}';
   }
 
   @override
-  String get selectFromGallery => 'Select from gallery';
+  String get selectFromGallery => '从相册选择';
 
   @override
-  String get uploadAndEdit => 'Upload and Edit';
+  String get uploadAndEdit => '上传并编辑';
 
   @override
-  String get pleaseSelectImageFirst => 'Please select an image first';
+  String get pleaseSelectImageFirst => '请先选择一张图片';
 
   @override
-  String get featured => 'Featured Stations';
+  String get featured => '精选推荐';
 
   @override
   String get pro => 'Pro';
 
   @override
-  String get darkMode => 'Dark mode';
+  String get darkMode => '深色模式';
 
   @override
-  String get lightMode => 'Light mode';
+  String get lightMode => '浅色模式';
 
   @override
-  String get rewardDailyCheckIn => 'Daily Check-in';
+  String get rewardDailyCheckIn => '每日签到';
 
   @override
   String rewardDailyCheckInToday(int amount) {
-    return '✦ $amount today';
+    return '✦ 今日 ${amount}';
   }
 
   @override
   String rewardDailyCheckInTomorrowHint(int amount) {
-    return 'Check in tomorrow for ✦ $amount';
+    return '明天签到可得 ✦ ${amount}';
   }
 
   @override
-  String get rewardClaimed => 'Claimed';
+  String get rewardClaimed => '已领取';
 
   @override
-  String get rewardClaim => 'Claim';
+  String get rewardClaim => '领取';
 
   @override
-  String get rewardShare => 'Share';
+  String get rewardShare => '分享';
 
   @override
   String rewardCreditsEarned(int count) {
-    return '+$count perk';
+    return '+${count} 福利';
   }
 
   @override
   String rewardCreditsEarnedPlural(int count) {
-    return '+$count perks';
+    return '+${count} 福利';
   }
 
   @override
-  String get rewardAlreadyClaimedToday => 'Already claimed today';
+  String get rewardAlreadyClaimedToday => '今日已领取';
 
   @override
-  String get rewardLimitReached => 'Limit reached for today';
+  String get rewardLimitReached => '今日已达上限';
 
   @override
-  String get rewardActionFailed => 'Could not complete reward. Try again.';
+  String get rewardActionFailed => '奖励领取失败，请重试。';
 
   @override
-  String get rewardDailyShareCreation => 'Daily Share Creation';
+  String get rewardDailyShareCreation => '每日分享创作';
 
   @override
   String rewardPerShareSuffix(int maxShares) {
-    return ' / share, max $maxShares';
+    return ' / 次分享，最多 ${maxShares} 次';
   }
 
   @override
   String rewardShareEarnedFooter(int maxPerDay, int earnedSoFar) {
-    return 'You can earn up to ✦ $maxPerDay per day from sharing; you\'ve earned ✦ $earnedSoFar so far.';
+    return '每天分享最多可赚 ✦ ${maxPerDay}，你已赚得 ✦ ${earnedSoFar}。';
   }
 
   @override
-  String get rewardView => 'View';
+  String get rewardView => '查看';
 
   @override
-  String get rewardInviteNewFriend => 'Invite New Friend';
+  String get rewardInviteNewFriend => '邀请新朋友';
 
   @override
-  String get rewardPerFriendSuffix => ' / friend';
+  String get rewardPerFriendSuffix => ' / 位朋友';
 
   @override
   String rewardInviteFriendsFooter(int maxFriends, int invitedCount) {
-    return 'You can invite up to $maxFriends friends to earn Pro perks and have invited $invitedCount so far.';
+    return '最多可邀请 ${maxFriends} 位朋友赚取 Pro 福利，你已邀请 ${invitedCount} 位。';
   }
 
   @override
-  String get rewardInvite => 'Invite';
+  String get rewardInvite => '邀请';
 
   @override
   String settingsProfileFriendsPlaceholder(int count) {
-    return '$count friends';
+    return '${count} 位朋友';
   }
 
   @override
   String get settingsProfileUpgradeSubtitle => '无限剧集、无广告和独家短剧';
 
   @override
-  String get settingsProfileProSubtitle =>
-      'Unlimited radio & podcasts unlocked';
+  String get settingsProfileProSubtitle => '无限剧集与无广告已解锁';
 
   @override
-  String get settingsProfileUpgrade => 'Upgrade';
+  String get settingsProfileUpgrade => '升级';
 
   @override
-  String get settingsPromoBannerTitle => 'Go Pro';
+  String get settingsPromoBannerTitle => '开通 Pro';
 
   @override
-  String get settingsProBannerTitle => 'VIP Member';
+  String get settingsProBannerTitle => 'VIP 会员';
 
   @override
-  String get settingsContactUs => 'Contact us';
+  String get settingsContactUs => '联系我们';
 
   @override
-  String get settingsProfileSignIn => 'Sign in';
+  String get settingsProfileSignIn => '登录';
 
   @override
-  String get settingsProfileInvite => 'Invite';
+  String get settingsProfileInvite => '邀请';
 
   @override
-  String get weeklyStreakSectionTitle => 'Weekly streak';
+  String get weeklyStreakSectionTitle => '每周连签';
 
   @override
-  String get weeklyStreakClaimGift => 'Claim';
+  String get weeklyStreakClaimGift => '领取';
 
   @override
-  String get weeklyStreakClaimed => 'Claimed';
+  String get weeklyStreakClaimed => '已领取';
 
   @override
-  String get weeklyStreakDayMon => 'Mon';
+  String get weeklyStreakDayMon => '周一';
 
   @override
-  String get weeklyStreakDayTue => 'Tue';
+  String get weeklyStreakDayTue => '周二';
 
   @override
-  String get weeklyStreakDayWed => 'Wed';
+  String get weeklyStreakDayWed => '周三';
 
   @override
-  String get weeklyStreakDayThu => 'Thu';
+  String get weeklyStreakDayThu => '周四';
 
   @override
-  String get weeklyStreakDayFri => 'Fri';
+  String get weeklyStreakDayFri => '周五';
 
   @override
-  String get weeklyStreakDaySat => 'Sat';
+  String get weeklyStreakDaySat => '周六';
 
   @override
-  String get weeklyStreakDaySun => 'Sun';
+  String get weeklyStreakDaySun => '周日';
 
   @override
-  String get weeklyStreakModalTitle => 'Weekly gift';
+  String get weeklyStreakModalTitle => '每周礼包';
 
   @override
-  String get weeklyStreakModalBody => 'You visited every day this week!';
+  String get weeklyStreakModalBody => '你本周每天都来了！';
 
   @override
   String weeklyStreakModalReward(int count) {
-    return '+$count free perks';
+    return '+${count} 免费福利';
   }
 
   @override
-  String get weeklyStreakModalFootnote => 'Added to your Pro perk balance.';
+  String get weeklyStreakModalFootnote => '已加入你的 Pro 福利余额。';
 
   @override
-  String get weeklyStreakCollect => 'Collect perks';
+  String get weeklyStreakCollect => '领取福利';
 
   @override
-  String get weeklyStreakCollecting => 'Collecting…';
+  String get weeklyStreakCollecting => '领取中…';
 
   @override
   String weeklyStreakSuccess(int count) {
-    return '$count free perks added!';
+    return '已添加 ${count} 免费福利！';
   }
 
   @override
-  String get weeklyStreakClaimFailed =>
-      'Could not claim reward. Try again later.';
+  String get weeklyStreakClaimFailed => '领取奖励失败，请稍后重试。';
 
   @override
-  String get weeklyStreakUnavailable => 'Weekly reward unavailable.';
+  String get weeklyStreakUnavailable => '每周奖励暂不可用。';
 
   @override
-  String get reminder => 'Reminder';
+  String get reminder => '提醒';
 
   @override
-  String get notifications => 'Notifications';
+  String get notifications => '通知';
 
   @override
-  String get notificationsEnabled => 'Notifications enabled';
+  String get notificationsEnabled => '通知已开启';
 
   @override
-  String get notificationsDisabled =>
-      'Notifications are disabled. You can enable them in your device settings.';
+  String get notificationsDisabled => '通知已关闭。你可以在设备设置中开启。';
 
   @override
-  String get notificationsDisabledShort => 'Disabled';
+  String get notificationsDisabledShort => '已关闭';
 
   @override
-  String get notificationSettingsDescription =>
-      'Manage your push notification preferences';
+  String get notificationSettingsDescription => '管理你的推送通知偏好';
 
   @override
-  String get pushNotifications => 'Push Notifications';
+  String get pushNotifications => '推送通知';
 
   @override
-  String get redeemCode => 'Redeem Code';
+  String get redeemCode => '兑换码';
 
   @override
-  String get rateUs => 'Rate Us';
+  String get rateUs => '给我们评分';
 
   @override
-  String get support => 'Support';
+  String get support => '支持';
 
   @override
-  String get restorePurchase => 'Restore Purchase';
+  String get restorePurchase => '恢复购买';
 
   @override
-  String get chatHistory => 'Chat History';
+  String get chatHistory => '聊天记录';
 
   @override
-  String get termsOfUse => 'Terms of Use';
+  String get termsOfUse => '使用条款';
 
   @override
-  String get privacyPolicy => 'Privacy Policy';
+  String get privacyPolicy => '隐私政策';
 
   @override
-  String get followUsOnInstagram => 'Follow us on Instagram';
+  String get followUsOnInstagram => '在 Instagram 上关注我们';
 
   @override
-  String get followUsOnFacebook => 'Follow us on Facebook';
+  String get followUsOnFacebook => '在 Facebook 上关注我们';
 
   @override
-  String get followUsOnX => 'Follow us on X';
+  String get followUsOnX => '在 X 上关注我们';
 
   @override
-  String get followUsOnTiktok => 'Follow us on TikTok';
+  String get followUsOnTiktok => '在 TikTok 上关注我们';
 
   @override
-  String get initializingServices => 'Initializing services...';
+  String get initializingServices => '正在初始化服务...';
 
   @override
-  String get loadingConfiguration => 'Loading configuration...';
+  String get loadingConfiguration => '正在加载配置...';
 
   @override
-  String get ready => 'Ready!';
+  String get ready => '就绪！';
 
   @override
-  String get retry => 'Retry';
+  String get retry => '重试';
 
   @override
-  String get selectPhoto => 'Select Photo';
+  String get selectPhoto => '选择照片';
 
   @override
-  String get takeAPicture => 'Take a picture';
+  String get takeAPicture => '拍照';
 
   @override
-  String get recentlyUsed => 'Recently Used';
+  String get recentlyUsed => '最近使用';
 
   @override
-  String get uploadFromGallery => 'Upload from Gallery';
+  String get uploadFromGallery => '从相册上传';
 
   @override
-  String get continueButton => 'Continue';
+  String get continueButton => '继续';
 
   @override
-  String get describeWhatYouWant => 'Describe what you want';
+  String get describeWhatYouWant => '描述你想要的效果';
 
   @override
-  String get inputPromptHintExample =>
-      'e.g., \"Make it brighter\" or \"Remove the background\"';
+  String get inputPromptHintExample => '例如：“调亮一点”或“移除背景”';
 
   @override
-  String get writeYourPromptToEditThisImage =>
-      'Write your prompt to edit this image';
+  String get writeYourPromptToEditThisImage => '写下你的提示词来编辑这张图片';
 
   @override
-  String get uploadedImage => 'Uploaded Image';
+  String get uploadedImage => '已上传的图片';
 
   @override
   String errorLoadingChat(String error) {
-    return 'Error loading chat: $error';
+    return '加载聊天出错：${error}';
   }
 
   @override
-  String get chatDeleted => 'Chat deleted';
+  String get chatDeleted => '聊天已删除';
 
   @override
   String errorDeletingChat(String error) {
-    return 'Error deleting chat: $error';
+    return '删除聊天出错：${error}';
   }
 
   @override
-  String get noChatHistory => 'No chat history';
+  String get noChatHistory => '暂无聊天记录';
 
   @override
-  String get yourChatConversationsWillAppearHere =>
-      'Your chat conversations will appear here';
+  String get yourChatConversationsWillAppearHere => '你的聊天会话会显示在这里';
 
   @override
   String messages(num count) {
@@ -341,631 +334,610 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString messages',
-      one: '1 message',
-      zero: 'no messages',
+      other: '${countString} 条消息',
+      one: '1 条消息',
+      zero: '没有消息',
     );
+
     return '$_temp0';
   }
 
   @override
-  String get justNow => 'Just now';
+  String get justNow => '刚刚';
 
   @override
   String minutesAgo(int minutes) {
-    return '${minutes}m ago';
+    return '${minutes}分钟前';
   }
 
   @override
   String hoursAgo(int hours) {
-    return '${hours}h ago';
+    return '${hours}小时前';
   }
 
   @override
-  String get yesterday => 'Yesterday';
+  String get yesterday => '昨天';
 
   @override
   String daysAgo(int days) {
-    return '${days}d ago';
+    return '${days}天前';
   }
 
   @override
-  String get signInSignUp => 'Sign In / Sign Up';
+  String get signInSignUp => '登录 / 注册';
 
   @override
-  String get continueWithGoogle => 'Continue with Google';
+  String get continueWithGoogle => '使用 Google 继续';
 
   @override
-  String get continueWithApple => 'Continue with Apple';
+  String get continueWithApple => '使用 Apple 继续';
 
   @override
-  String get continueWithEmail => 'Continue with Email';
+  String get continueWithEmail => '使用邮箱继续';
 
   @override
-  String get saveYourEditsAndSyncAcrossDevices =>
-      'Save your edits and sync across devices';
+  String get saveYourEditsAndSyncAcrossDevices => '保存你的编辑并跨设备同步';
 
   @override
-  String get userIdCopiedToClipboard => 'User ID copied to clipboard';
+  String get userIdCopiedToClipboard => '用户 ID 已复制到剪贴板';
 
   @override
-  String get deleteAccount => 'Delete Account';
+  String get deleteAccount => '删除账号';
 
   @override
-  String get deleteAccountTitle => 'Delete Account?';
+  String get deleteAccountTitle => '删除账号？';
 
   @override
   String get deleteAccountWarning =>
-      'This will permanently delete your account and all associated data, including saved stations, playlists, downloads, and subscriptions. This action cannot be undone.';
+      '这将永久删除你的账号及所有相关数据，包括观看历史、收藏、进度、金币和个人资料。商店订阅不会自动取消。此操作无法撤销。';
 
   @override
-  String get deleteAccountConfirm => 'Delete My Account';
+  String get deleteAccountConfirm => '删除我的账号';
 
   @override
-  String get deleteAccountCancel => 'Cancel';
+  String get deleteAccountCancel => '取消';
 
   @override
-  String get deleteAccountSuccess =>
-      'Your account deletion request has been submitted';
+  String get deleteAccountSuccess => '你的账号删除申请已提交';
 
   @override
-  String get deleteAccountFailed =>
-      'Could not submit account deletion. Please try again.';
+  String get deleteAccountFailed => '无法提交账号删除申请，请重试。';
 
   @override
-  String get deleteAccountProcessing => 'Submitting deletion request…';
+  String get deleteAccountProcessing => '正在提交删除申请…';
 
   @override
-  String get signedOutSuccessfully => 'Signed out successfully';
+  String get signedOutSuccessfully => '已成功退出登录';
 
   @override
-  String get successfullySignedInWithGoogle =>
-      'Successfully signed in with Google';
+  String get successfullySignedInWithGoogle => '已使用 Google 成功登录';
 
   @override
-  String get googleSignInCancelledOrFailed =>
-      'Google sign-in was cancelled or failed';
+  String get googleSignInCancelledOrFailed => 'Google 登录已取消或失败';
 
   @override
   String errorSigningInWithGoogle(String error) {
-    return 'Error signing in with Google: $error';
+    return '使用 Google 登录出错：${error}';
   }
 
   @override
-  String get appleSignInOnlyAvailableOnIOS =>
-      'Apple Sign-In is only available on iOS and macOS';
+  String get appleSignInOnlyAvailableOnIOS => 'Apple 登录仅适用于 iOS 和 macOS';
 
   @override
-  String get successfullySignedInWithApple =>
-      'Successfully signed in with Apple';
+  String get successfullySignedInWithApple => '已使用 Apple 成功登录';
 
   @override
-  String get appleSignInCancelledOrFailed =>
-      'Apple sign-in was cancelled or failed';
+  String get appleSignInCancelledOrFailed => 'Apple 登录已取消或失败';
 
   @override
   String errorSigningInWithApple(String error) {
-    return 'Error signing in with Apple: $error';
+    return '使用 Apple 登录出错：${error}';
   }
 
   @override
-  String get emailAuthentication => 'Email Authentication';
+  String get emailAuthentication => '邮箱认证';
 
   @override
-  String get signInOrCreateNewAccount => 'Sign in or create a new account';
+  String get signInOrCreateNewAccount => '登录或创建新账号';
 
   @override
-  String get signIn => 'Sign In';
+  String get signIn => '登录';
 
   @override
-  String get register => 'Register';
+  String get register => '注册';
 
   @override
-  String get email => 'Email';
+  String get email => '邮箱';
 
   @override
-  String get enterYourEmail => 'Enter your email';
+  String get enterYourEmail => '输入你的邮箱';
 
   @override
-  String get pleaseEnterYourEmail => 'Please enter your email';
+  String get pleaseEnterYourEmail => '请输入你的邮箱';
 
   @override
-  String get pleaseEnterValidEmail => 'Please enter a valid email';
+  String get pleaseEnterValidEmail => '请输入有效的邮箱';
 
   @override
-  String get password => 'Password';
+  String get password => '密码';
 
   @override
-  String get enterYourPassword => 'Enter your password';
+  String get enterYourPassword => '输入你的密码';
 
   @override
-  String get pleaseEnterYourPassword => 'Please enter your password';
+  String get pleaseEnterYourPassword => '请输入你的密码';
 
   @override
-  String get passwordMustBeAtLeast6Characters =>
-      'Password must be at least 6 characters';
+  String get passwordMustBeAtLeast6Characters => '密码至少需要 6 个字符';
 
   @override
-  String get confirmPassword => 'Confirm Password';
+  String get confirmPassword => '确认密码';
 
   @override
-  String get enterPasswordAgain => 'Enter password again';
+  String get enterPasswordAgain => '再次输入密码';
 
   @override
-  String get createAPassword => 'Create a password';
+  String get createAPassword => '创建一个密码';
 
   @override
-  String get reEnterYourPassword => 'Re-enter your password';
+  String get reEnterYourPassword => '重新输入你的密码';
 
   @override
-  String get pleaseEnterAPassword => 'Please enter a password';
+  String get pleaseEnterAPassword => '请输入密码';
 
   @override
-  String get passwordsDoNotMatch => 'Passwords do not match';
+  String get passwordsDoNotMatch => '两次密码不一致';
 
   @override
-  String get forgotPassword => 'Forgot Password?';
+  String get forgotPassword => '忘记密码？';
 
   @override
-  String get successfullySignedIn => 'Successfully signed in';
+  String get successfullySignedIn => '登录成功';
 
   @override
-  String get signInFailed =>
-      'Sign in failed. Please check your email and password.';
+  String get signInFailed => '登录失败。请检查你的邮箱和密码。';
 
   @override
   String error(String error) {
-    return 'Error: $error';
+    return '错误：${error}';
   }
 
   @override
-  String get accountCreatedSuccessfully =>
-      'Account created successfully! Please check your email for verification.';
+  String get accountCreatedSuccessfully => '账号创建成功！请查看邮箱完成验证。';
 
   @override
-  String get registrationFailed => 'Registration failed. Please try again.';
+  String get registrationFailed => '注册失败，请重试。';
 
   @override
-  String get pleaseEnterValidEmailAddress =>
-      'Please enter a valid email address';
+  String get pleaseEnterValidEmailAddress => '请输入有效的邮箱地址';
 
   @override
-  String get passwordResetEmailSent =>
-      'Password reset email sent! Please check your inbox.';
+  String get passwordResetEmailSent => '密码重置邮件已发送！请查看你的收件箱。';
 
   @override
-  String get failedToSendPasswordResetEmail =>
-      'Failed to send password reset email. Please try again.';
+  String get failedToSendPasswordResetEmail => '密码重置邮件发送失败，请重试。';
 
   @override
-  String get getStarted => 'Get Started';
+  String get getStarted => '开始使用';
 
   @override
-  String get byContinuingYouAcceptOur => 'By continuing, you accept our ';
+  String get byContinuingYouAcceptOur => '继续即表示你接受我们的 ';
 
   @override
-  String get termsOfService => 'Terms of Service';
+  String get termsOfService => '服务条款';
 
   @override
-  String get andAcknowledgeReceiptOfOur => ' and acknowledge\nreceipt of our ';
+  String get andAcknowledgeReceiptOfOur => ' 并确认已阅读我们的 ';
 
   @override
-  String get welcomeToAiMusicMaker => 'Welcome to HERO DRAMA!';
+  String get welcomeToAiMusicMaker => '欢迎来到 HERO DRAMA！';
 
   @override
-  String get customizeYourExperience => 'Customize your experience';
+  String get customizeYourExperience => '定制你的体验';
 
   @override
   String get privacyConsentDescription =>
-      'We use tracking technologies that either are essential for the app to function correctly or are used to produce aggregated statistics. With your consent, we and our third-party partners will also use tracking technologies to improve the in-app experience, and to provide you with personalized services and targeted advertising. To give your consent, tap Accept All and Continue.';
+      '我们使用跟踪技术，其中一些是应用正常运行所必需的，另一些用于生成汇总统计数据。经你同意后，我们和第三方合作伙伴还会使用跟踪技术来改善应用内体验，并为你提供个性化服务和定向广告。点按“全部接受并继续”即表示同意。';
 
   @override
   String get privacyConsentAlternative =>
-      'Alternatively, you can customize your privacy settings by tapping Customize Preferences, or by going to Privacy Settings at any time. If you don\'t want us to use non-technical tracking technologies, tap Refuse.';
+      '或者，你可以点按“定制偏好”来自定义隐私设置，或随时前往“隐私设置”。如果你不希望我们使用非技术性跟踪技术，请点按“拒绝”。';
 
   @override
   String get forMoreInformationAboutHowWeProcess =>
-      'For more information about how we process your personal data through tracking technologies, take a look at our ';
+      '有关我们如何通过跟踪技术处理你的个人数据的更多信息，请查看我们的 ';
 
   @override
-  String get acceptAllAndContinue => 'Accept All and Continue';
+  String get acceptAllAndContinue => '全部接受并继续';
 
   @override
-  String get refuse => 'Refuse';
+  String get refuse => '拒绝';
 
   @override
-  String get customizePreferences => 'Customize Preferences';
+  String get customizePreferences => '定制偏好';
 
   @override
-  String get processingSubscription => 'Processing subscription...';
+  String get processingSubscription => '正在处理订阅...';
 
   @override
-  String get userNotAuthenticated => 'User not authenticated';
+  String get userNotAuthenticated => '用户未认证';
 
   @override
   String errorLoadingChatHistory(String error) {
-    return 'Error loading chat history: $error';
+    return '加载聊天记录出错：${error}';
   }
 
   @override
-  String get notSignedIn => 'Not signed in';
+  String get notSignedIn => '未登录';
 
   @override
-  String get user => 'User';
+  String get user => '用户';
 
   @override
-  String get userId => 'User ID';
+  String get userId => '用户 ID';
 
   @override
-  String get signOut => 'Sign Out';
+  String get signOut => '退出登录';
 
   @override
-  String get selectGenre => 'Select Genre';
+  String get selectGenre => '选择类型';
 
   @override
-  String get selectMood => 'Select Mood';
+  String get selectMood => '选择心情';
 
   @override
-  String get moodHappy => 'Happy';
+  String get moodHappy => '开心';
 
   @override
-  String get moodSad => 'Sad';
+  String get moodSad => '悲伤';
 
   @override
-  String get moodEnergetic => 'Energetic';
+  String get moodEnergetic => '活力';
 
   @override
-  String get moodRomantic => 'Romantic';
+  String get moodRomantic => '浪漫';
 
   @override
-  String get moodChill => 'Chill';
+  String get moodChill => '放松';
 
   @override
-  String get moodMelancholic => 'Melancholic';
+  String get moodMelancholic => '忧郁';
 
   @override
-  String get moodUplifting => 'Uplifting';
+  String get moodUplifting => '振奋';
 
   @override
-  String get moodDark => 'Dark';
+  String get moodDark => '暗黑';
 
   @override
-  String get moodPeaceful => 'Peaceful';
+  String get moodPeaceful => '平静';
 
   @override
-  String get moodIntense => 'Intense';
+  String get moodIntense => '紧张';
 
   @override
-  String get moodDreamy => 'Dreamy';
+  String get moodDreamy => '梦幻';
 
   @override
-  String get moodNostalgic => 'Nostalgic';
+  String get moodNostalgic => '怀旧';
 
   @override
-  String get tabHome => 'Home';
+  String get tabHome => '首页';
 
   @override
-  String get tabSearch => 'Search';
+  String get tabSearch => '搜索';
 
   @override
-  String get tabPlaylist => 'Playlist';
+  String get tabPlaylist => '片单';
 
   @override
-  String get settingsStreamingQuality => 'Streaming quality';
+  String get settingsStreamingQuality => '播放画质';
 
   @override
-  String get settingsQualityStandard => 'Standard';
+  String get settingsQualityStandard => '标准';
 
   @override
-  String get settingsQualityHigh => 'High';
+  String get settingsQualityHigh => '高清';
 
   @override
-  String get settingsCarModeDefault => 'Car mode by default';
+  String get settingsCarModeDefault => '默认开启车载模式';
 
   @override
-  String get tabCreate => 'Create';
+  String get tabCreate => '创作';
 
   @override
-  String get tabExplore => 'Explore';
+  String get tabExplore => '发现';
 
   @override
-  String get tabLibrary => 'Library';
+  String get tabLibrary => '片库';
 
   @override
-  String get pressAgainToExit => 'Press back again to exit';
+  String get pressAgainToExit => '再按一次返回退出';
 
   @override
-  String get exploreRecentPublicTitle => 'New Shows';
+  String get exploreRecentPublicTitle => '新剧上线';
 
   @override
-  String get hotPlaylists => 'Hot Playlists';
+  String get hotPlaylists => '热门片单';
 
   @override
-  String get topArtists => 'Top Podcasters';
+  String get topArtists => '人气演员';
 
   @override
-  String get newReleases => 'New Episodes';
+  String get newReleases => '新集上线';
 
   @override
   String explorePlaysCount(int count) {
-    return '$count plays';
+    return '${count} 次播放';
   }
 
   @override
-  String get readyToStartHeadline => 'Live radio & podcasts worldwide';
+  String get readyToStartHeadline => '全球精彩短剧，随时随地看';
 
   @override
   String readyToStartLegalText(String appName) {
-    return 'By tapping next, you are agreeing to $appName Terms of Use & Privacy Policy.';
+    return '点按下一步，即表示你同意 ${appName} 的使用条款和隐私政策。';
   }
 
   @override
-  String get communityCollections => 'Community Collections';
+  String get communityCollections => '社区精选集';
 
   @override
-  String get communityCollectionsDesc => 'Created by our community';
+  String get communityCollectionsDesc => '由我们的社区创作';
 
   @override
-  String get trending => 'Trending';
+  String get trending => '热门趋势';
 
   @override
-  String get popularThisWeek => 'Popular This Week';
+  String get popularThisWeek => '本周热门';
 
   @override
-  String get paywallUnlockLine1 => 'Unlock Premium';
+  String get paywallUnlockLine1 => '解锁';
 
   @override
-  String get paywallUnlockLine2 => 'Listening';
+  String get paywallUnlockLine2 => 'VIP 特权';
 
   @override
   String paywallHeadline(String appName) {
-    return 'Watch without limits with $appName';
+    return '使用 ${appName} 无限制观看';
   }
 
   @override
-  String get paywallSocialProof => 'Over 80% of viewers choose this plan';
+  String get paywallSocialProof => '超过 80% 的观众选择此套餐';
 
   @override
-  String get paywallContinue => 'Continue';
+  String get paywallContinue => '继续';
 
   @override
   String paywallPerWeek(String price) {
-    return '$price per week';
+    return '${price} / 周';
   }
 
   @override
-  String get paywallPerWeekLabel => 'per week';
+  String get paywallPerWeekLabel => '每周';
 
   @override
-  String get paywallFeatureCreateMusic => 'Ad-free listening';
+  String get paywallFeatureCreateMusic => '无限剧集';
 
   @override
-  String get paywallFeatureIdeasToSongs => 'Offline podcast downloads';
+  String get paywallFeatureIdeasToSongs => '无广告观看';
 
   @override
-  String get paywallFeatureYourLyrics => 'Premium radio stations';
+  String get paywallFeatureYourLyrics => 'VIP 专属短剧';
 
   @override
-  String get paywallFeatureNoAds => 'High-quality streams';
+  String get paywallFeatureNoAds => '高清播放';
 
   @override
-  String get paywallWhatAreSongs => 'Help?';
+  String get paywallWhatAreSongs => '帮助？';
 
   @override
-  String get paywallHelpTitle => 'What\'s in VIP';
+  String get paywallHelpTitle => 'VIP 包含什么';
 
   @override
-  String get paywallHelpFeature1 => 'Watch every episode, no coins needed';
+  String get paywallHelpFeature1 => '观看每一集，无需金币';
 
   @override
-  String get paywallHelpFeature2 => 'Exclusive VIP-only series and premieres';
+  String get paywallHelpFeature2 => 'VIP 专属剧集和首播';
 
   @override
-  String get paywallHelpFeature3 => 'Ad-free, HD streaming';
+  String get paywallHelpFeature3 => '无广告、高清播放';
 
   @override
-  String get paywallHelpFeature4 => 'Ad-free streaming in HD quality';
+  String get paywallHelpFeature4 => '无广告高清播放';
 
   @override
-  String get paywallHelpGotIt => 'Got it';
+  String get paywallHelpGotIt => '知道了';
 
   @override
-  String get paywallPlanYearly => 'Yearly';
+  String get paywallPlanYearly => '年付';
 
   @override
-  String get paywallPlanMonthly => 'Monthly';
+  String get paywallPlanMonthly => '月付';
 
   @override
-  String get paywallPlanWeekly => 'Weekly';
+  String get paywallPlanWeekly => '周付';
 
   @override
   String paywallBillingYear(String price) {
-    return '$price/Year';
+    return '${price}/年';
   }
 
   @override
   String paywallBillingJustYear(String price) {
-    return 'just $price/year';
+    return '仅 ${price}/年';
   }
 
   @override
   String paywallBillingJustMonth(String price) {
-    return 'just $price/month';
+    return '仅 ${price}/月';
   }
 
   @override
   String paywallBillingWeek(String price) {
-    return '$price/Week';
+    return '${price}/周';
   }
 
   @override
   String paywallSavePercent(int percent) {
-    return 'Save $percent%';
+    return '省 ${percent}%';
   }
 
   @override
-  String get paywallCancelAnytime => 'Cancel Anytime, Auto Renewable';
+  String get paywallCancelAnytime => '随时取消，自动续费';
 
   @override
-  String get paywallSubscribe => 'Subscribe';
+  String get paywallSubscribe => '订阅';
 
   @override
-  String get paywallTerms => 'Terms of Use';
+  String get paywallTerms => '使用条款';
 
   @override
-  String get paywallPrivacy => 'Privacy Policy';
+  String get paywallPrivacy => '隐私政策';
 
   @override
-  String get paywallRestore => 'Restore Purchase';
+  String get paywallRestore => '恢复购买';
 
   @override
-  String get paywallGotIt => 'OK';
+  String get paywallGotIt => '好的';
 
   @override
-  String get paywallNoPackages => 'No subscription packages available.';
+  String get paywallNoPackages => '暂无可用订阅套餐。';
 
   @override
-  String get paywallPurchaseFailed => 'Purchase failed';
+  String get paywallPurchaseFailed => '购买失败';
 
   @override
-  String get paywallRestoreSuccess => 'Purchases restored. Pro is active.';
+  String get paywallRestoreSuccess => '购买已恢复。Pro 已生效。';
 
   @override
-  String get paywallRestoreNone => 'No active subscription found to restore.';
+  String get paywallRestoreNone => '未找到可恢复的有效订阅。';
 
   @override
-  String get paywallRestoreFailed => 'Restore failed';
+  String get paywallRestoreFailed => '恢复失败';
 
   @override
-  String get paywallClose => 'Close';
+  String get paywallClose => '关闭';
 
   @override
-  String get topUpBuy => 'Buy';
+  String get topUpBuy => '购买';
 
   @override
-  String get paywallRetry => 'Retry';
+  String get paywallRetry => '重试';
 
   @override
-  String get addCoverNameLabel => 'Preset name';
+  String get addCoverNameLabel => '预设名称';
 
   @override
-  String get addCoverNameHint => 'My morning news';
+  String get addCoverNameHint => '我的晨间新闻';
 
   @override
-  String get addCoverUploadAudio => 'Paste stream URL';
+  String get addCoverUploadAudio => '粘贴流媒体链接';
 
   @override
-  String get addCoverUploadImage => 'Upload logo';
+  String get addCoverUploadImage => '上传标志';
 
   @override
-  String get addCoverSave => 'Save preset';
+  String get addCoverSave => '保存预设';
 
   @override
-  String get addCoverTermsLink => 'Terms of Use';
+  String get addCoverTermsLink => '使用条款';
 
   @override
-  String get cancel => 'Cancel';
+  String get cancel => '取消';
 
   @override
-  String get tabMyVideos => 'My Episodes';
+  String get tabMyVideos => '我的剧集';
 
   @override
-  String get tabMyVoices => 'My Presets';
+  String get tabMyVoices => '我的预设';
 
   @override
-  String get noGeneratedVideos => 'Your downloaded episodes will appear here';
+  String get noGeneratedVideos => '你下载的剧集会显示在这里';
 
   @override
-  String get createYourOwnVoice => 'Create Your Preset';
+  String get createYourOwnVoice => '创建你的预设';
 
   @override
-  String get noSavedVoices => 'Your saved presets will appear here';
+  String get noSavedVoices => '你保存的预设会显示在这里';
 
   @override
-  String get settingsFaqDialogTitle => 'Frequently asked questions';
+  String get settingsFaqDialogTitle => '常见问题';
 
   @override
-  String get playerTutorialRow => 'Player tutorial';
+  String get playerTutorialRow => '播放器教程';
 
   @override
-  String get playerTutorialReplayHint =>
-      'The gesture tutorial will play next time you open the player.';
+  String get playerTutorialReplayHint => '下次打开播放器时将播放手势教程。';
 
   @override
-  String get settingsFaqQ1 => 'What\'s included in the Free plan?';
+  String get settingsFaqQ1 => '免费版包含什么？';
 
   @override
   String get settingsFaqA1 =>
-      '免费版可浏览短剧、收藏喜欢的剧集并以标准画质观看。升级 Pro 可享受无广告观看、离线下载和 VIP 专属剧集。';
+      '免费版可浏览短剧、收藏喜欢的剧集并以标准画质观看。升级 Pro 可享受无广告观看和 VIP 专属剧集。';
 
   @override
-  String get settingsFaqQ2 => 'What does Pro include?';
+  String get settingsFaqQ2 => 'Pro 包含什么？';
 
   @override
-  String get settingsFaqA2 => 'Pro 解锁无广告观看、剧集离线下载、VIP 专属剧集、高清播放和无限片单空间。';
+  String get settingsFaqA2 => 'Pro 解锁无广告观看、VIP 专属剧集、高清播放和无限片单空间。';
 
   @override
-  String get settingsFaqQ3 => 'Can I download podcasts for offline listening?';
+  String get settingsFaqQ3 => '可以下载剧集离线观看吗？';
 
   @override
-  String get settingsFaqA3 =>
-      'Yes. Pro subscribers can download podcast episodes for offline listening on Wi‑Fi or mobile data, depending on your settings.';
+  String get settingsFaqA3 => '不可以。剧集为在线播放，无法下载。';
 
   @override
-  String get settingsFaqQ4 => 'Can I listen to live radio worldwide?';
+  String get settingsFaqQ4 => '可以在任何地方看剧吗？';
 
   @override
-  String get settingsFaqA4 =>
-      'Yes. Browse 100,000+ live radio stations by genre, country, and language. Save presets and jump back to your favorites anytime.';
+  String get settingsFaqA4 => '可以。按类型和语言浏览短剧，收藏喜欢的剧集，随时回来继续看。';
 
   @override
-  String get settingsFaqQ5 => 'What audio quality is available?';
+  String get settingsFaqQ5 => '提供什么音频质量？';
 
   @override
-  String get settingsFaqA5 =>
-      'Free users get standard streaming quality. Pro includes high-quality streams for supported stations and podcasts.';
+  String get settingsFaqA5 => '免费用户为标准播放画质。Pro 为支持的剧集提供高清播放。';
 
   @override
-  String get settingsFaqQ6 => 'Can I cancel anytime?';
+  String get settingsFaqQ6 => '可以随时取消吗？';
 
   @override
-  String get settingsFaqA6 =>
-      'Yes. You can cancel your subscription whenever you want. You\'ll keep Pro access until the end of your current billing period.';
+  String get settingsFaqA6 => '可以。你可以随时取消订阅。在当前计费周期结束前，你仍可继续使用 Pro。';
 
   @override
-  String get settingsFaqQ7 => 'Do you offer refunds?';
+  String get settingsFaqQ7 => '提供退款吗？';
 
   @override
   String get settingsFaqA7 =>
-      'If you run into an issue, contact us and we\'ll help. Refund eligibility can vary depending on usage and billing; we\'ll review requests case-by-case.';
+      '如果遇到问题，请联系我们，我们会提供帮助。退款资格可能因使用情况和计费方式而异；我们会逐一审核申请。';
 
   @override
-  String get settingsFaqQ8 => 'Can I switch plans later?';
+  String get settingsFaqQ8 => '以后可以更换套餐吗？';
 
   @override
-  String get settingsFaqA8 =>
-      'Yes. You can upgrade or downgrade at any time. Changes take effect immediately or at the next billing cycle depending on the plan change.';
+  String get settingsFaqA8 => '可以。你可以随时升级或降级。变更会立即生效，或在下个计费周期生效，视套餐变更类型而定。';
 
   @override
-  String get settingsFaqQ9 => 'How do podcast subscriptions work?';
+  String get settingsFaqQ9 => 'VIP 如何运作？';
 
   @override
   String get settingsFaqA9 =>
-      'Subscribe to any podcast in one tap. New episodes appear in your library, and you can resume playback exactly where you left off.';
+      '订阅有效期内，VIP 解锁所有 VIP 专属剧集。新剧集会出现在你的片库中，你可以从上次停下的地方继续看。';
 
   @override
-  String get settingsFaqQ10 => 'How do playlists and presets work?';
+  String get settingsFaqQ10 => '片单和预设如何运作？';
 
   @override
-  String get settingsFaqA10 =>
-      'Save radio stations as presets, build playlists, and keep your listening history synced across sessions so you can continue where you stopped.';
+  String get settingsFaqA10 => '把剧集保存到你的片单，收藏近在咫尺，观看历史跨会话同步，随时从停下的地方继续。';
 
   @override
-  String get settingsFaqQ11 => 'Which content is Pro-only?';
+  String get settingsFaqQ11 => '哪些内容仅限 Pro？';
 
   @override
-  String get settingsFaqA11 =>
-      '部分 VIP 专属剧集、离线下载、无广告观看和高清播放需要 Pro。免费用户仍可浏览大多数短剧和剧集。';
+  String get settingsFaqA11 => '部分 VIP 专属剧集、无广告观看和高清播放需要 Pro。免费用户仍可浏览大多数短剧和剧集。';
 
   @override
   String get proBudgetHelpTitle => 'Pro 如何运作';
@@ -974,269 +946,313 @@ class AppLocalizationsZh extends AppLocalizations {
   String get proBudgetHelpBullet1 => 'Pro 移除剧集播放中的广告，并解锁高级短剧功能。';
 
   @override
-  String get proBudgetHelpBullet2 => '您的片单、收藏和观看历史会在应用内保持同步。';
+  String get proBudgetHelpBullet2 => '你的片单、收藏和观看历史会在应用内保持同步。';
 
   @override
-  String get proBudgetHelpBullet3 => '离线下载可让您保存剧集，无需联网即可观看。';
+  String get proBudgetHelpBullet3 => '剧集为在线播放，不提供离线观看。';
 
   @override
-  String get proBudgetHelpBullet4 =>
-      'Tap the Pro badge anytime to view plans or restore your subscription.';
+  String get proBudgetHelpBullet4 => '随时点按 Pro 徽章查看套餐或恢复订阅。';
 
   @override
-  String get proBudgetHelpGotIt => 'Got it';
+  String get proBudgetHelpGotIt => '知道了';
 
   @override
-  String get headerHelpChip => 'Help?';
+  String get headerHelpChip => '帮助？';
 
   @override
-  String get splashTagline => 'Microdrama';
+  String get splashTagline => '微短剧';
 
   @override
-  String get splashInitErrorTitle => 'Initialization Error';
+  String get splashInitErrorTitle => '初始化错误';
 
   @override
-  String get splashInitErrorMessage =>
-      'Failed to initialize the app. Please check your permissions and try again.';
+  String get splashInitErrorMessage => '应用初始化失败。请检查你的权限后重试。';
 
   @override
-  String get searchVoicesHint => 'Search presets…';
+  String get searchVoicesHint => '搜索预设…';
 
   @override
-  String get yourVoices => 'Your presets';
+  String get yourVoices => '你的预设';
 
   @override
-  String get noVoicesYet => 'No presets yet';
+  String get noVoicesYet => '暂无预设';
 
   @override
-  String get categoryOther => 'Other';
+  String get categoryOther => '其他';
 
   @override
-  String get signInToAddCoverVoice => 'Please sign in to save a preset';
+  String get signInToAddCoverVoice => '请登录以保存预设';
 
   @override
-  String get noVideoCreditsRemaining =>
-      'No download credits remaining. Upgrade to Pro to continue.';
+  String get noVideoCreditsRemaining => '下载额度已用完。升级 Pro 继续。';
 
   @override
-  String get notAuthenticated => 'Not authenticated';
+  String get notAuthenticated => '未认证';
 
   @override
-  String get noPreviewForVoice => 'No preview available for this preset';
+  String get noPreviewForVoice => '此预设暂无预览';
 
   @override
-  String get genderMale => 'Male';
+  String get genderMale => '男';
 
   @override
-  String get genderFemale => 'Female';
+  String get genderFemale => '女';
 
   @override
-  String get videoStatusCompleted => 'Completed';
+  String get videoStatusCompleted => '已完成';
 
   @override
-  String get videoStatusGenerating => 'Downloading';
+  String get videoStatusGenerating => '下载中';
 
   @override
-  String get videoStatusFailed => 'Failed';
+  String get videoStatusFailed => '失败';
 
   @override
-  String get recordVoiceTitle => 'Name Preset';
+  String get recordVoiceTitle => '命名预设';
 
   @override
-  String get recordVoiceRerecord => 'Re-record';
+  String get recordVoiceRerecord => '重新录制';
 
   @override
-  String get recordVoiceUseThis => 'Use This';
+  String get recordVoiceUseThis => '使用这个';
 
   @override
-  String get recordVoiceMicRequired => 'Microphone access required';
+  String get recordVoiceMicRequired => '需要麦克风权限';
 
   @override
-  String get recordVoiceMicSettingsHint =>
-      'Please enable microphone access\nin your device settings.';
+  String get recordVoiceMicSettingsHint => '请在设备设置中\n开启麦克风权限。';
 
   @override
-  String get recordVoiceOpenSettings => 'Open Settings';
+  String get recordVoiceOpenSettings => '打开设置';
 
   @override
-  String get recordVoiceRecording => 'Recording...';
+  String get recordVoiceRecording => '录制中...';
 
   @override
-  String get recordVoiceComplete => 'Recording complete';
+  String get recordVoiceComplete => '录制完成';
 
   @override
-  String get recordVoiceTapToStart => 'Tap to name your preset';
+  String get recordVoiceTapToStart => '点按为预设命名';
 
   @override
-  String get recordVoicePlaying => 'Playing...';
+  String get recordVoicePlaying => '播放中...';
 
   @override
-  String get recordVoiceTapPreview => 'Tap to preview';
+  String get recordVoiceTapPreview => '点按预览';
 
   @override
-  String get recordVoiceTip1 => 'Speak clearly when naming';
+  String get recordVoiceTip1 => '命名时请清晰发音';
 
   @override
-  String get recordVoiceTip2 => 'Keep it short and memorable';
+  String get recordVoiceTip2 => '保持简短好记';
 
   @override
-  String get recordVoiceTip3 => 'Use a quiet environment';
+  String get recordVoiceTip3 => '在安静的环境中使用';
 
   @override
-  String get uploadFile => 'Upload File';
+  String get uploadFile => '上传文件';
 
   @override
-  String get recordVoiceButton => 'Record Name';
+  String get recordVoiceButton => '录制名称';
 
   @override
-  String get coverVoiceAdded => 'Preset saved';
+  String get coverVoiceAdded => '预设已保存';
 
   @override
   String audioFileMaxSize(int size) {
-    return 'Audio file must be less than ${size}MB';
+    return '音频文件必须小于 ${size}MB';
   }
 
   @override
   String imageFileMaxSize(int size) {
-    return 'Image file must be less than ${size}MB';
+    return '图片文件必须小于 ${size}MB';
   }
 
   @override
-  String get addYourOwnVoice => 'Add your\nown preset';
+  String get addYourOwnVoice => '添加你的\n专属预设';
 
   @override
   String maxFileSizeHint(int size) {
-    return 'Max ${size}MB';
+    return '最大 ${size}MB';
   }
 
   @override
-  String get manageSubscriptions => 'Manage Subscriptions';
+  String get manageSubscriptions => '管理订阅';
 
   @override
-  String get settingsPurchasesRestoredSuccess =>
-      'Purchases restored successfully';
+  String get settingsPurchasesRestoredSuccess => '购买恢复成功';
 
   @override
   String settingsRestorePurchasesError(String error) {
-    return 'Error restoring purchases: $error';
+    return '恢复购买出错：${error}';
   }
 
   @override
-  String get couldNotOpenSubscriptionPage =>
-      'Could not open subscription page. Please visit your device\'s app store settings.';
+  String get couldNotOpenSubscriptionPage => '无法打开订阅页面。请前往你设备的应用商店设置。';
 
   @override
-  String get couldNotOpenLink => 'Could not open link';
+  String get couldNotOpenLink => '无法打开链接';
 
   @override
-  String get topUpSheetTitle => 'Top-ups';
+  String get topUpSheetTitle => '充值';
 
   @override
   String topUpBalanceHint(int count) {
-    return '余额：$count 金币';
+    return '余额：${count} 金币';
   }
 
   @override
   String topUpPerCredit(String price) {
-    return '$price / credit';
+    return '${price} / 点';
   }
 
   @override
-  String get topUpTierSmall => 'Small';
+  String get topUpTierSmall => '小';
 
   @override
-  String get topUpTierMedium => 'Medium';
+  String get topUpTierMedium => '中';
 
   @override
-  String get topUpTierLarge => 'Large';
+  String get topUpTierLarge => '大';
 
   @override
-  String get topUpRecommended => 'RECOMMENDED';
+  String get topUpRecommended => '推荐';
 
   @override
-  String get topUpBestValue => 'BEST VALUE';
+  String get topUpBestValue => '最超值';
 
   @override
-  String get topUpCreditsLabel => 'credits';
+  String get topUpCreditsLabel => '点数';
 
   @override
   String topUpExtraCredits(int count) {
-    return '$count credits';
+    return '${count} 点数';
   }
 
   @override
-  String get topUpSelectPack => 'Select a pack';
+  String get topUpSelectPack => '选择一个礼包';
 
   @override
-  String get topUpNoPacksInSize => 'No packs in this size';
+  String get topUpNoPacksInSize => '此规格暂无礼包';
 
   @override
   String get topUpProductsNotConfigured =>
-      'Top-up products are not configured. Add topup_product_ids in Remote Config.';
+      '充值产品尚未配置。请在 Remote Config 中添加 topup_product_ids。';
 
   @override
   String get topUpProductsLoadFailed =>
-      'Could not load top-up products. Check RevenueCat + store IDs match Remote Config.';
+      '无法加载充值产品。请检查 RevenueCat 和商店 ID 与 Remote Config 是否一致。';
 
   @override
-  String get topUpPurchaseSetupFailed =>
-      'Purchase setup failed. Please try again.';
+  String get topUpPurchaseSetupFailed => '购买设置失败，请重试。';
 
   @override
   String topUpPurchaseSuccess(int count) {
-    return 'Top-up added! You now have $count credits.';
+    return '充值成功！你现在有 ${count} 点数。';
   }
 
   @override
   String topUpPurchaseFailed(String error) {
-    return 'Purchase failed: $error';
+    return '购买失败：${error}';
   }
 
   @override
-  String get topUpSignInRequired => 'Please sign in to purchase top-ups.';
+  String get topUpSignInRequired => '请登录后购买充值。';
 
   @override
   String proBudgetLongPressToast(int dailyLeft, int topUpLeft) {
     String _temp0 = intl.Intl.pluralLogic(
       dailyLeft,
       locale: localeName,
-      other: '$dailyLeft free listens',
-      one: '1 free listen',
+      other: '${dailyLeft} 集免费剧集',
     );
     String _temp1 = intl.Intl.pluralLogic(
       topUpLeft,
       locale: localeName,
-      other: '$topUpLeft bonus listens',
-      one: '1 bonus listen',
+      other: '${topUpLeft} 集加赠剧集',
     );
-    return 'You still have $_temp0 left today, and $_temp1 ready when you need them.';
+
+    return '今天你还剩 $_temp0，另有 $_temp1 随时可看。';
   }
 
   @override
-  String get forceUpdateTitle => 'Update Required';
+  String get forceUpdateTitle => '需要更新';
 
   @override
-  String get forceUpdateMessage =>
-      'A new version of the app is available. Please update to continue using the app.';
+  String get forceUpdateMessage => '应用有新版本可用。请更新后继续使用。';
 
   @override
-  String get optionalUpdateTitle => 'Update Available';
+  String get optionalUpdateTitle => '有可用更新';
 
   @override
-  String get optionalUpdateMessage =>
-      'A new version is available with improvements and bug fixes. Would you like to update?';
+  String get optionalUpdateMessage => '新版本带来了改进和问题修复。要现在更新吗？';
 
   @override
-  String get updateNow => 'Update Now';
+  String get updateNow => '立即更新';
 
   @override
-  String get maybeLater => 'Maybe Later';
+  String get maybeLater => '以后再说';
 
   @override
   String subtitleOnlySaved(String languageName) {
-    return '$languageName 已保存为字幕和配音语言。界面仍为英文。';
+    return '${languageName} 已保存为字幕和配音语言。界面仍为英文。';
   }
 
   @override
-  String get languageSheetHint => '应用界面仅提供英文和中文。其他语言将保存为字幕和配音语言。';
+  String get languageSheetHint => '应用界面提供英文、中文和阿拉伯文。其他语言将保存为字幕和配音语言。';
+
+  @override
+  String get gettingStartedHeadline => '短剧，\n随心畅看';
+
+  @override
+  String get loginWelcomeBack => '欢迎回来';
+
+  @override
+  String get loginCreateAccount => '创建你的账号';
+
+  @override
+  String get loginNameLabel => '姓名';
+
+  @override
+  String get loginNameHint => '你的姓名';
+
+  @override
+  String get loginEnterEmailPassword => '请输入邮箱和密码。';
+
+  @override
+  String get loginForgotEmailFirst => '请先输入邮箱，再点按“忘记密码”。';
+
+  @override
+  String get loginHaveAccount => '已有账号？登录';
+
+  @override
+  String get loginNoAccount => '还没有账号？创建一个';
+
+  @override
+  String get loginOrDivider => '或';
+
+  @override
+  String get loginContinueAsGuest => '以访客身份继续';
+
+  @override
+  String get loginGuestNote => '访客进度保存在本设备上 — 稍后绑定账号即可保留。';
+
+  @override
+  String get loginAgreePrefix => '我同意';
+
+  @override
+  String get loginAgreeMiddle => '和';
+
+  @override
+  String get loginAgreeSuffix => '，并确认我已年满 13 岁。';
+
+  @override
+  String get loginSignInFailedGeneric => '登录失败，请重试。';
+
+  @override
+  String get loginCreateAccountFailed => '无法创建账号，请重试。';
+
+  @override
+  String get splashOnboardingResetToast => '新手引导已重置！重启应用即可再次看到。';
 }

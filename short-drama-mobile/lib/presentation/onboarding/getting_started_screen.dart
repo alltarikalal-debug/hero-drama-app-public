@@ -6,6 +6,7 @@ import '../../theme/typography.dart';
 import 'package:sizer/sizer.dart';
 import 'dart:math' as math;
 
+import '../../l10n/app_localizations.dart';
 import '../legal/legal_screens.dart';
 import 'privacy_consent_screen.dart';
 import '../../theme/app_theme.dart';
@@ -135,7 +136,8 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
 
                                 // Headline
                                 Text(
-                                  'Short dramas,\nwatched your way',
+                                  AppLocalizations.of(context)!
+                                      .gettingStartedHeadline,
                                   style: AppType.display(
                                     fontSize: 32,
                                     fontWeight: FontWeight.w700,
@@ -476,7 +478,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              'Get Started',
+              AppLocalizations.of(context)!.getStarted,
               style: GoogleFonts.inter(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -492,6 +494,7 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
   }
 
   Widget _buildLegalText() {
+    final l10n = AppLocalizations.of(context)!;
     return RichText(
       textAlign: TextAlign.center,
       text: TextSpan(
@@ -501,9 +504,9 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
           height: 1.5,
         ),
         children: [
-          const TextSpan(text: 'By continuing, you accept our '),
+          TextSpan(text: l10n.byContinuingYouAcceptOur),
           TextSpan(
-            text: 'Terms of Service',
+            text: l10n.termsOfService,
             recognizer: _termsRecognizer,
             style: GoogleFonts.inter(
               fontSize: 12,
@@ -512,9 +515,9 @@ class _GettingStartedScreenState extends State<GettingStartedScreen>
               fontWeight: FontWeight.w500,
             ),
           ),
-          const TextSpan(text: ' and acknowledge\nreceipt of our '),
+          TextSpan(text: l10n.andAcknowledgeReceiptOfOur),
           TextSpan(
-            text: 'Privacy Policy',
+            text: l10n.privacyPolicy,
             recognizer: _privacyRecognizer,
             style: GoogleFonts.inter(
               fontSize: 12,
