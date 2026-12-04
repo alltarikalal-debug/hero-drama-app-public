@@ -1,6 +1,7 @@
 import 'package:drama_now/models/drama/cast_member.dart';
 import 'package:drama_now/services/api/api_client.dart';
 import 'package:drama_now/services/api/api_exception.dart';
+import 'package:drama_now/services/api/api_result.dart';
 
 import '../../core/media_url.dart';
 import '../../models/drama/content_type.dart';
@@ -104,6 +105,13 @@ PlaybackFailure playbackFailureForError(Object error) {
 }
 
 /// Central data layer for DramaNow content (web `/api/v1`).
+///
+/// Every method returns an [ApiResult]: a success carries the value (an
+/// empty list / a null "nothing to claim" is a legitimate success), and a
+/// failure carries an [ApiError] saying what actually went wrong. Nothing
+/// here swallows an error into an empty result anymore — callers decide
+/// what a failure means for their surface (an error state, a retry, or a
+/// deliberate local fallback via `valueOr` / `valueOrNull`).
 class DramaService {
   DramaService._();
   static final DramaService instance = DramaService._();
@@ -199,13 +207,24 @@ class DramaService {
     );
   }
 
+  List<WatchHistoryEntry> _parseHistoryList(dynamic raw) {
+    if (raw is! List) return [];
+    final entries = <WatchHistoryEntry>[];
+    for (final r in raw) {
+      if (r is! Map) continue;
+      final entry = _parseHistoryEntry(Map<String, dynamic>.from(r));
+      if (entry != null) entries.add(entry);
+    }
+    return entries;
+  }
+
   // ---------------------------------------------------------------------------
   // Genres
   // ---------------------------------------------------------------------------
 
   /// [key]: '' = home, 'p:<seriesId>' = video player, else a series id.
-  Future<List<SponsorModel>> fetchSponsors({String? key}) async {
-    try {
+  Future<ApiResult<List<SponsorModel>>> fetchSponsors({String? key}) {
+    return apiGuard(() async {
       final k = key ?? '';
       final isPlayer = k.startsWith('p:');
       final isPromo = k.startsWith('promo:');
@@ -226,63 +245,58 @@ class DramaService {
         if (isOverlay && oParts.length > 1) 'episodeNumber': oParts[1],
       });
       final raw = data['sponsors'];
-      if (raw is! List) return [];
+      if (raw is! List) return <SponsorModel>[];
       return raw
           .whereType<Map>()
           .map((e) => SponsorModel.fromJson(Map<String, dynamic>.from(e)))
           .toList();
-    } catch (_) {
-      return [];
-    }
+    });
   }
 
   /// What the catalogue can answer: the countries, years and genres that
   /// actually exist in it. Used by the first-run interest picker and by any
   /// filter UI, so neither ever offers a value with nothing behind it.
-  Future<CatalogueFacets> fetchCatalogueFacets() async {
-    try {
+  Future<ApiResult<CatalogueFacets>> fetchCatalogueFacets() {
+    return apiGuard(() async {
       final data = await _api.get('/catalogue/facets');
       return CatalogueFacets.fromJson(data);
-    } catch (_) {
-      return const CatalogueFacets(countries: [], years: [], genres: []);
-    }
+    });
   }
 
-  Future<List<GenreModel>> fetchGenres() async {
-    try {
+  Future<ApiResult<List<GenreModel>>> fetchGenres() {
+    return apiGuard(() async {
       final data = await _api.get('/categories');
       final raw = data['genres'];
-      if (raw is! List) return [];
+      if (raw is! List) return <GenreModel>[];
       return raw
           .whereType<Map>()
           .map((e) => GenreModel.fromJson(Map<String, dynamic>.from(e)))
           .toList();
-    } catch (_) {
-      return [];
-    }
+    });
   }
 
   // ---------------------------------------------------------------------------
   // Series
   // ---------------------------------------------------------------------------
 
-  Future<List<SeriesModel>> fetchSeriesByGenre(String genreId,
-      {int limit = 60, String? sort}) async {
-    try {
+  Future<ApiResult<List<SeriesModel>>> fetchSeriesByGenre(String genreId,
+      {int limit = 60, String? sort}) {
+    return apiGuard(() async {
       final data = await _api.get(
         '/genres/$genreId/series',
-        query: {'limit': limit, if (sort != null && sort.isNotEmpty) 'sort': sort},
+        query: {
+          'limit': limit,
+          if (sort != null && sort.isNotEmpty) 'sort': sort
+        },
       );
       return _parseSeriesList(data['series']);
-    } catch (_) {
-      return [];
-    }
+    });
   }
 
   /// Discover tab lists: Popular / New / Ranking.
-  Future<List<SeriesModel>> fetchDiscover(DiscoverFilter filter,
-      {int limit = 60}) async {
-    try {
+  Future<ApiResult<List<SeriesModel>>> fetchDiscover(DiscoverFilter filter,
+      {int limit = 60}) {
+    return apiGuard(() async {
       final filterName = switch (filter) {
         DiscoverFilter.popular || DiscoverFilter.categories => 'popular',
         DiscoverFilter.latest => 'latest',
@@ -293,17 +307,15 @@ class DramaService {
         query: {'filter': filterName, 'limit': limit},
       );
       return _parseSeriesList(data['series']);
-    } catch (_) {
-      return [];
-    }
+    });
   }
 
   /// One page of the Discover lists. The catalogue holds over a thousand
   /// series and the server caps a page at 100, so the tabs page through it
   /// with offset/total/hasMore instead of showing only the first 100 forever.
-  Future<DiscoverPage> fetchDiscoverPage(DiscoverFilter filter,
-      {int limit = 60, int offset = 0}) async {
-    try {
+  Future<ApiResult<DiscoverPage>> fetchDiscoverPage(DiscoverFilter filter,
+      {int limit = 60, int offset = 0}) {
+    return apiGuard(() async {
       final filterName = switch (filter) {
         DiscoverFilter.popular || DiscoverFilter.categories => 'popular',
         DiscoverFilter.latest => 'latest',
@@ -318,44 +330,41 @@ class DramaService {
       final hasMore = data['hasMore'] == true ||
           (items.isNotEmpty && offset + items.length < total);
       return DiscoverPage(items: items, total: total, hasMore: hasMore);
-    } catch (_) {
-      return const DiscoverPage(items: [], total: 0, hasMore: false);
-    }
+    });
   }
 
   /// A curated "For You" feed for the Shorts tab.
-  Future<List<SeriesModel>> fetchForYou({int limit = 40}) async {
-    try {
+  Future<ApiResult<List<SeriesModel>>> fetchForYou({int limit = 40}) {
+    return apiGuard(() async {
       final data = await _api.get('/for-you', query: {'limit': limit});
       return _parseSeriesList(data['series']);
-    } catch (_) {
-      return [];
-    }
+    });
   }
 
   /// Round 4: one page of the vertical Shorts feed (GET /shorts, cursor
-  /// pagination). An empty page on any failure — the tab shows its empty
-  /// state instead of an error.
-  Future<ShortsPage> fetchShorts({String? cursor, int limit = 20}) async {
-    try {
+  /// pagination). A failed page is an [ApiFailure] — the tab renders its
+  /// error state instead of mistaking the failure for an empty feed.
+  Future<ApiResult<ShortsPage>> fetchShorts({String? cursor, int limit = 20}) {
+    return apiGuard(() async {
       final data = await _api.get('/shorts', query: {
         'limit': limit,
         if (cursor != null) 'cursor': cursor,
       });
       return parseShortsPage(data);
-    } catch (_) {
-      return const ShortsPage(items: []);
-    }
+    });
   }
 
   /// One search response: the ranked series, the suggestion labels for the
   /// query box, and the sort the server actually applied (it falls back to
   /// relevance when a sort is not enabled in the dashboard).
-  Future<SearchPage> searchSeries(String query,
-      {int limit = 40, String sort = 'relevance'}) async {
+  Future<ApiResult<SearchPage>> searchSeries(String query,
+      {int limit = 40, String sort = 'relevance'}) {
     final q = query.trim();
-    if (q.isEmpty) return const SearchPage(series: [], suggestions: []);
-    try {
+    if (q.isEmpty) {
+      return Future.value(
+          const ApiSuccess(SearchPage(series: [], suggestions: [])));
+    }
+    return apiGuard(() async {
       final data = await _api.get(
         '/search',
         query: {'q': q, 'limit': limit, 'sort': sort},
@@ -366,21 +375,19 @@ class DramaService {
         suggestions: sug is List ? sug.map((e) => '$e').toList() : const [],
         sort: '${data['sort'] ?? sort}',
       );
-    } catch (_) {
-      rethrow;
-    }
+    });
   }
 
   // ---------------------------------------------------------------------------
   // Home feed
   // ---------------------------------------------------------------------------
 
-  Future<List<HomeSectionModel>> fetchHomeSections(
-      {String locale = 'en'}) async {
-    try {
+  Future<ApiResult<List<HomeSectionModel>>> fetchHomeSections(
+      {String locale = 'en'}) {
+    return apiGuard(() async {
       final data = await _api.get('/home', query: {'locale': locale});
       final sections = data['sections'];
-      if (sections is! List) return [];
+      if (sections is! List) return <HomeSectionModel>[];
 
       return sections
           .whereType<Map>()
@@ -391,47 +398,43 @@ class DramaService {
           })
           .where((s) => !s.isEmpty)
           .toList();
-    } catch (_) {
-      return [];
-    }
+    });
   }
 
   // ---------------------------------------------------------------------------
   // Episodes
   // ---------------------------------------------------------------------------
 
-  Future<List<EpisodeModel>> fetchEpisodes(String seriesId) async {
-    try {
+  Future<ApiResult<List<EpisodeModel>>> fetchEpisodes(String seriesId) {
+    return apiGuard(() async {
       final data = await _api.get('/series/$seriesId/episodes');
       return _parseEpisodeList(data['episodes']);
-    } catch (_) {
-      return [];
-    }
+    });
   }
 
   /// Derives seasons from the series episode list (no dedicated seasons endpoint).
-  Future<List<SeasonModel>> fetchSeasons(String seriesId) async {
-    try {
-      final episodes = await fetchEpisodes(seriesId);
-      return _seasonsFromEpisodes(seriesId, episodes);
-    } catch (_) {
-      return [];
-    }
+  Future<ApiResult<List<SeasonModel>>> fetchSeasons(String seriesId) async {
+    final res = await fetchEpisodes(seriesId);
+    return res.map((episodes) => _seasonsFromEpisodes(seriesId, episodes));
   }
 
   /// Finds [episodeId] in the episodes list for [seriesId] when provided.
-  Future<EpisodeModel?> fetchEpisode(
+  /// A success with a null value means the episode is not in the list;
+  /// a failure means the list itself could not be loaded.
+  Future<ApiResult<EpisodeModel?>> fetchEpisode(
     String episodeId, {
     String? seriesId,
   }) async {
-    try {
-      if (seriesId == null || seriesId.isEmpty) return null;
-      final episodes = await fetchEpisodes(seriesId);
+    if (seriesId == null || seriesId.isEmpty) {
+      return const ApiSuccess(null);
+    }
+    final res = await fetchEpisodes(seriesId);
+    return res.map((episodes) {
       for (final e in episodes) {
         if (e.id == episodeId) return e;
       }
-    } catch (_) {}
-    return null;
+      return null;
+    });
   }
 
   /// Fetches the playable stream URL for an episode in [lang] (null = original
@@ -465,14 +468,16 @@ class DramaService {
   // Series detail
   // ---------------------------------------------------------------------------
 
-  Future<SeriesDetailData?> fetchSeriesDetail(String seriesId) async {
-    try {
+  Future<ApiResult<SeriesDetailData?>> fetchSeriesDetail(String seriesId) {
+    return apiGuard(() async {
       final detail = await _api.get('/series/$seriesId');
       final seriesRaw = detail['series'];
       if (seriesRaw is! Map) return null;
       final series = SeriesModel.fromJson(Map<String, dynamic>.from(seriesRaw));
 
-      final episodes = await fetchEpisodes(seriesId);
+      // A failed episode load fails the detail: half a detail screen is
+      // worse than an honest error state with a retry.
+      final episodes = (await fetchEpisodes(seriesId)).requireValue;
       final seasons = _seasonsFromEpisodes(seriesId, episodes);
       final cast = _parseCastList(detail['cast']);
       final related = _parseSeriesList(detail['related']);
@@ -489,14 +494,13 @@ class DramaService {
         resumeEpisodeNumber: (detail['resumeEpisodeNumber'] as num?)?.toInt(),
         resumeEpisodeId: detail['resumeEpisodeId'] as String?,
       );
-    } catch (_) {
-      return null;
-    }
+    });
   }
 
-  /// Like / unlike a series. Returns the new like count (or null on failure).
-  Future<int?> toggleLike(String seriesId, bool like) async {
-    try {
+  /// Like / unlike a series. Returns the new like count; a success with a
+  /// null value means the server answered without confirming the like.
+  Future<ApiResult<int?>> toggleLike(String seriesId, bool like) {
+    return apiGuard(() async {
       final data = await _api.post(
         '/series/$seriesId/like',
         data: {'like': like},
@@ -504,122 +508,96 @@ class DramaService {
       if (data['success'] == true) {
         return (data['likeCount'] as num?)?.toInt();
       }
-    } catch (_) {}
-    return null;
+      return null;
+    });
   }
 
   // ---------------------------------------------------------------------------
   // My List (favorites) + follow
   // ---------------------------------------------------------------------------
 
-  Future<List<SeriesModel>> fetchFavorites() async {
-    try {
+  Future<ApiResult<List<SeriesModel>>> fetchFavorites() {
+    return apiGuard(() async {
       final data = await _api.get('/me/library/my-list');
       return _parseSeriesList(data['series']);
-    } catch (_) {
-      return [];
-    }
+    });
   }
 
-  Future<bool> toggleFavorite(String seriesId, bool add) async {
-    try {
+  Future<ApiResult<bool>> toggleFavorite(String seriesId, bool add) {
+    return apiGuard(() async {
       final data = await _api.post(
         '/series/$seriesId/favorite',
         data: {'add': add},
       );
       if (data['success'] == true) return add;
-    } catch (_) {}
-    return false;
+      return false;
+    });
   }
 
-  Future<bool> toggleFollow(String seriesId, bool follow) async {
-    try {
+  Future<ApiResult<bool>> toggleFollow(String seriesId, bool follow) {
+    return apiGuard(() async {
       final data = await _api.post(
         '/series/$seriesId/follow',
         data: {'follow': follow},
       );
       if (data['success'] == true) return follow;
-    } catch (_) {}
-    return false;
+      return false;
+    });
   }
 
   // ---------------------------------------------------------------------------
   // Watch history / continue watching
   // ---------------------------------------------------------------------------
 
-  Future<List<WatchHistoryEntry>> fetchWatchHistory({int limit = 40}) async {
-    try {
+  Future<ApiResult<List<WatchHistoryEntry>>> fetchWatchHistory(
+      {int limit = 40}) {
+    return apiGuard(() async {
       final data = await _api.get(
         '/me/library/history',
         query: {'limit': limit},
       );
-      final history = data['history'];
-      if (history is! List) return [];
-      final entries = <WatchHistoryEntry>[];
-      for (final r in history) {
-        if (r is! Map) continue;
-        final entry = _parseHistoryEntry(Map<String, dynamic>.from(r));
-        if (entry != null) entries.add(entry);
-      }
-      return entries;
-    } catch (_) {
-      return [];
-    }
+      return _parseHistoryList(data['history']);
+    });
   }
 
-  Future<List<WatchHistoryEntry>> fetchContinueWatching(
-      {int limit = 12}) async {
-    try {
+  Future<ApiResult<List<WatchHistoryEntry>>> fetchContinueWatching(
+      {int limit = 12}) {
+    return apiGuard(() async {
       final data = await _api.get(
         '/me/library/continue',
         query: {'limit': limit},
       );
-      final history = data['history'];
-      if (history is! List) return [];
-      final entries = <WatchHistoryEntry>[];
-      for (final r in history) {
-        if (r is! Map) continue;
-        final entry = _parseHistoryEntry(Map<String, dynamic>.from(r));
-        if (entry != null) entries.add(entry);
-      }
-      return entries;
-    } catch (_) {
-      return [];
-    }
+      return _parseHistoryList(data['history']);
+    });
   }
 
   /// Per-episode progress for one series (round 2, S5): watched checkmarks
-  /// and per-episode resume positions. Empty on any failure — callers fall
-  /// back to the one-row-per-series history.
-  Future<List<EpisodeProgress>> fetchSeriesEpisodeProgress(
-      String seriesId) async {
-    try {
+  /// and per-episode resume positions. A failure is an [ApiFailure] —
+  /// callers that fall back to the one-row-per-series history do so
+  /// deliberately, at the call site.
+  Future<ApiResult<List<EpisodeProgress>>> fetchSeriesEpisodeProgress(
+      String seriesId) {
+    return apiGuard(() async {
       final data = await _api.get('/me/library/history/series/$seriesId');
       final rows = data['episodes'];
-      if (rows is! List) return [];
+      if (rows is! List) return <EpisodeProgress>[];
       return rows
           .whereType<Map>()
           .map((r) => EpisodeProgress.fromJson(Map<String, dynamic>.from(r)))
           .where((p) => p.episodeId.isNotEmpty)
           .toList();
-    } catch (_) {
-      return [];
-    }
+    });
   }
 
-  /// Posts one watch-progress record. Returns true when the server
-  /// accepted it. F2: the player queues and retries checkpoints, so it
-  /// needs to know whether the post landed — failures are still swallowed
-  /// here (best-effort), they are just no longer invisible to the caller.
-  Future<bool> recordWatch({
+  Future<ApiResult<void>> recordWatch({
     required String seriesId,
     String? episodeId,
     required int episodeNumber,
     int positionSeconds = 0,
     int durationSeconds = 0,
     bool completed = false,
-  }) async {
-    try {
+  }) {
+    return apiGuard(() async {
       await _api.post('/me/watch-history', data: {
         'seriesId': seriesId,
         'episodeId': episodeId,
@@ -628,33 +606,28 @@ class DramaService {
         'durationSeconds': durationSeconds,
         'completed': completed,
       });
-      return true;
-    } catch (_) {
-      return false; /* best-effort */
-    }
+    });
   }
 
-  Future<void> incrementView(String type, String id) async {
-    try {
+  Future<ApiResult<void>> incrementView(String type, String id) {
+    return apiGuard(() async {
       await _api.post('/content/view', data: {'type': type, 'id': id});
-    } catch (_) {/* best-effort */}
+    });
   }
 
   // ---------------------------------------------------------------------------
   // Coins & rewards
   // ---------------------------------------------------------------------------
 
-  Future<int> fetchCoinBalance() async {
-    try {
+  Future<ApiResult<int>> fetchCoinBalance() {
+    return apiGuard(() async {
       final data = await _api.get('/me/coins');
       return (data['balance'] as num?)?.toInt() ?? 0;
-    } catch (_) {
-      return 0;
-    }
+    });
   }
 
-  Future<RewardsState> fetchRewardsState() async {
-    try {
+  Future<ApiResult<RewardsState>> fetchRewardsState() {
+    return apiGuard(() async {
       final data = await _api.get('/rewards');
       final daysRaw = data['days'];
       final tasksRaw = data['tasks'];
@@ -749,38 +722,38 @@ class DramaService {
             : null,
         hasReferred: (data['hasReferred'] as bool?) ?? false,
       );
-    } catch (_) {
-      return const RewardsState();
-    }
+    });
   }
 
-  /// Returns coins awarded, or null on failure / already claimed.
-  Future<int?> claimDailyCheckin() async {
-    try {
+  /// Returns coins awarded; a success with a null value means the claim
+  /// was refused (already claimed / not eligible), a failure means the
+  /// call itself did not get through.
+  Future<ApiResult<int?>> claimDailyCheckin() {
+    return apiGuard(() async {
       final data = await _api.post('/rewards/checkin');
       if (data['success'] == true) {
         return (data['coins'] as num?)?.toInt();
       }
-    } catch (_) {}
-    return null;
+      return null;
+    });
   }
 
-  /// Credits coins after a rewarded ad. Returns the coins granted, or null if
-  /// the daily limit was hit or the call failed.
-  Future<int?> claimAdReward(int amount) async {
-    try {
+  /// Credits coins after a rewarded ad. Returns the coins granted, or a
+  /// successful null if the daily limit was hit.
+  Future<ApiResult<int?>> claimAdReward(int amount) {
+    return apiGuard(() async {
       final data = await _api.post('/rewards/ad', data: {'amount': amount});
       if (data['success'] == true) {
         return (data['coins'] as num?)?.toInt();
       }
-    } catch (_) {}
-    return null;
+      return null;
+    });
   }
 
-  /// A tapped lantern. Returns {coins, balance} when a coin was granted, or
-  /// null when the daily lantern cap is reached or the call failed.
-  Future<({int coins, int balance})?> claimLanternCoin() async {
-    try {
+  /// A tapped lantern. Returns {coins, balance} when a coin was granted,
+  /// or a successful null when the daily lantern cap is reached.
+  Future<ApiResult<({int coins, int balance})?>> claimLanternCoin() {
+    return apiGuard(() async {
       final data = await _api.post('/rewards/lantern');
       if (data['success'] == true) {
         return (
@@ -788,15 +761,17 @@ class DramaService {
           balance: (data['balance'] as num?)?.toInt() ?? 0
         );
       }
-    } catch (_) {}
-    return null;
+      return null;
+    });
   }
 
-  /// Coin bubble payout, idempotent per [sourceId]. Returns null on failure
-  /// (the caller retries); [duplicate] is true for a replayed bubble.
-  Future<({int coins, int balance, bool duplicate})?> claimBubbleCoins(
-      {required String sourceId, required int points}) async {
-    try {
+  /// Coin bubble payout, idempotent per [sourceId]. A successful null
+  /// means no grant; a failure means the caller should retry (the bubble
+  /// layer keys its retry on exactly this distinction).
+  /// [duplicate] is true for a replayed bubble.
+  Future<ApiResult<({int coins, int balance, bool duplicate})?>>
+      claimBubbleCoins({required String sourceId, required int points}) {
+    return apiGuard(() async {
       final data = await _api.post('/rewards/bubble',
           data: {'sourceId': sourceId, 'points': points});
       if (data['success'] == true) {
@@ -806,18 +781,18 @@ class DramaService {
           duplicate: data['duplicate'] == true
         );
       }
-    } catch (_) {}
-    return null;
+      return null;
+    });
   }
 
-  Future<int?> completeRewardTask(String slug) async {
-    try {
+  Future<ApiResult<int?>> completeRewardTask(String slug) {
+    return apiGuard(() async {
       final data = await _api.post('/rewards/tasks/$slug/complete');
       if (data['success'] == true) {
         return (data['coins'] as num?)?.toInt();
       }
-    } catch (_) {}
-    return null;
+      return null;
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -826,135 +801,157 @@ class DramaService {
 
   /// Spin the rewards wheel. The server decides the outcome — the returned
   /// [WheelSpinResult.segmentIndex] is where the client animation must land.
-  /// Returns null on failure (no spins left, insufficient coins, network).
-  Future<WheelSpinResult?> spinWheel() async {
-    try {
+  /// A successful null means the spin was refused (no spins left,
+  /// insufficient coins); a failure means the call did not get through.
+  Future<ApiResult<WheelSpinResult?>> spinWheel() {
+    return apiGuard(() async {
       final data = await _api.post('/rewards/wheel/spin');
       if (data['success'] == true) {
         return WheelSpinResult.fromJson(data);
       }
-    } catch (_) {}
-    return null;
+      return null;
+    });
   }
 
-  /// Claim an unlocked treasure chest. Returns coins awarded, or null.
-  Future<int?> claimChest(String id) async {
-    try {
+  /// Claim an unlocked treasure chest. Returns coins awarded, or a
+  /// successful null when the claim was refused.
+  Future<ApiResult<int?>> claimChest(String id) {
+    return apiGuard(() async {
       final data = await _api.post('/rewards/chests/$id/claim');
       if (data['success'] == true) {
         return (data['coins'] as num?)?.toInt();
       }
-    } catch (_) {}
-    return null;
+      return null;
+    });
   }
 
-  /// Claim coins earned from today's watch time. Returns coins, or null.
-  Future<int?> claimWatchTime() async {
-    try {
+  /// Claim coins earned from today's watch time. Returns coins, or a
+  /// successful null when there was nothing to claim.
+  Future<ApiResult<int?>> claimWatchTime() {
+    return apiGuard(() async {
       final data = await _api.post('/rewards/watch-time/claim');
       if (data['success'] == true) {
         return (data['coins'] as num?)?.toInt();
       }
-    } catch (_) {}
-    return null;
+      return null;
+    });
   }
 
-  /// Claim a completed daily mission. Returns coins awarded, or null.
-  Future<int?> claimMission(String slug) async {
-    try {
+  /// Claim a completed daily mission. Returns coins awarded, or a
+  /// successful null when the claim was refused.
+  Future<ApiResult<int?>> claimMission(String slug) {
+    return apiGuard(() async {
       final data = await _api.post('/rewards/missions/$slug/claim');
       if (data['success'] == true) {
         return (data['coins'] as num?)?.toInt();
       }
-    } catch (_) {}
-    return null;
+      return null;
+    });
   }
 
-  /// Apply someone else's referral code. Returns the bonus coins, or null.
-  Future<int?> applyReferral(String code) async {
+  /// Apply someone else's referral code. Returns the bonus coins, or a
+  /// successful null when the code was refused (or empty — no call made).
+  Future<ApiResult<int?>> applyReferral(String code) {
     final trimmed = code.trim();
-    if (trimmed.isEmpty) return null;
-    try {
+    if (trimmed.isEmpty) return Future.value(const ApiSuccess(null));
+    return apiGuard(() async {
       final data = await _api.post('/auth/referral', data: {'code': trimmed});
       if (data['success'] == true) {
         return (data['coins'] as num?)?.toInt();
       }
-    } catch (_) {}
-    return null;
+      return null;
+    });
   }
 
   /// Fire-and-forget share ping so the server can credit share missions.
-  Future<void> shareSeries(String seriesId) async {
-    try {
+  /// The outcome is an [ApiResult] like everything else; callers that
+  /// fire-and-forget simply do not await it.
+  Future<ApiResult<void>> shareSeries(String seriesId) {
+    return apiGuard(() async {
       await _api.post('/content/share', data: {'seriesId': seriesId});
-    } catch (_) {/* best-effort */}
+    });
   }
 
   /// Companion accessory purchase: debits the one real balance.
-  /// Returns {success, balance} or {success:false, code:INSUFFICIENT_COINS}.
-  Future<Map<String, dynamic>> purchaseAccessory(String itemId, int cost) async {
-    try {
+  /// On success the raw result map ({success, balance} on a grant). A
+  /// refusal the server *answered* (e.g. INSUFFICIENT_COINS) arrives as an
+  /// [ApiFailure] whose [ApiError] carries the server code and message —
+  /// the same details the old failure map carried.
+  Future<ApiResult<Map<String, dynamic>>> purchaseAccessory(
+      String itemId, int cost) {
+    return apiGuard(() async {
       return await _api.post('/accessories/purchase',
           data: {'itemId': itemId, 'cost': cost});
-    } on ApiException catch (e) {
-      return {'success': false, 'code': e.code, 'message': e.message};
-    } catch (_) {
-      return {'success': false, 'message': 'error'};
-    }
+    });
   }
 
-  /// Attempt to unlock an episode with coins. Returns the unlock result map.
-  Future<Map<String, dynamic>> unlockEpisode(String episodeId) async {
-    try {
-      final data = await _api.post('/episodes/$episodeId/unlock');
-      return data;
-    } on ApiException catch (e) {
-      return {'success': false, 'code': e.code, 'message': e.message};
-    } catch (_) {
-      return {'success': false, 'message': 'error'};
-    }
+  /// Attempt to unlock an episode with coins. On success, the unlock
+  /// result map. A server refusal arrives as an [ApiFailure] whose
+  /// [ApiError] carries the server code and message.
+  Future<ApiResult<Map<String, dynamic>>> unlockEpisode(String episodeId) {
+    return apiGuard(() async {
+      return await _api.post('/episodes/$episodeId/unlock');
+    });
   }
 
   // ---------------------------------------------------------------------------
   // Notifications
   // ---------------------------------------------------------------------------
 
-  Future<int> fetchUnreadNotificationCount() async {
-    try {
+  Future<ApiResult<int>> fetchUnreadNotificationCount() {
+    return apiGuard(() async {
       final data = await _api.get('/notifications');
       return (data['unread'] as num?)?.toInt() ?? 0;
-    } catch (_) {
-      return 0;
-    }
+    });
   }
 
-  Future<List<UserNotificationModel>> fetchNotifications() async {
-    try {
+  Future<ApiResult<List<UserNotificationModel>>> fetchNotifications() {
+    return apiGuard(() async {
       final data = await _api.get('/notifications');
       final items = data['items'];
-      if (items is! List) return [];
+      if (items is! List) return <UserNotificationModel>[];
       return items
           .whereType<Map>()
           .map((e) => _notificationFromJson(Map<String, dynamic>.from(e)))
           .toList();
-    } catch (_) {
-      return [];
-    }
+    });
   }
 
-  Future<void> markNotificationRead(String id) async {
-    try {
+  Future<ApiResult<void>> markNotificationRead(String id) {
+    return apiGuard(() async {
       await _api.post('/notifications/read', data: {
         'ids': [id],
       });
-    } catch (_) {/* best-effort */}
+    });
   }
 
-  Future<void> markAllNotificationsRead() async {
-    try {
+  Future<ApiResult<void>> markAllNotificationsRead() {
+    return apiGuard(() async {
       await _api.post('/notifications/read');
-    } catch (_) {/* best-effort */}
+    });
   }
+  /// Removes ONE series from the watch history — its shelf row and, server
+  /// side, its per-episode progress. Returns false on any failure so the
+  /// caller can restore the item and say so.
+  Future<bool> removeWatchHistoryEntry(String seriesId) async {
+    try {
+      final data = await _api.delete('/me/library/history/$seriesId');
+      return data['success'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Clears the WHOLE watch history. Returns false on any failure.
+  Future<bool> clearWatchHistory() async {
+    try {
+      final data = await _api.delete('/me/library/history');
+      return data['success'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
 }
 
 /// One page of a paged Discover list (see DramaService.fetchDiscoverPage).
@@ -965,4 +962,5 @@ class DiscoverPage {
 
   const DiscoverPage(
       {required this.items, required this.total, required this.hasMore});
+
 }

@@ -3,7 +3,7 @@ import '../../core/hero_config.dart';
 import '../../services/hero/share_service.dart';
 import '../../services/hero/hero_events.dart';
 import '../../core/zt.dart';
-import '../../core/qa_autopilot.dart';
+import '../../qa/qa_autopilot.dart';
 import '../../services/engagement.dart';
 import 'daily_hub.dart';
 import 'drama_navigation.dart';
@@ -16,7 +16,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../services/level_service.dart';
 import '../../services/arena/arena_watch_clock.dart';
-import '../../widgets/character_peek.dart';
+import '../character/widgets/character_peek.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart';
@@ -37,13 +37,13 @@ import '../../services/content_protection_service.dart';
 import '../../services/haptics_service.dart';
 import '../../services/luxury_settings_service.dart';
 import '../../services/player_tutorial.dart';
-import '../../services/wakelock_service.dart';
+import '../../services/system/wakelock_service.dart';
 import '../../services/drama/drama_entitlement_service.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/drama/series_suggestion.dart';
 import '../../services/drama/playback_service.dart';
-import '../../services/audio_service.dart';
-import '../../services/user_provider.dart';
+import '../../services/media/audio_service.dart';
+import '../../providers/app/user_provider.dart';
 import '../../widgets/header_glass_chip.dart';
 import '../../widgets/tile_image.dart';
 import '../../services/coin_bubble.dart';
@@ -58,7 +58,7 @@ import 'widgets/player/edge_hud.dart';
 import 'widgets/player/lock_overlay.dart';
 import 'widgets/player/player_platform_service.dart';
 import 'widgets/player/seek_ripple.dart';
-import '../../services/character_lines.dart';
+import '../../services/character/character_lines.dart';
 import 'widgets/blur_overlay.dart';
 import 'widgets/sponsor_strip.dart';
 import '../../widgets/gold_seal.dart';
@@ -66,7 +66,7 @@ import 'widgets/sponsor_watermark.dart';
 import '../../services/episode_ads.dart';
 import 'widgets/player_tutorial_overlay.dart';
 import '../../theme/world_theme.dart';
-import '../../services/character_service.dart';
+import '../../services/character/character_service.dart';
 import '../../services/missions/watch_log.dart';
 
 /// Worlds mode (a character is active): [world]. Classic: the fixed [classic]
@@ -147,6 +147,17 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   /// buffering overlay so a stall is a visible state, not a frozen frame.
   bool _bufferingNow = false;
 
+  /// T1 repair: playback was deliberately paused — by the viewer via the
+  /// centre play/pause control, or by the lifecycle handler when the app
+  /// left the foreground. A pause during buffering leaves
+  /// [VideoPlayerValue.isBuffering] latched true over a frozen position,
+  /// which the stall detector in [_healthTick] otherwise reads as a dead
+  /// stream and answers with the recovery overlay. While this is set the
+  /// stall clock is held reset. Cleared at every play-intent point: the
+  /// centre control's play tap, the resume banner's Restart, the Replay
+  /// button, and every fresh [_load] (episode change / retry).
+  bool _userPaused = false;
+
   /// Last position the controller actually reported. Kept independently of
   /// the controller so progress/recovery still know where the viewer was
   /// after the controller errors out or is disposed.
@@ -167,6 +178,17 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   _Checkpoint? _pendingCheckpoint;
   Future<void> _checkpointChain = Future<void>.value();
   bool _checkpointInFlight = false;
+
+  /// T1 repair: jobs currently sitting in [_checkpointChain]. Records
+  /// compare by value, so this set is what guarantees a checkpoint is
+  /// enqueued exactly once: [_checkpointInFlight] alone cannot, because
+  /// it is only set when the chain callback actually runs — two
+  /// _retryPendingCheckpoint calls in the same event-loop turn (health
+  /// tick + lifecycle resumed) both used to pass the check and append
+  /// the same job twice. A job leaves the set when its run finishes
+  /// (success or failure), so a failed job can be enqueued again by the
+  /// next retry.
+  final Set<_Checkpoint> _enqueuedCheckpoints = <_Checkpoint>{};
 
   // --- Round 5 (luxury) state ------------------------------------------------
   /// Smart-back gate: PopScope only lets a pop through once the smart
@@ -436,8 +458,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
 
   Future<void> _loadMyListState() async {
     try {
-      final detail =
-          await DramaService.instance.fetchSeriesDetail(widget.series.id);
+      final detail = (await DramaService.instance
+              .fetchSeriesDetail(widget.series.id))
+          .requireValue;
       if (!mounted || detail == null) return;
       setState(() => _inMyList = detail.isFavorite);
     } catch (_) {}
@@ -460,7 +483,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
 
   Future<void> _loadHistory() async {
     try {
-      final history = await DramaService.instance.fetchWatchHistory(limit: 100);
+      final history = (await DramaService.instance
+              .fetchWatchHistory(limit: 100))
+          .requireValue;
       if (!mounted) return;
       for (final e in history) {
         if (e.series.id != widget.series.id) continue;
@@ -476,8 +501,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       // S5 (round 2): the history above carries only the LATEST episode per
       // series, so checkmarks/resume could only ever cover one episode.
       // Merge the per-episode progress for this series on top of it.
-      final progress = await DramaService.instance
-          .fetchSeriesEpisodeProgress(widget.series.id);
+      final progress = (await DramaService.instance
+              .fetchSeriesEpisodeProgress(widget.series.id))
+          .requireValue;
       if (!mounted) return;
       for (final p in progress) {
         if (p.completed) {
@@ -519,6 +545,10 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         state == AppLifecycleState.inactive) {
       final c = _controller;
       if (c != null && c.value.isInitialized && c.value.isPlaying) {
+        // T1 repair: this is a deliberate pause (the viewer left the
+        // app); the stall watchdog must not read a latched buffering
+        // state as a dead stream while nobody is watching.
+        _userPaused = true;
         c.pause();
       }
     }
@@ -565,6 +595,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     _lastPosition = Duration.zero;
     _stallSinceMs = 0;
     _stallLastPosMs = -1;
+    _userPaused = false; // T1 repair: a fresh load is a fresh play intent
     _lastCheckpointPosSec = -1;
     _lastCheckpointAtMs = 0;
     _showResumeBanner = false;
@@ -1083,7 +1114,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     if (!fresh || !mounted) return;
     await LevelService().recordSeriesFinished();
     try {
-      final gs = await DramaService.instance.fetchGenres();
+      final gs =
+          (await DramaService.instance.fetchGenres()).requireValue;
       await QuestStore.onSeriesFinished(widget.series.genreName,
           [for (final g in gs) g.name], DateTime.now());
     } catch (_) {}
@@ -1108,8 +1140,10 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     if (!mounted || _nextOfferShown) return;
     final genreId = widget.series.genreId;
     if (genreId == null || genreId.isEmpty) return;
-    final list = await DramaService.instance
-        .fetchSeriesByGenre(genreId, limit: 20, sort: 'views');
+    // Next-series offer: a failed genre list simply makes no offer.
+    final list = (await DramaService.instance
+            .fetchSeriesByGenre(genreId, limit: 20, sort: 'views'))
+        .valueOr(const []);
     if (!mounted || list.isEmpty) return;
     final next = pickNextSeries(list, widget.series.id);
     if (next == null) return;
@@ -1426,20 +1460,24 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       }
     }
     _pendingCheckpoint = job;
-    _checkpointChain = _checkpointChain.then((_) => _runCheckpoint(job));
+    // T1 repair: enqueue exactly once — if the identical job is already
+    // sitting in the chain, its queued run posts the same values.
+    if (_enqueuedCheckpoints.add(job)) {
+      _checkpointChain = _checkpointChain.then((_) => _runCheckpoint(job));
+    }
   }
 
   Future<void> _runCheckpoint(_Checkpoint job) async {
     _checkpointInFlight = true;
     try {
-      final ok = await DramaService.instance.recordWatch(
+      final ok = (await DramaService.instance.recordWatch(
         seriesId: widget.series.id,
         episodeId: job.episodeId,
         episodeNumber: job.episodeNumber,
         positionSeconds: job.positionSeconds,
         durationSeconds: job.durationSeconds,
         completed: job.completed,
-      );
+      )).isSuccess;
       if (ok) {
         _lastCheckpointPosSec = job.positionSeconds;
         _lastCheckpointAtMs = DateTime.now().millisecondsSinceEpoch;
@@ -1448,12 +1486,18 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       // On failure the job stays pending; see _retryPendingCheckpoint.
     } finally {
       _checkpointInFlight = false;
+      _enqueuedCheckpoints.remove(job);
     }
   }
 
   void _retryPendingCheckpoint() {
     final pending = _pendingCheckpoint;
     if (pending == null || _checkpointInFlight) return;
+    // T1 repair: if the job is already sitting in the chain — e.g. the
+    // health tick and the lifecycle-resumed call land in the same turn,
+    // before the chain callback runs and sets _checkpointInFlight — do
+    // not append it a second time.
+    if (!_enqueuedCheckpoints.add(pending)) return;
     _checkpointChain = _checkpointChain.then((_) => _runCheckpoint(pending));
   }
 
@@ -1492,15 +1536,24 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     final posMs = c.value.position.inMilliseconds;
     // A stall = the position stops advancing while the stream should be
     // moving: buffering, or "playing" with a frozen decoder. A user pause
-    // (not playing, not buffering) is NOT a stall.
-    final stuck =
-        c.value.isBuffering || (c.value.isPlaying && posMs <= _stallLastPosMs);
-    if (posMs != _stallLastPosMs || !stuck) {
+    // is NOT a stall — including a pause during buffering, which leaves
+    // isBuffering latched true over a frozen position and used to trip
+    // the recovery overlay over a deliberately paused video (T1 repair).
+    // While [_userPaused] the stall clock is held reset, so resuming
+    // starts a fresh stall window.
+    if (_userPaused) {
       _stallLastPosMs = posMs;
       _stallSinceMs = nowMs;
-    } else if (nowMs - _stallSinceMs >= _stallTimeout.inMilliseconds) {
-      _onStreamError('The stream stalled and did not recover.');
-      return;
+    } else {
+      final stuck = c.value.isBuffering ||
+          (c.value.isPlaying && posMs <= _stallLastPosMs);
+      if (posMs != _stallLastPosMs || !stuck) {
+        _stallLastPosMs = posMs;
+        _stallSinceMs = nowMs;
+      } else if (nowMs - _stallSinceMs >= _stallTimeout.inMilliseconds) {
+        _onStreamError('The stream stalled and did not recover.');
+        return;
+      }
     }
     // Periodic checkpoint + retry of a dropped one.
     _retryPendingCheckpoint();
@@ -1519,7 +1572,15 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       _lastPosition = c.value.position;
       unawaited(c.pause().then((_) {}, onError: (_) {}));
     }
-    _queueCheckpoint(force: true);
+    // T1 repair: bank the progress reached — but only if any was
+    // reached. force:true bypasses the posSec <= 0 guard in
+    // _queueCheckpoint, so a stream that errored before playback had
+    // actually started used to fabricate a 0-progress history row for
+    // an episode the viewer never watched. _lastPosition was just
+    // synced from the controller above (and is the fallback
+    // _queueCheckpoint itself reads when the controller is gone), so
+    // it is the right quantity to test.
+    _queueCheckpoint(force: _lastPosition > Duration.zero);
     if (!mounted) return;
     setState(() {
       _streamFailed = true;
@@ -1615,26 +1676,38 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       // Coin unlock
       HeroEvents.unlockAttempt(_current.id.toString(), _current.coinCost);
       final res = await DramaService.instance.unlockEpisode(_current.id);
-      if (res['success'] == true) {
+      // The map shape this flow has always consumed: the server's own map
+      // on success; on failure a map rebuilt from the typed ApiError,
+      // carrying the same code/message the service used to embed.
+      final Map<String, dynamic> resMap = res.fold(
+        onSuccess: (m) => m,
+        onFailure: (e) => {
+          'success': false,
+          if (e.code != null) 'code': e.code,
+          'message': e.message,
+        },
+      );
+      if (resMap['success'] == true) {
         HeroEvents.unlockSuccess(_current.id.toString(), _current.coinCost);
         if (mounted) {
           HapticsService.instance.success();
           showTopToastSuccess(context, 'Episode unlocked');
           context.read<UserProvider>().refreshUserInBackground();
         }
-        final fresh = await DramaService.instance
-            .fetchEpisode(_current.id, seriesId: widget.series.id);
+        final fresh = (await DramaService.instance
+                .fetchEpisode(_current.id, seriesId: widget.series.id))
+            .valueOrNull;
         if (!mounted) return;
         _episodes[_index] = fresh ?? _current.copyWith(isUnlocked: true);
         _invalidateSeriesCaches();
         _load();
-      } else if (res['code'] == 'PREVIOUS_LOCKED') {
+      } else if (resMap['code'] == 'PREVIOUS_LOCKED') {
         if (mounted && _index > 0) _showUnlockPreviousFirst(_episodes[_index - 1]);
-      } else if (res['code'] == 'INSUFFICIENT_COINS') {
+      } else if (resMap['code'] == 'INSUFFICIENT_COINS') {
         // Was a dead-end toast before: now a dialog with the exact
         // shortfall and an "Earn coins" action into the Rewards tab.
         if (mounted) {
-          _showInsufficientCoins(res['message'] as String?);
+          _showInsufficientCoins(resMap['message'] as String?);
         }
       } else {
         if (mounted) showTopToastError(context, 'Could not unlock episode');
@@ -2192,7 +2265,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                           child: Transform.scale(
                             scale: 0.6 + 0.9 * math.sin(t * math.pi / 1.6),
                             child: Icon(Icons.favorite_rounded,
-                                color: _wc(const Color(0xFFFF4D6D), AppTheme.accentBlue), size: 80),
+                                color: _wc(AppTheme.rose, AppTheme.accentBlue), size: 80),
                           ),
                         ),
                       ),
@@ -2338,13 +2411,14 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                           SizedBox(width: 2.w),
                           GestureDetector(
                             onTap: () {
+                              _userPaused = false; // T1 repair: play intent
                               _controller?.seekTo(Duration.zero);
                               _controller?.play();
                               setState(() => _showResumeBanner = false);
                             },
                             child: Text('Restart',
                                 style: TextStyle(
-                                    color: _wc(const Color(0xFFFF4D6D), AppTheme.accentBlue),
+                                    color: _wc(AppTheme.rose, AppTheme.accentBlue),
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800)),
                           ),
@@ -2513,7 +2587,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(vip ? Icons.workspace_premium_rounded : Icons.lock_rounded,
-              color: vip ? const Color(0xFFFFC107) : Colors.white, size: 56),
+              color: vip ? AppTheme.amber : Colors.white, size: 56),
           SizedBox(height: 2.h),
           Text(
             vip ? 'VIP episode' : 'Unlock this episode',
@@ -2534,7 +2608,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
           FilledButton(
             onPressed: _handleUnlock,
             style: FilledButton.styleFrom(
-              backgroundColor: vip ? const Color(0xFFFFB300) : Colors.white,
+              backgroundColor: vip ? AppTheme.amberStrong : Colors.white,
               padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 1.5.h),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30)),
@@ -2581,16 +2655,16 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFFC107).withValues(alpha: 0.5)),
+        border: Border.all(color: AppTheme.amber.withValues(alpha: 0.5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.workspace_premium_rounded,
-                color: Color(0xFFFFC107), size: 18),
+                color: AppTheme.amber, size: 18),
             const SizedBox(width: 6),
-            Text('VIP', style: TextStyle(color: const Color(0xFFFFC107), fontWeight: FontWeight.w800, fontSize: 11.sp)),
+            Text('VIP', style: TextStyle(color: AppTheme.amber, fontWeight: FontWeight.w800, fontSize: 11.sp)),
             const SizedBox(width: 8),
             Text('Free: coins + ads', style: TextStyle(color: Colors.white54, fontSize: 9.sp)),
           ]),
@@ -2612,7 +2686,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 _load();
               }
             },
-            child: const Text('See VIP', style: TextStyle(color: Color(0xFFFFC107))),
+            child: const Text('See VIP', style: TextStyle(color: AppTheme.amber)),
           ),
         ],
       ),
@@ -2739,8 +2813,18 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                       : Icons.play_circle_fill_rounded,
                   color: Colors.white.withValues(alpha: 0.9),
                 ),
-                onPressed: () =>
-                    setState(() => c.value.isPlaying ? c.pause() : c.play()),
+                onPressed: () => setState(() {
+                  // T1 repair: track deliberate pause/resume so the
+                  // stall watchdog never mistakes a user pause during
+                  // buffering for a dead stream.
+                  if (c.value.isPlaying) {
+                    _userPaused = true;
+                    c.pause();
+                  } else {
+                    _userPaused = false;
+                    c.play();
+                  }
+                }),
               ),
             ),
 
@@ -2769,7 +2853,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                       icon: liked
                           ? Icons.favorite_rounded
                           : Icons.favorite_border_rounded,
-                      color: liked ? _wc(const Color(0xFFFF4D6D), AppTheme.accentBlue) : Colors.white,
+                      color: liked ? _wc(AppTheme.rose, AppTheme.accentBlue) : Colors.white,
                       label: '${EpisodeSocial.instance.likeCount(_current.id)}',
                       onTap: _toggleLike,
                     );
@@ -2823,6 +2907,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                     if (_index < _episodes.length - 1) {
                       _playNext();
                     } else {
+                      _userPaused = false; // T1 repair: play intent
                       c?.seekTo(Duration.zero);
                       c?.play();
                     }
@@ -2923,7 +3008,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                               c,
                               allowScrubbing: true,
                               colors: VideoProgressColors(
-                                playedColor: _wc(const Color(0xFFFF5252), AppTheme.accentBlue),
+                                playedColor: _wc(AppTheme.redBright, AppTheme.accentBlue),
                                 bufferedColor: Colors.white30,
                                 backgroundColor: Colors.white24,
                               ),
@@ -3387,15 +3472,17 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                           final add = !_inMyList;
                           setState(() => _inMyList = add);
                           setSheet(() {});
-                          final ok = await DramaService.instance
-                              .toggleFavorite(widget.series.id, add);
+                          final result = (await DramaService.instance
+                                  .toggleFavorite(widget.series.id, add))
+                              .valueOrNull;
                           if (!mounted) return;
-                          // toggleFavorite returns the requested state on
-                          // success; a failed ADD returns false, which is
-                          // distinguishable (a successful remove also
-                          // returns false, so only the add path verifies).
-                          if (add && !ok) {
-                            setState(() => _inMyList = false);
+                          // toggleFavorite returns the resulting state on
+                          // success and null on failure, so a failed REMOVE
+                          // is caught too (it used to show the "Removed"
+                          // success toast and then resurrect). Roll back to
+                          // the pre-tap state on either path.
+                          if (result == null) {
+                            setState(() => _inMyList = !add);
                             setSheet(() {});
                             showTopToastError(
                                 context, 'Could not update My List');
@@ -3432,7 +3519,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                                   '${start + 1}-$rEnd',
                                   style: TextStyle(
                                     color: active
-                                        ? _wc(const Color(0xFFFF4D6D), AppTheme.accentBlue)
+                                        ? _wc(AppTheme.rose, AppTheme.accentBlue)
                                         : Colors.white.withValues(alpha: 0.6),
                                     fontSize: 11.sp,
                                     fontWeight: active
@@ -3493,7 +3580,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
           gradient: const LinearGradient(
-            colors: [Color(0xFFFFD54F), Color(0xFFFFB300)],
+            colors: [AppTheme.goldPale, AppTheme.amberStrong],
           ),
         ),
         child: Row(
@@ -3534,7 +3621,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         decoration: BoxDecoration(
           color: inList
               ? Colors.white.withValues(alpha: 0.12)
-              : _wc(const Color(0xFFFF4D6D), AppTheme.accentBlue),
+              : _wc(AppTheme.rose, AppTheme.accentBlue),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
@@ -3613,7 +3700,7 @@ class _PlayerEpisodeTile extends StatelessWidget {
                     Text(
                       '${episode.coinCost}',
                       style: const TextStyle(
-                          color: Color(0xFFFFC107), fontSize: 8),
+                          color: AppTheme.amber, fontSize: 8),
                     ),
                 ],
               ),
@@ -3642,7 +3729,7 @@ class _PlayerEpisodeTile extends StatelessWidget {
                       : Icons.lock_rounded,
                   size: 12,
                   color: episode.isVipOnly
-                      ? const Color(0xFFFFC107)
+                      ? AppTheme.amber
                       : Colors.white.withValues(alpha: 0.6),
                 ),
               ),
