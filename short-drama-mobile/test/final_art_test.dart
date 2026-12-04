@@ -127,7 +127,7 @@ void main() {
                 borderRadius: BorderRadius.circular(20),
                 child: Stack(fit: StackFit.expand, children: [
                   const ColoredBox(color: Color(0xFFC0392B)),
-                  SceneBackdrop(charId: 'jinlei', now: d),
+                  SceneBackdrop(charId: 'thunder', now: d),
                   const Padding(
                       padding: EdgeInsets.all(20),
                       child: Text('Jin Lei', style: TextStyle(color: Colors.white, fontSize: 20))),
