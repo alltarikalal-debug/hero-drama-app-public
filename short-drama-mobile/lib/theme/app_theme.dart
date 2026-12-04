@@ -183,6 +183,48 @@ class AppTheme {
   static const Color warning = Color(0xFFFF9800);
   static const Color error = Color(0xFFF44336);
 
+  // ── Brand palette tokens (U4) ──
+  // The recurring palette the presentation layer used to re-invent per
+  // screen (501 Color(0x…) literals / 221 distinct hexes before this
+  // pass). Screens reference these tokens; raw Color(0x…) literals belong
+  // only in this file and in per-feature art code (game painters, pack
+  // FX) where a colour is artwork, not brand.
+  // Gold family (coins, rewards, VIP, premium highlights)
+  static const Color brandGold = Color(0xFFE8C65A);
+  static const Color goldBright = Color(0xFFF5C451);
+  static const Color goldSoft = Color(0xFFFFC857);
+  static const Color goldPale = Color(0xFFFFD54F);
+  static const Color goldHighlight = Color(0xFFFFE9A8);
+  static const Color goldPure = Color(0xFFFFD700);
+  static const Color amberStrong = Color(0xFFFFB300);
+  static const Color amber = Color(0xFFFFC107);
+  static const Color orangeDeep = Color(0xFFFF6D00);
+  // Red / pink family (drama crimson, likes, danger)
+  static const Color crimson = Color(0xFFC1121F);
+  static const Color rose = Color(0xFFFF4D6D);
+  static const Color red = Color(0xFFE53935);
+  static const Color redBright = Color(0xFFFF5252);
+  static const Color dangerDeep = Color(0xFFB3261E);
+  // Neutrals and paper
+  static const Color ink = Color(0xFF1A1A1A);
+  static const Color inkSoft = Color(0xFF333333);
+  static const Color inkMute = Color(0xFF3A3A3A);
+  static const Color black = Color(0xFF0A0A0A);
+  static const Color greyText = Color(0xFF909090);
+  static const Color silverText = Color(0xFFB0B0B0);
+  static const Color cream = Color(0xFFF6EEE2);
+  static const Color bronzeDim = Color(0xFFC4AC94);
+  static const Color bronze = Color(0xFF785428);
+  // Dark wine surfaces (cards and scrims over drama art)
+  static const Color wineBlack = Color(0xFF0B0205);
+  static const Color wineDeep = Color(0xFF2A060B);
+  static const Color winePanel = Color(0xFF1E0A0F);
+  static const Color inkViolet = Color(0xFF0F0D13);
+  // Accents shared across games and social surfaces
+  static const Color sky = Color(0xFF7FD6F0);
+  static const Color emerald = Color(0xFF10B981);
+  static const Color white20 = Color(0x33FFFFFF);
+
   // Legacy aliases for backward compatibility
   static Color get primary => primaryRed;
   static Color get secondary => accentPink;

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/hero_config.dart';
 import '../../services/arena/arena_sound.dart';
+import '../../theme/app_theme.dart';
 
 /// The five elements of the Arena fighters. Each pack character owns one.
 enum ArenaElement { fire, ice, lightning, poison, moon }
@@ -311,7 +312,7 @@ class ArenaFx extends ChangeNotifier {
   void cheer({int gain = 3}) {
     if (size.isEmpty) return;
     final at = chest(true);
-    const gold = [Color(0xFFF5C451), Color(0xFFFFE9A8), Color(0xFFFF9F43)];
+    const gold = [AppTheme.goldBright, AppTheme.goldHighlight, Color(0xFFFF9F43)];
     for (var i = 0; i < (reduced ? 14 : 34); i++) {
       _spawn(at.dx + _rnd(-30, 30), at.dy + _rnd(-10, 40), _rnd(-110, 110),
           _rnd(-330, -120), _rnd(0.9, 1.6), _rnd(3, 6),
@@ -333,7 +334,7 @@ class ArenaFx extends ChangeNotifier {
     if (size.isEmpty) return;
     final at = chest(true);
     final p = arenaPaletteOf(meEl);
-    const gold = [Color(0xFFF5C451), Color(0xFFFFE9A8), Color(0xFFFFF6DE)];
+    const gold = [AppTheme.goldBright, AppTheme.goldHighlight, Color(0xFFFFF6DE)];
     _rings.add(_Ring(at.translate(0, 30), gold.first, 110, 0.8, 5));
     _rings.add(_Ring(at.translate(0, 30), p.glow, 70, 0.55, 3));
     _burst(at.translate(0, 20), reduced ? 8 : 30, 90, 300, 0.6, 1.2, 3, 6,
@@ -367,7 +368,7 @@ class ArenaFx extends ChangeNotifier {
     final cols = [
       wp.core,
       wp.glow,
-      const Color(0xFFF5C451),
+      AppTheme.goldBright,
       const Color(0xFFFFFFFF)
     ];
     for (var i = 0; i < (reduced ? 3 : 7); i++) {
@@ -479,8 +480,8 @@ class ArenaFx extends ChangeNotifier {
       if (reduced) return;
       _introLeft = 1.5;
       _showBanner('ROUND $round', 0.85);
-      _rings.add(_Ring(chest(true), const Color(0xFFF5C451), 90, 0.6, 3));
-      _rings.add(_Ring(chest(false), const Color(0xFFF5C451), 90, 0.6, 3));
+      _rings.add(_Ring(chest(true), AppTheme.goldBright, 90, 0.6, 3));
+      _rings.add(_Ring(chest(false), AppTheme.goldBright, 90, 0.6, 3));
       return;
     }
     if (_introLeft <= 0) return;
@@ -818,7 +819,7 @@ class ArenaFx extends ChangeNotifier {
       text: TextSpan(
           text: _bannerText,
           style: TextStyle(
-              color: const Color(0xFFF5C451).withValues(alpha: a),
+              color: AppTheme.goldBright.withValues(alpha: a),
               fontFamily: 'Cinzel',
               fontSize: 42,
               fontWeight: FontWeight.w900,
@@ -837,7 +838,7 @@ class ArenaFx extends ChangeNotifier {
     canvas.drawRect(
         Rect.fromCenter(
             center: Offset.zero, width: s.width * 0.9, height: tp.height + 20),
-        Paint()..color = const Color(0xFF0B0205).withValues(alpha: 0.5 * a));
+        Paint()..color = AppTheme.wineBlack.withValues(alpha: 0.5 * a));
     tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
     canvas.restore();
     tp.dispose();

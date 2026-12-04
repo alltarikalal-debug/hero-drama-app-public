@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../models/drama/series_model.dart';
+import '../../../theme/app_theme.dart';
 
 enum SeriesBadgeKind { trial, newRelease, hot, vip, exclusive, dubbed }
 
@@ -57,19 +58,19 @@ class SeriesBadge extends StatelessWidget {
       case SeriesBadgeKind.newRelease:
         return (
           'NEW',
-          const [Color(0xFF10B981), Color(0xFF059669)],
+          const [AppTheme.emerald, Color(0xFF059669)],
           Colors.white
         );
       case SeriesBadgeKind.hot:
         return (
           'HOT',
-          const [Color(0xFFFF5252), Color(0xFFD32F2F)],
+          const [AppTheme.redBright, Color(0xFFD32F2F)],
           Colors.white
         );
       case SeriesBadgeKind.vip:
         return (
           'VIP',
-          const [Color(0xFFFFD54F), Color(0xFFFFB300)],
+          const [AppTheme.goldPale, AppTheme.amberStrong],
           Colors.black87
         );
       case SeriesBadgeKind.exclusive:

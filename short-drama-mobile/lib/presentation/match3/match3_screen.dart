@@ -9,13 +9,14 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/hero_config.dart';
-import '../../services/audio_service.dart';
+import '../../services/media/audio_service.dart';
 import '../../services/hero/snake_repository.dart';
 import '../../theme/world_theme.dart';
 import '../../widgets/confetti_burst.dart';
 import '../snake/snake_painter.dart' show kSnakeGold, kSnakeGoldDeep, kSnakeCrimson;
 import 'match3_engine.dart';
 import 'match3_fx.dart';
+import '../../theme/app_theme.dart';
 
 /// Match-3 消消乐 v2: animated cascades, special tiles (rocket / bomb /
 /// rainbow firecracker), levels, floating scores, sound and haptics on every
@@ -70,9 +71,9 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
 
   static const _tileColors = [
     Color(0xFFD7263D), // lantern
-    Color(0xFFFFC857), // ingot
+    AppTheme.goldSoft, // ingot
     Color(0xFF2FBF8F), // jade
-    Color(0xFF7FD6F0), // cloud
+    AppTheme.sky, // cloud
     Color(0xFFFF8FB1), // blossom
     Color(0xFF8E44AD), // coin
   ];
@@ -249,10 +250,10 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
       }
       if (step.cleared.isNotEmpty) {
         final n = step.cleared.length;
-        _fx.popup(Offset(sx / n, sy / n), '+${step.gained}', i > 0 ? const Color(0xFF7FD6F0) : kSnakeGold, fontSize: i > 0 ? 20 : 15);
+        _fx.popup(Offset(sx / n, sy / n), '+${step.gained}', i > 0 ? AppTheme.sky : kSnakeGold, fontSize: i > 0 ? 20 : 15);
       }
       if (i > 0) {
-        _fx.popup(Offset(box.width / 2, box.height * 0.3), '${zt('连锁', 'CHAIN')} x${i + 1}!', const Color(0xFFFFC857), fontSize: 26, life: 1.1);
+        _fx.popup(Offset(box.width / 2, box.height * 0.3), '${zt('连锁', 'CHAIN')} x${i + 1}!', AppTheme.goldSoft, fontSize: 26, life: 1.1);
       }
       for (final entry in step.created.entries) {
         _spawned[entry.key] = _fx.time;
@@ -333,7 +334,7 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
       _levelBanner = false;
       _view = [for (final row in _e.grid) List.of(row)];
     });
-    _fx.popup(Offset(_boardBox.width / 2, _boardBox.height * 0.42), '${zt('第', 'LEVEL')} $_level ${zt('关', '')}', const Color(0xFF7FD6F0), fontSize: 30, life: 1.3);
+    _fx.popup(Offset(_boardBox.width / 2, _boardBox.height * 0.42), '${zt('第', 'LEVEL')} $_level ${zt('关', '')}', AppTheme.sky, fontSize: 30, life: 1.3);
   }
 
   Future<void> _finish() async {
@@ -366,7 +367,7 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [WorldTheme.accent?.withValues(alpha: 0.35) ?? const Color(0xFF2A060B), const Color(0xFF0B0205)],
+          colors: [WorldTheme.accent?.withValues(alpha: 0.35) ?? AppTheme.wineDeep, AppTheme.wineBlack],
         ),
       ),
       // The board backdrop is a 9:16 screen frame (red and gold clouds around a
@@ -391,9 +392,9 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
           Row(children: [
             Expanded(child: _chip(zt('得分', 'SCORE'), '${_e.score}', Colors.white)),
             const SizedBox(width: 8),
-            Expanded(child: _chip(zt('步数', 'MOVES'), '${_e.moves}', _e.moves <= 5 ? const Color(0xFFFF5252) : kSnakeGold)),
+            Expanded(child: _chip(zt('步数', 'MOVES'), '${_e.moves}', _e.moves <= 5 ? AppTheme.redBright : kSnakeGold)),
             const SizedBox(width: 8),
-            Expanded(child: _chip(zt('关卡', 'LEVEL'), '$_level', const Color(0xFF7FD6F0))),
+            Expanded(child: _chip(zt('关卡', 'LEVEL'), '$_level', AppTheme.sky)),
             const SizedBox(width: 8),
             Expanded(child: _chip(zt('金币', 'COINS'), '${_e.score ~/ ppc}', Colors.white, coin: true)),
           ]),
@@ -579,7 +580,7 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
 
   Widget _chip(String l, String v, Color vc, {bool coin = false}) => Container(
         padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-        decoration: BoxDecoration(color: const Color(0xFF21090D), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x33FFFFFF))),
+        decoration: BoxDecoration(color: const Color(0xFF21090D), borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.white20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(l, style: TextStyle(color: coin ? kSnakeGold : Colors.white60, fontSize: 10, fontWeight: FontWeight.w700)),
           Row(children: [
@@ -631,7 +632,7 @@ class _BoardPainter extends CustomPainter {
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 1.6 + pulse * 1.4
-              ..color = const Color(0xFF7FD6F0).withValues(alpha: 0.35 + 0.55 * pulse),
+              ..color = AppTheme.sky.withValues(alpha: 0.35 + 0.55 * pulse),
           );
         }
         if (hidden.contains((r, c))) continue;
@@ -701,9 +702,9 @@ void drawTile(Canvas canvas, Rect r, int value) {
     case 0:
       final body = Rect.fromCenter(center: Offset(cx, cy), width: s * 0.8, height: s * 0.66);
       canvas.drawOval(body, fill..color = const Color(0xFFD7263D));
-      canvas.drawOval(body, line..color = const Color(0xFFFFC857));
-      canvas.drawRect(Rect.fromCenter(center: Offset(cx, cy - s * 0.38), width: s * 0.3, height: s * 0.1), fill..color = const Color(0xFFFFC857));
-      canvas.drawLine(Offset(cx, cy + s * 0.33), Offset(cx, cy + s * 0.5), line..color = const Color(0xFFFFC857));
+      canvas.drawOval(body, line..color = AppTheme.goldSoft);
+      canvas.drawRect(Rect.fromCenter(center: Offset(cx, cy - s * 0.38), width: s * 0.3, height: s * 0.1), fill..color = AppTheme.goldSoft);
+      canvas.drawLine(Offset(cx, cy + s * 0.33), Offset(cx, cy + s * 0.5), line..color = AppTheme.goldSoft);
       break;
     case 1:
       final p = Path()
@@ -712,7 +713,7 @@ void drawTile(Canvas canvas, Rect r, int value) {
         ..lineTo(cx + s * 0.32, cy + s * 0.32)
         ..lineTo(cx - s * 0.32, cy + s * 0.32)
         ..close();
-      canvas.drawPath(p, fill..color = const Color(0xFFFFC857));
+      canvas.drawPath(p, fill..color = AppTheme.goldSoft);
       canvas.drawPath(p, line..color = const Color(0xFFB8860B));
       canvas.drawOval(Rect.fromCenter(center: Offset(cx, cy - s * 0.02), width: s * 0.3, height: s * 0.14), line);
       break;
@@ -722,7 +723,7 @@ void drawTile(Canvas canvas, Rect r, int value) {
       canvas.drawCircle(Offset(cx, cy), s * 0.13, Paint()..color = const Color(0xFF1A0508));
       break;
     case 3:
-      fill.color = const Color(0xFF7FD6F0);
+      fill.color = AppTheme.sky;
       canvas.drawCircle(Offset(cx - s * 0.2, cy + s * 0.05), s * 0.22, fill);
       canvas.drawCircle(Offset(cx + s * 0.2, cy + s * 0.05), s * 0.22, fill);
       canvas.drawCircle(Offset(cx, cy - s * 0.1), s * 0.26, fill);
@@ -734,11 +735,11 @@ void drawTile(Canvas canvas, Rect r, int value) {
         final a = -math.pi / 2 + i * 2 * math.pi / 5;
         canvas.drawCircle(Offset(cx + math.cos(a) * s * 0.24, cy + math.sin(a) * s * 0.24), s * 0.2, fill);
       }
-      canvas.drawCircle(Offset(cx, cy), s * 0.1, Paint()..color = const Color(0xFFFFC857));
+      canvas.drawCircle(Offset(cx, cy), s * 0.1, Paint()..color = AppTheme.goldSoft);
       break;
     default:
       canvas.drawCircle(Offset(cx, cy), s * 0.42, fill..color = const Color(0xFF8E44AD));
-      canvas.drawCircle(Offset(cx, cy), s * 0.42, line..color = const Color(0xFFFFC857));
+      canvas.drawCircle(Offset(cx, cy), s * 0.42, line..color = AppTheme.goldSoft);
       canvas.drawRect(Rect.fromCenter(center: Offset(cx, cy), width: s * 0.2, height: s * 0.2), Paint()..color = const Color(0xFF1A0508));
   }
 

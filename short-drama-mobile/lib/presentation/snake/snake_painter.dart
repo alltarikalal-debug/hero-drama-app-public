@@ -6,15 +6,16 @@ import 'package:flutter/material.dart';
 import '../../theme/world_theme.dart';
 import 'snake_engine.dart';
 import 'snake_fx.dart';
+import '../../theme/app_theme.dart';
 
-const kSnakeCrimson = Color(0xFFC1121F);
+const kSnakeCrimson = AppTheme.crimson;
 const kSnakeDeepRed = Color(0xFF7A0A14);
-const kSnakeGold = Color(0xFFF5C451);
+const kSnakeGold = AppTheme.goldBright;
 const kSnakeGoldDeep = Color(0xFFD4902A);
 
 /// Fixed colours of the three reward lanterns (state colours, they do not
 /// follow the character).
-const kSnakePowerColor = Color(0xFFFFB300);
+const kSnakePowerColor = AppTheme.amberStrong;
 const kSnakeSlowColor = Color(0xFF2BB5C9);
 const kSnakeTrapColor = Color(0xFF9A4DDB);
 

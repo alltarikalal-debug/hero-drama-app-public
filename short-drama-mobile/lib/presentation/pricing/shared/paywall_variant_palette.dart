@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../theme/app_theme.dart';
 
 /// Fixed accent palettes for paywall variants 2–7 (paywall 1 uses [AppTheme]).
 abstract final class PaywallVariantPalette {
@@ -14,19 +15,19 @@ abstract final class PaywallVariantPalette {
   );
 
   // Paywall 3 — emerald green
-  static const p3Accent = Color(0xFF10B981);
+  static const p3Accent = AppTheme.emerald;
   static const p3AccentEnd = Color(0xFF34D399);
   static const p3Shell = Color(0xFF07130E);
   static const p3Card = Color(0xFF163024);
 
   static const p3Cta = LinearGradient(
-    colors: [Color(0xFF10B981), Color(0xFF34D399)],
+    colors: [AppTheme.emerald, Color(0xFF34D399)],
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
   );
 
   static const p3Social = LinearGradient(
-    colors: [Color(0xFF34D399), Color(0xFF10B981)],
+    colors: [Color(0xFF34D399), AppTheme.emerald],
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
   );
@@ -49,7 +50,7 @@ abstract final class PaywallVariantPalette {
   static const p5Accent = Color(0xFFFF2D92);
   static const p5AccentEnd = Color(0xFFFF6B35);
   static const p5Shell = Color(0xFF000000);
-  static const p5Card = Color(0xFF1A1A1A);
+  static const p5Card = AppTheme.ink;
 
   static const p5Cta = LinearGradient(
     colors: [Color(0xFFFF2D92), Color(0xFFFF6B35)],
@@ -71,7 +72,7 @@ abstract final class PaywallVariantPalette {
   // Paywall 7 — peach / gold
   static const p7Accent = Color(0xFFF5C293);
   static const p7AccentDark = Color(0xFFE8A86B);
-  static const p7Shell = Color(0xFF0A0A0A);
+  static const p7Shell = AppTheme.black;
   static const p7Card = Color(0xFF1E1E1E);
 
   static const p7Cta = LinearGradient(

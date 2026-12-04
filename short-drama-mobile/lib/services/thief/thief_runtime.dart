@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/hero_config.dart';
+import '../time_service.dart';
 import 'coin_thief.dart';
 import 'thief_prefs.dart';
 
@@ -58,7 +59,8 @@ class ThiefRuntime {
     }
     final p = await SharedPreferences.getInstance();
     final store = PrefsThiefStore(p);
-    final counter = PrefsEpisodeCounter(store, fraction: config.completeFraction);
+    final counter = PrefsEpisodeCounter(store,
+        fraction: config.completeFraction, clock: TimeService.nowAnchored);
     _counter = counter;
     return _thief = CoinThief(
       store: store,
@@ -74,7 +76,7 @@ class ThiefRuntime {
   Future<void> open() async {
     try {
       final t = await _ensure();
-      state.value = await t.onAppOpen(DateTime.now());
+      state.value = await t.onAppOpen(TimeService.instance.now());
     } catch (e) {
       debugPrint('thief open failed: $e');
     }
@@ -84,7 +86,7 @@ class ThiefRuntime {
   Future<void> refresh() async {
     try {
       final t = await _ensure();
-      state.value = await t.refresh(DateTime.now());
+      state.value = await t.refresh(TimeService.instance.now());
     } catch (e) {
       debugPrint('thief refresh failed: $e');
     }
@@ -101,7 +103,7 @@ class ThiefRuntime {
       final t = await _ensure();
       await _counter!.record(
           episodeId: episodeId, playedSeconds: playedSeconds, runtimeSeconds: runtimeSeconds);
-      state.value = await t.refresh(DateTime.now());
+      state.value = await t.refresh(TimeService.instance.now());
     } catch (e) {
       debugPrint('thief episodeEnded failed: $e');
     }

@@ -4,19 +4,19 @@ import 'dart:ui' as ui;
 import '../../services/image_ads.dart';
 
 import 'package:provider/provider.dart';
-import '../../services/character_service.dart';
+import '../../services/character/character_service.dart';
 import '../character/character_choice_screen.dart';
 import '../character/character_splash.dart';
-import '../../services/audio_service.dart';
-import '../../widgets/character_peek.dart';
+import '../../services/media/audio_service.dart';
+import '../character/widgets/character_peek.dart';
 import 'package:flutter/material.dart';
-import '../../services/character_lines.dart';
+import '../../services/character/character_lines.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_export.dart';
 import '../../core/tab_router.dart';
-import '../../services/app_lock_service.dart';
-import '../../services/user_provider.dart';
+import '../../services/system/app_lock_service.dart';
+import '../../providers/app/user_provider.dart';
 import '../../services/double_back_guard.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/interest_prefs.dart';
@@ -33,8 +33,9 @@ import '../games/games_hub.dart';
 import '../../services/thief/thief_runtime.dart';
 import '../thief/thief_card.dart';
 import '../drama/drama_navigation.dart';
-import '../../services/weather_service.dart';
+import '../../services/media/weather_service.dart';
 import '../../widgets/bubble_keepout.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Main 5-tab shell: Discover, Shorts, Rewards, My List, Profile.
 ///
@@ -67,14 +68,14 @@ class _MainTabsState extends State<MainTabs>
     '',
   ];
 
-  static const _tabTitles = [
-    'Discover',
-    'Shorts',
-    'Rewards',
-    'My List',
-    'Profile',
-    'Games',
-  ];
+  static List<String> _tabTitlesFor(AppLocalizations l10n) => [
+        l10n.tabDiscover,
+        l10n.tabShorts,
+        l10n.tabRewards,
+        l10n.tabMyList,
+        l10n.tabProfile,
+        l10n.tabGames,
+      ];
 
   /// Progress (0..1) of the most recent in-progress Continue Watching
   /// entry, shown as a thin bar in the collapsed header. Null = no
@@ -289,7 +290,9 @@ class _MainTabsState extends State<MainTabs>
 
   Future<void> _loadContinueWatching() async {
     try {
-      final history = await DramaService.instance.fetchWatchHistory(limit: 5);
+      final history =
+          (await DramaService.instance.fetchWatchHistory(limit: 5))
+              .requireValue;
       if (!mounted) return;
       double? progress;
       for (final e in history) {
@@ -410,7 +413,7 @@ class _MainTabsState extends State<MainTabs>
               if (_currentIndex != 5)
                 _CollapsingHeader(
                   controller: _headerController,
-                  title: _tabTitles[_currentIndex],
+                  title: _tabTitlesFor(AppLocalizations.of(context)!)[_currentIndex],
                   progress: _cwProgress,
                 ),
               // Coin Thief deadline, visible on every tab except Shorts, the

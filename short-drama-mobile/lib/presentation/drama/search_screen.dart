@@ -14,6 +14,7 @@ import '../../widgets/network_state_view.dart';
 import '../../providers/drama/drama_providers.dart';
 import 'drama_navigation.dart';
 import 'widgets/series_poster_card.dart';
+import '../../l10n/app_localizations.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -103,8 +104,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       key: const Key('search_try_section'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (genres.isNotEmpty) group('Browse genres', genres.toList()),
-        if (titles.isNotEmpty) group('Try a title', titles),
+        if (genres.isNotEmpty) group(AppLocalizations.of(context)!.searchBrowseGenres, genres.toList()),
+        if (titles.isNotEmpty) group(AppLocalizations.of(context)!.searchTryTitle, titles),
       ],
     );
   }
@@ -202,7 +203,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       textInputAction: TextInputAction.search,
                       style: TextStyle(color: textColor, fontSize: 11.sp),
                       decoration: InputDecoration(
-                        hintText: 'Search dramas…',
+                        hintText: AppLocalizations.of(context)!.searchHint,
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffixIcon: _controller.text.isEmpty
                             ? null
@@ -238,19 +239,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           key: const Key('surprise_me_button'),
                           onPressed: _surprise,
                           icon: const Icon(Icons.casino_rounded),
-                          label: const Text('Surprise me'),
+                          label: Text(AppLocalizations.of(context)!.searchSurpriseMe),
                         ),
                         SizedBox(height: 2.h),
                         if (_recent.isNotEmpty) ...[
                           Row(children: [
-                            Text('Recent searches',
+                            Text(AppLocalizations.of(context)!.searchRecent,
                                 style: TextStyle(
                                     color: textColor,
                                     fontWeight: FontWeight.w700)),
                             const Spacer(),
                             TextButton(
                                 onPressed: _clearRecent,
-                                child: const Text('Clear')),
+                                child: Text(AppLocalizations.of(context)!.searchClear)),
                           ]),
                           Wrap(spacing: 2.w, children: [
                             for (final r in _recent)
@@ -294,7 +295,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                       EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 4.h),
                                   children: [
                                     Center(
-                                      child: Text('No results for "$query"',
+                                      child: Text(AppLocalizations.of(context)!.searchNoResults(query),
                                           style: TextStyle(
                                               color: textColor.withValues(
                                                   alpha: 0.6))),

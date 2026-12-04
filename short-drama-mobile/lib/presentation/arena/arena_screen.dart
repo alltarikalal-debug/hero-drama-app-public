@@ -6,14 +6,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'arena_motion.dart';
 import 'hof_frame.dart';
-import '../../widgets/character_peek.dart';
+import '../character/widgets/character_peek.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/arena/arena_repository.dart';
-import '../../services/character_service.dart';
-import '../../services/pack_characters.dart';
+import '../../services/character/character_service.dart';
+import '../../services/character/pack_characters.dart';
 import '../../services/level_service.dart';
-import '../../widgets/weather_layer.dart';
+import '../weather/widgets/weather_layer.dart';
 import '../../widgets/hero_logo_safe_zone.dart';
 import 'arena_lobby_screen.dart';
 import 'arena_social_screen.dart';
@@ -23,18 +23,18 @@ import '../../services/arena/arena_sound.dart';
 import 'arena_mute_button.dart';
 import '../../widgets/music_mute_button.dart';
 
-const _dim = Color(0xFFC4AC94);
+const _dim = AppTheme.bronzeDim;
 Color get _acc => AppTheme.accentBlue;
 
 Color _cw(Color classic, Color world) =>
     WorldTheme.accent == null ? classic : world;
 
 // Dark Arena room (design sheet palette): text is cream, rewards gold.
-const _ink = Color(0xFFF6EEE2);
-const _gold = Color(0xFFF5C451);
-Color get _paper => _cw(const Color(0xFF0B0205), AppTheme.backgroundDarkBlue);
-Color get _panel => _cw(const Color(0xFF1E0A0F), AppTheme.backgroundDarkBlueSecondary);
-Color get _line => _cw(const Color(0xFF785428), AppTheme.accentBlueDark.withValues(alpha: 0.7));
+const _ink = AppTheme.cream;
+const _gold = AppTheme.goldBright;
+Color get _paper => _cw(AppTheme.wineBlack, AppTheme.backgroundDarkBlue);
+Color get _panel => _cw(AppTheme.winePanel, AppTheme.backgroundDarkBlueSecondary);
+Color get _line => _cw(AppTheme.bronze, AppTheme.accentBlueDark.withValues(alpha: 0.7));
 
 /// Arena: ink-wash parchment leaderboard. Logo alone top-left, title on its
 /// own row below it. Local seeded data until the backend phase.
@@ -153,7 +153,7 @@ class _ArenaScreenState extends State<ArenaScreen>
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [_cw(const Color(0xFF0B0205), AppTheme.backgroundDarkBlue), _cw(const Color(0xFF2A060B), AppTheme.surfaceDarkBlue)],
+            colors: [_cw(AppTheme.wineBlack, AppTheme.backgroundDarkBlue), _cw(AppTheme.wineDeep, AppTheme.surfaceDarkBlue)],
           ),
         ),
         child: SafeArea(
@@ -301,7 +301,7 @@ class _ArenaScreenState extends State<ArenaScreen>
                         margin: const EdgeInsets.only(bottom: 6),
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                            color: _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark),
+                            color: _cw(AppTheme.crimson, AppTheme.accentBlueDark),
                             borderRadius: BorderRadius.circular(4)),
                         child: Text(zt('竞技', 'Compete'),
                             style: TextStyle(color: Colors.white, fontSize: 11)),
@@ -323,7 +323,7 @@ class _ArenaScreenState extends State<ArenaScreen>
                               builder: (_) => const ArenaLobbyScreen());
                         },
                         style: FilledButton.styleFrom(
-                          backgroundColor: _cw(const Color(0xFFC1121F), AppTheme.accentBlueDark),
+                          backgroundColor: _cw(AppTheme.crimson, AppTheme.accentBlueDark),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(11),
                               side: const BorderSide(color: _gold)),
@@ -650,7 +650,7 @@ class _ArenaScreenState extends State<ArenaScreen>
           Text(p.name,
               style: const TextStyle(
                   fontFamily: 'Cinzel', fontSize: 24, color: _ink, fontWeight: FontWeight.w700)),
-          Text(p.title, style: TextStyle(color: const Color(0xFFC4AC94))),
+          Text(p.title, style: TextStyle(color: AppTheme.bronzeDim)),
           const SizedBox(height: 10),
           Text('${p.flag} ${p.countryName}', style: const TextStyle(color: _ink)),
           const SizedBox(height: 12),
@@ -668,6 +668,6 @@ class _ArenaScreenState extends State<ArenaScreen>
         Text(v,
             style: const TextStyle(
                 fontFamily: 'Cinzel', fontSize: 24, color: _ink, fontWeight: FontWeight.w700)),
-        Text(l, style: TextStyle(color: const Color(0xFFC4AC94), fontSize: 11)),
+        Text(l, style: TextStyle(color: AppTheme.bronzeDim, fontSize: 11)),
       ]);
 }

@@ -108,7 +108,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: AppTheme.black,
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,
@@ -132,7 +132,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                         style: GoogleFonts.inter(
                           fontSize: 15,
                           fontWeight: FontWeight.w400,
-                          color: const Color(0xFFB0B0B0),
+                          color: AppTheme.silverText,
                           height: 1.6,
                         ),
                       ),
@@ -145,7 +145,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                           style: GoogleFonts.inter(
                             fontSize: 15,
                             fontWeight: FontWeight.w400,
-                            color: const Color(0xFFB0B0B0),
+                            color: AppTheme.silverText,
                             height: 1.6,
                           ),
                           children: [
@@ -166,7 +166,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                                   style: GoogleFonts.inter(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
-                                    color: _cw(const Color(0xFFFF4D6D), AppTheme.accentBlue),
+                                    color: _cw(AppTheme.rose, AppTheme.accentBlue),
                                   ),
                                 ),
                               ),
@@ -244,7 +244,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: const Color(0xFF3A3A3A),
+                color: AppTheme.inkMute,
                 width: 1.5,
               ),
             ),
@@ -266,7 +266,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
   Widget _buildTechnicalCard() {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1A1A),
+        color: AppTheme.ink,
         borderRadius: BorderRadius.circular(16),
       ),
       padding: EdgeInsets.all(4.w),
@@ -291,7 +291,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                   style: GoogleFonts.inter(
                     fontSize: 14,
                     fontWeight: FontWeight.w400,
-                    color: const Color(0xFF909090),
+                    color: AppTheme.greyText,
                     height: 1.5,
                   ),
                 ),
@@ -303,9 +303,9 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
           Switch(
             value: true,
             onChanged: null, // Disabled
-            activeColor: const Color(0xFF909090),
+            activeColor: AppTheme.greyText,
             activeTrackColor: const Color(0xFF505050),
-            inactiveThumbColor: const Color(0xFF909090),
+            inactiveThumbColor: AppTheme.greyText,
             inactiveTrackColor: const Color(0xFF505050),
           ),
         ],
@@ -316,7 +316,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
   Widget _buildAnalyticsCard() {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1A1A),
+        color: AppTheme.ink,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -344,7 +344,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                         style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
-                          color: const Color(0xFF909090),
+                          color: AppTheme.greyText,
                           height: 1.5,
                         ),
                       ),
@@ -362,9 +362,9 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                         });
                       },
                       activeColor: Colors.white,
-                      activeTrackColor: _cw(const Color(0xFF4CAF50), AppTheme.accentBlue),
-                      inactiveThumbColor: const Color(0xFF909090),
-                      inactiveTrackColor: const Color(0xFF3A3A3A),
+                      activeTrackColor: _cw(AppTheme.success, AppTheme.accentBlue),
+                      inactiveThumbColor: AppTheme.greyText,
+                      inactiveTrackColor: AppTheme.inkMute,
                     ),
                     IconButton(
                       onPressed: () {
@@ -377,7 +377,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                         duration: const Duration(milliseconds: 200),
                         child: const Icon(
                           Icons.keyboard_arrow_down,
-                          color: Color(0xFF909090),
+                          color: AppTheme.greyText,
                           size: 24,
                         ),
                       ),
@@ -415,7 +415,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
   Widget _buildProfilingCard() {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1A1A),
+        color: AppTheme.ink,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -443,7 +443,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                         style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
-                          color: const Color(0xFF909090),
+                          color: AppTheme.greyText,
                           height: 1.5,
                         ),
                       ),
@@ -461,9 +461,9 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                         });
                       },
                       activeColor: Colors.white,
-                      activeTrackColor: _cw(const Color(0xFF4CAF50), AppTheme.accentBlue),
-                      inactiveThumbColor: const Color(0xFF909090),
-                      inactiveTrackColor: const Color(0xFF3A3A3A),
+                      activeTrackColor: _cw(AppTheme.success, AppTheme.accentBlue),
+                      inactiveThumbColor: AppTheme.greyText,
+                      inactiveTrackColor: AppTheme.inkMute,
                     ),
                     IconButton(
                       onPressed: () {
@@ -476,7 +476,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                         duration: const Duration(milliseconds: 200),
                         child: const Icon(
                           Icons.keyboard_arrow_down,
-                          color: Color(0xFF909090),
+                          color: AppTheme.greyText,
                           size: 24,
                         ),
                       ),
@@ -515,7 +515,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
       decoration: const BoxDecoration(
-        color: Color(0xFF0A0A0A),
+        color: AppTheme.black,
       ),
       child: SafeArea(
         top: false,
@@ -555,7 +555,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                 child: ElevatedButton(
                   onPressed: _onAcceptAll,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF3A3A3A),
+                    backgroundColor: AppTheme.inkMute,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(

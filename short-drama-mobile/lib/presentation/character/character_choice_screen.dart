@@ -6,14 +6,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import '../drama/taste_quiz.dart';
-import '../../widgets/character_peek.dart';
+import 'widgets/character_peek.dart';
 import 'package:provider/provider.dart';
 
-import '../../services/character_service.dart';
-import '../../widgets/character_companion.dart';
+import '../../services/character/character_service.dart';
+import 'widgets/character_companion.dart';
 import '../../widgets/world_entry.dart';
-import '../../widgets/pack_character.dart';
-import '../../services/pack_characters.dart';
+import 'widgets/pack_character.dart';
+import '../../services/character/pack_characters.dart';
+import '../../theme/app_theme.dart';
 
 /// Launch choice: 5 companions + Classic. The real Hero Drama logo is fixed
 /// and never restyled. Reachable again from Profile > Companion.
@@ -152,7 +153,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                   onPressed: _openQuiz,
                   child: Text(
                       zt('不确定？做个5题小测试', 'Not sure? Take the 5-question quiz'),
-                      style: TextStyle(color: Color(0xFFE8C65A))),
+                      style: TextStyle(color: AppTheme.brandGold)),
                 ),
                 if (classicTop) _classicBanner(),
                 Expanded(
@@ -467,7 +468,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                              color: const Color(0xFFE8C65A), width: 1.4),
+                              color: AppTheme.brandGold, width: 1.4),
                           gradient: (MediaQuery.maybeOf(context)
                                       ?.disableAnimations ??
                                   false)
@@ -551,7 +552,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
             ),
             child: Row(children: [
               const Icon(Icons.movie_filter_rounded,
-                  color: Color(0xFFE8C65A), size: 40),
+                  color: AppTheme.brandGold, size: 40),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -656,7 +657,7 @@ class _ShimmerBorder extends CustomPainter {
         transform: GradientRotation(t * 2 * math.pi),
         colors: const [
           Color(0x00FFD36B),
-          Color(0xFFFFE9A8),
+          AppTheme.goldHighlight,
           Color(0x00FFD36B),
           Color(0x00FFD36B),
         ],

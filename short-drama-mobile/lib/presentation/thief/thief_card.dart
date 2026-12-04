@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../services/time_service.dart';
 import '../../services/thief/coin_thief.dart';
 import '../../services/thief/thief_runtime.dart';
 
@@ -35,6 +36,11 @@ String _mins(Duration d) {
 /// character when it is not. Art is a file swap: drop
 /// assets/characters/thief/{arriving,threatening,defeated,triumphant}.webp in
 /// and nothing here changes. A missing file falls back to the silhouette.
+///
+/// The arrival moment (mood `arriving`, the warning phase) plays the
+/// animated arriving clip instead of the still; the still remains the
+/// fallback if the clip is missing from the build, and the silhouette
+/// covers both missing.
 class ThiefFigure extends StatelessWidget {
   const ThiefFigure({super.key, this.mood = 'threatening', this.height = 150});
   final String mood; // arriving | threatening | defeated | triumphant
@@ -44,6 +50,9 @@ class ThiefFigure extends StatelessWidget {
   final double height;
 
   static const String shadowOf = 'viper';
+
+  /// The animated arrival loop (F15), played for the arriving mood.
+  static const String arrivingClip = 'assets/characters/thief/arriving_clip.webp';
 
   @override
   Widget build(BuildContext context) {
@@ -55,15 +64,29 @@ class ThiefFigure extends StatelessWidget {
         maxHeight: drawn,
         maxWidth: drawn,
         alignment: Alignment.bottomCenter,
-        child: Image.asset(
-          'assets/characters/thief/$mood.webp',
-          height: drawn,
-          fit: BoxFit.contain,
-          alignment: Alignment.bottomCenter,
-          filterQuality: FilterQuality.medium,
-          errorBuilder: (_, __, ___) => _shadow(drawn),
-        ),
+        child: mood == 'arriving'
+            ? Image.asset(
+                arrivingClip,
+                height: drawn,
+                fit: BoxFit.contain,
+                alignment: Alignment.bottomCenter,
+                filterQuality: FilterQuality.medium,
+                errorBuilder: (_, __, ___) => _still(drawn),
+              )
+            : _still(drawn),
       ),
+    );
+  }
+
+  /// The mood still — also the arriving clip's fallback.
+  Widget _still(double drawn) {
+    return Image.asset(
+      'assets/characters/thief/$mood.webp',
+      height: drawn,
+      fit: BoxFit.contain,
+      alignment: Alignment.bottomCenter,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, __, ___) => _shadow(drawn),
     );
   }
 
@@ -143,7 +166,7 @@ class _ThiefCardState extends State<ThiefCard> with _ThiefTicker<ThiefCard> {
       builder: (context, s, _) {
         if (s == null || s.phase == ThiefPhase.none) return const SizedBox.shrink();
         final cfg = ThiefRuntime.instance.config;
-        final now = DateTime.now();
+        final now = TimeService.instance.now();
         late String title, line1, line2;
         Color edge = _kRed;
         switch (s.phase) {
@@ -312,7 +335,7 @@ class _ThiefBannerState extends State<ThiefBanner> with _ThiefTicker<ThiefBanner
         if (s == null || (s.phase != ThiefPhase.warning && s.phase != ThiefPhase.active)) {
           return const SizedBox.shrink();
         }
-        final now = DateTime.now();
+        final now = TimeService.instance.now();
         final text = s.phase == ThiefPhase.warning
             ? 'The Coin Thief arrives in ${_mins((s.spawnAt ?? now).difference(now))}. Stay in the app.'
             : 'Coin Thief: ${s.progress} of ${s.needed} today. Strikes at ${_hhmm(s.strikeAt ?? now)} (${_clock((s.strikeAt ?? now).difference(now))}).';
