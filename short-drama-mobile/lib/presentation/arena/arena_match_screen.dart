@@ -128,6 +128,12 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   bool _resultArmed = false;
   Timer? _armTimer;
   bool _settled = false;
+  bool _settling = false;
+
+  /// What the settlement actually paid, once it has run: coins granted by
+  /// the shared games pot, and coins left in that pot today afterwards.
+  int _coinsWon = 0;
+  int _potLeft = -1;
   int _points = 0;
 
   PackCharacter get _me => PackCharacters.byId(PackCharacters.activeId);
@@ -267,46 +273,65 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
     _armTimer = Timer(const Duration(seconds: 2), () {
       if (mounted) setState(() => _resultArmed = true);
     });
+    // Settlement runs the moment the round ends, not when the viewer finds
+    // a button: the result overlay covers the pinned Settle CTA, and its
+    // Back button used to leave without settling at all, so the payout and
+    // the ladder factor never ran in the normal flow. _settle is guarded,
+    // so it still runs exactly once; the CTA can retry a failed settle.
+    unawaited(_settle());
   }
 
+  /// Settles the round exactly once: the ladder factor for the slot, and
+  /// the round's points paid as coins through the shared games pot. Called
+  /// by [_finish] the moment the round ends; the pinned CTA afterwards only
+  /// retries a failed settle or leaves. Every step is idempotent on its
+  /// own — the ladder factor behind the match's own round marker, the pot
+  /// payment behind its source id — so a retry can never pay twice.
   Future<void> _settle() async {
-    if (_settled) return;
-    ArenaSound.instance.confirm();
-    setState(() => _settled = true);
+    if (_settled || _settling) return;
+    _settling = true;
     try {
+      ArenaSound.instance.confirm();
       final store = await ArenaSocialStore.open();
       final now = DateTime.now();
       final key = roundKey(now);
-      if (!store.roundPaid(key)) {
+      if (!store.matchRoundPaid(key)) {
         // The ladder pays for watching, not for a win. A settled round
         // multiplies the day's watching at read; it never writes points.
+        // The marker is the match's own: the social challenge's marker
+        // settles a different flow and must never consume this one.
         final ladder = await ArenaLadderLedger.open();
         await ladder.capture(now: now);
         await ladder.noteRoundFactor(now, arenaRoundFactor(_outcome));
-        await store.markRoundPaid(key);
+        await store.markMatchRoundPaid(key);
       }
-      // Coins ride the one balance and the one wallet history. The pay is the
-      // episodes finished today the Arena has not paid for yet, at the
-      // per-episode rate: a round settled twice pays nothing the second time,
-      // and episodes watched inside an already settled round are paid by the
-      // next one instead of being lost.
-      final episodesToday = await LevelService().episodesToday();
+      // Coins ride the one balance and the one wallet history, through the
+      // one shared games pot: the round's points — the result's points plus
+      // the counted views — convert at HeroConfig.gamePointsPerCoin under
+      // the pot's daily cap, shared with Snake and Match-3
+      // (docs/HERO_SETTINGS.md). A win pays more than a loss because the
+      // points say so; no Arena coin may pass any other door.
       final ledger = MockApi.instance;
       await ledger.ensureLoaded();
-      final unpaid = episodesToday - ledger.coinsUnitsToday('arena');
-      if (unpaid > 0) {
-        ledger.creditCoins(
-          source: 'arena',
-          sourceId: 'round:$key:$episodesToday',
-          points: unpaid * HeroConfig.coinArenaEpisodeCoins,
-          units: unpaid,
-          type: 'arena_episode',
-        );
+      final grant = ledger.creditGamePotPoints(
+        sourceId: 'arena-round:$key',
+        points: _points,
+        type: 'arena_round',
+      );
+      _coinsWon = grant.coins;
+      _potLeft = grant.cap - grant.earnedToday;
+      if (mounted) {
+        setState(() => _settled = true);
+      } else {
+        _settled = true;
       }
     } catch (_) {
       // Settling is local bookkeeping; a failure must not trap the viewer.
+      // _settled stays false, so the pinned CTA offers the settle again
+      // instead of the round being lost silently.
+    } finally {
+      _settling = false;
     }
-    if (mounted) _leaveToWatch();
   }
 
   /// Set while the player is opening, so a double tap cannot open two.
@@ -570,7 +595,9 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                       height: 58,
                       child: FilledButton(
                         key: const ValueKey('arena-match-watch'),
-                        onPressed: _over ? _settle : _watchNextEpisode,
+                        onPressed: _over
+                            ? (_settled ? _leaveToWatch : _settle)
+                            : _watchNextEpisode,
                         style: FilledButton.styleFrom(
                           backgroundColor: _crimson,
                           padding: EdgeInsets.zero,
@@ -677,6 +704,16 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
               row(zt('我的战力', 'My power'), mine, _gold),
               const SizedBox(height: 6),
               row(zt('对手战力', 'Opponent power'), theirs, _crimson),
+              const SizedBox(height: 10),
+              // The settlement line: what the round's points became in the
+              // shared pot, and what is left in that pot today. Before the
+              // settle lands it shows the points alone.
+              Text(
+                  _settled
+                      ? zt('本回合 $_points 分 → +$_coinsWon 金币 · 今日共享奖池还剩 $_potLeft 枚',
+                          'Round $_points points → +$_coinsWon coins · $_potLeft left in today\'s shared pot')
+                      : zt('本回合 $_points 分', 'Round $_points points'),
+                  style: const TextStyle(color: _dim, fontSize: 12.5)),
               const SizedBox(height: 18),
               SizedBox(
                 width: double.infinity,

@@ -141,4 +141,15 @@ class ArenaSocialStore {
   Future<void> addSeason(int n) => _p.setInt('soc_season', seasonPoints + n);
   bool roundPaid(String key) => _p.getString('soc_round_paid') == key;
   Future<void> markRoundPaid(String key) => _p.setString('soc_round_paid', key);
+
+  /// The main match's own settled marker for a round slot, deliberately a
+  /// different key from the social challenge's [roundPaid]. The two flows
+  /// settle different things — the social challenge pays XP, the match notes
+  /// the ladder factor and pays the shared-pot coins — and sharing one
+  /// marker let whichever settled first silently consume the other's
+  /// settlement for the same slot.
+  bool matchRoundPaid(String key) =>
+      _p.getString('soc_match_round_paid') == key;
+  Future<void> markMatchRoundPaid(String key) =>
+      _p.setString('soc_match_round_paid', key);
 }

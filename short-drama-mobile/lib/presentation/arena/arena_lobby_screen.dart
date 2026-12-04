@@ -123,7 +123,10 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
       var left = 0;
       for (var i = 0; i < HeroConfig.arenaRoundsPerDay; i++) {
         final slot = DateTime(now.year, now.month, now.day, (i * 8) % 24);
-        if (!store.roundPaid(roundKey(slot))) left += 1;
+        // A slot is spent by the main match's settlement, counted on the
+        // match's own marker: the social challenge settling its round must
+        // not eat one of the day's match rounds.
+        if (!store.matchRoundPaid(roundKey(slot))) left += 1;
       }
       final mine = await LevelService().episodesToday(now);
       if (!mounted) return;
