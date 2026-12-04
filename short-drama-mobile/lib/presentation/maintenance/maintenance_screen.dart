@@ -41,6 +41,13 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
   bool _checking = false;
   bool _stillDown = false;
 
+  /// True only once a re-check has proven maintenance is over. Until then
+  /// the build's PopScope refuses every pop — including Android back —
+  /// because this screen is a server-side kill switch: escaping it left
+  /// the user in an app whose requests all 503, and the ApiClient latch
+  /// does not re-fire the gate during the same episode.
+  bool _cleared = false;
+
   Future<bool> _defaultRecheck() async {
     await AppConfigService.instance.load();
     return AppConfigService.instance.maintenanceMode;
@@ -67,25 +74,36 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
       return;
     }
     // Maintenance cleared: release the ApiClient latch so a future
-    // maintenance episode can route here again, then leave.
+    // maintenance episode can route here again, then leave. The exit is
+    // deferred one frame so PopScope's canPop flips to true first —
+    // until then it would veto this pop as well as the back button.
     ApiClient.instance.clearMaintenanceLatch();
     final onCleared = widget.onCleared;
     if (onCleared != null) {
       onCleared();
       return;
     }
-    final nav = Navigator.of(context);
-    if (nav.canPop()) {
-      nav.pop();
-    } else {
-      nav.pushReplacementNamed('/');
-    }
+    setState(() => _cleared = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      if (nav.canPop()) {
+        nav.pop();
+      } else {
+        nav.pushReplacementNamed('/');
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final message = AppConfigService.instance.maintenanceMessage;
-    return Scaffold(
+    // Kill switch: no way out via Android back while maintenance is on.
+    // _onRetry flips _cleared (and defers its exit one frame) once a
+    // re-check proves the flag is off.
+    return PopScope(
+      canPop: _cleared,
+      child: Scaffold(
       backgroundColor: const Color(0xFF0A0A0A),
       body: SafeArea(
         child: Padding(
@@ -183,6 +201,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

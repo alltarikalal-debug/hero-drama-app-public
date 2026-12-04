@@ -101,7 +101,11 @@ class HeroShareLinks {
   static Future<bool> handle(Uri u) async {
     final id = seriesIdOf(u);
     if (id == null || id.isEmpty) return false;
-    await NotificationDeepLink.open('series:$id');
+    // Links built by HeroShare.link() carry ?ep=n when shared from an
+    // episode; until now the parameter was never read and every episode
+    // link landed on the series page instead of the episode.
+    final ep = int.tryParse(u.queryParameters['ep'] ?? '');
+    await NotificationDeepLink.open('series:$id', episode: ep);
     return true;
   }
 }

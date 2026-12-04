@@ -1,13 +1,14 @@
 import '../../widgets/glyph_loader.dart';
 import 'package:flutter/material.dart';
 import '../../core/hero_config.dart';
+import '../../l10n/app_localizations.dart';
 import '../arena/arena_screen.dart';
 import '../../services/home_prefs.dart';
 import '../../services/interest_prefs.dart';
-import '../../services/audio_service.dart';
-import '../../widgets/character_companion.dart';
-import '../../widgets/pack_character.dart';
-import '../../services/pack_characters.dart';
+import '../../services/media/audio_service.dart';
+import '../character/widgets/character_companion.dart';
+import '../character/widgets/pack_character.dart';
+import '../../services/character/pack_characters.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:sizer/sizer.dart';
@@ -35,7 +36,7 @@ import 'widgets/sponsor_strip.dart';
 import '../../widgets/bubble_keepout.dart';
 import '../missions/missions_entry_card.dart';
 import 'package:provider/provider.dart' as prov;
-import '../../services/character_service.dart';
+import '../../services/character/character_service.dart';
 
 /// Genre chip selected on the Popular feed (null = All).
 final discoverGenreChipProvider = StateProvider<String?>((_) => null);
@@ -90,7 +91,7 @@ class DiscoverContent extends ConsumerWidget {
               // It is a button that opens the search screen, so it is styled as
               // one: action wording and a chevron, no placeholder ellipsis.
               Expanded(
-                child: Text('Search dramas',
+                child: Text(AppLocalizations.of(context)!.discoverSearchHint,
                     style: TextStyle(color: textColor, fontSize: 11.sp)),
               ),
               Icon(Icons.chevron_right_rounded, color: textColor, size: 20),
@@ -350,6 +351,12 @@ class _PagedSeriesListState extends State<_PagedSeriesList> {
   bool _loading = false;
   bool _firstLoadDone = false;
 
+  /// The last page load's failure, if any. A failed page is NOT an empty
+  /// catalogue: with no items yet it replaces the empty state with
+  /// NetworkStateView + retry; with items loaded it becomes a retry footer
+  /// and the loaded pages stay on screen.
+  Object? _error;
+
   @override
   void initState() {
     super.initState();
@@ -359,16 +366,27 @@ class _PagedSeriesListState extends State<_PagedSeriesList> {
   Future<void> _loadMore() async {
     if (_loading || !_hasMore) return;
     setState(() => _loading = true);
-    final page = await DramaService.instance
+    final res = await DramaService.instance
         .fetchDiscoverPage(widget.filter, limit: _pageSize, offset: _offset);
     if (!mounted) return;
-    setState(() {
-      _items.addAll(page.items);
-      _offset += page.items.length;
-      _hasMore = page.hasMore && page.items.isNotEmpty;
-      _loading = false;
-      _firstLoadDone = true;
-    });
+    // A failed first page is an error state with a retry — not the
+    // "Nothing here yet" empty shelf, which is only for a real empty page.
+    // A failed later page just stops the spinner; the loaded items stay.
+    res.fold(
+      onSuccess: (page) => setState(() {
+        _items.addAll(page.items);
+        _offset += page.items.length;
+        _hasMore = page.hasMore && page.items.isNotEmpty;
+        _loading = false;
+        _firstLoadDone = true;
+        _error = null;
+      }),
+      onFailure: (e) => setState(() {
+        _loading = false;
+        _firstLoadDone = true;
+        if (_items.isEmpty) _error = e;
+      }),
+    );
   }
 
   Future<void> _refresh() async {
@@ -377,6 +395,7 @@ class _PagedSeriesListState extends State<_PagedSeriesList> {
       _offset = 0;
       _hasMore = true;
       _firstLoadDone = false;
+      _error = null;
     });
     await _loadMore();
   }
@@ -400,11 +419,27 @@ class _PagedSeriesListState extends State<_PagedSeriesList> {
             ),
           ),
         )
-      : SizedBox(height: 1.h);
+      : _error != null
+          ? Padding(
+              padding: EdgeInsets.symmetric(vertical: 1.h),
+              child: Center(
+                child: TextButton(
+                  onPressed: _loadMore,
+                  child: const Text('Could not load more — retry'),
+                ),
+              ),
+            )
+          : SizedBox(height: 1.h);
 
   @override
   Widget build(BuildContext context) {
+    if (_items.isEmpty && _error != null) {
+      return NetworkStateView(error: _error, onRetry: _refresh);
+    }
     if (_items.isEmpty) {
+      if (_error != null) {
+        return NetworkStateView(error: _error, onRetry: _refresh);
+      }
       return Center(
         child: !_firstLoadDone
             ? const GlyphLoader()
@@ -419,7 +454,7 @@ class _PagedSeriesListState extends State<_PagedSeriesList> {
                       height: 200,
                     ),
                   const SizedBox(height: 8),
-                  const Text('Nothing here yet'),
+                  Text(AppLocalizations.of(context)!.discoverEmpty),
                 ],
               ),
       );
@@ -658,7 +693,7 @@ class _GenreChips extends ConsumerWidget {
           Padding(
             padding: EdgeInsets.only(right: 2.w),
             child: ChoiceChip(
-              label: const Text('All'),
+              label: Text(AppLocalizations.of(context)!.discoverGenreAll),
               labelStyle: sel == null ? chipLabelSelected : chipLabel,
               selected: sel == null,
               onSelected: (_) =>
@@ -690,11 +725,16 @@ class _GenreResults extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sort = ref.watch(discoverSortProvider);
     final async = ref.watch(categorySeriesSortedProvider((genreId, sort)));
+    // This widget is a direct child of the home ListView, so its height is
+    // unbounded: a flex child (Expanded) here throws "RenderFlex children
+    // have non-zero flex but incoming height constraints are unbounded"
+    // the moment a genre chip is tapped. The results size to their content
+    // and the outer ListView does the scrolling.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SortChips(genreId: genreId),
-        Expanded(child: _results(context, ref, async)),
+        _results(context, ref, async),
       ],
     );
   }
@@ -714,7 +754,7 @@ class _GenreResults extends ConsumerWidget {
       data: (items) => items.isEmpty
           ? Padding(
               padding: EdgeInsets.all(8.w),
-              child: const Center(child: Text('Nothing in this genre yet')),
+              child: Center(child: Text(AppLocalizations.of(context)!.discoverGenreEmpty)),
             )
           : Padding(
               padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
@@ -742,12 +782,12 @@ class _SortChips extends ConsumerWidget {
   const _SortChips({required this.genreId});
   final String genreId;
 
-  static const _options = <(String?, String)>[
-    (null, 'Catalogue'),
-    ('views', 'Most watched'),
-    ('newest', 'Newest'),
-    ('episodes', 'Shortest'),
-  ];
+  static List<(String?, String)> _optionsFor(AppLocalizations l10n) => [
+        (null, l10n.sortCatalogue),
+        ('views', l10n.sortMostWatched),
+        ('newest', l10n.sortNewest),
+        ('episodes', l10n.sortShortest),
+      ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -759,7 +799,7 @@ class _SortChips extends ConsumerWidget {
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.symmetric(horizontal: 4.w),
         children: [
-          for (final o in _options)
+          for (final o in _optionsFor(AppLocalizations.of(context)!))
             Padding(
               padding: EdgeInsets.only(right: 2.w),
               child: ChoiceChip(
@@ -790,12 +830,16 @@ class _BecauseYouWatchedState extends State<_BecauseYouWatched> {
   late final Future<HomeSectionModel?> _future = _load();
 
   Future<HomeSectionModel?> _load() async {
-    final hist = await DramaService.instance.fetchWatchHistory(limit: 1);
+    // Recommendation shelf: a failed load hides the shelf, exactly like
+    // having watched nothing — chosen here, not hidden in the service.
+    final hist = (await DramaService.instance.fetchWatchHistory(limit: 1))
+        .valueOr(const []);
     if (hist.isEmpty) return null;
     final last = hist.first.series;
     final gid = last.genreId;
     if (gid == null) return null;
     final items = (await DramaService.instance.fetchSeriesByGenre(gid))
+        .valueOr(const [])
         .where((x) => x.id != last.id)
         .take(20)
         .toList();
@@ -876,7 +920,7 @@ class _ArenaEntry extends StatelessWidget {
                     borderRadius: BorderRadius.circular(14),
                     onTap: () => DramaNav.pushOnce(context,
                         key: 'arena', builder: (_) => const ArenaScreen()),
-                    child: const Padding(
+                    child: Padding(
                       padding:
                           EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       child: Row(children: [
@@ -884,7 +928,7 @@ class _ArenaEntry extends StatelessWidget {
                             color: Color(0xFFE8C77B)),
                         SizedBox(width: 10),
                         Expanded(
-                            child: Text('ARENA  ·  see your rank',
+                            child: Text(AppLocalizations.of(context)!.discoverArenaRank,
                                 style: TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w800,
@@ -919,7 +963,8 @@ class _PlayNowState extends State<_PlayNow> {
 
   Future<void> _peek() async {
     try {
-      final h = await DramaService.instance.fetchWatchHistory(limit: 5);
+      final h = (await DramaService.instance.fetchWatchHistory(limit: 5))
+          .requireValue;
       for (final e in h) {
         if (!e.completed) {
           if (mounted) {
@@ -941,7 +986,7 @@ class _PlayNowState extends State<_PlayNow> {
       SeriesModel? series;
       var idx = 0;
       try {
-        final h = await svc.fetchWatchHistory(limit: 5);
+        final h = (await svc.fetchWatchHistory(limit: 5)).requireValue;
         for (final e in h) {
           if (!e.completed) {
             series = e.series;
@@ -951,7 +996,7 @@ class _PlayNowState extends State<_PlayNow> {
         }
       } catch (_) {}
       if (series == null) {
-        final secs = await svc.fetchHomeSections();
+        final secs = (await svc.fetchHomeSections()).valueOr(const []);
         for (final s in secs) {
           if (s.items.isNotEmpty) {
             series = s.items.first;
@@ -965,9 +1010,9 @@ class _PlayNowState extends State<_PlayNow> {
             context, 'Nothing to play yet. Pick a drama from Discover.');
         return;
       }
-      final eps = await svc.fetchEpisodes(series.id);
+      final eps = (await svc.fetchEpisodes(series.id)).valueOrNull;
       if (!mounted) return;
-      if (eps.isEmpty) {
+      if (eps == null || eps.isEmpty) {
         showTopToastInfo(
             context, 'Could not load episodes. Check your connection.');
         return;
@@ -1020,54 +1065,88 @@ class _PlayNowState extends State<_PlayNow> {
       );
 }
 
-/// "Continue watching" card, first thing on Discover.
+/// "Continue watching" shelf, first thing on Discover.
 ///
-/// Shows the series poster, the episode and how much is left, and one tap
-/// reopens the player on that episode. The player itself seeks to the saved
-/// position from the watch-history record, so the card never has to carry it.
+/// Driven by [continueWatchingProvider] — the server's /me/library/continue
+/// endpoint, which returns only in-progress series (limit 12). The previous
+/// hand-rolled version scanned the 8 newest watch-history rows for the
+/// first unfinished one, so a viewer whose recent rows were all completed
+/// lost the shelf even with an unfinished series at row 9, and a network
+/// failure was indistinguishable from "nothing to resume".
+///
+/// One in-progress series renders as the original full-width card; several
+/// render as a horizontal shelf of the same cards. Each card shows the
+/// poster, the episode and how much is left, and one tap reopens the
+/// player on that episode. The player itself seeks to the saved position
+/// from the watch-history record, so the card never has to carry it.
 /// Renders nothing when there is no unfinished episode, so it is never a
 /// decorative empty box.
-class ContinueWatchingCard extends StatefulWidget {
+class ContinueWatchingCard extends ConsumerWidget {
   const ContinueWatchingCard({super.key});
 
   @override
-  State<ContinueWatchingCard> createState() => _ContinueWatchingCardState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(continueWatchingProvider);
+    return async.when(
+      // An auxiliary shelf: while loading (or if it alone fails) it stays
+      // invisible — the home feed itself surfaces a real outage.
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (entries) {
+        if (entries.isEmpty) return const SizedBox.shrink();
+        if (entries.length == 1) return _ResumeCard(entry: entries.first);
+        return Padding(
+          padding: EdgeInsets.only(top: 1.h),
+          child: SizedBox(
+            height: 24.w,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: 4.w),
+              itemCount: entries.length,
+              separatorBuilder: (_, __) => SizedBox(width: 3.w),
+              itemBuilder: (_, i) =>
+                  _ResumeCard(entry: entries[i], width: 78.w),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
-class _ContinueWatchingCardState extends State<ContinueWatchingCard> {
-  WatchHistoryEntry? _entry;
-  bool _busy = false;
+/// One resume card: poster, progress and time left for a single
+/// in-progress series, with the tap-to-resume behaviour.
+class _ResumeCard extends ConsumerStatefulWidget {
+  const _ResumeCard({required this.entry, this.width});
+
+  final WatchHistoryEntry entry;
+
+  /// Fixed width inside the shelf; null = full width (single entry).
+  final double? width;
 
   @override
-  void initState() {
-    super.initState();
-    _load();
-  }
+  ConsumerState<_ResumeCard> createState() => _ResumeCardState();
+}
 
-  Future<void> _load() async {
-    try {
-      final h = await DramaService.instance.fetchWatchHistory(limit: 8);
-      for (final e in h) {
-        if (!e.completed) {
-          if (mounted) setState(() => _entry = e);
-          return;
-        }
-      }
-    } catch (_) {}
-  }
+class _ResumeCardState extends ConsumerState<_ResumeCard> {
+  bool _busy = false;
 
   Future<void> _resume() async {
-    final e = _entry;
-    if (e == null || _busy) return;
+    final e = widget.entry;
+    if (_busy) return;
     setState(() => _busy = true);
     try {
-      final eps = await DramaService.instance.fetchEpisodes(e.series.id);
+      final eps =
+          (await DramaService.instance.fetchEpisodes(e.series.id))
+              .requireValue;
       if (eps.isEmpty || !mounted) return;
       final idx = (e.episodeNumber - 1).clamp(0, eps.length - 1);
       await DramaNav.openPlayer(context,
           series: e.series, episodes: eps, startIndex: idx);
       if (mounted) setState(() => _busy = false);
-      await _load();
+      // The finished episode may have completed the series: refresh the
+      // shelf from the provider instead of re-scanning history by hand.
+      ref.invalidate(continueWatchingProvider);
     } catch (_) {
       if (mounted) setState(() => _busy = false);
     }
@@ -1075,8 +1154,7 @@ class _ContinueWatchingCardState extends State<ContinueWatchingCard> {
 
   @override
   Widget build(BuildContext context) {
-    final e = _entry;
-    if (e == null) return const SizedBox.shrink();
+    final e = widget.entry;
     final left = e.durationSeconds > 0
         ? Duration(
             seconds: (e.durationSeconds - e.positionSeconds).clamp(0, 1 << 30))
@@ -1086,95 +1164,103 @@ class _ContinueWatchingCardState extends State<ContinueWatchingCard> {
         : left.inMinutes >= 1
             ? '${left.inMinutes} min left'
             : '${left.inSeconds} s left';
-    return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: _resume,
-          child: Container(
-            padding: EdgeInsets.all(2.w),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              color: Colors.black.withValues(alpha: 0.35),
-              border: Border.all(
-                  color: const Color(0xFFE8C65A).withValues(alpha: 0.45)),
-            ),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: SizedBox(
-                    width: 18.w,
-                    height: 18.w,
-                    child: TileImage(imageUrl: e.series.coverImageUrl),
-                  ),
-                ),
-                SizedBox(width: 3.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Continue watching',
-                          style: TextStyle(
-                              color: const Color(0xFFE8C65A),
-                              fontSize: 10.5.sp,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.4)),
-                      SizedBox(height: 0.3.h),
-                      Text(e.series.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w700)),
-                      SizedBox(height: 0.3.h),
-                      Text(
-                          [e.progressLabel, leftLabel]
-                              .where((s) => s.isNotEmpty)
-                              .join(' · '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              color: Colors.white70, fontSize: 10.sp)),
-                      SizedBox(height: 0.5.h),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(3),
-                        child: LinearProgressIndicator(
-                          value: e.episodeProgress,
-                          minHeight: 3,
-                          backgroundColor: Colors.white24,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                              Color(0xFFE8C65A)),
-                        ),
+    final card = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: _resume,
+        child: Container(
+          padding: EdgeInsets.all(2.w),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            color: Colors.black.withValues(alpha: 0.35),
+            border: Border.all(
+                color: AppTheme.brandGold.withValues(alpha: 0.45)),
+          ),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  width: 18.w,
+                  height: 18.w,
+                  child: TileImage(
+                        imageUrl: e.series.coverImageUrl,
+                        fallbackIcon: Icons.movie_rounded,
                       ),
-                    ],
-                  ),
                 ),
-                SizedBox(width: 2.w),
-                Container(
-                  width: 10.w,
-                  height: 10.w,
-                  decoration: const BoxDecoration(
-                      shape: BoxShape.circle, color: Color(0xFFE8C65A)),
-                  child: _busy
-                      ? const Padding(
-                          padding: EdgeInsets.all(6),
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.black))
-                      : const Icon(Icons.play_arrow_rounded,
-                          color: Colors.black, size: 22),
+              ),
+              SizedBox(width: 3.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Continue watching',
+                        style: TextStyle(
+                            color: AppTheme.brandGold,
+                            fontSize: 10.5.sp,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4)),
+                    SizedBox(height: 0.3.h),
+                    Text(e.series.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w700)),
+                    SizedBox(height: 0.3.h),
+                    Text(
+                        [e.progressLabel, leftLabel]
+                            .where((s) => s.isNotEmpty)
+                            .join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            color: Colors.white70, fontSize: 10.sp)),
+                    SizedBox(height: 0.5.h),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: e.episodeProgress,
+                        minHeight: 3,
+                        backgroundColor: Colors.white24,
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                            AppTheme.brandGold),
+                      ),
+                    ),
+                  ],
                 ),
-                SizedBox(width: 1.w),
-              ],
-            ),
+              ),
+              SizedBox(width: 2.w),
+              Container(
+                width: 10.w,
+                height: 10.w,
+                decoration: const BoxDecoration(
+                    shape: BoxShape.circle, color: AppTheme.brandGold),
+                child: _busy
+                    ? const Padding(
+                        padding: EdgeInsets.all(6),
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.black))
+                    : const Icon(Icons.play_arrow_rounded,
+                        color: Colors.black, size: 22),
+              ),
+              SizedBox(width: 1.w),
+            ],
           ),
         ),
       ),
     );
+    final w = widget.width;
+    if (w == null) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+        child: card,
+      );
+    }
+    return SizedBox(width: w, child: card);
   }
 }
 
@@ -1227,7 +1313,7 @@ class _PickedForYouState extends ConsumerState<_PickedForYou> {
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.h),
-              child: Text('Picked for you',
+              child: Text(AppLocalizations.of(context)!.discoverPickedForYou,
                   style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
