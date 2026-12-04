@@ -607,7 +607,11 @@ class DramaService {
     }
   }
 
-  Future<void> recordWatch({
+  /// Posts one watch-progress record. Returns true when the server
+  /// accepted it. F2: the player queues and retries checkpoints, so it
+  /// needs to know whether the post landed — failures are still swallowed
+  /// here (best-effort), they are just no longer invisible to the caller.
+  Future<bool> recordWatch({
     required String seriesId,
     String? episodeId,
     required int episodeNumber,
@@ -624,7 +628,10 @@ class DramaService {
         'durationSeconds': durationSeconds,
         'completed': completed,
       });
-    } catch (_) {/* best-effort */}
+      return true;
+    } catch (_) {
+      return false; /* best-effort */
+    }
   }
 
   Future<void> incrementView(String type, String id) async {

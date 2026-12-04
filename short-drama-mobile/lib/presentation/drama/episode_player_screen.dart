@@ -76,6 +76,15 @@ Color _wc(Color classic, Color world) =>
     WorldTheme.accent == null ? classic : world;
 
 
+/// F2: one queued watch-progress checkpoint (see _queueCheckpoint).
+typedef _Checkpoint = ({
+  String episodeId,
+  int episodeNumber,
+  int positionSeconds,
+  int durationSeconds,
+  bool completed,
+});
+
 class EpisodePlayerScreen extends ConsumerStatefulWidget {
   const EpisodePlayerScreen({
     super.key,
@@ -121,6 +130,43 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
 
   /// In-flight guard for the unlock action (double-tap = double charge).
   bool _unlocking = false;
+
+  // --- F2: mid-playback recovery + progress checkpointing -------------------
+  /// The stream failed AFTER playback had started (decoder/network error
+  /// or an unrecoverable stall). Deliberately separate from [_loadFailed]
+  /// (initial load): the recovery overlay's Retry re-initializes the
+  /// controller at [_lastPosition] instead of restarting the episode.
+  bool _streamFailed = false;
+  String? _streamErrorText;
+
+  /// In-flight guard for the stream-recovery retry, so a double-tap cannot
+  /// stack two controller re-initializations.
+  bool _recovering = false;
+
+  /// True while the live controller reports buffering; drives the
+  /// buffering overlay so a stall is a visible state, not a frozen frame.
+  bool _bufferingNow = false;
+
+  /// Last position the controller actually reported. Kept independently of
+  /// the controller so progress/recovery still know where the viewer was
+  /// after the controller errors out or is disposed.
+  Duration _lastPosition = Duration.zero;
+
+  /// Watchdog for stream health (error / stall) and periodic checkpoints.
+  Timer? _healthTimer;
+  static const Duration _stallTimeout = Duration(seconds: 15);
+  int _stallSinceMs = 0;
+  int _stallLastPosMs = -1;
+
+  /// Checkpoint cadence and retry state. Checkpoints are serialized
+  /// through [_checkpointChain]; a failed post stays in
+  /// [_pendingCheckpoint] and is retried instead of being dropped.
+  static const Duration _checkpointInterval = Duration(seconds: 10);
+  int _lastCheckpointPosSec = -1;
+  int _lastCheckpointAtMs = 0;
+  _Checkpoint? _pendingCheckpoint;
+  Future<void> _checkpointChain = Future<void>.value();
+  bool _checkpointInFlight = false;
 
   // --- Round 5 (luxury) state ------------------------------------------------
   /// Smart-back gate: PopScope only lets a pop through once the smart
@@ -313,6 +359,11 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     _loadMyListState();
     _maybeShowTutorial();
     _initLuxury();
+    // F2: the watchdog polls stream health (hasError / stall) and runs
+    // the periodic progress checkpoint. The controller listener alone is
+    // not enough: a stalled stream may stop notifying entirely.
+    _healthTimer =
+        Timer.periodic(const Duration(seconds: 2), (_) => _healthTick());
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
@@ -443,6 +494,18 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
+    // F2 (R9 F2): bank the position the moment the app leaves the
+    // foreground — after this the process can be killed without dispose()
+    // ever running. On return, retry any checkpoint the network dropped.
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      // Non-force: banks the position only if it moved since the last
+      // checkpoint, and never invents a history row for an episode that
+      // was opened but not played (e.g. backgrounding on a locked one).
+      _queueCheckpoint();
+    } else if (state == AppLifecycleState.resumed) {
+      _retryPendingCheckpoint();
+    }
     // Background audio ON = keep playing; OFF = pause when app goes inactive.
     if (_bgAudioOn) return;
     // In PiP the (still visible) activity reports paused — don't stop
@@ -497,6 +560,13 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     _tickPlaying = null;
     _tickBuffering = null;
     _tickCaption = null;
+    // F2: a fresh load clears the previous episode's stream-health and
+    // checkpoint baselines (positions are per-episode).
+    _lastPosition = Duration.zero;
+    _stallSinceMs = 0;
+    _stallLastPosMs = -1;
+    _lastCheckpointPosSec = -1;
+    _lastCheckpointAtMs = 0;
     _showResumeBanner = false;
     _resumeBannerSeconds = null;
     _stashOrDisposeController();
@@ -522,6 +592,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       _initializing = access == EpisodeAccess.playable;
       _loadFailed = false;
       _needsSignIn = false;
+      _streamFailed = false;
+      _streamErrorText = null;
+      _bufferingNow = false;
       // Drop the previous episode's playback/captions immediately: while the
       // new episode loads, the quality/CC buttons and caption overlay must
       // not act on (or render) the old episode's data.
@@ -855,6 +928,18 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   void _onTick() {
     final c = _controller;
     if (c == null || !c.value.isInitialized) return;
+    // F2 (R1 C2): a mid-playback error used to freeze the player forever —
+    // this listener never read the controller's error state. Surface it
+    // as a recoverable stream failure instead.
+    if (c.value.hasError) {
+      _onStreamError(c.value.errorDescription);
+      return;
+    }
+    _lastPosition = c.value.position;
+    // F2: mirror buffering for the overlay. The S1 rebuild gate below
+    // already keys on isBuffering, so the overlay updates with no extra
+    // rebuilds.
+    _bufferingNow = c.value.isBuffering;
     // Round 5: wakelock + native PiP state follow real play/pause
     // transitions only (this listener fires several times a second).
     final playingNow = c.value.isPlaying;
@@ -1305,15 +1390,28 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     }
   }
 
-  Future<void> _record({bool completed = false}) async {
+  /// F2 (R1 M2 / R9 F2): queue a watch-progress checkpoint for the current
+  /// episode. The position is captured synchronously, so the post never
+  /// depends on the controller still being alive when it runs. Posts are
+  /// serialized through [_checkpointChain] (never out of order), and a
+  /// failed post stays in [_pendingCheckpoint] and is retried at the next
+  /// opportunity (health tick, foreground return) instead of vanishing —
+  /// recordWatch is best-effort and swallows network errors.
+  void _queueCheckpoint({bool completed = false, bool force = false}) {
+    if (_episodes.isEmpty) return;
+    final ep = _current;
     final c = _controller;
-    await DramaService.instance.recordWatch(
-      seriesId: widget.series.id,
-      episodeId: _current.id,
-      episodeNumber: _current.episodeNumber,
-      positionSeconds: c?.value.position.inSeconds ?? 0,
-      durationSeconds:
-          c?.value.duration.inSeconds ?? (_current.durationSeconds ?? 0),
+    final live = c != null && c.value.isInitialized;
+    final posSec =
+        live ? c.value.position.inSeconds : _lastPosition.inSeconds;
+    final durSec =
+        live ? c.value.duration.inSeconds : (ep.durationSeconds ?? 0);
+    if (posSec <= 0 && !completed && !force) return;
+    final job = (
+      episodeId: ep.id,
+      episodeNumber: ep.episodeNumber,
+      positionSeconds: posSec,
+      durationSeconds: durSec,
       // Once the end-of-episode handler has fired for this episode, every
       // later progress record for it (episode switch, dispose) must keep
       // completed = true: the server's watch-history upsert overwrites the
@@ -1321,6 +1419,134 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       // episodes in Continue Watching and drop their watched checkmarks.
       completed: completed || _endHandled,
     );
+    if (!force && !completed) {
+      if (job == _pendingCheckpoint) return; // already queued for retry
+      if (_pendingCheckpoint == null && posSec == _lastCheckpointPosSec) {
+        return; // nothing new to bank
+      }
+    }
+    _pendingCheckpoint = job;
+    _checkpointChain = _checkpointChain.then((_) => _runCheckpoint(job));
+  }
+
+  Future<void> _runCheckpoint(_Checkpoint job) async {
+    _checkpointInFlight = true;
+    try {
+      final ok = await DramaService.instance.recordWatch(
+        seriesId: widget.series.id,
+        episodeId: job.episodeId,
+        episodeNumber: job.episodeNumber,
+        positionSeconds: job.positionSeconds,
+        durationSeconds: job.durationSeconds,
+        completed: job.completed,
+      );
+      if (ok) {
+        _lastCheckpointPosSec = job.positionSeconds;
+        _lastCheckpointAtMs = DateTime.now().millisecondsSinceEpoch;
+        if (_pendingCheckpoint == job) _pendingCheckpoint = null;
+      }
+      // On failure the job stays pending; see _retryPendingCheckpoint.
+    } finally {
+      _checkpointInFlight = false;
+    }
+  }
+
+  void _retryPendingCheckpoint() {
+    final pending = _pendingCheckpoint;
+    if (pending == null || _checkpointInFlight) return;
+    _checkpointChain = _checkpointChain.then((_) => _runCheckpoint(pending));
+  }
+
+  /// Records the current episode's progress. Callers that awaited this
+  /// (episode end) still get an in-order, attempted post; dispose() cannot
+  /// await, but the queued chain only needs the API client — not this
+  /// widget or the controller — so the dispose-time record is no longer a
+  /// fire-and-forget race against teardown (R9 F2).
+  Future<void> _record({bool completed = false}) async {
+    _queueCheckpoint(completed: completed, force: true);
+    await _checkpointChain;
+  }
+
+  /// F2: 2-second watchdog. Catches what the controller listener cannot:
+  /// a stream that errors or stalls without further notifications, and
+  /// runs the periodic (~10 s) progress checkpoint.
+  void _healthTick() {
+    if (!mounted) return;
+    final c = _controller;
+    if (c == null ||
+        !c.value.isInitialized ||
+        _locked ||
+        _loadFailed ||
+        _needsSignIn ||
+        _initializing) {
+      _stallSinceMs = 0;
+      _stallLastPosMs = -1;
+      return;
+    }
+    if (_streamFailed || _recovering) return;
+    if (c.value.hasError) {
+      _onStreamError(c.value.errorDescription);
+      return;
+    }
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final posMs = c.value.position.inMilliseconds;
+    // A stall = the position stops advancing while the stream should be
+    // moving: buffering, or "playing" with a frozen decoder. A user pause
+    // (not playing, not buffering) is NOT a stall.
+    final stuck =
+        c.value.isBuffering || (c.value.isPlaying && posMs <= _stallLastPosMs);
+    if (posMs != _stallLastPosMs || !stuck) {
+      _stallLastPosMs = posMs;
+      _stallSinceMs = nowMs;
+    } else if (nowMs - _stallSinceMs >= _stallTimeout.inMilliseconds) {
+      _onStreamError('The stream stalled and did not recover.');
+      return;
+    }
+    // Periodic checkpoint + retry of a dropped one.
+    _retryPendingCheckpoint();
+    if (nowMs - _lastCheckpointAtMs >= _checkpointInterval.inMilliseconds) {
+      _queueCheckpoint();
+    }
+  }
+
+  /// F2 (R1 C2): the stream died after playback started. Pause, bank the
+  /// progress reached, and show the recovery overlay; [_retryStream]
+  /// resumes at [_lastPosition].
+  void _onStreamError(String? description) {
+    if (_streamFailed || _recovering) return;
+    final c = _controller;
+    if (c != null && c.value.isInitialized) {
+      _lastPosition = c.value.position;
+      unawaited(c.pause().then((_) {}, onError: (_) {}));
+    }
+    _queueCheckpoint(force: true);
+    if (!mounted) return;
+    setState(() {
+      _streamFailed = true;
+      _streamErrorText = description;
+      _bufferingNow = false;
+    });
+  }
+
+  /// F2: recovery for a mid-playback stream failure — a full reload that
+  /// seeks back to the last known position instead of restarting the
+  /// episode. If the reload itself fails, the existing initial-load error
+  /// overlay takes over.
+  Future<void> _retryStream() async {
+    if (_recovering) return;
+    _recovering = true;
+    final resumeAt = _lastPosition;
+    if (mounted) {
+      setState(() {
+        _streamFailed = false;
+        _streamErrorText = null;
+      });
+    }
+    try {
+      await _load(seekTo: resumeAt > Duration.zero ? resumeAt : null);
+    } finally {
+      _recovering = false;
+    }
   }
 
   void _playNext() {
@@ -1567,6 +1793,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     _sleepTimer?.cancel();
     _hudTimer?.cancel();
     _swipeToastTimer?.cancel();
+    _healthTimer?.cancel();
     _rippleAnim.dispose();
     if (_episodes.isNotEmpty) _record();
     unawaited(ArenaWatchClock.instance.flush());
@@ -1918,6 +2145,31 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 const Center(
                     child: CircularProgressIndicator(color: Colors.white)),
 
+              // F2: buffering is a visible state, not a silently frozen
+              // frame. Shown only while playback is otherwise healthy —
+              // the error overlays below take precedence.
+              if (!_initializing &&
+                  !_locked &&
+                  !_loadFailed &&
+                  !_needsSignIn &&
+                  !_streamFailed &&
+                  _bufferingNow)
+                const Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(color: Colors.white),
+                      SizedBox(height: 12),
+                      Text('Buffering…',
+                          style:
+                              TextStyle(color: Colors.white70, fontSize: 13)),
+                    ],
+                  ),
+                ),
+
+              // F2: mid-playback stream failure — resume-in-place retry.
+              if (!_locked && _streamFailed) _streamErrorOverlay(),
+
               if (_locked) _lockOverlay(),
 
               if (!_locked && (_loadFailed || _needsSignIn))
@@ -2026,6 +2278,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   !_locked &&
                   !_loadFailed &&
                   !_needsSignIn &&
+                  !_streamFailed &&
                   !_controlsLocked)
                 _controls(c),
 
@@ -2228,6 +2481,24 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       needsSignIn: _needsSignIn,
       onRetry: () => _load(),
       onSignIn: () => Navigator.of(context).pushNamed('/login'),
+      onBack: () => Navigator.of(context).maybePop(),
+    );
+  }
+
+  /// F2: shown when the stream fails AFTER playback started (R1 C2).
+  /// Unlike the initial-load overlay, Retry resumes at the last known
+  /// position, and the copy says the viewer's place is saved — the
+  /// checkpoint was banked when the failure was detected.
+  Widget _streamErrorOverlay() {
+    return PlaybackErrorOverlay(
+      needsSignIn: false,
+      title: 'Connection interrupted',
+      // The raw errorDescription is a platform exception string — kept in
+      // _streamErrorText for debugging, never shown to the viewer.
+      message:
+          'The stream stopped unexpectedly. Your place is saved — retry to continue where you left off.',
+      onRetry: () => unawaited(_retryStream()),
+      onSignIn: () {},
       onBack: () => Navigator.of(context).maybePop(),
     );
   }
@@ -3519,12 +3790,19 @@ class PlaybackErrorOverlay extends StatelessWidget {
     required this.onRetry,
     required this.onSignIn,
     required this.onBack,
+    this.title,
+    this.message,
   });
 
   final bool needsSignIn;
   final VoidCallback onRetry;
   final VoidCallback onSignIn;
   final VoidCallback onBack;
+
+  /// F2: optional copy overrides (mid-playback stream failure). Null
+  /// keeps the original load-failure / sign-in copy verbatim.
+  final String? title;
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
@@ -3542,7 +3820,8 @@ class PlaybackErrorOverlay extends StatelessWidget {
           ),
           SizedBox(height: 2.h),
           Text(
-            needsSignIn ? 'Sign in to watch' : "Couldn't load this episode",
+            title ??
+                (needsSignIn ? 'Sign in to watch' : "Couldn't load this episode"),
             style: TextStyle(
                 color: Colors.white,
                 fontSize: 15.sp,
@@ -3550,9 +3829,10 @@ class PlaybackErrorOverlay extends StatelessWidget {
           ),
           SizedBox(height: 1.h),
           Text(
-            needsSignIn
-                ? 'You need to sign in before this episode can play.'
-                : 'Check your connection and try again.',
+            message ??
+                (needsSignIn
+                    ? 'You need to sign in before this episode can play.'
+                    : 'Check your connection and try again.'),
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white70, fontSize: 10.5.sp),
           ),
