@@ -69,8 +69,6 @@ function seedMissions() {
   if (get('SELECT COUNT(*) c FROM missions').c > 0) return;
   MISSIONS.forEach((ms) => run('INSERT INTO missions(slug,title,description,metric,target,coins,sortOrder,active) VALUES(?,?,?,?,?,?,?,1)', ...ms));
 }
-// The user's own sample video, hosted by this backend (public/media/sample.mp4).
-const SAMPLE_VIDEO = process.env.SAMPLE_VIDEO_URL || '/media/sample.mp4';
 // Real library (backend/data/library.json, imported from the user's Master
 // Series Library). Catalog metadata only: the source gives zip packs on
 // Gofile, not streamable video URLs, so these series have no episodes yet.
@@ -105,24 +103,23 @@ function seedLibrary(lib, now) {
     const id = 'series-lib-' + (i + 1);
     const total = t.episodes || 0;
     const cover = t.cover || ('/posters/p' + String(i + 1).padStart(4, '0') + '.jpg');
-    run(`INSERT INTO series(id,slug,title,synopsis,tagline,coverImageUrl,heroImageUrl,gradientStart,gradientEnd,genreId,releaseYear,totalEpisodes,totalSeasons,language,dubLanguages,isNew,isHot,isCompleted,viewCount,likeCount,ratingAvg,ratingCount,rankScore,isFeatured,sortOrder,tags,createdAt)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    // library.json carries no release year at all: per the owner's ruling a
+    // missing year is written as 2024 and machine-marked releaseYearDefaulted
+    // (previously this hardcoded a fabricated 2025 — R12 H2).
+    run(`INSERT INTO series(id,slug,title,synopsis,tagline,coverImageUrl,heroImageUrl,gradientStart,gradientEnd,genreId,releaseYear,releaseYearDefaulted,totalEpisodes,totalSeasons,language,dubLanguages,isNew,isHot,isCompleted,viewCount,likeCount,ratingAvg,ratingCount,rankScore,isFeatured,sortOrder,tags,createdAt)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       id, slugify(t.title, i + 1), t.title, t.synopsis || (t.episodes ? t.episodes + ' episodes' : ''), t.platform || '', cover, cover,
-      '#1b1e26', '#E63A6E', guessGenre(t), 2025, total, 1, 'en', '[]', i < 12 ? 1 : 0, i < 8 ? 1 : 0, 1,
+      '#1b1e26', '#E63A6E', guessGenre(t), 2024, 1, total, 1, 'en', '[]', i < 12 ? 1 : 0, i < 8 ? 1 : 0, 1,
       0, 0, 0, 0, Math.max(0, 100 - i), i < 5 ? 1 : 0, i + 1, JSON.stringify([t.platform, t.section].filter(Boolean)), now);
     run('UPDATE series SET sourceLinks=? WHERE id=?', JSON.stringify({ resolution: t.resolution, size: t.size }), id);
-    run('INSERT INTO seasons(id,seriesId,seasonNumber,title,episodeCount) VALUES(?,?,?,?,?)', id + '-s1', id, 1, 'Season 1', total);
-    // One shared sample video as episode 1 of every series until real
-    // episodes are hosted. Override with SAMPLE_VIDEO_URL.
-    run(`INSERT INTO episodes(id,seriesId,seasonId,seasonNumber,episodeNumber,title,description,videoUrl,thumbnailUrl,durationSeconds,isFree,coinCost,isVipOnly,publishedAt,viewCount,sortOrder)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      id + '-ep1', id, id + '-s1', 1, 1, 'Episode 1 (sample)', 'Sample episode.', SAMPLE_VIDEO, null, 60, 1, 0, 0, now, 0, 1);
-    // Episodes 2..N all play the same sample video (no "coming soon" gaps).
-    for (let n = 2; n <= total; n++) {
-      run(`INSERT INTO episodes(id,seriesId,seasonId,seasonNumber,episodeNumber,title,description,videoUrl,thumbnailUrl,durationSeconds,isFree,coinCost,isVipOnly,publishedAt,viewCount,sortOrder)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        id + '-ep' + n, id, id + '-s1', 1, n, 'Episode ' + n + ' (sample)', 'Sample episode.', SAMPLE_VIDEO, null, 60, 0, 0, 0, now, 0, n); // free-ness comes from the dashboard setting free_episodes_count
-    }
+    run('INSERT INTO seasons(id,seriesId,seasonNumber,title,episodeCount) VALUES(?,?,?,?,?)', id + '-s1', id, 1, 'Season 1', 0);
+    // F8 (R12 H1): NO episodes are created here. This catalogue is metadata
+    // only — the source packs are not streamable URLs, and the previous
+    // behaviour (every episode of every series pointing at one shared
+    // /media/sample.mp4) fabricated playback. Real episode rows arrive via
+    // scripts/import_shards.mjs (metadata-only until hosted) and the admin
+    // episode import once real video URLs exist; until then the series is
+    // excluded from the public catalogues by the playability filter.
   });
 }
 function libSections(ids) {
@@ -208,6 +205,6 @@ function seedInner() {
     [1, 2].forEach((n) => captions.generateDemoTracksSync(`${firstSeriesId}-ep${n}`));
   }
   run("INSERT INTO meta(key,value) VALUES('seeded','1')");
-  console.log(`[seed] genres=${GENRES.length} series=${LIB ? LIB.length : SERIES.length} episodes=${LIB ? LIB.length : SERIES.length * 10} tasks=${TASKS.length} checkin=${CHECKIN.join(',')}`);
+  console.log(`[seed] genres=${GENRES.length} series=${LIB ? LIB.length : SERIES.length} episodes=${LIB ? 0 : SERIES.length * 10} tasks=${TASKS.length} checkin=${CHECKIN.join(',')}`);
 }
 module.exports = { seed, CHECKIN, VIDEOS };
