@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_export.dart';
 import '../../core/hero_config.dart';
 import '../../l10n/app_localizations.dart';
+import '../../l10n/app_localizations_en.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/hero/cn_auth_service.dart';
 import '../../widgets/world_picker.dart';
@@ -185,7 +186,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _goHome() {
     if (!mounted) return;
-    Navigator.pushReplacementNamed(context, '/home');
+    // Pushed login (e.g. the player's sign-in prompt): pop back to the
+    // screen that asked, so its session resumes. The old unconditional
+    // pushReplacementNamed stacked a second MainTabs shell over the
+    // buried player for the rest of the session. Root login (the splash
+    // gate replaced onto it) has nothing to pop to: replace with /home.
+    final nav = Navigator.of(context);
+    if (nav.canPop()) {
+      nav.pop();
+    } else {
+      nav.pushReplacementNamed('/home');
+    }
   }
 
   void _showSnack(String message, {bool isError = false}) {
@@ -233,12 +244,34 @@ class _LoginScreenState extends State<LoginScreen> {
     return e.toString();
   }
 
+  /// Resolves [AuthService.lastSocialError] for display. Guest sign-in
+  /// failures also carry a localization code in
+  /// [AuthService.lastSocialErrorCode] (the service has no UI context);
+  /// resolve it through AppLocalizations when present, exactly like the
+  /// AuthActionException codes in [_messageFor]. The Google/Apple paths
+  /// set no code and keep their (English) literal.
+  String? _socialErrorText() {
+    final code = AuthService.instance.lastSocialErrorCode;
+    final l10n = AppLocalizations.of(context);
+    if (code != null && l10n != null) {
+      switch (code) {
+        case 'guestServerUnreachable':
+          return l10n.guestServerUnreachable;
+        case 'guestSignInFailedRetry':
+          return l10n.guestSignInFailedRetry;
+        case 'guestSignInFailedConnection':
+          return l10n.guestSignInFailedConnection;
+      }
+    }
+    return AuthService.instance.lastSocialError;
+  }
+
   Future<void> _submitEmail() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
     if (email.isEmpty || password.isEmpty) {
       setState(() =>
-          _error = AppLocalizations.of(context)!.loginEnterEmailPassword);
+          _error = (AppLocalizations.of(context) ?? AppLocalizationsEn()).loginEnterEmailPassword);
       return;
     }
     await _runGuarded(
@@ -269,7 +302,7 @@ class _LoginScreenState extends State<LoginScreen> {
         }
         // ok == false with no exception = cancelled, or the provider is not
         // configured yet: AuthService.lastSocialError says which.
-        final why = AuthService.instance.lastSocialError;
+        final why = _socialErrorText();
         if (!ok && why != null && mounted) setState(() => _error = why);
       },
       onError: (e) {
@@ -409,7 +442,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(width: 12),
                 Flexible(
                   child: Text(
-                    AppLocalizations.of(context)!.continueWithGoogle,
+                    (AppLocalizations.of(context) ?? AppLocalizationsEn()).continueWithGoogle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -451,7 +484,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(width: 10),
               Flexible(
                 child: Text(
-                  AppLocalizations.of(context)!.continueWithApple,
+                  (AppLocalizations.of(context) ?? AppLocalizationsEn()).continueWithApple,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -469,7 +502,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _forgotPassword() async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = (AppLocalizations.of(context) ?? AppLocalizationsEn());
     final email = _emailController.text.trim();
     if (email.isEmpty) {
       _showSnack(l10n.loginForgotEmailFirst, isError: true);
@@ -491,7 +524,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = (AppLocalizations.of(context) ?? AppLocalizationsEn());
     // Small phones (the 320x640 class): the world picker is a preference, not
     // a step in signing in, so on a short screen it moves below the form.
     // Above it, the email/password fields and every provider button sat off

@@ -549,7 +549,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get andAcknowledgeReceiptOfOur => ' وتقرّ بأنك اطّلعت على ';
 
   @override
-  String get welcomeToAiMusicMaker => 'مرحبًا بك في HERO DRAMA!';
+  String get welcomeToHeroDrama => 'مرحبًا بك في HERO DRAMA!';
 
   @override
   String get customizeYourExperience => 'خصّص تجربتك';
@@ -746,6 +746,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get paywallFeatureNoAds => 'بث عالي الجودة';
+
+  @override
+  String get paywallFeatureUnlockAll => 'Unlimited episodes';
+
+  @override
+  String get paywallFeatureAdFree => 'Ad-free watching';
+
+  @override
+  String get paywallFeatureHdQuality => 'HD streaming';
+
+  @override
+  String get paywallFeatureBonusCoins => 'Bonus coins';
+
+  @override
+  String get paywallFeatureVipOnly => 'VIP-only dramas';
 
   @override
   String get paywallWhatAreSongs => 'مساعدة؟';
@@ -1235,7 +1250,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String subtitleOnlySaved(String languageName) {
-    return 'تم حفظ ${languageName} للترجمة والدبلجة. يبقى التطبيق باللغة الإنجليزية.';
+    return 'تم حفظ ${languageName} للترجمة والدبلجة. لا تتغير لغة التطبيق.';
   }
 
   @override
@@ -1298,4 +1313,99 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get splashOnboardingResetToast =>
       'تمت إعادة تعيين جولة التعريف! أعد تشغيل التطبيق لرؤيتها.';
+
+  @override
+  String get guestServerUnreachable =>
+      'تعذّر الوصول إلى الخادم. تحقق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get guestSignInFailedRetry => 'فشل تسجيل الدخول كضيف. حاول مرة أخرى.';
+
+  @override
+  String get guestSignInFailedConnection =>
+      'فشل تسجيل الدخول كضيف. تحقق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get tabDiscover => 'اكتشف';
+
+  @override
+  String get tabShorts => 'المقاطع';
+
+  @override
+  String get tabRewards => 'المكافآت';
+
+  @override
+  String get tabMyList => 'قائمتي';
+
+  @override
+  String get tabProfile => 'حسابي';
+
+  @override
+  String get tabGames => 'الألعاب';
+
+  @override
+  String get discoverSearchHint => 'ابحث عن الدراما';
+
+  @override
+  String get discoverEmpty => 'لا يوجد شيء هنا بعد';
+
+  @override
+  String get discoverGenreAll => 'الكل';
+
+  @override
+  String get discoverGenreEmpty => 'لا يوجد محتوى في هذا التصنيف بعد';
+
+  @override
+  String get discoverPickedForYou => 'مختار لك';
+
+  @override
+  String get discoverArenaRank => 'الساحة · شاهد ترتيبك';
+
+  @override
+  String get continueWatchingTitle => 'متابعة المشاهدة';
+
+  @override
+  String continueWatchingMinLeft(int minutes) {
+    return 'تبقّى $minutes دقيقة';
+  }
+
+  @override
+  String continueWatchingSecLeft(int seconds) {
+    return 'تبقّى $seconds ثانية';
+  }
+
+  @override
+  String get sortCatalogue => 'الكتالوج';
+
+  @override
+  String get sortMostWatched => 'الأكثر مشاهدة';
+
+  @override
+  String get sortNewest => 'الأحدث';
+
+  @override
+  String get sortShortest => 'الأقصر';
+
+  @override
+  String get searchHint => 'ابحث عن الدراما…';
+
+  @override
+  String get searchBrowseGenres => 'تصفح التصنيفات';
+
+  @override
+  String get searchTryTitle => 'جرّب عنوانًا';
+
+  @override
+  String get searchSurpriseMe => 'فاجئني';
+
+  @override
+  String get searchRecent => 'عمليات البحث الأخيرة';
+
+  @override
+  String get searchClear => 'مسح';
+
+  @override
+  String searchNoResults(String query) {
+    return 'لا توجد نتائج عن "$query"';
+}
 }

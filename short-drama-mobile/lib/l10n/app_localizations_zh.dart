@@ -530,7 +530,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get andAcknowledgeReceiptOfOur => ' 并确认已阅读我们的 ';
 
   @override
-  String get welcomeToAiMusicMaker => '欢迎来到 HERO DRAMA！';
+  String get welcomeToHeroDrama => '欢迎来到 HERO DRAMA！';
 
   @override
   String get customizeYourExperience => '定制你的体验';
@@ -695,7 +695,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get paywallUnlockLine1 => '解锁';
 
   @override
-  String get paywallUnlockLine2 => 'VIP 特权';
+  String get paywallUnlockLine2 => 'VIP特权';
 
   @override
   String paywallHeadline(String appName) {
@@ -717,16 +717,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get paywallPerWeekLabel => '每周';
 
   @override
-  String get paywallFeatureCreateMusic => '无限剧集';
+  String get paywallFeatureCreateMusic => '剧集无限看';
 
   @override
   String get paywallFeatureIdeasToSongs => '无广告观看';
 
   @override
-  String get paywallFeatureYourLyrics => 'VIP 专属短剧';
+  String get paywallFeatureYourLyrics => 'VIP专属剧集';
 
   @override
   String get paywallFeatureNoAds => '高清播放';
+
+  @override
+  String get paywallFeatureUnlockAll => '剧集无限看';
+
+  @override
+  String get paywallFeatureAdFree => '无广告观看';
+
+  @override
+  String get paywallFeatureHdQuality => '高清播放';
+
+  @override
+  String get paywallFeatureBonusCoins => '奖励金币';
+
+  @override
+  String get paywallFeatureVipOnly => 'VIP专属剧集';
 
   @override
   String get paywallWhatAreSongs => '帮助？';
@@ -1196,7 +1211,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String subtitleOnlySaved(String languageName) {
-    return '${languageName} 已保存为字幕和配音语言。界面仍为英文。';
+    return '${languageName} 已保存为字幕和配音语言。界面语言不变。';
   }
 
   @override
@@ -1255,4 +1270,97 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get splashOnboardingResetToast => '新手引导已重置！重启应用即可再次看到。';
+
+  @override
+  String get guestServerUnreachable => '无法连接服务器，请检查网络连接后重试。';
+
+  @override
+  String get guestSignInFailedRetry => '访客登录失败，请重试。';
+
+  @override
+  String get guestSignInFailedConnection => '访客登录失败，请检查网络连接后重试。';
+
+  @override
+  String get tabDiscover => '发现';
+
+  @override
+  String get tabShorts => '短剧';
+
+  @override
+  String get tabRewards => '奖励';
+
+  @override
+  String get tabMyList => '我的列表';
+
+  @override
+  String get tabProfile => '我的';
+
+  @override
+  String get tabGames => '游戏';
+
+  @override
+  String get discoverSearchHint => '搜索短剧';
+
+  @override
+  String get discoverEmpty => '暂无内容';
+
+  @override
+  String get discoverGenreAll => '全部';
+
+  @override
+  String get discoverGenreEmpty => '该分类暂无内容';
+
+  @override
+  String get discoverPickedForYou => '为你精选';
+
+  @override
+  String get discoverArenaRank => '竞技场 · 查看你的排名';
+
+  @override
+  String get continueWatchingTitle => '继续观看';
+
+  @override
+  String continueWatchingMinLeft(int minutes) {
+    return '还剩 $minutes 分钟';
+  }
+
+  @override
+  String continueWatchingSecLeft(int seconds) {
+    return '还剩 $seconds 秒';
+  }
+
+  @override
+  String get sortCatalogue => '目录';
+
+  @override
+  String get sortMostWatched => '最多观看';
+
+  @override
+  String get sortNewest => '最新';
+
+  @override
+  String get sortShortest => '最短';
+
+  @override
+  String get searchHint => '搜索短剧…';
+
+  @override
+  String get searchBrowseGenres => '浏览分类';
+
+  @override
+  String get searchTryTitle => '试试这些剧名';
+
+  @override
+  String get searchSurpriseMe => '随机推荐';
+
+  @override
+  String get searchRecent => '最近搜索';
+
+  @override
+  String get searchClear => '清除';
+
+  @override
+  String searchNoResults(String query) {
+    return '没有找到「$query」';
+}
 }

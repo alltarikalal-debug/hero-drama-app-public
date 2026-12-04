@@ -66,7 +66,10 @@
     "loginAgreeSuffix",
     "loginSignInFailedGeneric",
     "loginCreateAccountFailed",
-    "splashOnboardingResetToast"
+    "splashOnboardingResetToast",
+    "guestServerUnreachable",
+    "guestSignInFailedRetry",
+    "guestSignInFailedConnection"
   ],
   "es": [
     "rewardClaim",
@@ -135,7 +138,10 @@
     "loginAgreeSuffix",
     "loginSignInFailedGeneric",
     "loginCreateAccountFailed",
-    "splashOnboardingResetToast"
+    "splashOnboardingResetToast",
+    "guestServerUnreachable",
+    "guestSignInFailedRetry",
+    "guestSignInFailedConnection"
   ],
   "fr": [
     "rewardClaim",
@@ -204,7 +210,10 @@
     "loginAgreeSuffix",
     "loginSignInFailedGeneric",
     "loginCreateAccountFailed",
-    "splashOnboardingResetToast"
+    "splashOnboardingResetToast",
+    "guestServerUnreachable",
+    "guestSignInFailedRetry",
+    "guestSignInFailedConnection"
   ],
   "it": [
     "rewardClaim",
@@ -273,7 +282,10 @@
     "loginAgreeSuffix",
     "loginSignInFailedGeneric",
     "loginCreateAccountFailed",
-    "splashOnboardingResetToast"
+    "splashOnboardingResetToast",
+    "guestServerUnreachable",
+    "guestSignInFailedRetry",
+    "guestSignInFailedConnection"
   ],
   "ja": [
     "rewardClaim",
@@ -342,7 +354,10 @@
     "loginAgreeSuffix",
     "loginSignInFailedGeneric",
     "loginCreateAccountFailed",
-    "splashOnboardingResetToast"
+    "splashOnboardingResetToast",
+    "guestServerUnreachable",
+    "guestSignInFailedRetry",
+    "guestSignInFailedConnection"
   ],
   "ko": [
     "rewardClaim",
@@ -411,7 +426,10 @@
     "loginAgreeSuffix",
     "loginSignInFailedGeneric",
     "loginCreateAccountFailed",
-    "splashOnboardingResetToast"
+    "splashOnboardingResetToast",
+    "guestServerUnreachable",
+    "guestSignInFailedRetry",
+    "guestSignInFailedConnection"
   ],
   "pt": [
     "rewardClaim",
@@ -480,7 +498,10 @@
     "loginAgreeSuffix",
     "loginSignInFailedGeneric",
     "loginCreateAccountFailed",
-    "splashOnboardingResetToast"
+    "splashOnboardingResetToast",
+    "guestServerUnreachable",
+    "guestSignInFailedRetry",
+    "guestSignInFailedConnection"
   ],
   "ru": [
     "rewardClaim",
@@ -549,7 +570,10 @@
     "loginAgreeSuffix",
     "loginSignInFailedGeneric",
     "loginCreateAccountFailed",
-    "splashOnboardingResetToast"
+    "splashOnboardingResetToast",
+    "guestServerUnreachable",
+    "guestSignInFailedRetry",
+    "guestSignInFailedConnection"
   ],
   "tr": [
     "rewardClaim",
@@ -618,6 +642,9 @@
     "loginAgreeSuffix",
     "loginSignInFailedGeneric",
     "loginCreateAccountFailed",
-    "splashOnboardingResetToast"
+    "splashOnboardingResetToast",
+    "guestServerUnreachable",
+    "guestSignInFailedRetry",
+    "guestSignInFailedConnection"
   ]
 }

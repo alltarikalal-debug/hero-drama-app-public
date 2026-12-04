@@ -14,7 +14,7 @@ import 'package:drama_now/services/api/api_client.dart';
 import 'package:drama_now/services/api/api_exception.dart';
 import 'package:drama_now/services/api/token_store.dart';
 import 'package:drama_now/services/consent_sync_service.dart';
-import 'package:drama_now/services/device_id_service.dart';
+import 'package:drama_now/services/system/device_id_service.dart';
 import 'package:drama_now/services/guest_profile_store.dart';
 import 'package:drama_now/services/marketing/marketing_analytics_service.dart';
 import 'package:drama_now/services/marketing/marketing_funnel_events.dart';
@@ -367,8 +367,18 @@ class AuthService {
   /// succeeded or the user just cancelled). The login screen shows it.
   String? lastSocialError;
 
+  /// Localization key for [lastSocialError] when the failure came from a
+  /// context-free path whose text must localize (guest sign-in). The login
+  /// screen resolves the code through AppLocalizations and falls back to
+  /// [lastSocialError] — the same message+code pattern F4 used for
+  /// AuthActionException. Null for the Google/Apple paths, whose literals
+  /// are shown as-is. Reset wherever [lastSocialError] is reset, so a stale
+  /// guest code can never mask a later provider error.
+  String? lastSocialErrorCode;
+
   Future<bool> signInWithGoogle() async {
     lastSocialError = null;
+    lastSocialErrorCode = null;
     try {
       debugPrint('🔐 Google sign-in via Firebase Auth provider...');
       _handlingAuthChange = true;
@@ -413,6 +423,7 @@ class AuthService {
 
   Future<bool> signInWithApple() async {
     lastSocialError = null;
+    lastSocialErrorCode = null;
     if (defaultTargetPlatform == TargetPlatform.android) {
       lastSocialError = 'Apple sign-in on Android needs an Apple Developer '
           'Services ID set up first. Use Google or Continue as Guest.';
@@ -704,6 +715,16 @@ class AuthService {
   /// whole server-side library (favourites, history, coins) forever.
   /// The user still lands on the login screen for this launch, and the
   /// next launch with connectivity retries the same stored session.
+  ///
+  /// F1 repair (T1 note 1): a 401 from /auth/me alone is NOT proof the
+  /// session is dead — it only proves the ACCESS token was rejected. If
+  /// connectivity drops before the interceptor's refresh/re-exchange can
+  /// run, that 401 propagates with a still-valid refresh token behind it.
+  /// Clearing therefore ALSO requires
+  /// [ApiClient.refreshRejectedByServer]: during the recovery attempt the
+  /// server ANSWERED the refresh request with a client-error rejection
+  /// (400/401/403), i.e. it refused the refresh token itself. A transport
+  /// failure or 5xx during recovery proves nothing and keeps the session.
   Future<bool> restoreSession() async {
     if (!hasStoredSession) return false;
     try {
@@ -716,16 +737,24 @@ class AuthService {
     } catch (e) {
       debugPrint('⚠️ restoreSession failed: $e');
     }
-    if (_lastFetchMeError?.statusCode == 401) {
-      // The server answered and rejected the session: it is genuinely
-      // dead, so clear it instead of retrying it on every launch.
+    if (_lastFetchMeError?.statusCode == 401 &&
+        ApiClient.instance.refreshRejectedByServer) {
+      // The server answered and rejected the session twice over: the
+      // access token at /auth/me, and the refresh token itself when the
+      // interceptor tried to recover. It is genuinely dead, so clear it
+      // instead of retrying it on every launch. Clearing loses nothing
+      // even if the Firebase re-exchange also failed transiently: a later
+      // successful exchange saves a fresh token pair over the cleared
+      // store, and the Firebase session itself is stored separately.
       await TokenStore.instance.clear();
       ApiClient.instance.reset();
     } else {
-      // Unreachable / transient failure: keep the stored session for the
-      // next launch; only this launch falls through to the login gate.
+      // Unreachable, transient, or unproven: a bare /auth/me 401 whose
+      // recovery never proved the refresh token dead is not enough to
+      // clear. Keep the stored session for the next launch; only this
+      // launch falls through to the login gate.
       debugPrint(
-          '⚠️ restoreSession: server unreachable — keeping stored session');
+          '⚠️ restoreSession: session not proven dead — keeping stored session');
     }
     _webProfile = null;
     return false;
@@ -737,13 +766,22 @@ class AuthService {
   /// Google/Apple paths do — the login screen only shows an error when
   /// that field is set, so a failed guest sign-in used to be a dead
   /// button with no message and no way forward.
+  ///
+  /// F1 repair (T1 note 2): every failure path also sets
+  /// [lastSocialErrorCode] to an AppLocalizations key, so the login screen
+  /// shows the message in the interface language (en/zh/ar) instead of the
+  /// English literal, which remains as the fallback.
   Future<bool> signInAsGuest() async {
     lastSocialError = null;
+    lastSocialErrorCode = null;
     try {
       final cred = await signInAnonymously();
       if (cred == null) {
         final ok = await _offlineGuestSession();
         if (!ok) {
+          lastSocialErrorCode = RemoteConfigService.instance.isMockMode
+              ? 'guestSignInFailedRetry'
+              : 'guestServerUnreachable';
           lastSocialError = RemoteConfigService.instance.isMockMode
               ? 'Guest sign-in failed. Please try again.'
               : 'Could not reach the server. Check your connection and try again.';
@@ -755,6 +793,7 @@ class AuthService {
       if (TokenStore.instance.accessToken == null) {
         final ok = await exchangeFirebaseToken();
         if (!ok) {
+          lastSocialErrorCode = 'guestServerUnreachable';
           lastSocialError =
               'Could not reach the server. Check your connection and try again.';
         }
@@ -763,6 +802,7 @@ class AuthService {
       return true;
     } catch (e) {
       debugPrint('❌ Guest sign-in error: $e');
+      lastSocialErrorCode = 'guestSignInFailedConnection';
       lastSocialError =
           'Guest sign-in failed. Check your connection and try again.';
       return false;

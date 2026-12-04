@@ -1052,7 +1052,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Welcome to HERO DRAMA!'**
-  String get welcomeToAiMusicMaker;
+  String get welcomeToHeroDrama;
 
   /// Privacy consent screen title
   ///
@@ -1419,6 +1419,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'HD streaming'**
   String get paywallFeatureNoAds;
+
+  /// No description provided for @paywallFeatureUnlockAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited episodes'**
+  String get paywallFeatureUnlockAll;
+
+  /// No description provided for @paywallFeatureAdFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad-free watching'**
+  String get paywallFeatureAdFree;
+
+  /// No description provided for @paywallFeatureHdQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'HD streaming'**
+  String get paywallFeatureHdQuality;
+
+  /// No description provided for @paywallFeatureBonusCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'Bonus coins'**
+  String get paywallFeatureBonusCoins;
+
+  /// No description provided for @paywallFeatureVipOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'VIP-only dramas'**
+  String get paywallFeatureVipOnly;
 
   /// Chip that opens Pro help dialog on paywall
   ///
@@ -2379,6 +2409,76 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Onboarding reset! Restart the app to see onboarding.'**
   String get splashOnboardingResetToast;
+
+  /// Guest sign-in failure when the server cannot be reached, shown on the login screen
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the server. Check your connection and try again.'**
+  String get guestServerUnreachable;
+
+  /// Guest sign-in failure in offline mode, shown on the login screen
+  ///
+  /// In en, this message translates to:
+  /// **'Guest sign-in failed. Please try again.'**
+  String get guestSignInFailedRetry;
+
+  /// Guest sign-in failure after an unexpected error, shown on the login screen
+  ///
+  /// In en, this message translates to:
+  /// **'Guest sign-in failed. Check your connection and try again.'**
+  String get guestSignInFailedConnection;
+  /// U4: discovery / search / main-tab strings (were hardcoded English).
+  String get tabDiscover;
+
+  String get tabShorts;
+
+  String get tabRewards;
+
+  String get tabMyList;
+
+  String get tabProfile;
+
+  String get tabGames;
+
+  String get discoverSearchHint;
+
+  String get discoverEmpty;
+
+  String get discoverGenreAll;
+
+  String get discoverGenreEmpty;
+
+  String get discoverPickedForYou;
+
+  String get discoverArenaRank;
+
+  String get continueWatchingTitle;
+
+  String continueWatchingMinLeft(int minutes);
+
+  String continueWatchingSecLeft(int seconds);
+
+  String get sortCatalogue;
+
+  String get sortMostWatched;
+
+  String get sortNewest;
+
+  String get sortShortest;
+
+  String get searchHint;
+
+  String get searchBrowseGenres;
+
+  String get searchTryTitle;
+
+  String get searchSurpriseMe;
+
+  String get searchRecent;
+
+  String get searchClear;
+
+  String searchNoResults(String query);
 }
 
 class _AppLocalizationsDelegate
@@ -2443,4 +2543,5 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       'an issue with the localizations generation tool. Please file an issue '
       'on GitHub with a reproducible sample app and the gen-l10n configuration '
       'that was used.');
+
 }

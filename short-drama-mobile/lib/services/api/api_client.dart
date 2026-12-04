@@ -9,8 +9,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:drama_now/services/api/api_exception.dart';
 import 'package:drama_now/services/api/mock_api.dart';
 import 'package:drama_now/services/api/token_store.dart';
-import 'package:drama_now/services/device_id_service.dart';
+import 'package:drama_now/services/system/device_id_service.dart';
 import 'package:drama_now/services/firebase/remote_config_service.dart';
+import 'package:drama_now/services/time_service.dart';
 
 typedef FirebaseReExchange = Future<bool> Function();
 
@@ -30,6 +31,18 @@ class ApiClient {
   Dio? _dio;
   FirebaseReExchange? onRefreshFailedReExchange;
   bool _refreshing = false;
+
+  /// Whether the most recent [_tryRefreshOrReExchange] attempt PROVED the
+  /// stored refresh token dead: the server answered the /auth/refresh
+  /// request with a client-error rejection (400/401/403), i.e. it refused
+  /// the refresh token itself. A transport failure (no response), a 5xx,
+  /// or a malformed success body leaves this false — recovery was
+  /// impossible or inconclusive, NOT a rejection. Reset at the start of
+  /// every recovery attempt and by [reset]. Consumed by
+  /// AuthService.restoreSession, which clears the stored session only on
+  /// this proof (F1 repair: T1 note 1).
+  bool _refreshRejectedByServer = false;
+  bool get refreshRejectedByServer => _refreshRejectedByServer;
 
   // --- Round 4: global maintenance handling ---------------------------------
   /// Invoked ONCE per maintenance episode when any request fails with
@@ -92,6 +105,7 @@ class ApiClient {
   void reset() {
     _dio?.close(force: true);
     _dio = null;
+    _refreshRejectedByServer = false;
   }
 
   Dio _createDio() {
@@ -133,6 +147,12 @@ class ApiClient {
           }
           handler.next(options);
         },
+        onResponse: (response, handler) {
+          // Anchor the client economy's clock to the server (U4): the
+          // backend stamps every response with X-Server-Time-Ms.
+          TimeService.instance.captureFromHeaders(response.headers.map);
+          handler.next(response);
+        },
         onError: (error, handler) async {
           if (error.response?.statusCode == 401 && !_refreshing) {
             final recovered = await _tryRefreshOrReExchange();
@@ -165,6 +185,7 @@ class ApiClient {
   Future<bool> _tryRefreshOrReExchange() async {
     if (_refreshing) return false;
     _refreshing = true;
+    _refreshRejectedByServer = false;
     try {
       final refresh = TokenStore.instance.refreshToken;
       if (refresh != null && refresh.isNotEmpty) {
@@ -212,6 +233,18 @@ class ApiClient {
             }
           }
         } catch (e) {
+          // F1 repair (T1 note 1): record WHEN this failure proves the
+          // stored refresh token dead — the server answered the refresh
+          // request with a client-error rejection (400/401/403). A
+          // transport failure (e.response == null, e.g. connectivity
+          // dropped mid-recovery) or a 5xx proves nothing about the
+          // session and leaves the flag false.
+          if (e is DioException) {
+            final sc = e.response?.statusCode;
+            if (sc == 400 || sc == 401 || sc == 403) {
+              _refreshRejectedByServer = true;
+            }
+          }
           debugPrint('⚠️ Token refresh failed: $e');
         }
       }

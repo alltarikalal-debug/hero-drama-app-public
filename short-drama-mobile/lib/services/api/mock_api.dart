@@ -5,6 +5,7 @@ import '../arena/arena_repository.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 import '../checkin_streak.dart';
+import '../time_service.dart';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -54,6 +55,7 @@ class MockApi {
   final Map<String, dynamic> _raw = {};
   bool _loaded = false;
   final Map<String, String> _vtt = {};
+  final Map<String, String> _epVtt = {};
   SharedPreferences? _prefs;
   // Local user state so favorites, history, comments and ratings work offline.
   final Set<String> _fav = {}, _liked = {}, _follow = {};
@@ -227,9 +229,11 @@ class MockApi {
   /// [HeroConfig.gameDailyCapCoins] coins a day across Snake, Match-3 and
   /// the Arena together. This is the only door an Arena coin may pass —
   /// the Arena has no pot of its own. Idempotent per [sourceId] within the
-  /// coin day, so a round settled twice pays once; the first settle consumes
-  /// the points even when the pot is already full, the same way a Snake
-  /// score is consumed by its submission.
+  /// coin day, so a round settled twice pays once. A settle that pays
+  /// nothing — the pot is already full, or the points convert to zero —
+  /// does not consume the round's payment: the dedupe tag is written only
+  /// when coins actually move, the same rule [creditCoins] follows, so the
+  /// settle can still be paid if pot room frees up later in the coin day.
   ({int coins, int earnedToday, int cap, String reason}) creditGamePotPoints({
     required String sourceId,
     required int points,
@@ -247,7 +251,6 @@ class MockApi {
         reason: 'duplicate'
       );
     }
-    _paidDay.add(tag);
     var granted = 0;
     var reason = 'ok';
     final raw = points > 0 ? HeroConfig.gameCoinsFor(points) : 0;
@@ -261,7 +264,13 @@ class MockApi {
       _snakeToday += granted;
       if (granted < raw) reason = 'pot_cap';
     }
-    _save();
+    if (granted > 0) {
+      // The tag is recorded only on payment, mirroring creditCoins below:
+      // a zero grant (pot full, no convertible points) leaves the sourceId
+      // unspent, so a later settle of the same round can still be paid.
+      _paidDay.add(tag);
+      _save();
+    }
     return (coins: granted, earnedToday: _snakeToday, cap: cap, reason: reason);
   }
 
@@ -411,7 +420,12 @@ class MockApi {
     return math.max(0, math.min(raw, left));
   }
 
-  DateTime Function() clock = DateTime.now;
+  /// Injectable clock. Defaults to the server-anchored [TimeService]
+  /// (U4): every day boundary below — coin day, game day, check-in,
+  /// missions, ad/wheel caps — rolls on server time, so moving the
+  /// device clock cannot farm a fresh day. Tests may still inject a
+  /// fixed clock.
+  DateTime Function() clock = TimeService.nowAnchored;
 
   void _restore() {
     try {
@@ -523,7 +537,14 @@ class MockApi {
   }
 
   /// Subtitle text for the offline sample (Arabic / English demo tracks).
+  /// Kept as the fallback for episodes with no bundled per-episode track.
   String? vttFor(String lang) => _vtt[lang];
+
+  /// Real per-episode subtitle text for a bundled trial episode, keyed
+  /// `'<episodeId>:<lang>'` in [_epVtt]. Falls back to the generic offline
+  /// demo track when the episode has no track of its own.
+  String? vttForEpisode(String episodeId, String lang) =>
+      _epVtt['$episodeId:$lang'] ?? _vtt[lang];
   Future<void>? _loading;
 
   Future<void> ensureLoaded() => _loading ??= _load();
@@ -576,6 +597,17 @@ class MockApi {
     }
     for (final l in ['ar', 'en']) {
       _vtt[l] = await rootBundle.loadString('assets/mock/sub_$l.vtt');
+    }
+    // Real subtitle tracks for the bundled trial episodes, one file per
+    // episode and language under assets/mock/subs/. A missing file simply
+    // leaves that episode on the generic demo track above.
+    for (final epId in kTrialEpisodeAssets.keys) {
+      for (final l in ['ar', 'en']) {
+        try {
+          _epVtt['$epId:$l'] =
+              await rootBundle.loadString('assets/mock/subs/${epId}_$l.vtt');
+        } catch (_) {}
+      }
     }
     try {
       _prefs = await SharedPreferences.getInstance();
@@ -798,6 +830,23 @@ class MockApi {
         return ok(_raw['auth']);
       }
       if (p == '/auth/logout') return ok({'ok': true});
+      if (method == 'DELETE' && p == '/me/library/history') {
+        // Clear-all history: shelf rows + per-episode progress, mirroring
+        // the server route.
+        _hist.clear();
+        _prog.clear();
+        _save();
+        return ok({'success': true});
+      }
+      if (method == 'DELETE' && p.startsWith('/me/library/history/')) {
+        final sid = p.substring('/me/library/history/'.length);
+        if (!sid.startsWith('series/')) {
+          _hist.remove(sid);
+          _prog.remove(sid);
+          _save();
+          return ok({'success': true});
+        }
+      }
       if (p == '/auth/me' && method == 'PATCH') {
         // Offline mode: keep the profile edit locally so Edit profile works.
         final me = (_raw['me'] as Map)['user'] as Map;
@@ -1599,9 +1648,10 @@ class FallbackAdapter implements HttpClientAdapter {
     final path = o.path.startsWith('http')
         ? Uri.parse(o.path).path.replaceFirst('/api/v1', '')
         : o.path;
-    final cm = RegExp(r'^/episodes/[^/]+/captions/([a-z]+)$').firstMatch(path);
+    final cm =
+        RegExp(r'^/episodes/([^/]+)/captions/([a-z]+)$').firstMatch(path);
     if (cm != null) {
-      final text = MockApi.instance.vttFor(cm.group(1)!);
+      final text = MockApi.instance.vttForEpisode(cm.group(1)!, cm.group(2)!);
       if (text != null) {
         return ResponseBody.fromBytes(
           Uint8List.fromList(utf8.encode(text)),

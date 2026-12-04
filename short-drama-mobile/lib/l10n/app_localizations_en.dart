@@ -551,7 +551,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get andAcknowledgeReceiptOfOur => ' and acknowledge\nreceipt of our ';
 
   @override
-  String get welcomeToAiMusicMaker => 'Welcome to HERO DRAMA!';
+  String get welcomeToHeroDrama => 'Welcome to HERO DRAMA!';
 
   @override
   String get customizeYourExperience => 'Customize your experience';
@@ -748,6 +748,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paywallFeatureNoAds => 'HD streaming';
+
+  @override
+  String get paywallFeatureUnlockAll => 'Unlimited episodes';
+
+  @override
+  String get paywallFeatureAdFree => 'Ad-free watching';
+
+  @override
+  String get paywallFeatureHdQuality => 'HD streaming';
+
+  @override
+  String get paywallFeatureBonusCoins => 'Bonus coins';
+
+  @override
+  String get paywallFeatureVipOnly => 'VIP-only dramas';
 
   @override
   String get paywallWhatAreSongs => 'Help?';
@@ -1239,7 +1254,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String subtitleOnlySaved(String languageName) {
-    return '$languageName saved for subtitles and dubbing. The app stays in English.';
+    return '$languageName saved for subtitles and dubbing. The app text stays unchanged.';
   }
 
   @override
@@ -1302,4 +1317,100 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get splashOnboardingResetToast =>
       'Onboarding reset! Restart the app to see onboarding.';
+
+  @override
+  String get guestServerUnreachable =>
+      'Could not reach the server. Check your connection and try again.';
+
+  @override
+  String get guestSignInFailedRetry =>
+      'Guest sign-in failed. Please try again.';
+
+  @override
+  String get guestSignInFailedConnection =>
+      'Guest sign-in failed. Check your connection and try again.';
+
+  @override
+  String get tabDiscover => 'Discover';
+
+  @override
+  String get tabShorts => 'Shorts';
+
+  @override
+  String get tabRewards => 'Rewards';
+
+  @override
+  String get tabMyList => 'My List';
+
+  @override
+  String get tabProfile => 'Profile';
+
+  @override
+  String get tabGames => 'Games';
+
+  @override
+  String get discoverSearchHint => 'Search dramas';
+
+  @override
+  String get discoverEmpty => 'Nothing here yet';
+
+  @override
+  String get discoverGenreAll => 'All';
+
+  @override
+  String get discoverGenreEmpty => 'Nothing in this genre yet';
+
+  @override
+  String get discoverPickedForYou => 'Picked for you';
+
+  @override
+  String get discoverArenaRank => 'ARENA  ·  see your rank';
+
+  @override
+  String get continueWatchingTitle => 'Continue watching';
+
+  @override
+  String continueWatchingMinLeft(int minutes) {
+    return '$minutes min left';
+  }
+
+  @override
+  String continueWatchingSecLeft(int seconds) {
+    return '$seconds s left';
+  }
+
+  @override
+  String get sortCatalogue => 'Catalogue';
+
+  @override
+  String get sortMostWatched => 'Most watched';
+
+  @override
+  String get sortNewest => 'Newest';
+
+  @override
+  String get sortShortest => 'Shortest';
+
+  @override
+  String get searchHint => 'Search dramas…';
+
+  @override
+  String get searchBrowseGenres => 'Browse genres';
+
+  @override
+  String get searchTryTitle => 'Try a title';
+
+  @override
+  String get searchSurpriseMe => 'Surprise me';
+
+  @override
+  String get searchRecent => 'Recent searches';
+
+  @override
+  String get searchClear => 'Clear';
+
+  @override
+  String searchNoResults(String query) {
+    return 'No results for "$query"';
+}
 }

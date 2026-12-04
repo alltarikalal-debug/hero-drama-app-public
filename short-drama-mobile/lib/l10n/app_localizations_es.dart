@@ -551,7 +551,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get andAcknowledgeReceiptOfOur => ' and acknowledge\nreceipt of our ';
 
   @override
-  String get welcomeToAiMusicMaker => 'Welcome to HERO DRAMA!';
+  String get welcomeToHeroDrama => 'Welcome to HERO DRAMA!';
 
   @override
   String get customizeYourExperience => 'Customize your experience';
@@ -713,10 +713,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get popularThisWeek => 'Popular This Week';
 
   @override
-  String get paywallUnlockLine1 => 'Unlock Premium';
+  String get paywallUnlockLine1 => 'Desbloquear';
 
   @override
-  String get paywallUnlockLine2 => 'Listening';
+  String get paywallUnlockLine2 => 'Acceso VIP';
 
   @override
   String paywallHeadline(String appName) {
@@ -738,16 +738,31 @@ class AppLocalizationsEs extends AppLocalizations {
   String get paywallPerWeekLabel => 'per week';
 
   @override
-  String get paywallFeatureCreateMusic => 'Ad-free listening';
+  String get paywallFeatureCreateMusic => 'Episodios ilimitados';
 
   @override
-  String get paywallFeatureIdeasToSongs => 'Offline podcast downloads';
+  String get paywallFeatureIdeasToSongs => 'Sin anuncios';
 
   @override
-  String get paywallFeatureYourLyrics => 'Premium radio stations';
+  String get paywallFeatureYourLyrics => 'Dramas solo para VIP';
 
   @override
-  String get paywallFeatureNoAds => 'High-quality streams';
+  String get paywallFeatureNoAds => 'Streaming en HD';
+
+  @override
+  String get paywallFeatureUnlockAll => 'Episodios ilimitados';
+
+  @override
+  String get paywallFeatureAdFree => 'Sin anuncios';
+
+  @override
+  String get paywallFeatureHdQuality => 'Streaming en HD';
+
+  @override
+  String get paywallFeatureBonusCoins => 'Monedas de bonificación';
+
+  @override
+  String get paywallFeatureVipOnly => 'Dramas solo para VIP';
 
   @override
   String get paywallWhatAreSongs => 'Help?';
@@ -1302,4 +1317,100 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get splashOnboardingResetToast =>
       'Onboarding reset! Restart the app to see onboarding.';
+
+  @override
+  String get guestServerUnreachable =>
+      'Could not reach the server. Check your connection and try again.';
+
+  @override
+  String get guestSignInFailedRetry =>
+      'Guest sign-in failed. Please try again.';
+
+  @override
+  String get guestSignInFailedConnection =>
+      'Guest sign-in failed. Check your connection and try again.';
+
+  @override
+  String get tabDiscover => 'Discover';
+
+  @override
+  String get tabShorts => 'Shorts';
+
+  @override
+  String get tabRewards => 'Rewards';
+
+  @override
+  String get tabMyList => 'My List';
+
+  @override
+  String get tabProfile => 'Profile';
+
+  @override
+  String get tabGames => 'Games';
+
+  @override
+  String get discoverSearchHint => 'Search dramas';
+
+  @override
+  String get discoverEmpty => 'Nothing here yet';
+
+  @override
+  String get discoverGenreAll => 'All';
+
+  @override
+  String get discoverGenreEmpty => 'Nothing in this genre yet';
+
+  @override
+  String get discoverPickedForYou => 'Picked for you';
+
+  @override
+  String get discoverArenaRank => 'ARENA  ·  see your rank';
+
+  @override
+  String get continueWatchingTitle => 'Continue watching';
+
+  @override
+  String continueWatchingMinLeft(int minutes) {
+    return '$minutes min left';
+  }
+
+  @override
+  String continueWatchingSecLeft(int seconds) {
+    return '$seconds s left';
+  }
+
+  @override
+  String get sortCatalogue => 'Catalogue';
+
+  @override
+  String get sortMostWatched => 'Most watched';
+
+  @override
+  String get sortNewest => 'Newest';
+
+  @override
+  String get sortShortest => 'Shortest';
+
+  @override
+  String get searchHint => 'Search dramas…';
+
+  @override
+  String get searchBrowseGenres => 'Browse genres';
+
+  @override
+  String get searchTryTitle => 'Try a title';
+
+  @override
+  String get searchSurpriseMe => 'Surprise me';
+
+  @override
+  String get searchRecent => 'Recent searches';
+
+  @override
+  String get searchClear => 'Clear';
+
+  @override
+  String searchNoResults(String query) {
+    return 'No results for "$query"';
+}
 }

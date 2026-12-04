@@ -711,8 +711,8 @@
   "@andAcknowledgeReceiptOfOur": {
     "description": "Terms acceptance text middle"
   },
-  "welcomeToAiMusicMaker": "Welcome to HERO DRAMA!",
-  "@welcomeToAiMusicMaker": {
+  "welcomeToHeroDrama": "Welcome to HERO DRAMA!",
+  "@welcomeToHeroDrama": {
     "description": "Privacy consent screen welcome message"
   },
   "customizeYourExperience": "Customize your experience",
@@ -972,6 +972,11 @@
   "paywallFeatureIdeasToSongs": "Ad-free watching",
   "paywallFeatureYourLyrics": "VIP-only dramas",
   "paywallFeatureNoAds": "HD streaming",
+  "paywallFeatureUnlockAll": "Unlimited episodes",
+  "paywallFeatureAdFree": "Ad-free watching",
+  "paywallFeatureHdQuality": "HD streaming",
+  "paywallFeatureBonusCoins": "Bonus coins",
+  "paywallFeatureVipOnly": "VIP-only dramas",
   "paywallWhatAreSongs": "Help?",
   "@paywallWhatAreSongs": {
     "description": "Chip that opens Pro help dialog on paywall"
@@ -1304,7 +1309,7 @@
   "@maybeLater": {
     "description": "Dismiss optional update dialog"
   },
-  "subtitleOnlySaved": "{languageName} saved for subtitles and dubbing. The app stays in English.",
+  "subtitleOnlySaved": "{languageName} saved for subtitles and dubbing. The app text stays unchanged.",
   "@subtitleOnlySaved": {
     "description": "Shown when the picked language is not an interface language",
     "placeholders": {
@@ -1388,5 +1393,67 @@
   "splashOnboardingResetToast": "Onboarding reset! Restart the app to see onboarding.",
   "@splashOnboardingResetToast": {
     "description": "Toast shown after the hidden logo-tap onboarding reset on the splash screen"
+  },
+  "guestServerUnreachable": "Could not reach the server. Check your connection and try again.",
+  "@guestServerUnreachable": {
+    "description": "Guest sign-in failure when the server cannot be reached, shown on the login screen"
+  },
+  "guestSignInFailedRetry": "Guest sign-in failed. Please try again.",
+  "@guestSignInFailedRetry": {
+    "description": "Guest sign-in failure in offline mode, shown on the login screen"
+  },
+  "guestSignInFailedConnection": "Guest sign-in failed. Check your connection and try again.",
+  "@guestSignInFailedConnection": {
+    "description": "Guest sign-in failure after an unexpected error, shown on the login screen"
+  },
+  "tabDiscover": "Discover",
+  "tabShorts": "Shorts",
+  "tabRewards": "Rewards",
+  "tabMyList": "My List",
+  "tabProfile": "Profile",
+  "tabGames": "Games",
+  "discoverSearchHint": "Search dramas",
+  "discoverEmpty": "Nothing here yet",
+  "discoverGenreAll": "All",
+  "discoverGenreEmpty": "Nothing in this genre yet",
+  "discoverPickedForYou": "Picked for you",
+  "discoverArenaRank": "ARENA  ·  see your rank",
+  "continueWatchingTitle": "Continue watching",
+  "continueWatchingMinLeft": "{minutes} min left",
+  "@continueWatchingMinLeft": {
+    "description": "U4 discovery/search string: continueWatchingMinLeft",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "continueWatchingSecLeft": "{seconds} s left",
+  "@continueWatchingSecLeft": {
+    "description": "U4 discovery/search string: continueWatchingSecLeft",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "sortCatalogue": "Catalogue",
+  "sortMostWatched": "Most watched",
+  "sortNewest": "Newest",
+  "sortShortest": "Shortest",
+  "searchHint": "Search dramas…",
+  "searchBrowseGenres": "Browse genres",
+  "searchTryTitle": "Try a title",
+  "searchSurpriseMe": "Surprise me",
+  "searchRecent": "Recent searches",
+  "searchClear": "Clear",
+  "searchNoResults": "No results for \"{query}\"",
+  "@searchNoResults": {
+    "description": "U4 discovery/search string: searchNoResults",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
   }
 }
