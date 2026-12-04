@@ -14,6 +14,25 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+// Release builds must NEVER fall back to the debug signing key: Google Play
+// rejects debug-signed bundles, and the old silent fallback only surfaced at
+// upload time. Fail fast, with a clear message, when any release task is
+// requested but android/key.properties (the upload key) is missing. Debug and
+// other non-release builds are unaffected. In CI, .github/workflows/aab.yml
+// installs key.properties from repository secrets before building.
+gradle.taskGraph.whenReady { taskGraph ->
+    def releaseTaskRequested = taskGraph.allTasks.any { task ->
+        task.name.toLowerCase().contains("release")
+    }
+    if (releaseTaskRequested && !keystorePropertiesFile.exists()) {
+        throw new GradleException(
+                "Release build requested but android/key.properties was not found. " +
+                "Refusing to sign with the debug key (Play Console rejects debug-signed bundles). " +
+                "Create android/key.properties for the upload keystore (see docs/store/signing.md); " +
+                "in CI the aab.yml workflow installs it from repository secrets.")
+    }
+}
+
 android {
     namespace = "com.shortdrama.watch"
     compileSdk = 36
@@ -67,9 +86,10 @@ android {
                     getDefaultProguardFile("proguard-android-optimize.txt"),
                     "proguard-rules.pro"
             )
-            signingConfig = keystorePropertiesFile.exists()
-                    ? signingConfigs.release
-                    : signingConfigs.debug
+            // Always the release signing config. If key.properties is missing,
+            // the task-graph guard above aborts the build with a clear error
+            // instead of silently producing a debug-signed bundle.
+            signingConfig = signingConfigs.release
         }
     }
 }

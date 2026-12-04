@@ -6,7 +6,21 @@ services:
     dockerfilePath: ./backend/Dockerfile
     plan: free
     healthCheckPath: /health
+    # Persistent disk so the SQLite database survives restarts/redeploys.
+    # NOTE: Render only attaches persistent disks on PAID service plans.
+    # While the service stays on the free plan this disk is NOT attached and
+    # /var/data remains ordinary ephemeral container storage — the plan must
+    # be raised (e.g. to starter) in the Render dashboard for the database to
+    # actually persist. DB_PATH below already points at the mount path, and
+    # backend/src/db.js creates the directory at boot, so the service runs
+    # correctly either way; only durability changes.
+    disk:
+      name: hero-drama-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
+      - key: NODE_ENV
+        value: production
       - key: JWT_SECRET
         generateValue: true
       - key: ADMIN_TOKEN
@@ -14,4 +28,4 @@ services:
       - key: FIREBASE_PROJECT_ID
         value: short-drama-c8029
       - key: DB_PATH
-        value: /tmp/app.db
+        value: /var/data/app.db
