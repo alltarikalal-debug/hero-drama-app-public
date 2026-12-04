@@ -15,7 +15,7 @@ import '../../services/legal_url_launcher.dart';
 import '../../services/marketing/marketing_funnel_events.dart';
 import '../../services/marketing/marketing_purchase_helper.dart';
 import '../../services/revenuecat_service.dart';
-import '../../services/user_provider.dart';
+import '../../providers/app/user_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/top_toast.dart';
 import 'widgets/animated_paywall_collage.dart';
@@ -83,12 +83,6 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
     with TickerProviderStateMixin {
   static const BorderRadius _planCardRadius =
       BorderRadius.all(Radius.circular(14));
-
-  static const _featureIcons = [
-    Icons.rocket_launch_rounded,
-    Icons.mic_rounded,
-    Icons.block_rounded,
-  ];
 
   static const _socialProofAvatars = [
     'assets/images/paywall/avatar/avatar_1.jpg',
@@ -304,13 +298,39 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
 
   static Color get _chromeButtonBg => Colors.black.withValues(alpha: 0.48);
 
-  void _showProHelp(AppLocalizations l10n) {
-    final features = [
-      (Icons.rocket_launch_rounded, l10n.paywallHelpFeature1),
-      (Icons.mic_rounded, l10n.paywallHelpFeature2),
-      (Icons.music_note_rounded, l10n.paywallHelpFeature3),
-      (Icons.block_rounded, l10n.paywallHelpFeature4),
+  /// The VIP value proposition, built from the same dashboard flags
+  /// (`hero.subscription.*`) that drive the player's VIP perks card, so the
+  /// paywall can never promise a perk the app is not configured to grant:
+  /// unlock-all episodes, ad-free playback, higher video quality and the
+  /// bonus-coins multiplier. The hero list shows the first three; the help
+  /// dialog ([all] = true) shows every enabled perk. The VIP-only
+  /// catalogue line is gated on `HeroConfig.subVipOnly` like the rest:
+  /// the shipped catalogue flags no series/episode `isVipOnly`, so the
+  /// line stays hidden until that flag is enabled with real content.
+  List<(IconData, String)> _features(AppLocalizations l10n,
+      {bool all = false}) {
+    final features = <(IconData, String)>[
+      if (HeroConfig.subUnlockAll)
+        (Icons.lock_open_rounded, l10n.paywallFeatureUnlockAll),
+      if (HeroConfig.subNoAds)
+        (Icons.block_rounded, l10n.paywallFeatureAdFree),
+      if (HeroConfig.subHdQuality)
+        (Icons.ondemand_video_rounded, l10n.paywallFeatureHdQuality),
+      if (HeroConfig.subBonusCoins)
+        (Icons.monetization_on_rounded, l10n.paywallFeatureBonusCoins),
     ];
+    if (all) {
+      if (HeroConfig.subVipOnly) {
+        features.add(
+            (Icons.workspace_premium_rounded, l10n.paywallFeatureVipOnly));
+      }
+      return features;
+    }
+    return features.take(3).toList();
+  }
+
+  void _showProHelp(AppLocalizations l10n) {
+    final features = _features(l10n, all: true);
 
     showDialog<void>(
       context: context,
@@ -605,40 +625,7 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
                                   ),
                                 ),
                                 SizedBox(height: 2.h),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.start,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: List.generate(3, (i) {
-                                        return Padding(
-                                          padding: EdgeInsets.only(
-                                            bottom: i < 2 ? 1.h : 0,
-                                          ),
-                                          child: _featureIcon(_featureIcons[i]),
-                                        );
-                                      }),
-                                    ),
-                                    SizedBox(width: 2.5.w),
-                                    Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        _featureLabel(
-                                          l10n.paywallFeatureCreateMusic,
-                                        ),
-                                        SizedBox(height: 1.h),
-                                        _featureLabel(
-                                          l10n.paywallFeatureIdeasToSongs,
-                                        ),
-                                        SizedBox(height: 1.h),
-                                        _featureLabel(l10n.paywallFeatureNoAds),
-                                      ],
-                                    ),
-                                  ],
-                                ),
+                                _featureList(l10n),
                                 SizedBox(height: 2.5.h),
                                 if (_packages.annual != null) ...[
                                   if (HeroConfig.paywallSocialProof.isNotEmpty) ...[
@@ -749,6 +736,29 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
           );
         },
       ),
+    );
+  }
+
+  Widget _featureList(AppLocalizations l10n) {
+    final features = _features(l10n);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < features.length; i++)
+          Padding(
+            padding:
+                EdgeInsets.only(bottom: i < features.length - 1 ? 1.h : 0),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _featureIcon(features[i].$1),
+                SizedBox(width: 2.5.w),
+                _featureLabel(features[i].$2),
+              ],
+            ),
+          ),
+      ],
     );
   }
 

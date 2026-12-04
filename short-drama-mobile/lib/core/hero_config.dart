@@ -278,6 +278,13 @@ class HeroConfig {
   static bool get subBonusCoins =>
       _bool(_sec('subscription'), 'bonusCoinsMultiplier', true);
 
+  /// Whether the catalogue actually carries VIP-only series/episodes
+  /// (the model's `isVipOnly` flag). Default false: the shipped
+  /// catalogue flags nothing VIP-only, so the paywall must not promise
+  /// the VIP-only perk until the owner enables this alongside real
+  /// VIP-only content.
+  static bool get subVipOnly => _bool(_sec('subscription'), 'vipOnly', false);
+
   // ---- Games economy (Snake, Match-3, and Arena when it awards) ----
   // One shared pot: one points-per-coin rate and one daily cap, both set from
   // the dashboard (`hero.snake.pointsPerCoin` / `hero.snake.dailyCapCoins`).

@@ -5,10 +5,10 @@ import '../core/app_export.dart';
 import 'tile_image_shimmer.dart';
 
 enum TileImageStyle {
-  /// Full-bleed photo art (podcasts, playlists) — cover fit.
+  /// Full-bleed poster art (series covers) — cover fit.
   cover,
 
-  /// Square logo tile (radio stations) — contain fit with padding.
+  /// Square logo tile (brand/sponsor marks) — contain fit with padding.
   logo,
 
   /// Wide landscape tile (4:3 width:height) for horizontal carousels.
@@ -21,7 +21,7 @@ class TileImage extends StatelessWidget {
     required this.imageUrl,
     this.style = TileImageStyle.cover,
     this.borderRadius = 12,
-    this.fallbackIcon = Icons.radio,
+    this.fallbackIcon = Icons.movie_rounded,
     this.isDark,
   });
 
@@ -117,7 +117,7 @@ class _Fallback extends StatelessWidget {
   }
 }
 
-/// Frosted center logo overlay for playlist cards.
+/// Frosted center logo overlay for poster cards.
 class TileCenterLogo extends StatelessWidget {
   const TileCenterLogo({
     super.key,
