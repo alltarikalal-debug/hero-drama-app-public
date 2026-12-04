@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import 'drama/drama_service.dart';
 import 'firebase/remote_config_service.dart';
 
 class AdmobService {
@@ -136,6 +137,14 @@ class AdmobService {
         if (!completer.isCompleted) completer.complete(false);
       },
     );
+
+    // F6 client follow-up (C2 (f)): mint the server ad-session token as
+    // the ad starts. The token's age is the server's dwell evidence and
+    // DramaService.claimAdReward presents it once the reward is earned,
+    // so it must be requested now — not at claim time. Fire-and-forget:
+    // a failed mint only means the claim carries no token, which the
+    // server refuses honestly rather than paying a bare claim.
+    unawaited(DramaService.instance.beginAdSession());
 
     await ad.show(
       onUserEarnedReward: (ad, reward) {

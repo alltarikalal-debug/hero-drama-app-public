@@ -118,6 +118,13 @@ class DramaService {
 
   ApiClient get _api => ApiClient.instance;
 
+  /// Single-use rewarded-ad session token (F6 client follow-up, C2 (f)).
+  /// Minted by [beginAdSession] when a rewarded ad starts and presented
+  /// once by [claimAdReward]; the server rejects a claim without one
+  /// (403 AD_TOKEN_INVALID), a claim made before the minimum dwell has
+  /// elapsed (403 AD_TOO_FAST), and any replay of a spent token.
+  String? _adSessionToken;
+
   // ---------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------
@@ -738,11 +745,40 @@ class DramaService {
     });
   }
 
+  /// Opens a rewarded-ad session on the server (F6 client follow-up,
+  /// C2 (f)): POST /rewards/ad/session mints the single-use token the
+  /// claim must present. Called when a rewarded ad starts (AdmobService
+  /// fires it as the ad is shown); the token's age is the server's dwell
+  /// evidence, so it must be minted at ad start, never at claim time.
+  /// Best-effort: on failure the stored token is cleared and the claim
+  /// proceeds without one — against MockApi that is fine (the mock claim
+  /// ignores tokens), and against the real server the claim then fails
+  /// honestly instead of paying out on a bare POST.
+  Future<void> beginAdSession() async {
+    final result = await apiGuard(() async {
+      final data = await _api.post('/rewards/ad/session');
+      if (data['success'] == true) {
+        return data['adToken'] as String?;
+      }
+      return null;
+    });
+    _adSessionToken = result.valueOrNull;
+  }
+
   /// Credits coins after a rewarded ad. Returns the coins granted, or a
-  /// successful null if the daily limit was hit.
+  /// successful null if the daily limit was hit. Presents the session
+  /// token minted by [beginAdSession] when one is held; the token is
+  /// single-use, so it is dropped before the claim is sent — a retry of
+  /// the claim must mint a fresh session (by watching another ad), never
+  /// replay a spent token.
   Future<ApiResult<int?>> claimAdReward(int amount) {
     return apiGuard(() async {
-      final data = await _api.post('/rewards/ad', data: {'amount': amount});
+      final token = _adSessionToken;
+      _adSessionToken = null;
+      final data = await _api.post('/rewards/ad', data: {
+        'amount': amount,
+        if (token != null) 'adToken': token,
+      });
       if (data['success'] == true) {
         return (data['coins'] as num?)?.toInt();
       }

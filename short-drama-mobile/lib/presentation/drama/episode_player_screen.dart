@@ -138,7 +138,6 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   /// (initial load): the recovery overlay's Retry re-initializes the
   /// controller at [_lastPosition] instead of restarting the episode.
   bool _streamFailed = false;
-  String? _streamErrorText;
 
   /// In-flight guard for the stream-recovery retry, so a double-tap cannot
   /// stack two controller re-initializations.
@@ -633,7 +632,6 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       _loadFailed = false;
       _needsSignIn = false;
       _streamFailed = false;
-      _streamErrorText = null;
       _bufferingNow = false;
       // Drop the previous episode's playback/captions immediately: while the
       // new episode loads, the quality/CC buttons and caption overlay must
@@ -1575,6 +1573,10 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   /// progress reached, and show the recovery overlay; [_retryStream]
   /// resumes at [_lastPosition].
   void _onStreamError(String? description) {
+    // C2 (d): the platform error string is consumed here — logged for
+    // debugging, never shown to the viewer (the recovery overlay uses
+    // fixed copy). It used to be stashed in a write-only field.
+    debugPrint('[Player] stream error: $description');
     if (_streamFailed || _recovering) return;
     final c = _controller;
     if (c != null && c.value.isInitialized) {
@@ -1593,7 +1595,6 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     if (!mounted) return;
     setState(() {
       _streamFailed = true;
-      _streamErrorText = description;
       _bufferingNow = false;
     });
   }
@@ -1609,7 +1610,6 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     if (mounted) {
       setState(() {
         _streamFailed = false;
-        _streamErrorText = null;
       });
     }
     try {
@@ -2571,8 +2571,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     return PlaybackErrorOverlay(
       needsSignIn: false,
       title: 'Connection interrupted',
-      // The raw errorDescription is a platform exception string — kept in
-      // _streamErrorText for debugging, never shown to the viewer.
+      // The raw errorDescription is a platform exception string — it is
+      // never shown to the viewer (C2 (d): the write-only field that used
+      // to stash it for debugging was removed).
       message:
           'The stream stopped unexpectedly. Your place is saved — retry to continue where you left off.',
       onRetry: () => unawaited(_retryStream()),

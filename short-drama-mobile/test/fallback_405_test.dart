@@ -35,12 +35,23 @@ void main() {
     return d;
   }
 
-  test('PATCH /auth/me on a host answering 405 saves locally (avatar fix)',
-      () async {
-    final r = await dio().patch('/auth/me',
-        data: {'name': 'Hero', 'image': 'assets/images/hero_logo.png'});
-    expect(r.statusCode, 200);
-    expect(r.data['data']['user']['photoUrl'], 'assets/images/hero_logo.png');
+  // F1 contract (R15-C1/R15-C2), per C2 (c): auth paths are EXEMPT from
+  // mock substitution. The pre-F1 version of this case expected the
+  // adapter to silently save the profile locally on a 405 host — that
+  // "avatar fix" fabricated account state on a wrong host and was
+  // removed on purpose. On a wrong host an auth request must fail
+  // honestly with the host's real response; no demo identity is ever
+  // substituted. (Content paths keep the offline fallback — see the
+  // /sponsors case below.)
+  test('PATCH /auth/me on a host answering 405 fails honestly (F1: auth '
+      'paths are never mock-substituted)', () async {
+    await expectLater(
+      dio().patch('/auth/me',
+          data: {'name': 'Hero', 'image': 'assets/images/hero_logo.png'}),
+      throwsA(isA<DioException>()
+          .having((e) => e.response?.statusCode, 'statusCode', 405)
+          .having((e) => e.response?.data, 'body', '<html>no</html>')),
+    );
   });
 
   test('GET /sponsors on a host answering 404 html serves offline sponsors',

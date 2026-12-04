@@ -1020,6 +1020,21 @@ class MockApi {
         return ok({'ok': true});
       }
       // --- coin economy: earn -------------------------------------------
+      if (p == '/rewards/ad/session') {
+        // F6 client follow-up (C2 (f)): the real server mints a single-use
+        // HMAC token here, and the claim must present it after the minimum
+        // dwell. The mock mirrors the response shape so the client flow
+        // runs end-to-end offline; the mock claim below stays amount-based
+        // and ignores the token (the local economy is non-authoritative).
+        return ok({
+          'success': true,
+          'adToken': 'mock-ad-token',
+          'expiresAt': DateTime.now()
+                  .add(const Duration(minutes: 10))
+                  .millisecondsSinceEpoch ~/
+              1000,
+        });
+      }
       if (p == '/rewards/ad') {
         _rollDay();
         final amount = (data['amount'] as num?)?.toInt() ?? 5;

@@ -32,9 +32,15 @@ void main() {
     // second claim same day pays nothing
     expect(post('/rewards/checkin')['coins'], 0);
 
-    // 2. rewarded ad
+    // 2. rewarded ad — the client flow since the F6 follow-up (C2 (f)):
+    // a session is opened when the ad starts and its token is presented
+    // on the claim. The mock mirrors the session's response shape; its
+    // claim stays amount-based and ignores the token.
     final before = bal();
-    final ad = post('/rewards/ad', {'amount': 5});
+    final session = post('/rewards/ad/session');
+    expect(session['success'], true);
+    expect(session['adToken'], isA<String>());
+    final ad = post('/rewards/ad', {'amount': 5, 'adToken': session['adToken']});
     expect(ad['success'], true);
     expect(ad['coins'], 5);
     expect(bal(), before + 5);

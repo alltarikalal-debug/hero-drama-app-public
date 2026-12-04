@@ -12,6 +12,7 @@ void main() {
     ['GET', '/rewards'], ['POST', '/rewards/checkin'], ['POST', '/rewards/wheel/spin'],
     ['POST', '/rewards/watch-time/claim'], ['POST', '/rewards/tasks/x/complete'],
     ['POST', '/rewards/missions/x/claim'], ['POST', '/rewards/chests/x/claim'], ['POST', '/rewards/ad'],
+    ['POST', '/rewards/ad/session'],
     ['GET', '/me/library/my-list'], ['GET', '/me/library/history'], ['DELETE', '/me/library/history/series/s1'],
     ['POST', '/me/watch-history'], ['GET', '/user/orders'], ['GET', '/auth/me'], ['PATCH', '/auth/me'],
     ['POST', '/auth/referral'], ['DELETE', '/auth/account'], ['POST', '/content/view'], ['POST', '/content/share'],

@@ -2126,9 +2126,24 @@ async function handle(req, res, url, body) {
       }
     }
     if (body.completed && body.episodeId) {
-      // +5 XP the first time this episode is completed today (per-episode daily marker).
-      const marker = 'completed:' + body.episodeId;
-      if (!dailyEventCount(user.id, marker)) { bumpDailyEvent(user.id, marker); awardXp(user.id, 5); }
+      // +5 XP the first time this episode is completed today (per-episode
+      // daily marker) — but ONLY on credited watch time. C2 LOW: the flag
+      // alone is client-asserted, and six zero-watch POSTs with
+      // completed:true banked +30 XP; coins were already immune because
+      // they pay out of credited seconds only. The gate is the same
+      // "genuinely watched" bar the watch_events insert above uses:
+      // >= 30 credited seconds for this episode today (the accrual block
+      // has already run, so watch_progress holds the post-credit state;
+      // a zero-watch claim banks at most the one-off 15s grace and never
+      // reaches the bar). The daily marker is bumped only when XP is
+      // actually awarded, so an early fake completion cannot burn the
+      // marker and deny a later genuine completion its XP.
+      const wpRow = get('SELECT creditedSeconds FROM watch_progress WHERE userId=? AND episodeId=? AND eventDate=?', user.id, body.episodeId, today());
+      const creditedToday = wpRow ? wpRow.creditedSeconds || 0 : 0;
+      if (creditedToday >= 30) {
+        const marker = 'completed:' + body.episodeId;
+        if (!dailyEventCount(user.id, marker)) { bumpDailyEvent(user.id, marker); awardXp(user.id, 5); }
+      }
     }
     run(`INSERT INTO watch_history(userId,seriesId,episodeId,episodeNumber,positionSeconds,durationSeconds,completed,watchedAt) VALUES(?,?,?,?,?,?,?,?)
       ON CONFLICT(userId,seriesId) DO UPDATE SET episodeId=excluded.episodeId, episodeNumber=excluded.episodeNumber, positionSeconds=excluded.positionSeconds, durationSeconds=excluded.durationSeconds, completed=excluded.completed, watchedAt=excluded.watchedAt`,
