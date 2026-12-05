@@ -2631,14 +2631,17 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
           ),
         ),
       ),
-      Center(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.only(bottom: 15.h),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8.w),
-            child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8.w),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
           Icon(vip ? Icons.workspace_premium_rounded : Icons.lock_rounded,
               color: vip ? AppTheme.amber : Colors.white, size: 56),
           SizedBox(height: 2.h),
@@ -2670,45 +2673,51 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (!vip) ...[const CoinGlyph(size: 18), SizedBox(width: 2.w)],
-                Text(
-                  vip ? l10n.goVip : l10n.playerUnlockForCoins(_current.coinCost),
-                  style: TextStyle(
-                      color: Colors.black87,
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w800),
+                Flexible(
+                  child: Text(
+                    vip ? l10n.goVip : l10n.playerUnlockForCoins(_current.coinCost),
+                    softWrap: true,
+                    style: TextStyle(
+                        color: Colors.black87,
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w800),
+                  ),
                 ),
               ],
             ),
           ),
           SizedBox(height: 1.5.h),
           _vipPerksCard(),
-        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
-      // Back sits on the bottom gradient, the standard player treatment, with
-      // a 48dp target: it used to float in the centred column wherever the
-      // poster's title art happened to fall behind it.
-      Positioned(
-        left: 0,
-        right: 0,
-        bottom: 1.h,
-        child: Center(
-          child: SizedBox(
-            height: 48,
-            child: TextButton(
-              onPressed: _onBackIntent,
-              style: TextButton.styleFrom(
-                  minimumSize: const Size(96, 48),
-                  foregroundColor: Colors.white),
-              child: Text(l10n.backLabel,
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600)),
+            // Back is a row of the column, not a positioned overlay: at 200%
+            // text the content grows, and a fixed bottom inset let the card
+            // grow underneath it. Here the content scrolls in the space above
+            // it and can never reach it.
+            Padding(
+              padding: EdgeInsets.only(bottom: 1.h),
+              child: Center(
+                child: SizedBox(
+                  height: 48,
+                  child: TextButton(
+                    onPressed: _onBackIntent,
+                    style: TextButton.styleFrom(
+                        minimumSize: const Size(96, 48),
+                        foregroundColor: Colors.white),
+                    child: Text(l10n.backLabel,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     ]);
@@ -2747,11 +2756,22 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
           for (final p in perks)
             Padding(
               padding: const EdgeInsets.only(top: 3),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.check_rounded, color: Color(0xFF66BB6A), size: 14),
-                const SizedBox(width: 6),
-                Text(p, style: TextStyle(color: Colors.white, fontSize: 10.sp)),
-              ]),
+              // Expanded, not min: at 200% the perk text is wider than the
+              // card and used to run off its right edge.
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.check_rounded,
+                      color: Color(0xFF66BB6A), size: 14),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(p,
+                        softWrap: true,
+                        style:
+                            TextStyle(color: Colors.white, fontSize: 10.sp)),
+                  ),
+                ],
+              ),
             ),
           TextButton(
             onPressed: () async {

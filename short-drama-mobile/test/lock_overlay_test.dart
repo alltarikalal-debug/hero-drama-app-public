@@ -152,6 +152,8 @@ Future<void> _run(
   int seedComments = 0,
   bool skipIntroSeq = false,
   bool locked = false,
+  bool openEpisodes = false,
+  double scale = 1.0,
 }) async {
   ZT.code = 'en';
   tester.view.physicalSize = Size(w, h);
@@ -167,7 +169,7 @@ Future<void> _run(
           .valueOr(const <SeriesModel>[]));
   final s = (list ?? const <SeriesModel>[]).first;
   final eps = <EpisodeModel>[
-    for (var i = 1; i <= 3; i++)
+    for (var i = 1; i <= (openEpisodes ? 30 : 3); i++)
       EpisodeModel(
         id: '${s.id}-e$i',
         seriesId: s.id,
@@ -194,7 +196,7 @@ Future<void> _run(
   }
 
   await tester.pumpWidget(
-      _wrap(EpisodePlayerScreen(series: s, episodes: eps), const Locale('en'), 1.0));
+      _wrap(EpisodePlayerScreen(series: s, episodes: eps), const Locale('en'), scale));
   for (var pass = 0; pass < 3; pass++) {
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 700));
@@ -309,6 +311,40 @@ Future<void> _run(
   for (final t in texts.take(26)) {
     print('PLAYER $tag T $t');
   }
+  if (openEpisodes) {
+    // The chrome hides itself: one touch brings the rail back.
+    await tester.tapAt(Offset(w / 2, h * 0.45));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final trigger = find.byIcon(Icons.list_rounded);
+    print('SHEET $tag trigger=${trigger.evaluate().length}');
+    if (trigger.evaluate().isNotEmpty) {
+      await tester.tap(trigger.first);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      final rows = <String, int>{};
+      var cells = 0;
+      for (final e in find.byType(Text).evaluate()) {
+        final t = e.widget as Text;
+        final data = t.data ?? '';
+        if (data.isEmpty || int.tryParse(data) == null) continue;
+        final r = tester.getRect(find.byWidget(t));
+        if (r.top < 100) continue;
+        cells++;
+        rows['${r.top.round()}'] = (rows['${r.top.round()}'] ?? 0) + 1;
+        if (cells <= 3) {
+          print('SHEET $tag cell "$data" x${r.left.toStringAsFixed(1)}..${r.right.toStringAsFixed(1)} '
+              'y${r.top.toStringAsFixed(1)}..${r.bottom.toStringAsFixed(1)}');
+        }
+      }
+      print('SHEET $tag cells=$cells rows=${rows.length} perRow=${rows.values.toList()} '
+          'exception=${tester.takeException()}');
+      await expectLater(find.byType(MaterialApp),
+          matchesGoldenFile('goldens_audit/episodes_sheet_$tag.png'));
+    }
+  }
   if (locked) {
     String rect(Finder f, String name) {
       if (f.evaluate().isEmpty) return 'LOCK $tag $name missing';
@@ -374,6 +410,14 @@ void main() {
 
   testWidgets('lock_320', (tester) async {
     await _run(tester, 'lock_320', 320, 568, locked: true);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
+  testWidgets('episodes_320', (tester) async {
+    await _run(tester, '320', 320, 568, openEpisodes: true);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
+  testWidgets('lock_320_200', (tester) async {
+    await _run(tester, 'lock_320_200', 320, 568, locked: true, scale: 2.0);
   }, timeout: const Timeout(Duration(seconds: 120)));
 
   testWidgets('lock_412', (tester) async {
