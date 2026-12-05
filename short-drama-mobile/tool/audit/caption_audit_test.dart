@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:drama_now/presentation/drama/widgets/player/caption_overlay.dart';
 import 'package:drama_now/widgets/tile_image.dart';
-import 'support/audit_shot.dart';
+import '../../test/support/audit_shot.dart';
 
 const String kLongCue =
     'I never thought you would come back to this house after everything that '

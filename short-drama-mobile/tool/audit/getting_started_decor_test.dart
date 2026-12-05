@@ -14,7 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:drama_now/l10n/app_localizations.dart';
 import 'package:drama_now/services/onboarding_service.dart';
 import 'package:drama_now/presentation/onboarding/getting_started_screen.dart';
-import 'support/audit_shot.dart';
+import '../../test/support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{

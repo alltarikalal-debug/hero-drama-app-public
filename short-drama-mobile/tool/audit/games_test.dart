@@ -21,7 +21,7 @@ import 'package:drama_now/theme/app_theme.dart';
 import 'package:drama_now/routes/app_routes.dart';
 import 'package:drama_now/presentation/snake/snake_screen.dart';
 import 'package:drama_now/presentation/match3/match3_screen.dart';
-import 'support/audit_shot.dart';
+import '../../test/support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{

@@ -19,7 +19,7 @@ import 'package:drama_now/presentation/account/coin_history_screen.dart';
 import 'package:drama_now/services/account_service.dart';
 import 'package:drama_now/theme/app_theme.dart';
 import 'package:drama_now/core/zt.dart';
-import 'support/audit_shot.dart';
+import '../../test/support/audit_shot.dart';
 
 class _Fake extends AccountServiceBase {
   _Fake(this.items);

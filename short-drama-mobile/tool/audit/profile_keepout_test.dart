@@ -27,7 +27,7 @@ import 'package:drama_now/services/api/mock_api.dart';
 import 'package:drama_now/theme/app_theme.dart';
 import 'package:drama_now/widgets/bubble_keepout.dart';
 import 'package:drama_now/core/zt.dart';
-import 'support/audit_shot.dart';
+import '../../test/support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{

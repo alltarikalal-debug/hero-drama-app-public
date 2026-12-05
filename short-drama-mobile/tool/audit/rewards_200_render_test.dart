@@ -12,7 +12,7 @@ import 'package:drama_now/l10n/app_localizations.dart';
 import 'package:drama_now/models/drama/reward_models.dart';
 import 'package:drama_now/presentation/drama/daily_hub.dart';
 import 'package:drama_now/presentation/drama/widgets/daily_checkin_strip.dart';
-import 'support/audit_shot.dart';
+import '../../test/support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{

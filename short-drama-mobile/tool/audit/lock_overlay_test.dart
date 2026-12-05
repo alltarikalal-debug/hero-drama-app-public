@@ -34,7 +34,7 @@ import 'package:drama_now/theme/app_theme.dart';
 import 'package:drama_now/core/zt.dart';
 
 import 'fake_video_platform.dart';
-import 'support/audit_shot.dart';
+import '../../test/support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{
@@ -54,6 +54,17 @@ Future<void> _loadFonts() async {
       'assets/fonts/JetBrainsMono-Regular.ttf',
       'assets/fonts/JetBrainsMono-SemiBold.ttf'
     ],
+    // google_fonts asks for weight-suffixed family names; a harness that
+    // registers only 'Inter' renders every line as test-font tofu.
+    'Inter_300': ['assets/fonts/Inter-Light.ttf'],
+    'Inter_regular': ['assets/fonts/Inter-Regular.ttf'],
+    'Inter_400': ['assets/fonts/Inter-Regular.ttf'],
+    'Inter_500': ['assets/fonts/Inter-Medium.ttf'],
+    'Inter_600': ['assets/fonts/Inter-SemiBold.ttf'],
+    'Inter_700': ['assets/fonts/Inter-Bold.ttf'],
+    'Inter_800': ['assets/fonts/Inter-ExtraBold.ttf'],
+    'Cinzel_700': ['assets/fonts/Cinzel-Bold.ttf'],
+    'Cinzel_regular': ['assets/fonts/Cinzel-Regular.ttf'],
     'MaterialIcons': [
       '/home/sandbox/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'
     ],
@@ -139,6 +150,9 @@ Future<void> _run(
   bool openComments = false,
   int seedComments = 0,
   bool skipIntroSeq = false,
+  bool locked = false,
+  bool openEpisodes = false,
+  double scale = 1.0,
 }) async {
   ZT.code = 'en';
   tester.view.physicalSize = Size(w, h);
@@ -154,13 +168,18 @@ Future<void> _run(
           .valueOr(const <SeriesModel>[]));
   final s = (list ?? const <SeriesModel>[]).first;
   final eps = <EpisodeModel>[
-    for (var i = 1; i <= 3; i++)
+    for (var i = 1; i <= (openEpisodes ? 30 : 3); i++)
       EpisodeModel(
         id: '${s.id}-e$i',
         seriesId: s.id,
         episodeNumber: i,
         title: 'Episode $i',
-        isFree: i == 1,
+        isFree: locked ? false : i == 1,
+        // The gate reads isUnlocked / isVipOnly / coinCost, not isFree:
+        // a priced, unlocked-flag-off episode is what puts the player in
+        // coinLocked and renders the coin CTA with the VIP card.
+        coinCost: locked ? 400 : 0,
+        isUnlocked: locked ? false : true,
         durationSeconds: 95,
       ),
   ];
@@ -176,7 +195,7 @@ Future<void> _run(
   }
 
   await tester.pumpWidget(
-      _wrap(EpisodePlayerScreen(series: s, episodes: eps), const Locale('en'), 1.0));
+      _wrap(EpisodePlayerScreen(series: s, episodes: eps), const Locale('en'), scale));
   for (var pass = 0; pass < 3; pass++) {
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 700));
@@ -288,6 +307,65 @@ Future<void> _run(
   for (final t in texts.take(26)) {
     print('PLAYER $tag T $t');
   }
+  if (scale > 1.0 && !locked) {
+    // The chrome hides itself; one touch brings the rail back.
+    await tester.tapAt(Offset(w / 2, h * 0.45));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final settings = find.text('Settings');
+    print('PLAYER $tag settings=${settings.evaluate().length} '
+        'rect=${settings.evaluate().isEmpty ? 'none' : _r(tester.getRect(settings.first))}');
+  }
+  if (openEpisodes) {
+    // The chrome hides itself: one touch brings the rail back.
+    await tester.tapAt(Offset(w / 2, h * 0.45));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final trigger = find.byIcon(Icons.list_rounded);
+    print('SHEET $tag trigger=${trigger.evaluate().length}');
+    if (trigger.evaluate().isNotEmpty) {
+      await tester.tap(trigger.first);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      final rows = <String, int>{};
+      var cells = 0;
+      for (final e in find.byType(Text).evaluate()) {
+        final t = e.widget as Text;
+        final data = t.data ?? '';
+        if (data.isEmpty || int.tryParse(data) == null) continue;
+        final r = tester.getRect(find.byWidget(t));
+        if (r.top < 100) continue;
+        cells++;
+        rows['${r.top.round()}'] = (rows['${r.top.round()}'] ?? 0) + 1;
+        if (cells <= 3) {
+          print('SHEET $tag cell "$data" x${r.left.toStringAsFixed(1)}..${r.right.toStringAsFixed(1)} '
+              'y${r.top.toStringAsFixed(1)}..${r.bottom.toStringAsFixed(1)}');
+        }
+      }
+      print('SHEET $tag cells=$cells rows=${rows.length} perRow=${rows.values.toList()} '
+          'exception=${tester.takeException()}');
+      await writeAuditFrame(tester, '/tmp/audit/episodes_sheet_$tag.png');
+    }
+  }
+  if (locked) {
+    String rect(Finder f, String name) {
+      if (f.evaluate().isEmpty) return 'LOCK $tag $name missing';
+      final r = tester.getRect(f.first);
+      return 'LOCK $tag $name x${r.left.toStringAsFixed(1)}..${r.right.toStringAsFixed(1)} '
+          'y${r.top.toStringAsFixed(1)}..${r.bottom.toStringAsFixed(1)} '
+          '(${r.width.toStringAsFixed(1)}x${r.height.toStringAsFixed(1)})';
+    }
+
+    print(rect(find.text('VIP'), 'vip-label'));
+    print(rect(find.text('Back'), 'back'));
+    print('LOCK $tag vipCard=${find.text('VIP').evaluate().length} '
+        'back=${find.text('Back').evaluate().length} '
+        'freeLine=${find.textContaining('Free').evaluate().length} '
+        'exception=${tester.takeException()}');
+  }
   await writeAuditFrame(tester, '/tmp/audit/player_$tag.png');
   // Drain: the player queues a watch checkpoint over the network, and a timer
   // left pending fails the test after the tree is gone.
@@ -311,6 +389,10 @@ void main() {
     await _run(tester, '320', 320, 640);
   }, timeout: const Timeout(Duration(seconds: 120)));
 
+  testWidgets('p320_200', (tester) async {
+    await _run(tester, '320_200', 320, 568, scale: 2.0);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
   testWidgets('p412', (tester) async {
     await _run(tester, '412', 412, 824);
   }, timeout: const Timeout(Duration(seconds: 120)));
@@ -332,6 +414,22 @@ void main() {
   // failure overlay.
   testWidgets('skip_intro_320', (tester) async {
     await _run(tester, 'skip_intro_320', 320, 640, skipIntroSeq: true);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
+  testWidgets('lock_320', (tester) async {
+    await _run(tester, 'lock_320', 320, 568, locked: true);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
+  testWidgets('episodes_320', (tester) async {
+    await _run(tester, '320', 320, 568, openEpisodes: true);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
+  testWidgets('lock_320_200', (tester) async {
+    await _run(tester, 'lock_320_200', 320, 568, locked: true, scale: 2.0);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
+  testWidgets('lock_412', (tester) async {
+    await _run(tester, 'lock_412', 412, 824, locked: true);
   }, timeout: const Timeout(Duration(seconds: 120)));
 
   testWidgets('comments_320', (tester) async {

@@ -13,7 +13,7 @@ import 'package:sizer/sizer.dart';
 import 'package:drama_now/core/zt.dart';
 import 'package:drama_now/l10n/app_localizations.dart';
 import 'package:drama_now/presentation/missions/missions_screen.dart';
-import 'support/audit_shot.dart';
+import '../../test/support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{
