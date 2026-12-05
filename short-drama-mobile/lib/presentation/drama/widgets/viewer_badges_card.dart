@@ -207,6 +207,18 @@ class ViewerLevelRow extends StatelessWidget {
       Text(levelLabel,
           style: TextStyle(
               color: foreground, fontSize: 14.sp, fontWeight: FontWeight.w800)),
+      // A fixed gap and a hairline rule, not a guess at font metrics. At 800 the
+      // level digit ended at x=160 and "0 episodes" began at x=172, so the line
+      // read "Level 10 episodes" - a wrong number, not a spacing taste. Real
+      // widgets between the two keep them apart at any width, and the gap does
+      // not shrink when the level gains a digit.
+      SizedBox(width: 2.5.w),
+      Container(
+        width: 1,
+        height: 1.6.h,
+        color: foreground.withValues(alpha: 0.25),
+      ),
+      SizedBox(width: 2.5.w),
       Flexible(
         child: Text(statsLabel,
             maxLines: 1,
