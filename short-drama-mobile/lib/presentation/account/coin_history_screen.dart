@@ -145,7 +145,13 @@ class _CoinHistoryScreenState extends State<CoinHistoryScreen> {
         child: Text(l10n.coinHistoryEmpty),
       );
     }
+    // At 320 the date and the balance have to share one line, and the year is
+    // the part that does not earn its width: a transaction from this year reads
+    // "Jan 1, 2:00 AM", and only an older one carries its year. The Wrap below
+    // stays as the fallback for a long date in another locale.
+    final now = DateTime.now();
     final dateFmt = DateFormat.yMMMd().add_jm();
+    final thisYearFmt = DateFormat.MMMd().add_jm();
     return ListView.separated(
       itemCount: _items.length + (_hasMore ? 1 : 0),
       separatorBuilder: (_, __) => const Divider(height: 1),
@@ -179,7 +185,9 @@ class _CoinHistoryScreenState extends State<CoinHistoryScreen> {
             spacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(dateFmt.format(tx.createdAt.toLocal())),
+              Text(tx.createdAt.toLocal().year == now.year
+                  ? thisYearFmt.format(tx.createdAt.toLocal())
+                  : dateFmt.format(tx.createdAt.toLocal())),
               Text(l10n.coinHistoryBalanceOnly(
                   NumberFormat.decimalPattern().format(tx.balanceAfter))),
             ],
