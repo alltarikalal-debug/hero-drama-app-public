@@ -32,37 +32,45 @@ class GenreFilterChips extends ConsumerWidget {
       fontSize: 11.sp,
       fontWeight: FontWeight.w800,
     );
-    return SizedBox(
-      height: 5.h,
-      child: ListView(
+    // The row used to be a fixed SizedBox(height: 5.h) around a ListView, which
+    // is 32dp on a 640-tall screen and 45.8dp at 915: shorter than the 48dp
+    // touch target, so Material's own tap target was clipped and a tap near the
+    // edge missed. The floor now sits on the row, the chip keeps its natural
+    // 48dp target, and a horizontal scroll view lets the row grow with the
+    // label instead of clipping it at large text scales.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: SingleChildScrollView(
         key: const Key('genre_chips'),
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.symmetric(horizontal: 4.w),
-        children: [
-          Padding(
-            padding: EdgeInsets.only(right: 2.w),
-            child: ChoiceChip(
-              label: Text((AppLocalizations.of(context) ??
-                      lookupAppLocalizations(const Locale('en')))
-                  .discoverGenreAll),
-              labelStyle: sel == null ? chipLabelSelected : chipLabel,
-              selected: sel == null,
-              onSelected: (_) =>
-                  ref.read(discoverGenreChipProvider.notifier).state = null,
-            ),
-          ),
-          for (final g in genres)
+        child: Row(
+          children: [
             Padding(
               padding: EdgeInsets.only(right: 2.w),
               child: ChoiceChip(
-                label: Text(g.name),
-                labelStyle: sel == g.id ? chipLabelSelected : chipLabel,
-                selected: sel == g.id,
+                label: Text((AppLocalizations.of(context) ??
+                        lookupAppLocalizations(const Locale('en')))
+                    .discoverGenreAll),
+                labelStyle: sel == null ? chipLabelSelected : chipLabel,
+                selected: sel == null,
                 onSelected: (_) =>
-                    ref.read(discoverGenreChipProvider.notifier).state = g.id,
+                    ref.read(discoverGenreChipProvider.notifier).state = null,
               ),
             ),
-        ],
+            for (final g in genres)
+              Padding(
+                padding: EdgeInsets.only(right: 2.w),
+                child: ChoiceChip(
+                  label: Text(g.name),
+                  labelStyle: sel == g.id ? chipLabelSelected : chipLabel,
+                  selected: sel == g.id,
+                  onSelected: (_) =>
+                      ref.read(discoverGenreChipProvider.notifier).state = g.id,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
