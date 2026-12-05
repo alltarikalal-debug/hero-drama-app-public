@@ -32,6 +32,7 @@ import 'package:drama_now/presentation/auth/login_screen.dart';
 import 'package:drama_now/presentation/drama/widgets/featured_hero_card.dart';
 import 'package:drama_now/presentation/app_lock/widgets/pin_dots.dart';
 import 'package:drama_now/presentation/match3/match3_screen.dart';
+import 'package:drama_now/presentation/drama/widgets/player/player_rail_button.dart';
 import 'package:drama_now/presentation/missions/missions_screen.dart';
 import 'package:drama_now/presentation/snake/snake_screen.dart';
 import 'package:drama_now/l10n/app_localizations.dart';
@@ -668,6 +669,79 @@ void main() {
       await _shot(t, 'tabbar_zh_${zw.toInt()}');
     });
   }
+
+  // Item 38: the player's right action rail. Seven buttons, and eight when the
+  // series has dubs. Measured, because the audit's numbers were a model of the
+  // render: each target's box, the gap between targets, and where the rail's
+  // top and bottom land on the screen.
+  for (final w in const [320.0, 412.0])
+    for (final eight in const [false, true])
+      testWidgets('player rail ${w.toInt()} ${eight ? 8 : 7}', (t) async {
+        t.view.physicalSize = Size(w, w * 2.0);
+        t.view.devicePixelRatio = 1.0;
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        final l10n = lookupAppLocalizations(const Locale('en'));
+        final items = <(IconData, String)>[
+          if (eight) (Icons.translate_rounded, l10n.playerDub),
+          (Icons.favorite_border_rounded, '1.2k'),
+          (Icons.chat_bubble_outline_rounded, '86'),
+          (Icons.list_rounded, l10n.detailEpisodes),
+          (Icons.closed_caption_rounded, 'EN'),
+          (Icons.share_rounded, l10n.rewardShare),
+          (Icons.settings_rounded, l10n.settings),
+          (Icons.skip_next_rounded, l10n.playerNext),
+        ];
+        await t.pumpWidget(Sizer(
+          builder: (_, __, ___) => MaterialApp(
+            theme: _theme(),
+            home: Scaffold(
+              backgroundColor: Colors.black,
+              body: Stack(
+                children: [
+                  Positioned(
+                    right: 3.w,
+                    bottom: 14.h,
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < items.length; i++) ...[
+                          if (i > 0) SizedBox(height: 1.1.h),
+                          PlayerRailButton(
+                            icon: items[i].$1,
+                            label: items[i].$2,
+                            onTap: () {},
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ));
+        await t.pump(const Duration(milliseconds: 200));
+        final boxes = <Rect>[];
+        for (final e in find.byType(PlayerRailButton).evaluate()) {
+          final rb = e.renderObject! as RenderBox;
+          boxes.add(rb.localToGlobal(Offset.zero) & rb.size);
+        }
+        final screen = t.view.physicalSize;
+        // ignore: avoid_print
+        print('RAIL $w ${items.length}btn screen=${screen.height} '
+            'targets=${boxes.map((b) => "${b.width.toStringAsFixed(1)}x${b.height.toStringAsFixed(1)}").join(",")}');
+        for (var i = 1; i < boxes.length; i++) {
+          // ignore: avoid_print
+          print('RAIL gap ${i - 1}->$i ${(boxes[i].top - boxes[i - 1].bottom).toStringAsFixed(2)} '
+              'rightEdge ${(w - boxes[i].right).toStringAsFixed(2)}');
+        }
+        // ignore: avoid_print
+        print('RAIL extent top=${boxes.first.top.toStringAsFixed(2)} '
+            'bottom=${boxes.last.bottom.toStringAsFixed(2)} '
+            'height=${(boxes.last.bottom - boxes.first.top).toStringAsFixed(2)} '
+            'of ${screen.height}');
+        await _shot(t, 'player_rail_${w.toInt()}_${items.length}');
+      });
 
   for (final w in const [320.0, 412.0, 800.0]) {
     final px = w.toInt();

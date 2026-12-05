@@ -54,6 +54,7 @@ import '../../services/thief/thief_runtime.dart';
 import 'widgets/lang_flags.dart';
 import 'widgets/player/auto_next_overlay.dart';
 import 'widgets/player/caption_overlay.dart';
+import 'widgets/player/player_rail_button.dart';
 import 'widgets/player/chapter_progress_bar.dart';
 import 'widgets/player/edge_hud.dart';
 import 'widgets/player/lock_overlay.dart';
@@ -2843,7 +2844,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
             child: Column(
               children: [
                 if (_hasDubs) ...[
-                  _RailButton(
+                  PlayerRailButton(
                     icon: Icons.translate_rounded,
                     label: _selectedLang == null
                         ? l10n.playerDub
@@ -2856,7 +2857,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   listenable: EpisodeSocial.instance,
                   builder: (_, __) {
                     final liked = EpisodeSocial.instance.isLiked(_current.id);
-                    return _RailButton(
+                    return PlayerRailButton(
                       key: const Key('rail_like'),
                       icon: liked
                           ? Icons.favorite_rounded
@@ -2870,7 +2871,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 SizedBox(height: 1.1.h),
                 ListenableBuilder(
                   listenable: EpisodeSocial.instance,
-                  builder: (_, __) => _RailButton(
+                  builder: (_, __) => PlayerRailButton(
                     key: const Key('rail_comment'),
                     icon: Icons.chat_bubble_outline_rounded,
                     label: '${EpisodeSocial.instance.commentCount(_current.id)}',
@@ -2878,14 +2879,14 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   ),
                 ),
                 SizedBox(height: 1.1.h),
-                _RailButton(
+                PlayerRailButton(
                   icon: Icons.list_rounded,
                   label: l10n.detailEpisodes,
                   onTap: _showEpisodeSheet,
                 ),
                 SizedBox(height: 1.1.h),
                 if (_cfg.captionsEnabled) ...[
-                  _RailButton(
+                  PlayerRailButton(
                     icon: Icons.closed_caption_rounded,
                     label: _captionLang == 'off'
                         ? l10n.playerSubtitlesRail
@@ -2894,19 +2895,19 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   ),
                   SizedBox(height: 1.1.h),
                 ],
-                _RailButton(
+                PlayerRailButton(
                   icon: Icons.share_rounded,
                   label: l10n.rewardShare,
                   onTap: _shareEpisode,
                 ),
                 SizedBox(height: 1.1.h),
-                _RailButton(
+                PlayerRailButton(
                   icon: Icons.settings_rounded,
                   label: l10n.settings,
                   onTap: _showSettingsSheet,
                 ),
                 SizedBox(height: 1.1.h),
-                _RailButton(
+                PlayerRailButton(
                   icon: _index < _episodes.length - 1
                       ? Icons.skip_next_rounded
                       : Icons.replay_rounded,
@@ -3828,48 +3829,6 @@ class _LangRow extends StatelessWidget {
                   color: AppTheme.accentBlue, size: 20),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _RailButton extends StatelessWidget {
-  const _RailButton(
-      {super.key,
-      required this.icon,
-      required this.label,
-      this.onTap,
-      this.color = Colors.white});
-  final Color color;
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    // Opaque and padded: a tap that lands on the label or the gap around the
-    // circle must open this button's menu, not fall through to the player's
-    // tap-to-hide-controls handler.
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Column(
-        children: [
-          Container(
-            width: 10.w,
-            height: 10.w,
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.35),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: color, size: 22),
-          ),
-          SizedBox(height: 0.5.h),
-          Text(label, style: const TextStyle(color: Colors.white, fontSize: 9)),
-        ],
-      ),
       ),
     );
   }
