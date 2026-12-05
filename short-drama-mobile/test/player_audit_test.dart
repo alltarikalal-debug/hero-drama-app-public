@@ -139,6 +139,7 @@ Future<void> _run(
   bool openSettings = false,
   bool openComments = false,
   int seedComments = 0,
+  bool skipIntroSeq = false,
 }) async {
   ZT.code = 'en';
   tester.view.physicalSize = Size(w, h);
@@ -190,6 +191,29 @@ Future<void> _run(
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
+  }
+
+  if (skipIntroSeq) {
+    String pill() => '${find.text('Skip Intro').evaluate().length}';
+    String rail() => '${find.byKey(const Key('rail_comment')).evaluate().length}';
+    // The harness has already run six seconds of playback with no touch, so
+    // this is the idle moment: does the overlay still sit over the video?
+    print('PLAYER $tag afterIdle pill=${pill()} rail=${rail()}');
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens_audit/skip_${tag}_idle.png'));
+    // One touch, and the chrome plus the pill come back.
+    await tester.tapAt(Offset(w / 2, h * 0.45));
+    await tester.pump(const Duration(milliseconds: 300));
+    print('PLAYER $tag afterTouch pill=${pill()} rail=${rail()}');
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens_audit/skip_${tag}_touch.png'));
+    // And it leaves again on its own while the video keeps playing.
+    for (var i = 0; i < 24; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    print('PLAYER $tag secondIdle pill=${pill()} rail=${rail()}');
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens_audit/skip_${tag}_idle2.png'));
   }
 
   if (openComments) {
@@ -311,6 +335,10 @@ void main() {
   // Item 36: first run (tutorial not yet seen) AND the stream fails, which is
   // the pair of conditions that put the gestures tutorial on top of the
   // failure overlay.
+  testWidgets('skip_intro_320', (tester) async {
+    await _run(tester, 'skip_intro_320', 320, 640, skipIntroSeq: true);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
   testWidgets('comments_320', (tester) async {
     await _run(tester, 'comments_320', 320, 640, openComments: true);
   }, timeout: const Timeout(Duration(seconds: 120)));

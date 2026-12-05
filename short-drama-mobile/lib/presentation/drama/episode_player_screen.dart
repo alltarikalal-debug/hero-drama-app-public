@@ -263,6 +263,13 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   double _hudValue = 0;
   bool _hudVisible = false;
   Timer? _hudTimer;
+
+  /// The overlay's idle clock. The player had none: the chrome stayed up until
+  /// something else hid it, so the Skip Intro pill sat alone over a video that
+  /// was already playing. One timer now governs the whole overlay, pill
+  /// included, and any touch restarts it.
+  Timer? _idleTimer;
+  static const Duration _kIdleHide = Duration(seconds: 4);
   double _brightnessLevel = 1.0;
   double _volumeLevel = 1.0;
   double _dimOpacity = 0;
@@ -995,6 +1002,14 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     if (playingNow != _sideEffectPlaying) {
       _sideEffectPlaying = playingNow;
       _syncPlaybackSideEffects(playingNow);
+      // The overlay follows playback: it idles out while the video runs and
+      // comes back the moment it pauses.
+      if (playingNow) {
+        _scheduleIdleHide();
+      } else {
+        _idleTimer?.cancel();
+        if (!_controlsVisible) setState(() => _controlsVisible = true);
+      }
     }
     final pos = c.value.position.inSeconds;
     final dur = c.value.duration.inSeconds;
@@ -1120,6 +1135,22 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     _tickBuffering = c.value.isBuffering;
     _tickCaption = caption;
     setState(() {}); // update scrubber / captions / chips
+  }
+
+  /// Hides the overlay after [_kIdleHide] of playback with no touch. Paused
+  /// video keeps the chrome up: hiding Play would strand the viewer.
+  void _scheduleIdleHide() {
+    _idleTimer?.cancel();
+    if (_controlsLocked || !mounted) return;
+    final c = _controller;
+    if (c == null || !c.value.isPlaying) return;
+    _idleTimer = Timer(_kIdleHide, () {
+      if (!mounted || _controlsLocked) return;
+      final cc = _controller;
+      if (cc == null || !cc.value.isPlaying) return;
+      if (!_controlsVisible) return;
+      setState(() => _controlsVisible = false);
+    });
   }
 
   bool _showSeal = false;
@@ -1879,6 +1910,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     _autoNextTimer?.cancel();
     _sleepTimer?.cancel();
     _hudTimer?.cancel();
+    _idleTimer?.cancel();
     _swipeToastTimer?.cancel();
     _healthTimer?.cancel();
     _rippleAnim.dispose();
@@ -2119,6 +2151,14 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
           onTap: () {
             if (_controlsLocked) return;
             setState(() => _controlsVisible = !_controlsVisible);
+            // Any touch that brings the chrome back restarts its idle clock,
+            // so the Skip Intro pill is never permanently gone while the
+            // intro is still running.
+            if (_controlsVisible) {
+              _scheduleIdleHide();
+            } else {
+              _idleTimer?.cancel();
+            }
           },
           onDoubleTapDown: (d) => _onDoubleTapDown(d, size),
           onDoubleTap: _onDoubleTap,
@@ -2332,8 +2372,11 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   !_controlsLocked)
                 _controls(c),
 
-              // Skip intro
-              if (!_locked &&
+              // Skip intro: part of the overlay, so it leaves and returns
+              // with the rest of the chrome instead of hovering alone over a
+              // playing video.
+              if (_controlsVisible &&
+                  !_locked &&
                   !_loadFailed &&
                   !_controlsLocked &&
                   _cfg.feature('skip_intro') &&
