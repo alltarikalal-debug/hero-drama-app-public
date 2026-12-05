@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -33,21 +34,68 @@ class FeaturedHeroCard extends StatefulWidget {
 }
 
 class _FeaturedHeroCardState extends State<FeaturedHeroCard>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   /// One slow loop drives every layer: the figure's drift and breath, the
   /// light sweep and the motes. Fourteen seconds is long enough that nothing
   /// announces itself as a cycle.
+  /// One loop of the card's life. Short enough that two of them are seen
+  /// before the card rests, long enough that nothing reads as a pulse.
+  static const Duration kCycle = Duration(seconds: 7);
+
+  /// How many cycles the card runs when it arrives, then it settles. A card
+  /// that breathes forever is a screensaver: it costs battery on a phone and
+  /// it never lets the tree settle, which means nothing can be asserted
+  /// against it. This is the one that comes alive when you arrive and rests.
+  static const int kCycles = 2;
+
   late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(seconds: 14));
+      AnimationController(vsync: this, duration: kCycle);
+
+  /// The stop for the bounded run. Null when the card is resting.
+  Timer? _runTimer;
+
+  /// Backgrounded apps do not animate: the ticker is stopped with the rest.
+  bool _resumed = true;
 
   /// False while the card is scrolled out of the viewport: the controller is
   /// stopped, so the card costs nothing when it is not being looked at.
   bool _onScreen = true;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _runTimer?.cancel();
     _c.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _resumed = state == AppLifecycleState.resumed;
+    if (!_resumed) _rest();
+  }
+
+  /// Stop now and leave the card at rest, ready to run again when it next
+  /// becomes worth watching.
+  void _rest() {
+    _runTimer?.cancel();
+    _runTimer = null;
+    if (_c.isAnimating) _c.stop();
+  }
+
+  void _run() {
+    _runTimer?.cancel();
+    _c.repeat();
+    _runTimer = Timer(kCycle * kCycles, () {
+      _runTimer = null;
+      if (mounted) _c.stop();
+    });
   }
 
   /// Where the card sits relative to the screen, from its own painted box.
@@ -70,10 +118,10 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
     // LightLine and the world entry do it: motion stops, the still stands.
     final still = (MediaQuery.maybeOf(context)?.disableAnimations ?? false) ||
         WeatherService.instance.calm;
-    if (still || !_onScreen) {
-      if (_c.isAnimating) _c.stop();
-    } else if (!_c.isAnimating) {
-      _c.repeat();
+    if (still || !_onScreen || !_resumed) {
+      _rest();
+    } else if (_runTimer == null && !_c.isAnimating) {
+      _run();
     }
 
     return NotificationListener<ScrollNotification>(
@@ -98,14 +146,16 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
               AnimatedBuilder(
                 animation: _c,
                 builder: (context, child) {
+                  // The figure is the slowest layer and the smallest: 1.2dp
+                  // over a whole cycle, so a face never reads as wobbling.
                   final t = _c.value * 2 * math.pi;
-                  final dx = math.sin(t) * 2.5;
-                  final dy = math.cos(t) * 1.2;
+                  final dx = math.sin(t) * 1.2;
+                  final dy = math.cos(t) * 0.7;
                   // A base 3% overscale covers the drift: at 304x148 the art
                   // keeps 4.5dp of margin at the sides and 2.2dp top and
                   // bottom, more than the 2.5dp the drift asks for, so no
                   // card background can show at an edge mid-cycle.
-                  final breath = 1.03 + 0.012 * (0.5 - 0.5 * math.cos(t));
+                  final breath = 1.03 + 0.008 * (0.5 - 0.5 * math.cos(t));
                   return Transform.translate(
                     offset: Offset(dx, dy),
                     child: Transform.scale(
@@ -134,7 +184,7 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
                 child: AnimatedBuilder(
                   animation: _c,
                   builder: (_, __) => CustomPaint(
-                    painter: _HeroMotes(t: _c.value, back: true),
+                    painter: _HeroMotes(t: (_c.value * 2) % 1.0, back: true),
                   ),
                 ),
               ),
@@ -166,8 +216,10 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
                   builder: (_, __) => DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        begin: Alignment(-1.8 + 3.6 * _c.value, -1),
-                        end: Alignment(-0.9 + 3.6 * _c.value, 1),
+                        // Two passes a cycle: the light behind the figure
+                        // travels further than the figure does.
+                        begin: Alignment(-1.8 + 3.6 * ((_c.value * 2) % 1.0), -1),
+                        end: Alignment(-0.9 + 3.6 * ((_c.value * 2) % 1.0), 1),
                         colors: const [
                           Color(0x00FFFFFF),
                           Color(0x14FFFFFF),
@@ -183,7 +235,7 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
                 child: AnimatedBuilder(
                   animation: _c,
                   builder: (_, __) => CustomPaint(
-                    painter: _HeroMotes(t: _c.value, back: false),
+                    painter: _HeroMotes(t: (_c.value * 2) % 1.0, back: false),
                   ),
                 ),
               ),

@@ -190,6 +190,14 @@ Future<void> _shot(WidgetTester tester, Size size, Locale locale, String tag,
   await tester.pump(const Duration(seconds: 1));
 }
 
+bool _eq(List<int> a, List<int> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -211,6 +219,35 @@ void main() {
   testWidgets('hero_412_zh', (tester) async {
     await _shot(tester, const Size(412, 732), const Locale('zh'), '412_zh');
   }, timeout: const Timeout(Duration(seconds: 12)));
+
+  testWidgets('hero_settles_320', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(
+        FeaturedHeroCard(series: _series(const Locale('zh'))), const Locale('zh')));
+    // One second in: the card is alive.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final a = await _frame(tester);
+    if (Platform.environment['AUDIT_FRAMES'] == '1') {
+      File('/tmp/audit/hero_midmotion_320.png').writeAsBytesSync(a);
+    }
+    // Two cycles later it must be at rest, and stay there.
+    await tester.pump(const Duration(seconds: 15));
+    final b = await _frame(tester);
+    await tester.pump(const Duration(seconds: 3));
+    final c = await _frame(tester);
+    print('SETTLE moving_a_b=${!_eq(a, b)} rested_b_c=${_eq(b, c)} '
+        'scheduled=${tester.binding.hasScheduledFrame} '
+        'card=${tester.getRect(find.byType(FeaturedHeroCard)).height.toStringAsFixed(1)}');
+    if (Platform.environment['AUDIT_FRAMES'] == '1') {
+      File('/tmp/audit/hero_settled_320.png').writeAsBytesSync(c);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, timeout: const Timeout(Duration(seconds: 90)));
 
   testWidgets('hero_still_320_en', (tester) async {
     await _shot(tester, const Size(320, 568), const Locale('en'), 'still_320_en',
