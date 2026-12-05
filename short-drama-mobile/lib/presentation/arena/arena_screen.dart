@@ -610,44 +610,75 @@ class _ArenaScreenState extends State<ArenaScreen>
             BoxShadow(color: _acc.withValues(alpha: 0.45), blurRadius: 14)
           ],
         ),
-        child: Row(children: [
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).arenaMyRank,
-                style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w700)),
-            // Counts up the board from the bottom to the player's place.
-            TweenAnimationBuilder<double>(
-              key: ValueKey('myrank-${_tab.name}-$_char'),
-              tween: Tween<double>(
-                  begin: s.total.toDouble(), end: s.myRank.toDouble()),
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.easeOutCubic,
-              builder: (_, v, __) => Text('${v.round()}',
-                  style: const TextStyle(
-                      fontFamily: 'Cinzel', fontSize: 28, color: _ink)),
-            ),
-          ]),
-          const SizedBox(width: 14),
-          _avatar(me, 50),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(me.name,
-                  style: const TextStyle(
-                      color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
-              Text('${me.flag} ${me.countryName}',
-                  style: const TextStyle(color: _dim, fontSize: 11)),
-            ]),
-          ),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(me.title,
-                style: const TextStyle(color: _dim, fontSize: 11)),
-            Text(_m1(me),
-                style: const TextStyle(
-                    color: _ink, fontWeight: FontWeight.w700, fontSize: 13)),
-            Text(_m2(me),
-                style: const TextStyle(color: _gold, fontSize: 10.5)),
-          ]),
-        ]),
+        child: Builder(builder: (context) {
+          final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+          final rankCol = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(l10n.arenaMyRank,
+                    style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w700)),
+                // Counts up the board from the bottom to the player's place.
+                TweenAnimationBuilder<double>(
+                  key: ValueKey('myrank-${_tab.name}-$_char'),
+                  tween: Tween<double>(
+                      begin: s.total.toDouble(), end: s.myRank.toDouble()),
+                  duration: const Duration(milliseconds: 900),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, __) => Text('${v.round()}',
+                      style: const TextStyle(
+                          fontFamily: 'Cinzel', fontSize: 28, color: _ink)),
+                ),
+              ]);
+          final nameCol = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(me.name,
+                    style: const TextStyle(
+                        color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
+                // The country line is one item: it may take two lines at large
+                // text, it may not become one letter per line.
+                Text('${me.flag} ${me.countryName}',
+                    style: const TextStyle(color: _dim, fontSize: 11)),
+              ]);
+          final statsCol = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(me.title,
+                    style: const TextStyle(color: _dim, fontSize: 11)),
+                Text(_m1(me),
+                    style: const TextStyle(
+                        color: _ink, fontWeight: FontWeight.w700, fontSize: 13)),
+                Text(_m2(me),
+                    style: const TextStyle(color: _gold, fontSize: 10.5)),
+              ]);
+          // Four columns cannot hold content text at 200%: the name column was
+          // squeezed to one letter per line ("Y/o/u", "Un/ite/d"). At large
+          // text the card stacks instead of squeezing.
+          if (MediaQuery.textScalerOf(context).scale(1.0) > 1.3) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              rankCol,
+              const SizedBox(height: 10),
+              Row(children: [
+                _avatar(me, 50),
+                const SizedBox(width: 10),
+                Expanded(child: nameCol),
+              ]),
+              const SizedBox(height: 8),
+              statsCol,
+            ]);
+          }
+          return Row(children: [
+            rankCol,
+            const SizedBox(width: 14),
+            _avatar(me, 50),
+            const SizedBox(width: 10),
+            Expanded(child: nameCol),
+            statsCol,
+          ]);
+        }),
     );
   }
 
