@@ -216,24 +216,50 @@ void main() {
       File('/tmp/audit/banner_alive_5s_320.png').writeAsBytesSync(five);
       File('/tmp/audit/banner_alive_rested_320.png').writeAsBytesSync(rested);
     }
-    if (Platform.environment['AUDIT_CLIP'] == '1') {
-      // A clip for a human to watch: real time, 8 fps, ten seconds.
-      final dir = Directory('/tmp/audit/banner_alive_frames');
-      dir.createSync(recursive: true);
-      await tester.pumpWidget(_app(_page, const Locale('zh')));
-      for (var i = 0; i < 80; i++) {
-        await tester.pump(const Duration(milliseconds: 125));
-        final bytes = await _raw(tester);
-        File('/tmp/audit/banner_alive_frames/f_${i.toString().padLeft(3, '0')}.png')
-            .writeAsBytesSync(bytes);
-      }
-      print('BANNER clip frames written');
-      return;
-    }
     print('BANNER one_five=${!_eq(one, five)} five_rested=${!_eq(five, rested)} '
         'rested_later=${_eq(rested, later)} '
         'scheduled=${tester.binding.hasScheduledFrame}');
   }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // The clip for a human to watch. It mounts ONCE and advances the clock in
+  // fixed steps, capturing from that one tree: re-mounting between captures
+  // would restart the controller and give eighty copies of frame one.
+  testWidgets('banner_alive_clip_320', (tester) async {
+    SharedPreferences.setMockInitialValues(
+        <String, Object>{'character_choice_v1': 'blaze'});
+    await _loadFonts();
+    _requireGlyphs('立即播放');
+    ZT.code = 'zh';
+    PackCharacters.qaOverride = 'blaze';
+    HeroConfig.apply({
+      'characters': {
+        'pack': {
+          'enabled': true,
+          'moments': {'greeting': false}
+        }
+      }
+    });
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(_page, const Locale('zh')));
+    // Warm up properly: the first frames of a fresh mount are not the card at
+    // rest yet (the bust and the backdrop decode a frame or two late), and a
+    // clip whose first frame is a half-drawn card is a broken baseline.
+    for (var i = 0; i < 14; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await _raw(tester);
+    final dir = Directory('/tmp/audit/banner_alive_frames');
+    dir.createSync(recursive: true);
+    for (var i = 0; i < 80; i++) {
+      await tester.pump(const Duration(milliseconds: 125));
+      final bytes = await _raw(tester);
+      File('/tmp/audit/banner_alive_frames/f_${i.toString().padLeft(3, '0')}.png')
+          .writeAsBytesSync(bytes);
+    }
+    print('BANNER clip frames written');
+  }, timeout: const Timeout(Duration(seconds: 90)));
 
   // The case that already works: a clip is present, so the clip plays and the
   // still path stays out of the way.
