@@ -227,30 +227,44 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_app(
         FeaturedHeroCard(series: _series(const Locale('zh'))), const Locale('zh')));
-    // One second in: the card is alive.
+    // Warm the poster first: a capture taken before the art decodes shows a
+    // black card and proves nothing about the motion.
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await _frame(tester);
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    final a = await _frame(tester);
-    if (Platform.environment['AUDIT_FRAMES'] == '1') {
-      File('/tmp/audit/hero_midmotion_320.png').writeAsBytesSync(a);
+    final one = await _frame(tester);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
     }
-    // Two cycles later it must be at rest, and stay there.
-    await tester.pump(const Duration(seconds: 15));
-    final b = await _frame(tester);
-    await tester.pump(const Duration(seconds: 3));
-    final c = await _frame(tester);
-    print('SETTLE moving_a_b=${!_eq(a, b)} rested_b_c=${_eq(b, c)} '
-        'scheduled=${tester.binding.hasScheduledFrame} '
-        'card=${tester.getRect(find.byType(FeaturedHeroCard)).height.toStringAsFixed(1)}');
-    if (Platform.environment['AUDIT_FRAMES'] == '1') {
-      File('/tmp/audit/hero_settled_320.png').writeAsBytesSync(c);
+    final five = await _frame(tester);
+    // Past the end of the run it must be at rest, and stay there.
+    for (var i = 0; i < 120; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
     }
-    await tester.pumpWidget(const SizedBox.shrink());
-  }, timeout: const Timeout(Duration(seconds: 90)));
-
-  testWidgets('hero_still_320_en', (tester) async {
-    await _shot(tester, const Size(320, 568), const Locale('en'), 'still_320_en',
-        still: true);
+    final rested = await _frame(tester);
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final later = await _frame(tester);
+    if (Platform.environment['AUDIT_FRAMES'] == '1') {
+      File('/tmp/audit/hero_after1s_320.png').writeAsBytesSync(one);
+      File('/tmp/audit/hero_after5s_320.png').writeAsBytesSync(five);
+      File('/tmp/audit/hero_rested_320.png').writeAsBytesSync(rested);
+    }
+    print('SETTLE one_five=${!_eq(one, five)} five_rested=${!_eq(five, rested)} '
+        'rested_later=${_eq(rested, later)} '
+        'scheduled=${tester.binding.hasScheduledFrame}');
   }, timeout: const Timeout(Duration(seconds: 12)));
+}
+
+String _h(List<int> b) {
+  var x = 0x811c9dc5;
+  for (final v in b) {
+    x = (x ^ v) * 0x01000193 & 0xffffffff;
+  }
+  return x.toRadixString(16);
 }

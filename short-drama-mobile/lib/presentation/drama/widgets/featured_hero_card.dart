@@ -57,6 +57,10 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
   /// Backgrounded apps do not animate: the ticker is stopped with the rest.
   bool _resumed = true;
 
+  /// True once the card has had its run and settled, so a rebuild does not
+  /// start it again. Cleared when the card leaves the screen and comes back.
+  bool _done = false;
+
   /// False while the card is scrolled out of the viewport: the controller is
   /// stopped, so the card costs nothing when it is not being looked at.
   bool _onScreen = true;
@@ -91,10 +95,16 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
 
   void _run() {
     _runTimer?.cancel();
+    _done = false;
     _c.repeat();
     _runTimer = Timer(kCycle * kCycles, () {
       _runTimer = null;
-      if (mounted) _c.stop();
+      // Ease to the end of the cycle rather than freezing wherever the tick
+      // happened to land: value 1 is the same pose as value 0, so the card
+      // finishes on the framing it has at rest instead of stopping mid-breath.
+      _c.animateTo(1.0,
+          duration: const Duration(milliseconds: 600), curve: Curves.easeOut);
+      _done = true;
     });
   }
 
@@ -106,7 +116,11 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
     final top = box.localToGlobal(Offset.zero).dy;
     final screen = MediaQuery.maybeOf(context)?.size.height ?? 800;
     final visible = top < screen && top + box.size.height > 0;
-    if (visible != _onScreen) setState(() => _onScreen = visible);
+    if (visible != _onScreen) {
+      // Coming back is an arrival: it gets to live again.
+      if (visible) _done = false;
+      setState(() => _onScreen = visible);
+    }
   }
 
   @override
@@ -120,7 +134,7 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
         WeatherService.instance.calm;
     if (still || !_onScreen || !_resumed) {
       _rest();
-    } else if (_runTimer == null && !_c.isAnimating) {
+    } else if (!_done && _runTimer == null && !_c.isAnimating) {
       _run();
     }
 
