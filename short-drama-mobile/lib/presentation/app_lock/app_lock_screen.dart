@@ -1,0 +1,394 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:local_auth/local_auth.dart';
+
+import '../../core/app_navigator.dart';
+import '../../services/system/app_lock_service.dart';
+import '../../l10n/app_localizations.dart';
+import '../../services/auth/auth_service.dart';
+import '../../services/haptics_service.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/world_theme.dart';
+
+Color _cw(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
+
+/// The full-screen lock gate UI (round 5, item 12): biometric unlock
+/// when the device offers it, PIN pad always available as the
+/// fallback.
+///
+/// Everything is rendered inline (no dialogs/snackbars): this screen
+/// lives ABOVE the app's Navigator in the MaterialApp builder, so
+/// routed overlays would appear underneath it and be invisible.
+///
+/// "Forgot PIN" = sign out + reset the lock (see AppLockService):
+/// after re-login the user can set a fresh PIN in Settings.
+///
+/// Guest guard (R9-F3, third door): a guest's My List / history /
+/// progress / coins live on the anonymous account only, and
+/// signOutToLogin never re-signs-in anonymously — so for a guest this
+/// reset is permanent data loss, not a sign-out. The forgot view
+/// therefore warns guests first and offers to link an account inline
+/// (Google / Apple via AuthService, the same entry points the sign-in
+/// sheets use — routed sheets would render under this gate and be
+/// invisible). A successful link relinks the guest's data onto the
+/// real account and has already authenticated the user, so the lock
+/// is then reset and the gate opens without signing anyone out.
+class AppLockScreen extends StatefulWidget {
+  const AppLockScreen({super.key});
+
+  @override
+  State<AppLockScreen> createState() => _AppLockScreenState();
+}
+
+class _AppLockScreenState extends State<AppLockScreen> {
+  final LocalAuthentication _localAuth = LocalAuthentication();
+  String _pin = '';
+  String? _error;
+  String? _linkError;
+  bool _biometricAvailable = false;
+  bool _confirmingForgot = false;
+  bool _busy = false;
+
+  /// True when the session behind the lock is a guest (anonymous)
+  /// account — the forgot-PIN reset then needs the guest guard.
+  bool get _isGuest => AuthService.instance.isAnonymous;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBiometrics();
+  }
+
+  Future<void> _checkBiometrics() async {
+    try {
+      final supported = await _localAuth.isDeviceSupported();
+      final canCheck = await _localAuth.canCheckBiometrics;
+      final available = await _localAuth.getAvailableBiometrics();
+      if (mounted) {
+        setState(() => _biometricAvailable =
+            supported && canCheck && available.isNotEmpty);
+      }
+    } catch (_) {
+      // No biometrics → PIN pad only.
+    }
+  }
+
+  Future<void> _tryBiometric() async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      final ok = await _localAuth.authenticate(
+        localizedReason: 'Unlock HERO DRAMA',
+        options: const AuthenticationOptions(
+          stickyAuth: true,
+          biometricOnly: false,
+        ),
+      );
+      if (ok) {
+        HapticsService.instance.success();
+        AppLockService.instance.unlock();
+        return;
+      }
+    } catch (_) {
+      // Fall through to the PIN pad.
+    } finally {
+      _busy = false;
+    }
+  }
+
+  void _onDigit(String digit) {
+    if (_pin.length >= 6 || _busy) return;
+    HapticsService.instance.selection();
+    setState(() {
+      _pin += digit;
+      _error = null;
+    });
+  }
+
+  void _onBackspace() {
+    if (_pin.isEmpty) return;
+    setState(() => _pin = _pin.substring(0, _pin.length - 1));
+  }
+
+  Future<void> _onConfirm() async {
+    if (_pin.length < 4 || _busy) return;
+    _busy = true;
+    final ok = await AppLockService.instance.verifyPin(_pin);
+    _busy = false;
+    if (!mounted) return;
+    if (ok) {
+      HapticsService.instance.success();
+      AppLockService.instance.unlock();
+    } else {
+      HapticsService.instance.heavy();
+      setState(() {
+        _pin = '';
+        _error = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).appLockIncorrectPin;
+      });
+    }
+  }
+
+  Future<void> _onForgotConfirmed() async {
+    if (_busy) return;
+    _busy = true;
+    // Reset first (wipes PIN + setting + drops the gate), then sign
+    // out and route to /login.
+    await AppLockService.instance.resetLock();
+    try {
+      await AuthService.instance.signOutToLogin();
+    } catch (_) {}
+    _busy = false;
+    appNavigatorKey.currentState
+        ?.pushNamedAndRemoveUntil('/login', (_) => false);
+  }
+
+  /// Guest link path (see the class doc): provider sign-in relinks the
+  /// guest account's data onto the real account. On success the user
+  /// is authenticated and their library is safe, so the forgotten PIN
+  /// can be reset and the gate opened in place. On failure nothing is
+  /// reset and nothing is signed out — the warning stays on screen.
+  Future<void> _linkGuest(Future<bool> Function() signIn) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _linkError = null;
+    });
+    try {
+      final ok = await signIn();
+      if (!mounted) return;
+      if (ok) {
+        HapticsService.instance.success();
+        await AppLockService.instance.resetLock();
+        return;
+      }
+      setState(() => _linkError = 'Sign-in was cancelled or failed');
+    } catch (e) {
+      if (mounted) {
+        setState(() =>
+            _linkError = AuthService.instance.getAuthErrorMessage(e));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: _cw(const Color(0xFF0B0B10), AppTheme.backgroundDarkBlue),
+      child: SafeArea(
+        child: _confirmingForgot ? _forgotView() : _pinView(),
+      ),
+    );
+  }
+
+  Widget _pinView() {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    return Column(
+      children: [
+        const Spacer(flex: 2),
+        const Icon(Icons.lock_rounded, color: Colors.white, size: 44),
+        const SizedBox(height: 14),
+        Text(
+          l10n.appLockLockedTitle,
+          style: const TextStyle(
+              color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          l10n.appLockEnterPin,
+          style: const TextStyle(color: Colors.white54, fontSize: 13),
+        ),
+        const SizedBox(height: 22),
+        // PIN dots (buffer length only — never the digits).
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < 6; i++)
+              Container(
+                width: 13,
+                height: 13,
+                margin: const EdgeInsets.symmetric(horizontal: 5),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: i < _pin.length
+                      ? Colors.white
+                      : Colors.white.withValues(alpha: 0.22),
+                ),
+              ),
+          ],
+        ),
+        SizedBox(
+          height: 20,
+          child: _error == null
+              ? null
+              : Text(_error!,
+                  style: const TextStyle(
+                      color: Color(0xFFFF6B81), fontSize: 12.5)),
+        ),
+        const Spacer(),
+        _pad(),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (_biometricAvailable)
+              TextButton.icon(
+                onPressed: _tryBiometric,
+                icon: const Icon(Icons.fingerprint_rounded,
+                    color: Colors.white70, size: 20),
+                label: Text(l10n.appLockUseBiometrics,
+                    style: const TextStyle(color: Colors.white70)),
+              ),
+            TextButton(
+              onPressed: () => setState(() => _confirmingForgot = true),
+              child: Text(l10n.appLockForgotPin,
+                  style: const TextStyle(color: Colors.white54)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+
+  Widget _pad() {
+    Widget key(String label, VoidCallback? onTap,
+        {Widget? child, Color? color}) {
+      return SizedBox(
+        width: 76,
+        height: 62,
+        child: TextButton(
+          onPressed: onTap,
+          style: TextButton.styleFrom(
+            shape: const CircleBorder(),
+            foregroundColor: color ?? Colors.white,
+          ),
+          child: child ??
+              Text(label,
+                  style: const TextStyle(
+                      fontSize: 24, fontWeight: FontWeight.w500)),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        for (final row in const [
+          ['1', '2', '3'],
+          ['4', '5', '6'],
+          ['7', '8', '9'],
+        ])
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (final d in row) key(d, () => _onDigit(d)),
+            ],
+          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            key('', _pin.isEmpty ? null : _onBackspace,
+                child: const Icon(Icons.backspace_outlined,
+                    color: Colors.white, size: 22)),
+            key('0', () => _onDigit('0')),
+            key('', _pin.length >= 4 ? _onConfirm : null,
+                child: Icon(Icons.check_rounded,
+                    color: _pin.length >= 4
+                        ? const Color(0xFF4ADE80)
+                        : Colors.white24,
+                    size: 26)),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _forgotView() {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    final guest = _isGuest;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.lock_reset_rounded, color: Colors.white, size: 44),
+          const SizedBox(height: 16),
+          Text(
+            l10n.appLockResetTitle,
+            style: const TextStyle(
+                color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            guest
+                ? 'You are browsing as a guest. Your My List, watch '
+                    'history, progress and coins are stored on this guest '
+                    'account only — if you sign out now they are lost for '
+                    'good, because a guest account cannot be signed back '
+                    'into.\n\nLink an account first to keep everything.'
+                : l10n.appLockResetBody,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white54, fontSize: 13, height: 1.5),
+          ),
+          if (_linkError != null) ...[
+            const SizedBox(height: 12),
+            Text(_linkError!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    color: Color(0xFFFF6B81), fontSize: 12.5)),
+          ],
+          const SizedBox(height: 28),
+          if (guest) ...[
+            FilledButton(
+              onPressed: _busy
+                  ? null
+                  : () => _linkGuest(AuthService.instance.signInWithGoogle),
+              style: FilledButton.styleFrom(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 28, vertical: 13),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24)),
+              ),
+              child: const Text('Link an account with Google'),
+            ),
+            if (Platform.isIOS || Platform.isMacOS) ...[
+              const SizedBox(height: 10),
+              FilledButton(
+                onPressed: _busy
+                    ? null
+                    : () => _linkGuest(AuthService.instance.signInWithApple),
+                style: FilledButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 28, vertical: 13),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24)),
+                ),
+                child: const Text('Link an account with Apple'),
+              ),
+            ],
+            const SizedBox(height: 10),
+          ],
+          FilledButton(
+            onPressed: _busy ? null : _onForgotConfirmed,
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFE53935),
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 13),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24)),
+            ),
+            child: Text(guest ? 'Sign out & reset lock anyway' : l10n.appLockSignOutReset),
+          ),
+          const SizedBox(height: 10),
+          TextButton(
+            onPressed: () => setState(() => _confirmingForgot = false),
+            child: Text(l10n.cancel,
+                style: const TextStyle(color: Colors.white70)),
+          ),
+        ],
+      ),
+    );
+  }
+}
