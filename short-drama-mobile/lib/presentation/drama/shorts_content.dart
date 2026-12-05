@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../models/drama/short_item.dart';
+import '../../models/drama/home_section_model.dart';
 import '../../services/app_config_service.dart';
 import '../../services/drama/drama_service.dart';
 import '../../services/haptics_service.dart';
@@ -544,7 +545,11 @@ class ShortFeedCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  item.seriesTitle,
+                  // A catalogue title can arrive as "中文 / English"; Home shows
+                  // one language through this same helper, and Shorts printed the
+                  // raw field, so the title stayed English over Chinese art even
+                  // when the catalogue carried both (audit 15).
+                  HomeSectionModel.singleLanguageTitle(item.seriesTitle),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -560,7 +565,9 @@ class ShortFeedCard extends StatelessWidget {
                           item.title.toLowerCase().startsWith('episode'))
                       ? l10n.shortsEpisodeNumber(item.episodeNumber)
                       : l10n.shortsCaptionEpisode(
-                          item.captionTitle, item.episodeNumber),
+                          HomeSectionModel.singleLanguageTitle(
+                              item.captionTitle),
+                          item.episodeNumber),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
