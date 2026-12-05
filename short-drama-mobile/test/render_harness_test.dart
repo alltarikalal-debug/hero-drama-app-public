@@ -8,9 +8,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drama_now/models/drama/genre_model.dart';
+import 'package:drama_now/models/drama/series_model.dart';
 import 'package:drama_now/models/drama/short_item.dart';
 import 'package:drama_now/presentation/drama/shorts_content.dart';
 import 'package:drama_now/presentation/drama/widgets/genre_filter_chips.dart';
+import 'package:drama_now/presentation/drama/widgets/ranking_list_tile.dart';
+import 'package:drama_now/presentation/drama/widgets/series_poster_card.dart';
 import 'package:drama_now/presentation/drama/widgets/viewer_badges_card.dart';
 import 'package:drama_now/providers/drama/drama_providers.dart';
 import 'package:flutter/material.dart';
@@ -38,6 +41,14 @@ const _short = ShortItem(
   title: 'Episode 1',
   likeCount: 0,
 );
+
+SeriesModel _trial(String id) => SeriesModel(
+    id: id,
+    slug: id,
+    title: 'Bundled Trial $id',
+    // No cover URL: a network image needs path_provider, which the test binding
+    // does not provide, and the badge sits in the same place either way.
+    trialSet: true);
 
 /// A bright poster behind the Shorts overlay, the case the visual lane rendered.
 const _brightPoster = DecoratedBox(
@@ -140,6 +151,28 @@ void main() {
       )));
       await _shot(t, 'shorts_$px');
     });
+
+    if (w == 320 || w == 800) {
+      testWidgets('trial badge surfaces $px', (t) async {
+        await _size(t, w);
+        await t.pumpWidget(ProviderScope(
+          child: _app(
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                SizedBox(
+                    width: 150,
+                    child: SeriesPosterCard(series: _trial('t1'))),
+                const SizedBox(height: 12),
+                RankingListTile(rank: 1, series: _trial('t2')),
+              ]),
+            ),
+            align: Alignment.topLeft,
+          ),
+        ));
+        await _shot(t, 'trial_$px');
+      });
+    }
 
     testWidgets('genre filter row $px', (t) async {
       await _size(t, w);

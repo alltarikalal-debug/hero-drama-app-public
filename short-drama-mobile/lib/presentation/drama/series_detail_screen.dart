@@ -338,13 +338,18 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: 1.5.w,
-                children: [
-                  for (final b in _allBadges(s)) SeriesBadge(kind: b),
-                ],
-              ),
-              SizedBox(height: 1.h),
+              // Guarded: a series with no badge of its own would otherwise
+              // leave the gap under an empty Wrap (the trial badge used to fill
+              // it; it is gone).
+              if (_allBadges(s).isNotEmpty) ...[
+                Wrap(
+                  spacing: 1.5.w,
+                  children: [
+                    for (final b in _allBadges(s)) SeriesBadge(kind: b),
+                  ],
+                ),
+                SizedBox(height: 1.h),
+              ],
               Text(
                 s.title,
                 // R10-F1 (F11): the hero is fixed-height and this column is
@@ -935,7 +940,6 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen> {
 
   List<SeriesBadgeKind> _allBadges(SeriesModel s) {
     final list = <SeriesBadgeKind>[];
-    if (s.trialSet) list.add(SeriesBadgeKind.trial);
     if (s.isVipOnly) list.add(SeriesBadgeKind.vip);
     if (s.isExclusive) list.add(SeriesBadgeKind.exclusive);
     if (s.isHot) list.add(SeriesBadgeKind.hot);
