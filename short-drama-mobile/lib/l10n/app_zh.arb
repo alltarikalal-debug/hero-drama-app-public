@@ -785,6 +785,7 @@
   "coinHistoryEmpty": "暂无交易记录。\n观看并完成奖励即可赚取金币！",
   "loadMore": "加载更多",
   "coinHistoryBalanceLine": "{date} • 余额：{balance}",
+  "coinHistoryBalanceOnly": "• 余额：{balance}",
   "deleteAccountDialogTitle": "删除账号？",
   "deleteAccountWarningText": "这将永久删除您的账号、金币、观看历史和订阅数据，此操作无法撤销。\n\n输入 DELETE 以确认。",
   "deleteAccountTypeDelete": "输入 DELETE",

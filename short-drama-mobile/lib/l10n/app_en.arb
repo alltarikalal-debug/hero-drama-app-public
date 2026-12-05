@@ -3628,6 +3628,15 @@
       }
     }
   },
+  "coinHistoryBalanceOnly": "• Balance: {balance}",
+  "@coinHistoryBalanceOnly": {
+    "description": "Second half of the coin history meta line. The separator travels with the balance so a line break can never leave it at the end of a line.",
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
   "deleteAccountDialogTitle": "Delete account?",
   "@deleteAccountDialogTitle": {
     "description": "Added in F18 (UI l10n wiring)"

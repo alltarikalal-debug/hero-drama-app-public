@@ -171,8 +171,19 @@ class _CoinHistoryScreenState extends State<CoinHistoryScreen> {
             color: positive ? Colors.green : Colors.redAccent,
           ),
           title: Text(tx.typeLabel),
-          subtitle: Text(
-              l10n.coinHistoryBalanceLine(dateFmt.format(tx.createdAt.toLocal()), tx.balanceAfter)),
+          // Two chunks, and the separator travels with the balance: at 412
+          // both fit on one line, at 320 the balance drops whole to the
+          // second. One string broke wherever it liked, which at 320 left the
+          // bullet stranded at the end of the first line.
+          subtitle: Wrap(
+            spacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(dateFmt.format(tx.createdAt.toLocal())),
+              Text(l10n.coinHistoryBalanceOnly(
+                  NumberFormat.decimalPattern().format(tx.balanceAfter))),
+            ],
+          ),
           trailing: Text(
             positive ? '+${tx.amount}' : '${tx.amount}',
             style: TextStyle(

@@ -2751,6 +2751,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String coinHistoryBalanceOnly(String balance) {
+    return '• Balance: $balance';
+  }
+
+  @override
   String get deleteAccountDialogTitle => 'Delete account?';
 
   @override

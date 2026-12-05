@@ -2670,6 +2670,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String coinHistoryBalanceOnly(String balance) {
+    return '• 余额：$balance';
+  }
+
+  @override
   String get deleteAccountDialogTitle => '删除账号？';
 
   @override

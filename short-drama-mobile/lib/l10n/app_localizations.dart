@@ -4828,6 +4828,12 @@ abstract class AppLocalizations {
   /// **'{date} • Balance: {balance}'**
   String coinHistoryBalanceLine(String date, int balance);
 
+  /// Second half of the coin history meta line. The separator travels with the balance so a line break can never leave it at the end of a line.
+  ///
+  /// In en, this message translates to:
+  /// **'• Balance: {balance}'**
+  String coinHistoryBalanceOnly(String balance);
+
   /// Added in F18 (UI l10n wiring)
   ///
   /// In en, this message translates to:
