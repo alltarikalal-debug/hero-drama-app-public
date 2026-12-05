@@ -14,6 +14,7 @@ import '../../l10n/app_localizations.dart';
 import '../../services/hero/snake_repository.dart';
 import '../../theme/world_theme.dart';
 import '../../widgets/confetti_burst.dart';
+import '../../widgets/coin_face.dart';
 import '../snake/snake_painter.dart' show kSnakeGold, kSnakeGoldDeep, kSnakeCrimson;
 import 'match3_engine.dart';
 import 'match3_fx.dart';
@@ -663,7 +664,9 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
                 style: TextStyle(color: coin ? kSnakeGold : Colors.white60, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: compact ? 0.2 : 0.6)),
           ),
           Row(children: [
-            if (coin && !compact) ...[const Icon(Icons.monetization_on_rounded, color: kSnakeGold, size: 16), const SizedBox(width: 3)],
+            // The same coin the bubble shows, not the Material dollar glyph:
+            // one coin, one language.
+            if (coin && !compact) ...[const CoinFace(size: 16, showMark: false), const SizedBox(width: 3)],
             Flexible(child: Text(v, maxLines: 1, overflow: TextOverflow.clip, style: TextStyle(color: vc, fontSize: compact ? 18 : 17, fontWeight: FontWeight.w900))),
           ]),
         ]),

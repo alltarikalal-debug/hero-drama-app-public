@@ -20,6 +20,7 @@ import '../theme/world_theme.dart';
 import 'bubble_keepout.dart';
 import '../presentation/character/widgets/character_peek.dart';
 import 'top_toast.dart';
+import 'coin_face.dart';
 
 /// The coin bubble: one drifting bubble every few hours, paid when the viewer
 /// finishes the episode inside it. Mounted app-wide (Classic and Worlds); in a
@@ -315,66 +316,20 @@ class _BubbleBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The coin is drawn (see CoinFace): a disc with a rim and an edge, the
+    // count struck into its face. The glow is the only thing left on the
+    // wrapper, so the bubble still sits in its light without the ball's
+    // radial fill drawing a sphere behind the coin.
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: RadialGradient(
-          center: const Alignment(-0.35, -0.4),
-          radius: 0.95,
-          colors: [
-            Colors.white.withOpacity(0.6),
-            rim.withOpacity(0.35),
-            rim.withOpacity(0.7),
-          ],
-          stops: const [0.0, 0.55, 1.0],
-        ),
-        border: Border.all(color: rim.withOpacity(0.9), width: 1.6),
         boxShadow: [
-          BoxShadow(color: glow.withOpacity(0.5), blurRadius: 16),
+          BoxShadow(color: glow.withValues(alpha: 0.45), blurRadius: 16),
         ],
       ),
-      child: Stack(alignment: Alignment.center, children: [
-        // The gloss reads as light, not as a white shape: a radial gradient
-        // that fades to nothing at its own edge, so there is no outline to
-        // mistake for a stray rectangle on the ball. A gradient costs one
-        // paint pass; a blur would cost a saveLayer.
-        Positioned(
-          top: size * 0.10,
-          left: size * 0.18,
-          child: Container(
-            width: size * 0.32,
-            height: size * 0.20,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(size),
-              gradient: RadialGradient(
-                center: const Alignment(-0.25, -0.35),
-                radius: 0.9,
-                colors: [
-                  Colors.white.withOpacity(0.62),
-                  Colors.white.withOpacity(0.20),
-                  Colors.white.withOpacity(0.0),
-                ],
-                stops: const [0.0, 0.55, 1.0],
-              ),
-            ),
-          ),
-        ),
-        Column(mainAxisSize: MainAxisSize.min, children: [
-          Image.asset('assets/images/coin.png',
-              width: size * 0.42,
-              height: size * 0.42,
-              errorBuilder: (_, __, ___) => Icon(Icons.monetization_on_rounded,
-                  size: size * 0.42, color: const Color(0xFFE8B84A))),
-          Text('$reward',
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                  color: Colors.white,
-                  shadows: [Shadow(blurRadius: 4, color: Colors.black54)])),
-        ]),
-      ]),
+      child: CoinFace(size: size, count: reward),
     );
   }
 }
