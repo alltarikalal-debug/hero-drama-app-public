@@ -498,16 +498,26 @@ class _MissionTile extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: 0.2.h),
-                Text(
-                  missionDescription(l10n, def),
-                  // One line, ellipsised. At 320 the two-worlds mission's
-                  // description wrapped and its card stood 95.1 tall among
-                  // neighbours at 82.9, so the list read as five cards of
-                  // uneven height. A cut line is a smaller fault than a
-                  // ragged column.
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: subColor, fontSize: 8.5.sp),
+                // Two lines in a slot that is always two lines tall. One
+                // ellipsised line hid what the mission asks ("Finish an
+                // epis..."); a bare two-line allowance made the cards ragged
+                // (95.1 among 82.9). The reserved slot keeps the cards even
+                // and grows with the text scaler.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: MediaQuery.textScalerOf(context).scale(8.5.sp) *
+                        1.35 *
+                        2,
+                  ),
+                  // No maxLines: at 200% the two-worlds description needs a
+                  // third line, and the card grows for it rather than cutting
+                  // the sentence. At normal text every description fits the
+                  // reserved two-line slot, so the cards stay even.
+                  child: Text(
+                    missionDescription(l10n, def),
+                    softWrap: true,
+                    style: TextStyle(color: subColor, fontSize: 8.5.sp),
+                  ),
                 ),
                 SizedBox(height: 0.7.h),
                 Row(
