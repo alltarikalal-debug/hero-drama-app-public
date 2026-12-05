@@ -2604,11 +2604,39 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   Widget _lockOverlay() {
     final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final vip = _access == EpisodeAccess.vipRequired;
-    return Container(
-      color: Colors.black.withValues(alpha: 0.7),
-      alignment: Alignment.center,
-      padding: EdgeInsets.symmetric(horizontal: 8.w),
-      child: SingleChildScrollView(child: Column(
+    // The scrim stays at 0.7: darkening the whole poster to make a card
+    // readable is the wrong trade on the one screen where the user is looking
+    // at the poster. Contrast is fixed locally instead, by the card's own
+    // fill, and Back gets the player's standard bottom gradient.
+    return Stack(children: [
+      Positioned.fill(
+          child: Container(color: Colors.black.withValues(alpha: 0.7))),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: IgnorePointer(
+          child: Container(
+            height: 15.h,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.transparent,
+                  Colors.black.withValues(alpha: 0.85),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.only(bottom: 15.h),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8.w),
+            child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(vip ? Icons.workspace_premium_rounded : Icons.lock_rounded,
@@ -2654,14 +2682,36 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
           ),
           SizedBox(height: 1.5.h),
           _vipPerksCard(),
-          SizedBox(height: 1.h),
-          TextButton(
-            onPressed: _onBackIntent,
-            child: Text(l10n.backLabel, style: const TextStyle(color: Colors.white70)),
-          ),
         ],
-      )),
-    );
+            ),
+          ),
+        ),
+      ),
+      // Back sits on the bottom gradient, the standard player treatment, with
+      // a 48dp target: it used to float in the centred column wherever the
+      // poster's title art happened to fall behind it.
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 1.h,
+        child: Center(
+          child: SizedBox(
+            height: 48,
+            child: TextButton(
+              onPressed: _onBackIntent,
+              style: TextButton.styleFrom(
+                  minimumSize: const Size(96, 48),
+                  foregroundColor: Colors.white),
+              child: Text(l10n.backLabel,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600)),
+            ),
+          ),
+        ),
+      ),
+    ]);
   }
 
   /// Free (coins + ads) vs VIP split, driven by the dashboard
@@ -2679,7 +2729,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        // Opaque, not a tint: the poster's white title art used to come
+        // through this card and take "Bonus coins" and "See VIP" to 1.7:1.
+        color: const Color(0xFF16161A),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppTheme.amber.withValues(alpha: 0.5)),
       ),
@@ -2691,8 +2743,6 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 color: AppTheme.amber, size: 18),
             const SizedBox(width: 6),
             Text('VIP', style: TextStyle(color: AppTheme.amber, fontWeight: FontWeight.w800, fontSize: 11.sp)),
-            const SizedBox(width: 8),
-            Text(l10n.playerFreeCoinsAds, style: TextStyle(color: Colors.white54, fontSize: 9.sp)),
           ]),
           for (final p in perks)
             Padding(
