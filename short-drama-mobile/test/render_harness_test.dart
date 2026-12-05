@@ -690,17 +690,32 @@ void main() {
           final para = el.renderObject! as RenderParagraph;
           final text = (el.widget as Text).data!;
           if (para.didExceedMaxLines) failures.add('"$text" cut @${w}dp ${scale}x');
-          var i = 0;
-          for (final word in text.split(' ')) {
-            if (word.isNotEmpty) {
-              final boxes = para.getBoxesForSelection(TextSelection(
-                  baseOffset: i, extentOffset: i + word.length));
-              // A word split across lines yields boxes at different tops.
-              if (boxes.map((b) => b.top.round()).toSet().length > 1) {
-                failures.add('"$word" of "$text" broken @${w}dp ${scale}x');
-              }
+          // No painted line opens or closes on a separator. Lines are read
+          // from where each character actually lands, not from the string.
+          final byTop = <int, StringBuffer>{};
+          for (var k = 0; k < text.length; k++) {
+            if (text[k] == '\n') continue;
+            final bx = para.getBoxesForSelection(
+                TextSelection(baseOffset: k, extentOffset: k + 1));
+            if (bx.isEmpty) continue;
+            (byTop[bx.first.top.round()] ??= StringBuffer()).write(text[k]);
+          }
+          for (final raw in byTop.values) {
+            final line = raw.toString().trim();
+            if (line.startsWith('/') ||
+                line.startsWith('\u00B7') ||
+                line.endsWith('/') ||
+                line.endsWith('\u00B7')) {
+              failures.add('separator on the edge of "$line" in "$text" @${w}dp ${scale}x');
             }
-            i += word.length + 1;
+          }
+          for (final m in RegExp(r'\S+').allMatches(text)) {
+            final boxes = para.getBoxesForSelection(TextSelection(
+                baseOffset: m.start, extentOffset: m.end));
+            // A word split across lines yields boxes at different tops.
+            if (boxes.map((b) => b.top.round()).toSet().length > 1) {
+              failures.add('"${m.group(0)}" of "$text" broken @${w}dp ${scale}x');
+            }
           }
         }
       }

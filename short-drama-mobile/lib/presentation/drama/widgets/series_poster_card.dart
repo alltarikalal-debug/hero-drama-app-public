@@ -192,20 +192,40 @@ class SeriesPosterCard extends StatelessWidget {
                     // single word needs to fit the box (a word cannot wrap, it
                     // can only be broken or ellipsised). Several-word labels
                     // wrap to a second line instead of truncating.
-                    final label = series.metaLine.isNotEmpty
-                        ? series.metaLine
-                        : series.episodeLabel;
+                    // The label as atoms joined by separators: genre parts
+                    // ("CEO / Billionaire" is two) then the episode count.
+                    final atoms = <String>[];
+                    final seps = <String>[];
+                    final genre = series.genreName;
+                    if (series.metaLine.isNotEmpty) {
+                      if (genre != null && genre.isNotEmpty) {
+                        for (final g in genre.split(' / ')) {
+                          if (atoms.isNotEmpty) seps.add(' / ');
+                          atoms.add(g);
+                        }
+                      }
+                      if (series.totalEpisodes > 0) {
+                        if (atoms.isNotEmpty) seps.add(' \u00B7 ');
+                        atoms.add('${series.totalEpisodes} EP');
+                      }
+                    } else {
+                      atoms.add(series.episodeLabel);
+                    }
                     final base = (9.sp).clamp(7.5, 10.0);
                     final ambient = DefaultTextStyle.of(context).style;
                     final scaler = MediaQuery.textScalerOf(context);
-                    final size = fitMetaSize(label,
+                    final size = fitMetaSize(atoms.join(' '),
                         base: base,
                         floor: 7.5,
                         maxWidth: box.maxWidth,
                         ambient: ambient,
                         scaler: scaler);
+                    final text = wrapMeta(atoms, seps,
+                        style: ambient.copyWith(fontSize: size),
+                        scaler: scaler,
+                        maxWidth: box.maxWidth - 1);
                     return Text(
-                      label,
+                      text,
                       key: posterMetaKey,
                       // Like the title, the card grows a line or two at large
                       // text rather than cutting the label.
@@ -299,4 +319,37 @@ double fitMetaSize(
   }
   if (widest <= maxWidth - 1 || widest == 0) return base;
   return (base * (maxWidth - 1) / widest).clamp(floor, base);
+}
+
+/// Lays [atoms] out on lines of at most [maxWidth], joined by the matching
+/// entry of [seps] inside a line. A separator is dropped at a line break, so
+/// it never opens or closes a line: "CEO / Billionaire . 120 EP" wraps to
+/// "CEO", "Billionaire", "120 EP", never to "CEO /", "Billionaire", ". 120 EP".
+String wrapMeta(
+  List<String> atoms,
+  List<String> seps, {
+  required TextStyle style,
+  required TextScaler scaler,
+  required double maxWidth,
+}) {
+  double width(String t) => (TextPainter(
+        text: TextSpan(text: t, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout())
+          .width;
+  final lines = <String>[];
+  var line = '';
+  for (var i = 0; i < atoms.length; i++) {
+    if (line.isEmpty) {
+      line = atoms[i];
+    } else if (width('$line${seps[i - 1]}${atoms[i]}') <= maxWidth) {
+      line = '$line${seps[i - 1]}${atoms[i]}';
+    } else {
+      lines.add(line);
+      line = atoms[i];
+    }
+  }
+  if (line.isNotEmpty) lines.add(line);
+  return lines.join('\n');
 }
