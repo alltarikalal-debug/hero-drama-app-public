@@ -26,6 +26,7 @@ import 'package:drama_now/presentation/drama/widgets/series_poster_card.dart';
 import 'package:drama_now/presentation/drama/widgets/viewer_badges_card.dart';
 import 'package:drama_now/providers/drama/drama_providers.dart';
 import 'package:drama_now/presentation/app_lock/app_lock_screen.dart';
+import 'package:drama_now/presentation/drama/widgets/featured_hero_card.dart';
 import 'package:drama_now/presentation/app_lock/widgets/pin_dots.dart';
 import 'package:drama_now/presentation/match3/match3_screen.dart';
 import 'package:drama_now/presentation/snake/snake_screen.dart';
@@ -365,6 +366,37 @@ void main() {
       await _shot(t, 'lock_$px');
     });
 
+    testWidgets('hero title sits on the scrim $px', skip: w > 400, (t) async {
+      await _size(t, w);
+      final series = SeriesModel(
+          id: 'h1',
+          slug: 'h1',
+          title: 'I Returned with the Wolf King\u2019s Twins',
+          totalEpisodes: 60);
+      await t.pumpWidget(Sizer(
+        builder: (_, __, ___) => MaterialApp(
+          theme: _theme(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+              body: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: FeaturedHeroCard(series: series))),
+        ),
+      ));
+      await t.pumpAndSettle(const Duration(seconds: 1));
+      final card = t.getRect(find.byType(FeaturedHeroCard));
+      final title = t.getRect(find.text(series.title));
+      final frac = (title.top - card.top) / card.height;
+      // ignore: avoid_print
+      print('HERO $px card=${card.height.toStringAsFixed(0)} titleTop=${frac.toStringAsFixed(2)} (scrim >= ${kHeroScrimFloor} from ${kHeroScrimSolidFrom})');
+      // Measurement: the whole title sits below the point where the scrim has
+      // reached its floor, so white text clears 4.5:1 on any art (0.6 black
+      // over pure white is #666 = 5.7:1).
+      expect(frac, greaterThanOrEqualTo(kHeroScrimSolidFrom));
+      await _shot(t, 'hero_$px');
+    });
+
     testWidgets('app lock four digits $px', skip: w > 400, (t) async {
       await _size(t, w);
       await t.pumpWidget(ProviderScope(child: _screen(const AppLockScreen())));
@@ -441,6 +473,17 @@ void main() {
           ),
         )),
       ));
+      for (final e in find.descendant(of: find.byType(MainTabBar), matching: find.byType(RichText)).evaluate()) {
+        final rp = e.renderObject as RenderParagraph;
+        final st = rp.text.style;
+        // ignore: avoid_print
+        print('TABLABEL ${rp.text.toPlainText()} fs=${st?.fontSize} h=${rp.size.height.toStringAsFixed(1)} w=${rp.size.width.toStringAsFixed(1)}');
+        // Audit 3: a label (not an icon glyph, which is 22) is never under 9.5.
+        if (st?.fontSize != 22.0) {
+          expect(st!.fontSize!, greaterThanOrEqualTo(9.5));
+          expect(rp.didExceedMaxLines, isFalse);
+        }
+      }
       await _shot(t, 'tabbar_$px');
     });
   }

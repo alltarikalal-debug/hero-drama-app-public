@@ -6,6 +6,12 @@ import '../../../models/drama/series_model.dart';
 import '../../../widgets/tile_image.dart';
 import 'series_badge.dart';
 
+/// Fraction of the card height from which the scrim is at least 0.6 black.
+const double kHeroScrimSolidFrom = 0.3;
+
+/// Lowest scrim opacity below [kHeroScrimSolidFrom].
+const double kHeroScrimFloor = 0.6;
+
 /// Full-bleed spotlight banner for the Discover featured pager.
 class FeaturedHeroCard extends StatelessWidget {
   const FeaturedHeroCard({
@@ -40,18 +46,23 @@ class FeaturedHeroCard extends StatelessWidget {
                 borderRadius: 18,
                 fallbackIcon: Icons.movie_rounded,
               ),
-              // scrim for text legibility
+              // Scrim for text legibility. It does not depend on the art: from
+              // [kHeroScrimSolidFrom] down it is at least [kHeroScrimFloor]
+              // black, and white text on art that is itself pure white still
+              // clears 4.5:1 at that floor (0.6 black over white is #666,
+              // 5.7:1). The old ramp reached 0.6 only near the bottom edge, so
+              // a title sitting higher on the card had bright art behind it.
               Container(
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.15),
-                      Colors.black.withValues(alpha: 0.85),
+                      Color(0x00000000),
+                      Color(0x99000000),
+                      Color(0xE0000000),
                     ],
-                    stops: const [0.35, 0.6, 1.0],
+                    stops: [0.0, kHeroScrimSolidFrom, 1.0],
                   ),
                 ),
               ),
