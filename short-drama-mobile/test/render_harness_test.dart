@@ -879,7 +879,6 @@ void main() {
         ),
       ));
       await t.pump(const Duration(milliseconds: 200));
-      final pill = t.renderObject<RenderBox>(find.byKey(const Key('pill')));
       // The pill is the Container inside the padding: find the Text's box.
       final textBox = t.renderObject<RenderBox>(find.text(cue));
       final pillRect = textBox.localToGlobal(Offset.zero) & textBox.size;

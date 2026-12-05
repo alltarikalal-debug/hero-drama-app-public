@@ -1,6 +1,5 @@
 
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -20,10 +19,8 @@ import 'package:drama_now/services/character/character_service.dart';
 import 'package:drama_now/services/accessory_service.dart';
 import 'package:drama_now/theme/app_theme.dart';
 import 'package:drama_now/routes/app_routes.dart';
-import 'package:drama_now/widgets/coin_bubble_layer.dart';
 import 'package:drama_now/presentation/snake/snake_screen.dart';
 import 'package:drama_now/presentation/match3/match3_screen.dart';
-import 'package:drama_now/services/coin_bubble.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{

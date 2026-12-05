@@ -4,7 +4,6 @@
 // number of lines a long cue takes, and the contrast of the white text on the
 // fixed 65% black background.
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
