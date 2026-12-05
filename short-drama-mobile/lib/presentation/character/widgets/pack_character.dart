@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../services/character/pack_bust.dart';
 import '../../../services/character/pack_characters.dart';
+import 'alive_still.dart';
 
 /// One pack character on screen, animated.
 ///
@@ -71,7 +73,17 @@ class _PackCharacterViewState extends State<PackCharacterView> {
         ? PackCharacters.byId(widget.characterId ?? PackCharacters.activeId)
         : null;
     if (character == null) return const [];
-    return character.fallbackChain(widget.moment);
+    // The clip when this moment has one, then the still bust (240x240 PNG with
+    // real alpha), then the pack's own portrait. A character with no clip at
+    // all lands on the bust, which is the art Muse can actually produce.
+    final stills = PackBust.enabled
+        ? PackBust.fallbackChain(character.id, widget.moment.name)
+        : <String>[character.still];
+    return <String>[
+      if (PackCharacters.momentEnabled(widget.moment))
+        character.clip(widget.moment),
+      ...stills,
+    ];
   }
 
   int _retries = 0;
@@ -207,25 +219,36 @@ class _PackCharacterViewState extends State<PackCharacterView> {
   @override
   Widget build(BuildContext context) {
     final clip = _clip;
-    if (clip == null) return const SizedBox.shrink();
-
-    final character =
-        PackCharacters.byId(widget.characterId ?? PackCharacters.activeId);
+    final character = PackCharacters.enabled
+        ? PackCharacters.byId(widget.characterId ?? PackCharacters.activeId)
+        : null;
+    // No pack, no character: the banner draws the app's own mark instead.
+    // With a character but no clip for this moment, the still is the honest
+    // answer: an empty art column is a hole in the card.
+    if (character == null) return const SizedBox.shrink();
     // A second view while another clip is playing draws the still instead of
     // a second animation: same character, no extra decoder.
-    final asset = _fallback > 0
-        ? _chain[_fallback]
-        : (_animating ? clip : character.still);
+    final asset = _fallback == 0 && clip != null
+        ? (_animating ? clip : character.still)
+        : _chain[_fallback < _chain.length ? _fallback : _chain.length - 1];
     final height = widget.height;
     // The clips are 240x360, so the box keeps that ratio and the character is
     // never stretched or cropped by whatever space the screen gives it.
     final width = height * 240 / 360;
 
     final isStill = asset == character.still;
+    // No clip, or a clip that would not decode: the card shows a still. Muse
+    // cannot render video in its environment, so this is the normal case for a
+    // character that has art but no animation, and a still that never moves
+    // reads as a picture of the character rather than the character. The clip
+    // path is untouched: a clip that plays is drawn exactly as it was.
+    final drawnStill = asset != clip;
     final image = Image.asset(
       asset,
       height: height,
       width: width,
+      // A bust is a square with alpha, so it is contained; the pack's still is
+      // a 3:2 crop and keeps whatever fit its caller asks for.
       fit: isStill ? (widget.stillFit ?? BoxFit.contain) : BoxFit.contain,
       alignment: widget.alignment,
       gaplessPlayback: true,
@@ -254,13 +277,21 @@ class _PackCharacterViewState extends State<PackCharacterView> {
       },
     );
 
+    final figure = drawnStill
+        ? AliveStill(
+            accent: _accentOf(character),
+            seed: character.id.hashCode & 0xff,
+            child: image,
+          )
+        : image;
+
     return Semantics(
       label: character.name,
       image: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          image,
+          figure,
           if (widget.showCaption) ...[
             const SizedBox(height: 6),
             Text(
@@ -276,4 +307,12 @@ class _PackCharacterViewState extends State<PackCharacterView> {
       ),
     );
   }
+}
+
+/// `#RRGGBB` from the pack manifest, with a neutral fallback.
+Color _accentOf(PackCharacter c) {
+  final h = c.accent.replaceFirst('#', '');
+  final v = int.tryParse(h, radix: 16);
+  if (v == null || h.length != 6) return const Color(0xFF9FC4FF);
+  return Color(0xFF000000 | v);
 }
