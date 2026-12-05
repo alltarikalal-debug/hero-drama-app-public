@@ -133,13 +133,13 @@ class DiscoverContent extends ConsumerWidget {
             // Tall enough for a whole bubble, derived from the bubble's own
             // constants: a slot even 1 dp short is refused silently and the
             // bubble never appears (at 412 the bubble needs 144, not 140).
-            BubbleLandingSlot(
-                child: CharacterBanner(
-                    pose: 'greeting',
-                    height: math.max(
-                        140.0,
-                        BubbleLayer.heightFor(MediaQuery.sizeOf(context)) +
-                            BubbleLayer.kLift))),
+            CharacterBanner(
+                pose: 'greeting',
+                bubbleSlot: true,
+                height: math.max(
+                    140.0,
+                    BubbleLayer.heightFor(MediaQuery.sizeOf(context)) +
+                        BubbleLayer.kLift)),
             const BubbleKeepOutZone(child: _PlayNow()),
             const BubbleKeepOutZone(child: _ArenaEntry()),
             const BubbleKeepOutZone(child: MissionsEntryCard()),

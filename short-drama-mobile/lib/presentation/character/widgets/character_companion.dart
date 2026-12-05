@@ -12,6 +12,7 @@ import '../../../services/accessory_service.dart';
 import '../../../services/character/character_expression.dart';
 import '../../../services/character/character_service.dart';
 import '../../../services/home_prefs.dart';
+import '../../../widgets/bubble_keepout.dart';
 import '../../../services/media/audio_service.dart';
 import '../../../services/level_service.dart';
 import '../../../services/time_of_day_scene.dart';
@@ -677,6 +678,7 @@ class CharacterBanner extends StatelessWidget {
     this.message,
     this.height = 150,
     this.margin,
+    this.bubbleSlot = false,
   });
 
   final String pose;
@@ -684,6 +686,15 @@ class CharacterBanner extends StatelessWidget {
   final String? message;
   final double height;
   final EdgeInsetsGeometry? margin;
+
+  /// Reserves the card's art column as a poster-bubble landing slot.
+  ///
+  /// The name, the level and the tagline sit in the left column, and a bubble
+  /// centred on the whole card covered the character's name by 13.2dp at 320.
+  /// The art column is the right-hand [height] * 0.88 of the card, which is
+  /// exactly what the text column leaves free, so a bubble that lands there
+  /// covers art and nothing else.
+  final bool bubbleSlot;
 
   @override
   Widget build(BuildContext context) {
@@ -735,6 +746,14 @@ class CharacterBanner extends StatelessWidget {
                   child: SceneBackdrop(charId: ch.id),
                 ),
               ),
+              if (bubbleSlot)
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: height * 0.88,
+                  child: BubbleLandingSlot(child: const SizedBox.expand()),
+                ),
               Positioned(
                 left: 16,
                 top: 14,
