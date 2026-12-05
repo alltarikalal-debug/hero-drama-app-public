@@ -48,12 +48,35 @@ Future<void> loadRenderFonts() async {
   // w600/w700 (which Inter's own faces served) stayed legible. Loading it
   // under its own name and letting the app's fallback list reach it is what a
   // phone does with its own CJK face.
-  const cjk = '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf';
-  await _load('Noto Sans SC', const [cjk]);
-  // Material icons are a font too: without it every Icon paints as a box.
-  const icons =
-      '/home/sandbox/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
-  if (File(icons).existsSync()) await _load('MaterialIcons', const [icons]);
+  // The stand-in is bundled, not read from a system path. It used to come from
+  // /usr/share/fonts/truetype/droid/, which a CI runner does not have, so two
+  // whole files died in setUpAll with a PathNotFoundException before a single
+  // test ran. Skipping the test when the font is missing would have been worse:
+  // a check that skips itself in CI is a check that cannot fail. The subset in
+  // test/fixtures carries every CJK character the app's own strings use (1217
+  // of them, 176 KB), so the frames render real words on any runner.
+  await _load('Noto Sans SC', const ['test/fixtures/fonts/CjkTestSubset.ttf']);
+  // Material icons are a font too: without it every Icon paints as a box, and
+  // an icon box is a golden mismatch rather than an obvious error. The path is
+  // derived from the running SDK instead of naming one machine's home
+  // directory, because the CI runner has Flutter somewhere else.
+  final icons = _sdkFile('bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  if (icons != null) await _load('MaterialIcons', [icons]);
+}
+
+/// A file inside the Flutter SDK that is running these tests, or null.
+///
+/// Walks up from the test process's own executable until it finds a directory
+/// that holds [relative], so the lookup works wherever the SDK is installed.
+String? _sdkFile(String relative) {
+  var dir = File(Platform.resolvedExecutable).parent;
+  for (var i = 0; i < 8; i++) {
+    final candidate = File('${dir.path}/$relative');
+    if (candidate.existsSync()) return candidate.path;
+    if (dir.parent.path == dir.path) break;
+    dir = dir.parent;
+  }
+  return null;
 }
 
 Future<void> _load(String family, List<String> paths) async {
