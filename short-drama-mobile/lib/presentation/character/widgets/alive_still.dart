@@ -146,7 +146,10 @@ class _AliveStillState extends State<AliveStill>
           final dy = math.cos(t) * 1.1;
           final breath = 1.0 + 0.012 * (0.5 - 0.5 * math.cos(t));
           return Stack(
-            clipBehavior: Clip.none,
+            // The motes ride past both ends of the box as they leave it; a
+            // mote that paints outside the figure's box lands on the card
+            // border or outside the card altogether.
+            clipBehavior: Clip.hardEdge,
             children: [
               // The light lives behind the figure and shows through its alpha.
               Positioned.fill(
