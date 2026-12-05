@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../services/character/pack_bust.dart';
 import '../../../services/character/pack_characters.dart';
 import 'alive_still.dart';
+import 'smooth_clip_player.dart';
 
 /// One pack character on screen, animated.
 ///
@@ -277,13 +278,35 @@ class _PackCharacterViewState extends State<PackCharacterView> {
       },
     );
 
-    final figure = drawnStill
-        ? AliveStill(
-            accent: _accentOf(character),
-            seed: character.id.hashCode & 0xff,
-            child: image,
+    // A clip that plays is drawn by SmoothClipPlayer, which cross-fades
+    // between consecutive frames: twelve frames at 8 fps read as stop-motion
+    // when they are cut together, and there is no more art coming. Everything
+    // else (bust, still, portrait) keeps the still path.
+    final playing = clip != null && _fallback == 0 && _animating;
+    final Widget figure = playing
+        ? SmoothClipPlayer(
+            asset: clip,
+            height: height,
+            width: width,
+            alignment: widget.alignment,
+            placeholder: Image.asset(
+              character.still,
+              height: height,
+              width: width,
+              fit: widget.stillFit ?? BoxFit.contain,
+              alignment: widget.alignment,
+              filterQuality: FilterQuality.medium,
+              excludeFromSemantics: true,
+            ),
+            onFailed: _advanceFallback,
           )
-        : image;
+        : drawnStill
+            ? AliveStill(
+                accent: _accentOf(character),
+                seed: character.id.hashCode & 0xff,
+                child: image,
+              )
+            : image;
 
     return Semantics(
       label: character.name,
