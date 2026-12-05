@@ -1,0 +1,275 @@
+Server booted on http://127.0.0.1:41429 (DB /tmp/sub-upload-AdcAbZ/app.db)
+POST /admin/series
+  -> HTTP 201 {"data":{"id":"series-sub-test","slug":"sub-test","title":"Subtitle Test","synopsis":null,"tagline":null,"coverImageUrl":null,"heroImageUrl":null,"trailerUrl":null,"gradientStart":null,"gradientEnd":null,"genreId":null,"genre":null,"genreName":null,"releaseYear":null,"releaseYearDefaulted":false,"totalEpisodes":3,"totalSeasons":1,"language":"en","dubLanguages":[],"isVipOnly":false,"isExclusive":false,"isNew":false,"isHot":false,"isCompleted":true,"isDubbed":false,"viewCount":0,"likeCount":0,"ratingAvg":0,"ratingCount":0,"rankScore":0,"isFeatured":false,"sortOrder":0,"tags":[],"srtSubtitleCount…
+  PASS series created
+POST /admin/episodes ep1
+  -> HTTP 201 {"data":{"id":"36b152f1-d922-4419-a415-b7638f4b0b5a","seriesId":"series-sub-test","seasonId":null,"seasonNumber":1,"episodeNumber":1,"title":"Episode 1","description":null,"videoUrl":"https://cdn.example.com/e.mp4","thumbnailUrl":null,"durationSeconds":1440,"isFree":1,"coinCost":0,"isVipOnly":0,"publishedAt":"2026-12-05T14:17:42.059Z","viewCount":0,"sortOrder":1,"qualityUrls":null,"blurSegments":null}}
+POST /admin/episodes ep2
+  -> HTTP 201 {"data":{"id":"af6e99da-c038-46d9-8a04-793cd3a45e5b","seriesId":"series-sub-test","seasonId":null,"seasonNumber":1,"episodeNumber":2,"title":"Episode 2","description":null,"videoUrl":"https://cdn.example.com/e.mp4","thumbnailUrl":null,"durationSeconds":1440,"isFree":1,"coinCost":0,"isVipOnly":0,"publishedAt":"2026-12-05T14:17:42.063Z","viewCount":0,"sortOrder":2,"qualityUrls":null,"blurSegments":null}}
+  PASS two episodes created
+
+USER 959d8b12-53e9-4162-82a8-1511066e4f15 signed in (POST /auth/firebase)
+
+--- 1. before any upload ---
+GET /admin/episodes/36b152f1-d922-4419-a415-b7638f4b0b5a/subtitles
+  -> HTTP 200 {"data":{"episode":{"id":"36b152f1-d922-4419-a415-b7638f4b0b5a","title":"Episode 1","episodeNumber":1,"seriesId":"series-sub-test"},"tracks":[],"enCueCount":0}}
+  PASS no tracks yet
+GET /episodes/EP1/captions/zh
+  -> HTTP 404 {"error":{"code":"NOT_FOUND","message":"Caption track not found"}}
+  PASS nothing served before upload
+
+--- 2. English .srt upload (first track for en) ---
+POST /admin/episodes/EP1/subtitles {lang:en, srt}
+  -> HTTP 200 {"data":{"episodeId":"36b152f1-d922-4419-a415-b7638f4b0b5a","lang":"en","trackId":"7aa2f19e-bf2b-4200-8873-0c38d0750f42","isLive":true,"replacedLive":false,"liveNow":{"trackId":"7aa2f19e-bf2b-4200-8873-0c38d0750f42","source":"upload","label":"ep1.en.srt","cueCount":3,"isThisUpload":true},"format":"srt","cueCount":3,"skippedBlocks":0,"firstTimecode":"00:00:01.000","lastTimecode":"00:00:07.500","durationMs":6500,"bytes":128,"enCueCount":0,"cueDelta":null,"warning":null}}
+  PASS accepted
+  PASS format srt
+  PASS cueCount 3
+  PASS firstTimecode 00:00:01.000
+  PASS lastTimecode 00:00:07.500
+  PASS durationMs 6500
+  PASS first track is live
+  PASS no en-vs-en comparison
+
+--- 3. Chinese .vtt upload (first track for zh) ---
+POST /admin/episodes/EP1/subtitles {lang:zh, vtt}
+  -> HTTP 200 {"data":{"episodeId":"36b152f1-d922-4419-a415-b7638f4b0b5a","lang":"zh","trackId":"7ad4ea76-4026-41de-86b4-72f289682b08","isLive":true,"replacedLive":false,"liveNow":{"trackId":"7ad4ea76-4026-41de-86b4-72f289682b08","source":"upload","label":"ep1.zh.vtt","cueCount":3,"isThisUpload":true},"format":"vtt","cueCount":3,"skippedBlocks":0,"firstTimecode":"00:00:01.000","lastTimecode":"00:00:07.500","durationMs":6500,"bytes":139,"enCueCount":3,"cueDelta":0,"warning":null}}
+  PASS accepted
+  PASS format vtt
+  PASS cueCount 3
+  PASS first track for zh is live
+  PASS enCueCount reported as 3
+  PASS cueDelta 0
+  PASS no warning at equal counts
+GET /episodes/EP1/captions/zh
+  -> HTTP 200 WEBVTT
+
+00:00:01.000 --> 00:00:02.500
+ZH-V1-LINE-1
+
+00:00:03.000 --> 00:00:05.000
+ZH-V1-LINE-2
+
+00:00:06.000 --> 00:00:07.500
+ZH-V1-LINE-3
+
+
+  PASS served 200
+  PASS served content-type text/vtt utf-8
+  PASS served bytes start with WEBVTT
+  PASS served bytes are the VTT upload
+GET /episodes/EP1/captions (languages)
+  -> HTTP 200 {"data":{"languages":[{"lang":"en","source":"upload","status":"ready"},{"lang":"zh","source":"upload","status":"ready"}]}}
+  PASS languages list is en+zh
+
+--- 4. second Chinese upload (must NOT replace the live one) ---
+POST /admin/episodes/EP1/subtitles {lang:zh, srt v2}
+  -> HTTP 200 {"data":{"episodeId":"36b152f1-d922-4419-a415-b7638f4b0b5a","lang":"zh","trackId":"43984d3d-c4b4-4ec4-8290-49485b3a98f3","isLive":false,"replacedLive":false,"liveNow":{"trackId":"7ad4ea76-4026-41de-86b4-72f289682b08","source":"upload","label":"ep1.zh.vtt","cueCount":3,"isThisUpload":false},"format":"srt","cueCount":4,"skippedBlocks":0,"firstTimecode":"00:00:01.000","lastTimecode":"00:00:09.000","durationMs":8000,"bytes":183,"enCueCount":3,"cueDelta":1,"warning":"The cue count is more than 25% away from the English track. Check this is the right file before making it live."}}
+  PASS accepted
+  PASS stored as a new track
+  PASS not live
+  PASS response says which track is live now
+  PASS cueCount 4
+  PASS cueDelta +1 vs English
+GET /episodes/EP1/captions/zh after the second upload
+  -> HTTP 200 WEBVTT
+
+00:00:01.000 --> 00:00:02.500
+ZH-V1-LINE-1
+
+00:00:03.000 --> 00:00:05.000
+ZH-V1-LINE-2
+
+00:00:06.000 --> 00:00:07.500
+ZH-V1-LINE-3
+
+
+  PASS still serving v1
+
+--- 5. explicit make-live on the second version ---
+POST /admin/subtitles/43984d3d-c4b4-4ec4-8290-49485b3a98f3/live
+  -> HTTP 200 {"data":{"trackId":"43984d3d-c4b4-4ec4-8290-49485b3a98f3","episodeId":"36b152f1-d922-4419-a415-b7638f4b0b5a","lang":"zh","isLive":true}}
+  PASS make-live 200
+GET /episodes/EP1/captions/zh after make-live
+  -> HTTP 200 WEBVTT
+
+00:00:01.000 --> 00:00:02.400
+ZH-V2-LINE-1
+
+00:00:03.000 --> 00:00:04.000
+ZH-V2-LINE-2
+
+00:00:05.000 --> 00:00:06.000
+ZH-V2-LINE-3
+
+00:00:07.000 --> 00:00:09.000
+ZH-V2-LINE-4
+
+
+  PASS now serving v2
+GET /admin/episodes/36b152f1-d922-4419-a415-b7638f4b0b5a/subtitles
+  -> HTTP 200 {"data":{"episode":{"id":"36b152f1-d922-4419-a415-b7638f4b0b5a","title":"Episode 1","episodeNumber":1,"seriesId":"series-sub-test"},"tracks":[{"id":"7aa2f19e-bf2b-4200-8873-0c38d0750f42","lang":"en","source":"upload","status":"ready","label":"ep1.en.srt","bytes":128,"cueCount":3,"firstMs":1000,"lastMs":7500,"durationMs":6500,"isLive":true,"createdAt":"2026-12-05T14:17:42.087Z","firstTimecode":"00:00:01.000","lastTimecode":"00:00:07.500"},{"id":"43984d3d-c4b4-4ec4-8290-49485b3a98f3","lang":"zh","source":"upload","status":"ready","label":"ep1.zh.v2.srt","bytes":183,"cueCount":4,"firstMs":1000,"l…
+  PASS three upload versions kept
+  PASS exactly one live zh track
+
+--- 6a. non-UTF-8 file is refused, not stored ---
+POST /admin/episodes/EP2/subtitles {GBK bytes}
+  -> HTTP 400 {"error":{"code":"NOT_UTF8","message":"The file is not valid UTF-8, so its text would be stored as mojibake. Save it as UTF-8 and upload it again."}}
+  PASS refused 400 NOT_UTF8
+  PASS message names UTF-8
+
+--- 6b. zero cues refused ---
+POST /admin/episodes/EP2/subtitles {no cues}
+  -> HTTP 400 {"error":{"code":"BAD_SUBTITLE","message":"No cue parsed. 1 block(s) had a timecode that is not HH:MM:SS,mmm or HH:MM:SS.mmm (first: \"00:00:01,000 --> 00:00:02,000\")."}}
+  PASS refused 400 BAD_SUBTITLE
+  PASS message mentions cues
+
+--- 6c. unparseable timecode refused ---
+POST /admin/episodes/EP2/subtitles {bad timecode}
+  -> HTTP 400 {"error":{"code":"BAD_SUBTITLE","message":"No cue parsed. 1 block(s) had a timecode that is not HH:MM:SS,mmm or HH:MM:SS.mmm (first: \"00:00:01 --> 00:00:02\")."}}
+  PASS refused 400 BAD_SUBTITLE
+
+--- 6d. .ass accepted: Dialogue lines, h:mm:ss.cc, override tags dropped ---
+POST /admin/episodes/EP2/subtitles {.ass}
+  -> HTTP 200 {"data":{"episodeId":"af6e99da-c038-46d9-8a04-793cd3a45e5b","lang":"zh","trackId":"3ccba895-3a86-4d02-ad65-02fca2e1ce14","isLive":true,"replacedLive":false,"liveNow":{"trackId":"3ccba895-3a86-4d02-ad65-02fca2e1ce14","source":"upload","label":"ep2.zh.ass","cueCount":3,"isThisUpload":true},"format":"ass","cueCount":3,"skippedBlocks":1,"firstTimecode":"00:00:01.000","lastTimecode":"00:00:07.500","durationMs":6500,"bytes":653,"enCueCount":0,"cueDelta":null,"warning":null}}
+  PASS accepted
+  PASS format ass
+  PASS cueCount 3 (the Comment line is not a cue)
+  PASS firstTimecode 00:00:01.000
+  PASS lastTimecode 00:00:07.500
+  PASS durationMs 6500
+GET /episodes/EP2/captions/zh (the .ass, served as WebVTT)
+  -> HTTP 200 WEBVTT
+
+00:00:01.000 --> 00:00:02.500
+ASS-LINE-1
+
+00:00:03.000 --> 00:00:05.000
+ASS-LINE-2
+second half
+
+00:00:06.000 --> 00:00:07.500
+ASS-LINE-3
+
+
+  PASS served bytes start with WEBVTT
+  PASS override tags and \pos are gone
+  PASS the cue text itself survived
+  PASS a hard line break became two lines
+  PASS the Comment line was not served
+  PASS a vector drawing line did not become a cue
+
+--- 6e. broken .ass refused with a reason ---
+POST /admin/episodes/EP2/subtitles {.ass with bad timecode}
+  -> HTTP 400 {"error":{"code":"BAD_SUBTITLE","message":"No cue parsed. 1 Dialogue line(s) had a timecode that is not h:mm:ss.cc (first: \"Dialogue: 0,0:00:01,0:00:02,Default,,0,0,0,,no centiseconds\")."}}
+  PASS refused 400 BAD_SUBTITLE
+  PASS message names the ASS timecode shape
+
+--- 6f. a UTF-16 file is named as such, not blamed on mojibake ---
+POST /admin/episodes/EP2/subtitles {UTF-16LE}
+  -> HTTP 400 {"error":{"code":"NOT_UTF8","message":"This file is UTF-16, not UTF-8. Save it as UTF-8 and upload it again."}}
+  PASS refused 400 NOT_UTF8
+  PASS message says UTF-16
+GET /admin/episodes/af6e99da-c038-46d9-8a04-793cd3a45e5b/subtitles (one accepted .ass, four refusals)
+  -> HTTP 200 {"data":{"episode":{"id":"af6e99da-c038-46d9-8a04-793cd3a45e5b","title":"Episode 2","episodeNumber":2,"seriesId":"series-sub-test"},"tracks":[{"id":"3ccba895-3a86-4d02-ad65-02fca2e1ce14","lang":"zh","source":"upload","status":"ready","label":"ep2.zh.ass","bytes":653,"cueCount":3,"firstMs":1000,"lastMs":7500,"durationMs":6500,"isLive":true,"createdAt":"2026-12-05T14:17:42.123Z","firstTimecode":"00:00:01.000","lastTimecode":"00:00:07.500"}],"enCueCount":0}}
+  PASS only the accepted file is stored
+
+--- 7. cue count far from the English track (flagged, not blocked) ---
+POST /admin/episodes/EP1/subtitles {lang:ar, 10 cues vs en 3}
+  -> HTTP 200 {"data":{"episodeId":"36b152f1-d922-4419-a415-b7638f4b0b5a","lang":"ar","trackId":"225e0eb5-8c7d-433b-bbc5-41421f7a36ea","isLive":true,"replacedLive":false,"liveNow":{"trackId":"225e0eb5-8c7d-433b-bbc5-41421f7a36ea","source":"upload","label":"ep1.ar.srt","cueCount":10,"isThisUpload":true},"format":"srt","cueCount":10,"skippedBlocks":0,"firstTimecode":"00:00:00.000","lastTimecode":"00:00:09.500","durationMs":9500,"bytes":421,"enCueCount":3,"cueDelta":7,"warning":"The cue count is more than 25% away from the English track. Check this is the right file before making it live."}}
+  PASS accepted despite the difference
+  PASS both numbers returned
+  PASS warning present
+
+--- 8. series bulk upload (names carry episode + language) ---
+POST /admin/series/SID/subtitles {1.ar.srt, 2.ar.vtt}
+  -> HTTP 200 {"data":{"results":[{"name":"1.ar.srt","ok":true,"episode":1,"lang":"ar","trackId":"7f04e2b6-a93e-44f5-bfb3-18bca6219d34","isLive":false,"liveTrackId":"225e0eb5-8c7d-433b-bbc5-41421f7a36ea","format":"srt","cueCount":10,"firstTimecode":"00:00:00.000","lastTimecode":"00:00:09.500","durationMs":9500,"enCueCount":3,"cueDelta":7,"warning":"cue count is more than 25% away from the English track"},{"name":"2.ar.vtt","ok":true,"episode":2,"lang":"ar","trackId":"a4313e0b-de07-4c88-9a2a-e852c13a4051","isLive":true,"liveTrackId":"a4313e0b-de07-4c88-9a2a-e852c13a4051","format":"vtt","cueCount":3,"firstTim…
+  PASS both files saved
+  PASS ep1 ar upload is kept, not live over the earlier one
+  PASS ep2 ar first upload is live
+  PASS bulk reports cue counts
+  PASS bulk reports the English count
+POST /admin/series/SID/subtitles {2.ar.srt again}
+  -> HTTP 200 {"data":{"results":[{"name":"2.ar.srt","ok":true,"episode":2,"lang":"ar","trackId":"ea041fe1-2756-4fa9-92a1-9ed2db9a18ac","isLive":false,"liveTrackId":"a4313e0b-de07-4c88-9a2a-e852c13a4051","format":"srt","cueCount":4,"firstTimecode":"00:00:01.000","lastTimecode":"00:00:09.000","durationMs":8000,"enCueCount":0,"cueDelta":null,"warning":null}],"saved":1,"live":0}}
+  PASS second upload for ep2 ar is kept, not live
+
+--- 9. delete one version ---
+DELETE /admin/subtitles/7ad4ea76-4026-41de-86b4-72f289682b08 (the non-live zh version)
+  -> HTTP 200 {"data":{"deleted":"7ad4ea76-4026-41de-86b4-72f289682b08","episodeId":"36b152f1-d922-4419-a415-b7638f4b0b5a","lang":"zh"}}
+  PASS delete 200
+GET /episodes/EP1/captions/zh after the delete
+  -> HTTP 200 WEBVTT
+
+00:00:01.000 --> 00:00:02.400
+ZH-V2-LINE-1
+
+00:00:03.000 --> 00:00:04.000
+ZH-V2-LINE-2
+
+00:00:05.000 --> 00:00:06.000
+ZH-V2-LINE-3
+
+00:00:07.000 --> 00:00:09.000
+ZH-V2-LINE-4
+
+
+  PASS live zh track untouched by the delete
+
+--- 10. generated ASR/MT track vs an uploaded one (EP3, auto-generate ON) ---
+POST /admin/episodes ep3 (auto-generate on)
+  -> HTTP 201 {"data":{"id":"aee924c3-bd75-41bf-ba55-6305b760feec","seriesId":"series-sub-test","seasonId":null,"seasonNumber":1,"episodeNumber":3,"title":"Episode 3","description":null,"videoUrl":"https://cdn.example.com/e3.mp4","thumbnailUrl":null,"durationSeconds":1440,"isFree":1,"coinCost":0,"isVipOnly":0,"publishedAt":"2026-12-05T14:17:42.139Z","viewCount":0,"sortOrder":3,"qualityUrls":null,"blurSegments":null}}
+GET /admin/episodes/EP3/subtitles (after create)
+  -> HTTP 200 [{"lang":"ar","source":"mt","isLive":true,"cueCount":0},{"lang":"en","source":"mt","isLive":true,"cueCount":0},{"lang":"orig","source":"asr","isLive":true,"cueCount":0}]
+  PASS Muse generated an en track on create
+  PASS the generated en track is live
+POST /admin/episodes/EP3/subtitles {lang:en, mine}
+  -> HTTP 200 {"data":{"episodeId":"aee924c3-bd75-41bf-ba55-6305b760feec","lang":"en","trackId":"c1f84aac-0697-4646-857a-a7fbd7de8fab","isLive":false,"replacedLive":false,"liveNow":{"trackId":"c8528bf9-cbcf-4921-82c2-5e5665d97d75","source":"mt","label":null,"cueCount":0,"isThisUpload":false},"format":"srt","cueCount":3,"skippedBlocks":0,"firstTimecode":"00:00:01.000","lastTimecode":"00:00:07.500","durationMs":6500,"bytes":128,"enCueCount":0,"cueDelta":null,"warning":null}}
+  PASS upload accepted
+  PASS upload does NOT silently replace the live generated track
+  PASS response names the live track as the generated one
+  PASS the generated track is what is served
+POST /admin/subtitles/c1f84aac-0697-4646-857a-a7fbd7de8fab/live (make my upload live)
+  -> HTTP 200 {"data":{"trackId":"c1f84aac-0697-4646-857a-a7fbd7de8fab","episodeId":"aee924c3-bd75-41bf-ba55-6305b760feec","lang":"en","isLive":true}}
+GET /episodes/EP3/captions/en after make-live
+  -> HTTP 200 WEBVTT
+
+00:00:01.000 --> 00:00:02.500
+EN-LINE-1
+
+00:00:03.000 --> 00:00:05.000
+EN-LINE-2
+
+00:00:06.000 --> 00:00:07.500
+EN-LINE-3
+
+
+  PASS my upload is served after make-live
+POST /admin/episodes/EP3/captions/generate (Muse re-runs)
+  -> HTTP 201 {"data":{"jobId":"95d032aa-2268-4b3b-99ec-1497143b08c6"}}
+GET /admin/episodes/EP3/subtitles after the regeneration
+  -> HTTP 200 {"data":{"episode":{"id":"aee924c3-bd75-41bf-ba55-6305b760feec","title":"Episode 3","episodeNumber":3,"seriesId":"series-sub-test"},"tracks":[{"id":"ee4471ab-e1ff-4f35-9d5b-e14b8a6c469d","lang":"ar","source":"mt","status":"ready","label":null,"bytes":0,"cueCount":0,"firstMs":null,"lastMs":null,"durationMs":null,"isLive":true,"createdAt":"2026-12-05T14:17:42.140Z","firstTimecode":null,"lastTimecode":null},{"id":"c1f84aac-0697-4646-857a-a7fbd7de8fab","lang":"en","source":"upload","status":"ready","label":"ep3.en.srt","bytes":128,"cueCount":3,"firstMs":1000,"lastMs":7500,"durationMs":6500,"isLive…
+  PASS exactly one live en track after the regeneration
+  PASS the live en track is still my upload
+GET /episodes/EP3/captions/en after the regeneration
+  -> HTTP 200 WEBVTT
+
+00:00:01.000 --> 00:00:02.500
+EN-LINE-1
+
+00:00:03.000 --> 00:00:05.000
+EN-LINE-2
+
+00:00:06.000 --> 00:00:07.500
+EN-LINE-3
+
+
+  PASS the regeneration did not replace what is served
+
+--- 11. restart on the same database (migration is idempotent) ---
+Server rebooted on http://127.0.0.1:39347 (same DB)
+GET /admin/episodes/36b152f1-d922-4419-a415-b7638f4b0b5a/subtitles after restart
+  -> HTTP 200 {"data":{"episode":{"id":"36b152f1-d922-4419-a415-b7638f4b0b5a","title":"Episode 1","episodeNumber":1,"seriesId":"series-sub-test"},"tracks":[{"id":"225e0eb5-8c7d-433b-bbc5-41421f7a36ea","lang":"ar","source":"upload","status":"ready","label":"ep1.ar.srt","bytes":421,"cueCount":10,"firstMs":0,"lastMs":9500,"durationMs":9500,"isLive":true,"createdAt":"2026-12-05T14:17:42.130Z","firstTimecode":"00:00:00.000","lastTimecode":"00:00:09.500"},{"id":"7f04e2b6-a93e-44f5-bfb3-18bca6219d34","lang":"ar","source":"upload","status":"ready","label":"1.ar.srt","bytes":421,"cueCount":10,"firstMs":0,"lastMs":95…
+  PASS upload versions survived the restart
+  PASS the live zh version is still the live one
+  PASS serving survives the restart
+
+==== ALL CHECKS PASSED ====
