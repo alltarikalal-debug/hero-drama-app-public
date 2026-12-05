@@ -17,28 +17,40 @@ void main() {
         backgroundColor: Colors.black,
         body: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
+            // Every line names its own family and fallback. Nothing here may
+            // depend on the harness's default or on the order faces were
+            // registered: on 2026-12-05 one line's style changed and the
+            // default-family line changed with it, which is the signature of
+            // harness state a test does not control.
+            //
+            // Line 1 is the app's real configuration: Inter with the CJK face
+            // behind it, so both scripts are real words.
             Text('全部 default',
-                style: TextStyle(fontSize: 26, color: Colors.white)),
-            // The bundled CJK stand-in is a subset with Chinese glyphs only,
-            // so a Latin word in that family alone can never render: it paints
-            // notdef boxes and the frame then carries them. The app's own
-            // fallback list is what a phone does, so the line asks for the same
-            // thing the app does - CJK face first, Inter behind it.
+                style: TextStyle(
+                    fontSize: 26,
+                    color: Colors.white,
+                    fontFamily: 'Inter',
+                    fontFamilyFallback: ['Noto Sans SC'])),
+            // Line 2 is the same pair the other way round.
             Text('全部 Noto',
                 style: TextStyle(
                     fontSize: 26,
                     color: Colors.white,
                     fontFamily: 'Noto Sans SC',
                     fontFamilyFallback: ['Inter'])),
+            // Line 3 is a deliberate negative control: Chinese asked for in
+            // Inter alone, which has no Chinese, so notdef is the correct and
+            // expected result.
             Text('全部 Inter',
                 style: TextStyle(
                     fontSize: 26, color: Colors.white, fontFamily: 'Inter')),
+            // Line 4 is the other half of the control: Latin in the CJK face
+            // alone, which carries no Latin.
             Text('全部 fallback',
                 style: TextStyle(
                     fontSize: 26,
                     color: Colors.white,
-                    fontFamily: 'Inter',
-                    fontFamilyFallback: ['Noto Sans SC'])),
+                    fontFamily: 'Noto Sans SC')),
           ]),
         ),
       ),
