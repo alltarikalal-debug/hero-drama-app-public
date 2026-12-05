@@ -1,0 +1,4001 @@
+import 'dart:math' as math;
+import '../../core/hero_config.dart';
+import '../../services/hero/share_service.dart';
+import '../../services/hero/hero_events.dart';
+import '../../core/zt.dart';
+import '../../qa/qa_autopilot.dart';
+import '../../services/engagement.dart';
+import 'daily_hub.dart';
+import 'drama_navigation.dart';
+import '../../widgets/danmaku_layer.dart';
+import '../../services/episode_social.dart';
+import 'package:drama_now/services/api/video_controller_factory.dart';
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import '../../l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import '../../services/level_service.dart';
+import '../../services/arena/arena_watch_clock.dart';
+import '../character/widgets/character_peek.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:provider/provider.dart';
+import '../../services/night_mode_service.dart';
+import '../../services/cinema_mode_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sizer/sizer.dart';
+import 'package:video_player/video_player.dart';
+
+import '../../core/app_export.dart';
+import '../../core/tab_router.dart';
+import '../../models/drama/episode_model.dart';
+import '../../models/drama/playback_model.dart';
+import '../../models/drama/series_model.dart';
+import '../../providers/drama/drama_providers.dart';
+import '../../services/app_config_service.dart';
+import '../../services/content_protection_service.dart';
+import '../../services/haptics_service.dart';
+import '../../services/luxury_settings_service.dart';
+import '../../services/player_tutorial.dart';
+import '../../services/system/wakelock_service.dart';
+import '../../services/drama/drama_entitlement_service.dart';
+import '../../services/drama/drama_service.dart';
+import '../../services/drama/series_suggestion.dart';
+import '../../services/drama/playback_service.dart';
+import '../../services/media/audio_service.dart';
+import '../../providers/app/user_provider.dart';
+import '../../widgets/header_glass_chip.dart';
+import '../../widgets/tile_image.dart';
+import '../../services/coin_bubble.dart';
+import '../../widgets/top_toast.dart';
+import 'widgets/coin_balance_header.dart';
+import '../../services/thief/thief_runtime.dart';
+import 'widgets/lang_flags.dart';
+import 'widgets/player/auto_next_overlay.dart';
+import 'widgets/player/caption_overlay.dart';
+import 'widgets/player/caption_sheet.dart';
+import 'widgets/player/comment_sheet.dart';
+import 'widgets/player/player_rail_button.dart';
+import 'widgets/player/chapter_progress_bar.dart';
+import 'widgets/player/edge_hud.dart';
+import 'widgets/player/lock_overlay.dart';
+import 'widgets/player/player_platform_service.dart';
+import 'widgets/player/seek_ripple.dart';
+import '../../services/character/character_lines.dart';
+import 'widgets/blur_overlay.dart';
+import 'widgets/sponsor_strip.dart';
+import '../../widgets/gold_seal.dart';
+import 'widgets/sponsor_watermark.dart';
+import '../../services/episode_ads.dart';
+import 'widgets/player_tutorial_overlay.dart';
+import '../../theme/world_theme.dart';
+import '../../services/character/character_service.dart';
+import '../../services/missions/watch_log.dart';
+
+/// Worlds mode (a character is active): [world]. Classic: the fixed [classic]
+/// colour exactly as before. No new colour source: [world] is always an
+/// AppTheme accent token.
+Color _wc(Color classic, Color world) =>
+    WorldTheme.accent == null ? classic : world;
+
+
+/// F2: one queued watch-progress checkpoint (see _queueCheckpoint).
+typedef _Checkpoint = ({
+  String episodeId,
+  int episodeNumber,
+  int positionSeconds,
+  int durationSeconds,
+  bool completed,
+});
+
+class EpisodePlayerScreen extends ConsumerStatefulWidget {
+  const EpisodePlayerScreen({
+    super.key,
+    required this.series,
+    required this.episodes,
+    this.startIndex = 0,
+  });
+
+  final SeriesModel series;
+  final List<EpisodeModel> episodes;
+  final int startIndex;
+
+  @override
+  ConsumerState<EpisodePlayerScreen> createState() =>
+      _EpisodePlayerScreenState();
+}
+
+class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  late List<EpisodeModel> _episodes;
+  late int _index;
+  VideoPlayerController? _controller;
+  bool _initializing = false;
+  bool _controlsVisible = true;
+  bool _locked = false;
+  EpisodeAccess _access = EpisodeAccess.playable;
+
+  /// Monotonic load generation: a stale `_load()` (user switched episode
+  /// while a fetch/init was in flight) must never touch state afterwards.
+  int _loadGen = 0;
+
+  /// True when a playable episode's stream failed to load (network/bad URL).
+  /// Deliberately separate from [_locked]: a load failure is NOT a paywall,
+  /// and showing the coin-unlock overlay for it could charge the user for an
+  /// episode they already own.
+  bool _loadFailed = false;
+
+  /// True when playback failed specifically because there is no usable
+  /// session (401/UNAUTHORIZED from the playback endpoint, SIM-A F3).
+  /// Separate from [_loadFailed]: the fix is signing in, not retrying, so
+  /// the error overlay shows a sign-in prompt routing to /login.
+  bool _needsSignIn = false;
+
+  /// In-flight guard for the unlock action (double-tap = double charge).
+  bool _unlocking = false;
+
+  // --- F2: mid-playback recovery + progress checkpointing -------------------
+  /// The stream failed AFTER playback had started (decoder/network error
+  /// or an unrecoverable stall). Deliberately separate from [_loadFailed]
+  /// (initial load): the recovery overlay's Retry re-initializes the
+  /// controller at [_lastPosition] instead of restarting the episode.
+  bool _streamFailed = false;
+
+  /// In-flight guard for the stream-recovery retry, so a double-tap cannot
+  /// stack two controller re-initializations.
+  bool _recovering = false;
+
+  /// True while the live controller reports buffering; drives the
+  /// buffering overlay so a stall is a visible state, not a frozen frame.
+  bool _bufferingNow = false;
+
+  /// T1 repair: playback was deliberately paused — by the viewer via the
+  /// centre play/pause control, or by the lifecycle handler when the app
+  /// left the foreground. A pause during buffering leaves
+  /// [VideoPlayerValue.isBuffering] latched true over a frozen position,
+  /// which the stall detector in [_healthTick] otherwise reads as a dead
+  /// stream and answers with the recovery overlay. While this is set the
+  /// stall clock is held reset. Cleared at every play-intent point: the
+  /// centre control's play tap, the resume banner's Restart, the Replay
+  /// button, and every fresh [_load] (episode change / retry).
+  bool _userPaused = false;
+
+  /// Last position the controller actually reported. Kept independently of
+  /// the controller so progress/recovery still know where the viewer was
+  /// after the controller errors out or is disposed.
+  Duration _lastPosition = Duration.zero;
+
+  /// Watchdog for stream health (error / stall) and periodic checkpoints.
+  Timer? _healthTimer;
+  static const Duration _stallTimeout = Duration(seconds: 15);
+  int _stallSinceMs = 0;
+  int _stallLastPosMs = -1;
+
+  /// Checkpoint cadence and retry state. Checkpoints are serialized
+  /// through [_checkpointChain]; a failed post stays in
+  /// [_pendingCheckpoint] and is retried instead of being dropped.
+  static const Duration _checkpointInterval = Duration(seconds: 10);
+  int _lastCheckpointPosSec = -1;
+  int _lastCheckpointAtMs = 0;
+  _Checkpoint? _pendingCheckpoint;
+  Future<void> _checkpointChain = Future<void>.value();
+  bool _checkpointInFlight = false;
+
+  /// T1 repair: jobs currently sitting in [_checkpointChain]. Records
+  /// compare by value, so this set is what guarantees a checkpoint is
+  /// enqueued exactly once: [_checkpointInFlight] alone cannot, because
+  /// it is only set when the chain callback actually runs — two
+  /// _retryPendingCheckpoint calls in the same event-loop turn (health
+  /// tick + lifecycle resumed) both used to pass the check and append
+  /// the same job twice. A job leaves the set when its run finishes
+  /// (success or failure), so a failed job can be enqueued again by the
+  /// next retry.
+  final Set<_Checkpoint> _enqueuedCheckpoints = <_Checkpoint>{};
+
+  // --- Round 5 (luxury) state ------------------------------------------------
+  /// Smart-back gate: PopScope only lets a pop through once the smart
+  /// back handler has approved it (see _onBackIntent).
+  bool _allowPop = false;
+
+  /// iOS screen-capture in progress → privacy overlay covers the video.
+  bool _captureBlocked = false;
+  StreamSubscription<bool>? _captureSub;
+  StreamSubscription<void>? _screenshotSub;
+
+  /// Last play state pushed to the wakelock / PiP native side, so the
+  /// per-tick listener only calls out on real transitions.
+  bool? _sideEffectPlaying;
+
+  /// Smart preload (item 9): the next episode's controller, initialized
+  /// paused at 0 and adopted by _load() when the user advances to it.
+  VideoPlayerController? _preloadedController;
+  int _preloadedIndex = -1;
+  bool _preloading = false;
+  /// Keep-alive of the episode just left (swipe-back is instant) and which
+  /// episode index the live [_controller] belongs to.
+  VideoPlayerController? _prevController;
+  int _prevIndex = -1;
+  int _controllerIndex = -1;
+
+  /// PiP (item 6): while in Picture-in-Picture the app reports a
+  /// paused lifecycle state even though the video is on screen — the
+  /// background-pause logic must not stop playback then.
+  bool _inPip = false;
+  DateTime? _pipIntentAt;
+
+  /// One-time gesture coach-mark overlay (CODE_READINESS item 8).
+  bool _showTutorial = false;
+
+  /// Whether this series is in My List (episode-sheet button state).
+  bool _inMyList = false;
+
+  /// Selected dub language (null = original track).
+  String? _selectedLang;
+
+  // --- Phase 2 player state -------------------------------------------------
+  EpisodePlayback? _playback;
+  double _speed = 1.0;
+
+  /// Whether the app is in front. The Arena's watch clock credits nothing
+  /// while it is not: a minute spent in another app is not a view.
+  bool _foreground = true;
+  String _qualityLabel = 'Original';
+  bool _bingeOn = false;
+  bool _bgAudioOn = false;
+  bool _controlsLocked = false;
+  bool _show2xBadge = false;
+  double? _speedBeforeLongPress;
+
+  // Seek ripple
+  late final AnimationController _rippleAnim;
+  bool _showRipple = false;
+  bool _rippleForward = true;
+  String _rippleLabel = '+10s';
+  double _doubleTapFraction = 0.5;
+
+  // Swipe toast
+  String? _swipeToast;
+  Timer? _swipeToastTimer;
+
+  // Edge brightness / volume
+  EdgeHudKind? _hudKind;
+  double _hudValue = 0;
+  bool _hudVisible = false;
+  Timer? _hudTimer;
+
+  /// The overlay's idle clock. The player had none: the chrome stayed up until
+  /// something else hid it, so the Skip Intro pill sat alone over a video that
+  /// was already playing. One timer now governs the whole overlay, pill
+  /// included, and any touch restarts it.
+  Timer? _idleTimer;
+  static const Duration _kIdleHide = Duration(seconds: 4);
+  double _brightnessLevel = 1.0;
+  double _volumeLevel = 1.0;
+  double _dimOpacity = 0;
+
+  // Vertical drag tracking
+  double _dragStartY = 0;
+  double _dragStartXFraction = 0.5;
+  double _dragTotalDy = 0;
+  double _dragStartEdgeValue = 0;
+  String _dragMode = 'swipe'; // swipe | brightness | volume
+
+  // Auto-next
+  bool _showAutoNext = false;
+  final Set<int> _watcherFired = {};
+  bool _watcherPending = false;
+  bool _watcherPausedSince = false;
+  double _autoNextProgress = 1.0;
+  int _autoNextSecondsLeft = 0;
+  Timer? _autoNextTimer;
+  bool _endHandled = false;
+  // Coin Thief: seconds of media actually played (not the position), so a
+  // seek to the end cannot count as watching the episode.
+  double _thiefPlayedSec = 0;
+  int _thiefLastTickMs = 0;
+
+  // Missions watch seam. _watchMs counts only time that really played (see
+  // _onTick); it is never the player's position, which a seek can move. Its
+  // own counters, no shared state with the thief's above or the Arena clock.
+  int _watchMs = 0;
+  int _watchFlushedMs = 0;
+  int _watchTickAtMs = 0;
+
+  // Tick-rebuild gate (round 2, S1): the last values the per-tick setState
+  // actually feeds. The progress bars listen to the controller themselves,
+  // so a rebuild is only needed when one of these changes.
+  int _tickSecond = -1;
+  bool? _tickPlaying;
+  bool? _tickBuffering;
+  String? _tickCaption;
+
+  // Sleep timer
+  DateTime? _sleepDeadline;
+  int? _sleepSelectedMinutes;
+  bool _sleepAtEpisodeEnd = false;
+  Timer? _sleepTimer;
+  bool _sleepFading = false;
+
+  // Captions
+  String _captionLang = 'off';
+  List<CaptionCue> _captionCues = const [];
+  String _captionFontSize = 'medium';
+
+  /// 'none', 'light' or 'dark': the pill behind a caption cue. Dark is what
+  /// the app shipped with, so it is the default.
+  String _captionBg = 'dark';
+
+  // Resume / watched (from existing watch-history service)
+  final Set<String> _completedEpisodeIds = {};
+  final Map<String, int> _resumeByEpisodeId = {};
+  int? _resumeBannerSeconds;
+  bool _showResumeBanner = false;
+
+  EpisodeModel get _current => _episodes[_index];
+  bool get _isVip => context.read<UserProvider>().isPro;
+  AppConfigService get _cfg => AppConfigService.instance;
+
+  /// Languages offered for this series (original + any dubs).
+  List<String?> get _languages => [null, ...widget.series.dubLanguages];
+  bool get _hasDubs => widget.series.dubLanguages.isNotEmpty;
+
+  void _haptic() {
+    // Routed through HapticsService (round 5, item 13): honours both
+    // the remote-config kill switch and the user's local toggle.
+    HapticsService.instance.medium();
+  }
+
+  double get _captionFontSizePx => switch (_captionFontSize) {
+        'small' => 13.0,
+        'large' => 20.0,
+        _ => 16.0,
+      };
+
+  AudioService? _audio;
+
+  void _audioHook(bool enter) {
+    try {
+      if (enter) {
+        _audio = context.read<AudioService>();
+        _audio?.enterPlayer();
+      } else {
+        _audio?.exitPlayer();
+      }
+    } catch (_) {}
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    EpisodeSocial.instance.load();
+    unawaited(ArenaWatchClock.instance.ensureLoaded());
+    CinemaModeService.instance.load().then((_) {
+      if (mounted && CinemaModeService.instance.enabled)
+        setState(() => _controlsVisible = false);
+    });
+    // NOT _audioHook(true) directly: enterPlayer() calls notifyListeners()
+    // on AudioService, and initState can run inside the build phase (this
+    // screen is inflated during a parent's rebuild), where marking the
+    // provider scope dirty throws "setState() called during build"
+    // (V2 audit D13). Post-frame is a legal phase for the notification;
+    // _load() below is deferred the same way.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _audioHook(true);
+    });
+    WidgetsBinding.instance.addObserver(this);
+    _episodes = List.of(widget.episodes);
+    // Guard the empty list: clamp(0, -1) throws, and _current would
+    // RangeError on every build. Callers currently prevent this, but the
+    // player must not be a crash landmine for any future entry point.
+    _index = _episodes.isEmpty
+        ? 0
+        : widget.startIndex.clamp(0, _episodes.length - 1);
+    _rippleAnim = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 550));
+    _rippleAnim.addStatusListener((s) {
+      if (s == AnimationStatus.completed && mounted) {
+        setState(() => _showRipple = false);
+      }
+    });
+    _loadPrefs();
+    _loadHistory();
+    _loadMyListState();
+    _maybeShowTutorial();
+    _initLuxury();
+    // F2: the watchdog polls stream health (hasError / stall) and runs
+    // the periodic progress checkpoint. The controller listener alone is
+    // not enough: a stalled stream may stop notifying entirely.
+    _healthTimer =
+        Timer.periodic(const Duration(seconds: 2), (_) => _healthTick());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  /// Round 5 entry setup: immersive playback (item 2) and content
+  /// protection (item 3). All platform calls fail soft.
+  void _initLuxury() {
+    // Immersive: hide status + navigation bars while in the player;
+    // dispose() restores the app-wide edge-to-edge mode.
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    final level = LuxurySettingsService.instance.protectionLevel;
+    if (ContentProtectionService.protectsPlayer(level)) {
+      unawaited(ContentProtectionService.instance.setSecure(true));
+    }
+    // iOS capture reactions: cover the video while a recording /
+    // mirroring session is active; a screenshot (which iOS cannot
+    // block) earns a brief in-app notice.
+    _captureSub =
+        ContentProtectionService.instance.captureChanges.listen((captured) {
+      if (!mounted) return;
+      setState(() => _captureBlocked = captured);
+      if (captured) _controller?.pause();
+    });
+    _screenshotSub =
+        ContentProtectionService.instance.screenshotEvents.listen((_) {
+      if (mounted) {
+        showTopToastInfo(
+            context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerScreenshotsDisabled);
+      }
+    });
+    unawaited(ContentProtectionService.instance.isCaptured().then((captured) {
+      if (captured && mounted) setState(() => _captureBlocked = true);
+    }));
+    PlayerPlatformService.instance.setPipModeListener((inPip) {
+      _inPip = inPip;
+    });
+  }
+
+  /// Push play-state transitions to the wakelock (item 1) and to the
+  /// native PiP state (item 6). Called from the tick listener only when
+  /// the play state actually flips.
+  void _syncPlaybackSideEffects(bool playing) {
+    unawaited(WakelockService.instance.sync(isPlaying: playing));
+    final c = _controller;
+    final aspect =
+        (c != null && c.value.aspectRatio > 0) ? c.value.aspectRatio : 9 / 16;
+    unawaited(PlayerPlatformService.instance
+        .setPlaybackState(playing: playing, aspectRatio: aspect));
+  }
+
+  /// Show the gesture coach marks on first open (or when replayed from
+  /// Settings). Playback is never blocked on this — failures just skip it.
+  Future<void> _maybeShowTutorial() async {
+    try {
+      if (await PlayerTutorial.shouldShowOnPlayerOpen() && mounted) {
+        setState(() => _showTutorial = true);
+        // Once per install: mark it seen as soon as it is shown, and let it
+        // go by itself so it can never sit over the controls.
+        unawaited(PlayerTutorial.markSeen());
+        Future<void>.delayed(const Duration(seconds: 7), () {
+          if (mounted && _showTutorial) _dismissTutorial();
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _dismissTutorial() async {
+    if (mounted) setState(() => _showTutorial = false);
+    await PlayerTutorial.markSeen();
+  }
+
+  Future<void> _loadMyListState() async {
+    try {
+      final detail = (await DramaService.instance
+              .fetchSeriesDetail(widget.series.id))
+          .requireValue;
+      if (!mounted || detail == null) return;
+      setState(() => _inMyList = detail.isFavorite);
+    } catch (_) {}
+  }
+
+  Future<void> _loadPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        _speed = prefs.getDouble('player_speed') ?? 1.0;
+        _bingeOn = prefs.getBool('player_binge') ?? false;
+        _bgAudioOn = prefs.getBool('player_bg_audio') ?? false;
+        _captionLang = prefs.getString('caption_lang') ??
+            (ZT.code == 'ar' ? 'ar' : 'en');
+        _captionFontSize = prefs.getString('caption_font_size') ?? 'medium';
+        _captionBg = prefs.getString('caption_bg') ?? 'dark';
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _loadHistory() async {
+    try {
+      final history = (await DramaService.instance
+              .fetchWatchHistory(limit: 100))
+          .requireValue;
+      if (!mounted) return;
+      for (final e in history) {
+        if (e.series.id != widget.series.id) continue;
+        final epId = e.episodeId;
+        if (epId == null) continue;
+        if (e.completed) {
+          _completedEpisodeIds.add(epId);
+        } else if (e.positionSeconds > 0 &&
+            !_resumeByEpisodeId.containsKey(epId)) {
+          _resumeByEpisodeId[epId] = e.positionSeconds;
+        }
+      }
+      // S5 (round 2): the history above carries only the LATEST episode per
+      // series, so checkmarks/resume could only ever cover one episode.
+      // Merge the per-episode progress for this series on top of it.
+      final progress = (await DramaService.instance
+              .fetchSeriesEpisodeProgress(widget.series.id))
+          .requireValue;
+      if (!mounted) return;
+      for (final p in progress) {
+        if (p.completed) {
+          _completedEpisodeIds.add(p.episodeId);
+          _resumeByEpisodeId.remove(p.episodeId);
+        } else if (p.positionSeconds > 0) {
+          _resumeByEpisodeId[p.episodeId] = p.positionSeconds;
+        }
+      }
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    // F2 (R9 F2): bank the position the moment the app leaves the
+    // foreground — after this the process can be killed without dispose()
+    // ever running. On return, retry any checkpoint the network dropped.
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      // Non-force: banks the position only if it moved since the last
+      // checkpoint, and never invents a history row for an episode that
+      // was opened but not played (e.g. backgrounding on a locked one).
+      _queueCheckpoint();
+    } else if (state == AppLifecycleState.resumed) {
+      _retryPendingCheckpoint();
+    }
+    // Background audio ON = keep playing; OFF = pause when app goes inactive.
+    if (_bgAudioOn) return;
+    // In PiP the (still visible) activity reports paused — don't stop
+    // playback for it, nor for the transition right after a PiP tap.
+    if (_inPip) return;
+    if (_pipIntentAt != null &&
+        DateTime.now().difference(_pipIntentAt!) < const Duration(seconds: 2)) {
+      return;
+    }
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      final c = _controller;
+      if (c != null && c.value.isInitialized && c.value.isPlaying) {
+        // T1 repair: this is a deliberate pause (the viewer left the
+        // app); the stall watchdog must not read a latched buffering
+        // state as a dead stream while nobody is watching.
+        _userPaused = true;
+        c.pause();
+      }
+    }
+  }
+
+  bool _qaDriven = false;
+
+  /// QA only: scripted swipes so the emulator run can show preload at work.
+  void _qaDrive() {
+    if (!QaAutopilot.enabled || _qaDriven) return;
+    _qaDriven = true;
+    final steps = <int>[1, -1, 1, 1];
+    var at = 14;
+    for (final d in steps) {
+      Timer(Duration(seconds: at), () {
+        if (!mounted) return;
+        debugPrint('AUTOPILOT swipe ${d > 0 ? "next" : "back"} from index=$_index');
+        _goToEpisode(_index + d, viaSwipe: true);
+      });
+      at += 9;
+    }
+  }
+
+  Future<void> _load({Duration? seekTo}) async {
+    final loadWatch = Stopwatch()..start();
+    if (_episodes.isEmpty) return;
+    final gen = ++_loadGen;
+    _cancelAutoNext();
+    _endHandled = false;
+    _thiefPlayedSec = 0;
+    _thiefLastTickMs = 0;
+    _watchMs = 0;
+    _watchFlushedMs = 0;
+    _watchTickAtMs = 0;
+    _watcherFired.clear();
+    _watcherPending = false;
+    _watcherPausedSince = false;
+    _tickSecond = -1;
+    _tickPlaying = null;
+    _tickBuffering = null;
+    _tickCaption = null;
+    // F2: a fresh load clears the previous episode's stream-health and
+    // checkpoint baselines (positions are per-episode).
+    _lastPosition = Duration.zero;
+    _stallSinceMs = 0;
+    _stallLastPosMs = -1;
+    _userPaused = false; // T1 repair: a fresh load is a fresh play intent
+    _lastCheckpointPosSec = -1;
+    _lastCheckpointAtMs = 0;
+    _showResumeBanner = false;
+    _resumeBannerSeconds = null;
+    _stashOrDisposeController();
+    // A preload for a different episode than the one now loading is
+    // worthless (episode skipped, language switched, retry, …) — drop
+    // it. A preload FOR this episode survives to the adoption below.
+    if (_preloadedController != null &&
+        _preloadedIndex != _index &&
+        _preloadedIndex != _index + 1) {
+      _disposePreload();
+    }
+    if (_prevController != null &&
+        _prevIndex != _index &&
+        _prevIndex != _index - 1) {
+      _disposePrev();
+    }
+    final episode = _current;
+    HeroEvents.episodeStart(widget.series.id.toString(), episode.id.toString(), episode.episodeNumber);
+    final access = DramaEntitlementService.instance.accessFor(episode, _isVip);
+    setState(() {
+      _access = access;
+      _locked = access != EpisodeAccess.playable;
+      _initializing = access == EpisodeAccess.playable;
+      _loadFailed = false;
+      _needsSignIn = false;
+      _streamFailed = false;
+      _bufferingNow = false;
+      // Drop the previous episode's playback/captions immediately: while the
+      // new episode loads, the quality/CC buttons and caption overlay must
+      // not act on (or render) the old episode's data.
+      _playback = null;
+      _captionCues = const [];
+    });
+
+    if (access != EpisodeAccess.playable) return;
+
+    // Playback payload (default URL + qualities + caption languages), with
+    // the legacy single-URL fetch as fallback.
+    final playback = await PlaybackService.instance
+        .getPlayback(episode.id, lang: _selectedLang);
+    if (!mounted || gen != _loadGen) return;
+    _playback = playback;
+    var url = playback?.videoUrl;
+    if (url == null) {
+      // Fallback single-URL fetch, with failure classification (SIM-A F3):
+      // a 401 here means the caller has no usable session — surface the
+      // sign-in prompt instead of the generic load failure.
+      final res = await DramaService.instance
+          .resolveEpisodeVideoUrl(episode.id, lang: _selectedLang);
+      if (!mounted || gen != _loadGen) return;
+      url = res.url;
+      if (url == null && res.needsSignIn) {
+        setState(() {
+          _initializing = false;
+          _needsSignIn = true;
+        });
+        return;
+      }
+    }
+    if (!mounted || gen != _loadGen) return;
+    if (_qualityLabel != 'Original' && playback != null) {
+      url = playback.urlForLabel(_qualityLabel) ?? url;
+    }
+    if (url == null || url.isEmpty) {
+      setState(() {
+        _initializing = false;
+        _loadFailed = true;
+        _showTutorial = false;
+      });
+      return;
+    }
+
+    // Resume position (only when no explicit seek was requested).
+    Duration? resumeSeek;
+    if (seekTo == null) {
+      final saved = _resumeByEpisodeId[episode.id];
+      if (saved != null && saved > 10) {
+        resumeSeek = Duration(seconds: saved);
+        _resumeBannerSeconds = saved;
+      }
+    }
+
+    // Round 5 (item 9): prefer the preloaded controller for this
+    // episode when one is ready; fall back to a fresh init otherwise.
+    var ok = await _adoptPreloaded(seekTo: seekTo ?? resumeSeek);
+    if (!ok) {
+      ok = await _initController(url,
+          seekTo: seekTo ?? resumeSeek, autoPlay: true);
+    }
+    if (!ok || gen != _loadGen) return;
+    _controllerIndex = _index;
+    debugPrint('PLAYER index=$_index playing after ${loadWatch.elapsedMilliseconds} ms');
+    _qaDrive();
+    if (_resumeBannerSeconds != null && mounted) {
+      setState(() => _showResumeBanner = true);
+    }
+    // Auto-apply a stored caption language when this episode offers it.
+    if (_cfg.captionsEnabled &&
+        _captionLang != 'off' &&
+        (supportedCaptionLangs(playback?.captionLanguages ?? const [])
+            .contains(_captionLang))) {
+      unawaited(_applyCaptionLang(_captionLang, persist: false));
+    } else {
+      _captionCues = const [];
+    }
+    DramaService.instance.incrementView('episode', episode.id);
+    unawaited(_maybePreloadNext());
+  }
+
+  /// Round 5 (item 9): adopt the preloaded controller for the current
+  /// episode. Returns false on any mismatch/failure, in which case the
+  /// caller falls back to a normal network init.
+  Future<bool> _adoptPreloaded({Duration? seekTo}) async {
+    VideoPlayerController? pre;
+    var fromPrev = false;
+    if (_prevController != null && _prevIndex == _index) {
+      pre = _prevController;
+      _prevController = null;
+      _prevIndex = -1;
+      fromPrev = true;
+    } else if (_preloadedController != null && _preloadedIndex == _index) {
+      pre = _preloadedController;
+      _preloadedController = null;
+      _preloadedIndex = -1;
+    }
+    if (pre == null) return false;
+    debugPrint('PRELOAD adopt ep index=$_index from=${fromPrev ? "kept-previous" : "preloaded-next"}');
+    if (!pre.value.isInitialized) {
+      await pre.dispose();
+      return false;
+    }
+    _controller = pre;
+    pre.addListener(_onTick);
+    try {
+      await pre.setPlaybackSpeed(_speed);
+      if (seekTo != null && seekTo > Duration.zero) {
+        await pre.seekTo(seekTo);
+      }
+      await pre.play();
+    } catch (_) {
+      if (identical(_controller, pre)) _disposeController();
+      return false;
+    }
+    if (mounted) {
+      setState(() {
+        _initializing = false;
+        _loadFailed = false;
+      });
+    }
+    return true;
+  }
+
+  /// Round 5 (item 9): best-effort preload of the NEXT episode —
+  /// Wi-Fi/ethernet only (unknown connectivity counts as allowed),
+  /// never for a locked episode, and every failure is silent: a failed
+  /// preload must never affect the episode currently playing.
+  Future<void> _maybePreloadNext() async {
+    if (_preloading) return;
+    final nextIndex = _index + 1;
+    if (nextIndex >= _episodes.length) return;
+    if (_preloadedController != null && _preloadedIndex == nextIndex) {
+      return;
+    }
+    final next = _episodes[nextIndex];
+    if (DramaEntitlementService.instance.accessFor(next, _isVip) !=
+        EpisodeAccess.playable) {
+      return;
+    }
+    try {
+      final results = await Connectivity().checkConnectivity();
+      final known =
+          results.isNotEmpty && !results.contains(ConnectivityResult.none);
+      final onUnmetered = results.contains(ConnectivityResult.wifi) ||
+          results.contains(ConnectivityResult.ethernet);
+      if (known && !onUnmetered) return; // mobile data → skip preload
+    } catch (_) {
+      // Connectivity unknown → treated as allowed.
+    }
+    if (!mounted || _index + 1 != nextIndex) return;
+    _preloading = true;
+    debugPrint('PRELOAD start next ep index=$nextIndex');
+    try {
+      // Resolve the URL exactly like _load() does (playback payload
+      // first, stored quality applied, legacy single-URL fallback).
+      final playback = await PlaybackService.instance
+          .getPlayback(next.id, lang: _selectedLang);
+      var url = playback?.videoUrl;
+      if (url == null) {
+        final res = await DramaService.instance
+            .resolveEpisodeVideoUrl(next.id, lang: _selectedLang);
+        url = res.url;
+      }
+      if (url == null || url.isEmpty) return;
+      if (_qualityLabel != 'Original' && playback != null) {
+        url = playback.urlForLabel(_qualityLabel) ?? url;
+      }
+      if (!mounted || _index + 1 != nextIndex) return;
+      final controller = videoControllerFor(url);
+      try {
+        await controller.initialize();
+      } catch (_) {
+        await controller.dispose();
+        return;
+      }
+      if (!mounted || _index + 1 != nextIndex) {
+        await controller.dispose();
+        return;
+      }
+      _disposePreload();
+      _preloadedController = controller;
+      _preloadedIndex = nextIndex;
+      debugPrint('PRELOAD ready next ep index=$nextIndex (initialized, paused)');
+      // Deliberately left paused at 0; _adoptPreloaded starts it.
+    } catch (_) {
+      // Silent by design.
+    } finally {
+      _preloading = false;
+    }
+  }
+
+  /// Moves the live controller into the keep-alive slot when the user steps
+  /// to a neighbouring episode (so stepping back is instant); otherwise
+  /// disposes it as before.
+  void _stashOrDisposeController() {
+    final c = _controller;
+    final idx = _controllerIndex;
+    if (c != null &&
+        c.value.isInitialized &&
+        idx >= 0 &&
+        (idx == _index - 1 || idx == _index + 1)) {
+      c.removeListener(_onTick);
+      c.pause();
+      _controller = null;
+      if (idx == _index + 1) {
+        // stepped back: the episode we left is the next one, already warm
+        _preloadedController?.dispose();
+        _preloadedController = c;
+        _preloadedIndex = idx;
+      } else {
+        _prevController?.dispose();
+        _prevController = c;
+        _prevIndex = idx;
+        debugPrint('PRELOAD kept previous ep index=$idx alive');
+      }
+      return;
+    }
+    _disposeController();
+  }
+
+  void _disposePrev() {
+    _prevController?.dispose();
+    _prevController = null;
+    _prevIndex = -1;
+  }
+
+  void _disposePreload() {
+    _preloadedController?.dispose();
+    _preloadedController = null;
+    _preloadedIndex = -1;
+  }
+
+  Future<bool> _initController(String url,
+      {Duration? seekTo, bool autoPlay = true}) async {
+    final controller = videoControllerFor(url);
+    _controller = controller;
+    try {
+      await controller.initialize();
+      // A newer load/switch may have disposed this controller while it was
+      // initializing. Bail out silently — touching state here (the old code
+      // set _locked = true) corrupted the NEW episode's screen, and calling
+      // addListener/play on a disposed controller throws.
+      if (!identical(_controller, controller)) return false;
+      controller.setLooping(false);
+      controller.addListener(_onTick);
+      await controller.setPlaybackSpeed(_speed);
+      if (seekTo != null && seekTo > Duration.zero) {
+        await controller.seekTo(seekTo);
+      }
+      if (autoPlay) await controller.play();
+      if (mounted) {
+        setState(() {
+          _initializing = false;
+          _loadFailed = false;
+        });
+      }
+      return true;
+    } catch (_) {
+      // Only the CURRENT controller's failure is a real load failure. A
+      // stale controller throws because it was disposed mid-init — that is
+      // not a lock and must not touch state at all.
+      if (mounted && identical(_controller, controller)) {
+        setState(() {
+          _initializing = false;
+          _loadFailed = true;
+          _showTutorial = false;
+        });
+      }
+      return false;
+    }
+  }
+
+  Future<void> _switchLanguage(String? lang) async {
+    if (lang == _selectedLang) return;
+    final pos = _controller?.value.position;
+    setState(() => _selectedLang = lang);
+    await _load(seekTo: pos);
+  }
+
+  Future<void> _switchQuality(String label) async {
+    if (label == _qualityLabel) return;
+    final playback = _playback;
+    if (playback == null) return;
+    final url =
+        label == 'Original' ? playback.videoUrl : playback.urlForLabel(label);
+    if (url == null || url.isEmpty) return;
+    final c = _controller;
+    final pos = c?.value.position ?? Duration.zero;
+    final wasPlaying = c?.value.isPlaying ?? true;
+    setState(() {
+      _qualityLabel = label;
+      _initializing = true;
+    });
+    _disposeController();
+    _disposePreload(); // preloaded URL carries the old quality
+    _disposePrev();
+    await _initController(url, seekTo: pos, autoPlay: wasPlaying);
+  }
+
+  // --- Captions ---------------------------------------------------------------
+  Future<void> _applyCaptionLang(String lang, {bool persist = true}) async {
+    setState(() => _captionLang = lang);
+    if (persist) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('caption_lang', lang);
+      } catch (_) {}
+    }
+    if (lang == 'off') {
+      if (mounted) setState(() => _captionCues = const []);
+      return;
+    }
+    // Capture the episode this fetch belongs to: if the user switches
+    // episode while the VTT is in flight, the late response must not land
+    // on the new episode.
+    final epId = _current.id;
+    final vtt = await PlaybackService.instance.fetchCaptionVtt(epId, lang);
+    if (!mounted || _current.id != epId) return;
+    setState(() => _captionCues = vtt == null ? const [] : parseWebVtt(vtt));
+  }
+
+  String? get _activeCaption {
+    if (!_cfg.captionsEnabled || _captionLang == 'off') return null;
+    final c = _controller;
+    if (c == null || !c.value.isInitialized || _captionCues.isEmpty) {
+      return null;
+    }
+    return activeCaptionText(_captionCues, c.value.position);
+  }
+
+  // --- Playback tick / episode end --------------------------------------------
+  void _onTick() {
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) return;
+    // F2 (R1 C2): a mid-playback error used to freeze the player forever —
+    // this listener never read the controller's error state. Surface it
+    // as a recoverable stream failure instead.
+    if (c.value.hasError) {
+      _onStreamError(c.value.errorDescription);
+      return;
+    }
+    _lastPosition = c.value.position;
+    // F2: mirror buffering for the overlay. The S1 rebuild gate below
+    // already keys on isBuffering, so the overlay updates with no extra
+    // rebuilds.
+    _bufferingNow = c.value.isBuffering;
+    // Round 5: wakelock + native PiP state follow real play/pause
+    // transitions only (this listener fires several times a second).
+    final playingNow = c.value.isPlaying;
+    if (playingNow != _sideEffectPlaying) {
+      _sideEffectPlaying = playingNow;
+      _syncPlaybackSideEffects(playingNow);
+      // The overlay follows playback: it idles out while the video runs and
+      // comes back the moment it pauses.
+      if (playingNow) {
+        _scheduleIdleHide();
+      } else {
+        _idleTimer?.cancel();
+        if (!_controlsVisible) setState(() => _controlsVisible = true);
+      }
+    }
+    final pos = c.value.position.inSeconds;
+    final dur = c.value.duration.inSeconds;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (playingNow && !c.value.isBuffering) {
+      final dt = nowMs - _thiefLastTickMs;
+      // A gap over 2 s is a pause, a backgrounding or a stall: earns nothing.
+      if (_thiefLastTickMs > 0 && dt > 0 && dt <= 2000) {
+        _thiefPlayedSec += dt / 1000 * c.value.playbackSpeed;
+      }
+      _thiefLastTickMs = nowMs;
+    } else {
+      _thiefLastTickMs = 0;
+    }
+    // Missions: same rule, its own counter. A pause, a stall or a backgrounded
+    // app leaves a gap in the ticks, and a gap earns nothing; a seek moves the
+    // position without touching this.
+    final watchNowMs = DateTime.now().millisecondsSinceEpoch;
+    if (playingNow && !c.value.isBuffering) {
+      if (_watchTickAtMs > 0) {
+        final gap = watchNowMs - _watchTickAtMs;
+        if (gap > 0 && gap < 2000) {
+          final speed = c.value.playbackSpeed;
+          _watchMs += (gap * (speed > 0 ? speed : 1.0)).round();
+        }
+      }
+      _watchTickAtMs = watchNowMs;
+    } else {
+      _watchTickAtMs = 0;
+    }
+    // Flush every 15 s so today's minutes survive the app being killed, and so
+    // the minutes mission moves while the player is still open.
+    if (_watchMs - _watchFlushedMs >= 15000) {
+      final delta = (_watchMs - _watchFlushedMs) ~/ 1000;
+      _watchFlushedMs += delta * 1000;
+      if (delta > 0) unawaited(WatchLog.instance.addPlayingSeconds(delta));
+    }
+
+    // Arena: one line per playback tick. The clock keeps its own delta and
+    // credits only real playback, so this stays cheap and needs no timer.
+    ArenaWatchClock.instance.onTick(
+      episodeId: _current.id,
+      seriesId: widget.series.id,
+      positionMs: c.value.position.inMilliseconds,
+      durationMs: c.value.duration.inMilliseconds,
+      playing: playingNow,
+      foreground: _foreground,
+      speed: _speed,
+    );
+    if (playingNow) {
+      unawaited(EpisodeAds.instance.onPosition(
+        episodeId: _current.id,
+        positionSec: pos,
+        durationSec: dur,
+        episodeNumber: _current.episodeNumber,
+        isVip: _isVip,
+        pause: () => _controller?.pause(),
+        resume: () {
+          if (mounted) _controller?.play();
+        },
+      ));
+    }
+    if (watcherMomentReached(
+        pos, AppConfigService.instance.expWatcherSeconds, _watcherFired)) {
+      _watcherPending = true;
+    }
+    if (_watcherPending) {
+      if (!playingNow) {
+        _watcherPausedSince = true;
+      } else if (_watcherPausedSince) {
+        _watcherPending = false;
+        _watcherPausedSince = false;
+      }
+    }
+    final atEnd = dur > 0 && pos >= dur - 1;
+    if (atEnd && !_endHandled) {
+      _endHandled = true;
+      _completedEpisodeIds.add(_current.id);
+      HeroEvents.episodeComplete(widget.series.id.toString(), _current.id.toString(), _current.episodeNumber);
+      unawaited(CoinBubbleService.instance.onEpisodeComplete(
+          seriesId: widget.series.id,
+          episodeNumber: _current.episodeNumber));
+      _record(completed: true);
+      unawaited(ThiefRuntime.instance.episodeEnded(
+        episodeId: _current.id.toString(),
+        playedSeconds: _thiefPlayedSec,
+        runtimeSeconds: dur.toDouble(),
+      ));
+      // Missions: one credit per episode per day, and only when 85% of the
+      // runtime really played. Seek-to-the-end earns nothing.
+      unawaited(WatchLog.instance.episodeFinished(
+        episodeId: _current.id,
+        seriesId: widget.series.id.toString(),
+        worldId: _watchWorldId(),
+        playedSeconds: _watchMs ~/ 1000,
+        runtimeSeconds: dur > 0 ? dur : (_current.durationSeconds ?? 0),
+      ));
+
+      ArenaWatchClock.instance.onEpisodeComplete(
+        episodeId: _current.id,
+        seriesId: widget.series.id,
+        runtimeSeconds:
+            dur > 0 ? dur : (_current.durationSeconds ?? 0),
+      );
+      _handleEpisodeEnd();
+    }
+    if (!mounted) return;
+    // S1 (round 2): this used to setState on EVERY controller notification,
+    // rebuilding the whole player subtree several times a second. The
+    // scrubber (ChapterProgressBar / VideoProgressIndicator) listens to the
+    // controller directly, so the rebuild only feeds second-granularity UI
+    // (time label, skip-intro window), the play/buffering affordances, and
+    // the caption line. Skip it when none of those changed since last tick.
+    final caption = _activeCaption;
+    if (pos == _tickSecond &&
+        c.value.isPlaying == _tickPlaying &&
+        c.value.isBuffering == _tickBuffering &&
+        caption == _tickCaption) {
+      return;
+    }
+    _tickSecond = pos;
+    _tickPlaying = c.value.isPlaying;
+    _tickBuffering = c.value.isBuffering;
+    _tickCaption = caption;
+    setState(() {}); // update scrubber / captions / chips
+  }
+
+  /// Hides the overlay after [_kIdleHide] of playback with no touch. Paused
+  /// video keeps the chrome up: hiding Play would strand the viewer.
+  void _scheduleIdleHide() {
+    _idleTimer?.cancel();
+    if (_controlsLocked || !mounted) return;
+    final c = _controller;
+    if (c == null || !c.value.isPlaying) return;
+    _idleTimer = Timer(_kIdleHide, () {
+      if (!mounted || _controlsLocked) return;
+      final cc = _controller;
+      if (cc == null || !cc.value.isPlaying) return;
+      if (!_controlsVisible) return;
+      setState(() => _controlsVisible = false);
+    });
+  }
+
+  bool _showSeal = false;
+  String? _sealTitle;
+
+  /// Last episode finished: one gold seal per series, with sound.
+  Future<void> _onSeriesFinished() async {
+    unawaited(WatchLog.instance.seriesFinished(widget.series.id.toString()));
+    final fresh = await SealBook.award(widget.series.id.toString());
+    if (!fresh || !mounted) return;
+    await LevelService().recordSeriesFinished();
+    try {
+      final gs =
+          (await DramaService.instance.fetchGenres()).requireValue;
+      await QuestStore.onSeriesFinished(widget.series.genreName,
+          [for (final g in gs) g.name], DateTime.now());
+    } catch (_) {}
+    final n = (await SealBook.all()).length;
+    AudioService.instance?.sfx('success');
+    if (!mounted) return;
+    setState(() {
+      _showSeal = true;
+      _sealTitle = n % 5 == 0 ? SealBook.titleFor(n) : null;
+    });
+    // Let the seal land first; the offer must not cover the celebration.
+    Future.delayed(const Duration(milliseconds: 1600), _offerNextSeries);
+  }
+
+  /// Batch 2, item 3: finishing a series is a dead end today. One beat after
+  /// the seal lands, offer the next series from the same genre. Nothing is
+  /// invented: the pick comes from the catalogue's own genre list, ordered by
+  /// views, and only when a different series exists.
+  bool _nextOfferShown = false;
+
+  Future<void> _offerNextSeries() async {
+    if (!mounted || _nextOfferShown) return;
+    final genreId = widget.series.genreId;
+    if (genreId == null || genreId.isEmpty) return;
+    // Next-series offer: a failed genre list simply makes no offer.
+    final list = (await DramaService.instance
+            .fetchSeriesByGenre(genreId, limit: 20, sort: 'views'))
+        .valueOr(const []);
+    if (!mounted || list.isEmpty) return;
+    final next = pickNextSeries(list, widget.series.id);
+    if (next == null) return;
+    _nextOfferShown = true;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        return SafeArea(
+          child: Container(
+            margin: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF15121B),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white.withOpacity(0.10)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  (AppLocalizations.of(sheetContext) ?? lookupAppLocalizations(const Locale('en'))).playerSeriesFinished,
+                  style: theme.textTheme.labelMedium
+                      ?.copyWith(color: Colors.white54, letterSpacing: 1.2),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        width: 78,
+                        height: 108,
+                        child: (next.coverImageUrl ?? '').isEmpty
+                            ? const ColoredBox(color: Color(0xFF241F2E))
+                            : Image.network(next.coverImageUrl!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    const ColoredBox(color: Color(0xFF241F2E))),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            (AppLocalizations.of(sheetContext) ?? lookupAppLocalizations(const Locale('en'))).playerUpNext,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                                color: const Color(0xFFE8C57A),
+                                fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            next.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            [
+                              if ((next.genreName ?? '').isNotEmpty)
+                                next.genreName!,
+                              (AppLocalizations.of(sheetContext) ?? lookupAppLocalizations(const Locale('en'))).detailEpisodesCount(next.totalEpisodes),
+                            ].join('  ·  '),
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: Colors.white60),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        child: Text((AppLocalizations.of(sheetContext) ?? lookupAppLocalizations(const Locale('en'))).playerNotNow,
+                            style: TextStyle(color: Colors.white70)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFE8C57A),
+                          foregroundColor: Colors.black,
+                        ),
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          DramaNav.openSeries(context, next);
+                        },
+                        child: Text((AppLocalizations.of(sheetContext) ?? lookupAppLocalizations(const Locale('en'))).playerWatch),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _handleEpisodeEnd() {
+    if (_sleepAtEpisodeEnd) {
+      _sleepAtEpisodeEnd = false;
+      _controller?.pause();
+      if (mounted) {
+        showTopToastInfo(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerSleepTimerEndToast);
+      }
+      return;
+    }
+    // Round 5 (item 8): never auto-advance into a LOCKED episode — no
+    // countdown, no silent jump; the ended state stays and the user
+    // reaches the existing locked UX manually (Next button / swipe).
+    final hasNext = _index < _episodes.length - 1;
+    if (!hasNext) _onSeriesFinished();
+    final nextPlayable = hasNext &&
+        DramaEntitlementService.instance
+                .accessFor(_episodes[_index + 1], _isVip) ==
+            EpisodeAccess.playable;
+    final action = decideNextEpisodeAction(
+      hasNext: hasNext,
+      nextPlayable: nextPlayable,
+      bingeOn: _bingeOn,
+      bingeFeatureOn: _cfg.feature('binge_mode'),
+      autoNextFeatureOn: _cfg.feature('auto_next'),
+    );
+    switch (action) {
+      case NextEpisodeAction.none:
+        break;
+      case NextEpisodeAction.playNow:
+        _playNext();
+      case NextEpisodeAction.countdown:
+        _startAutoNext();
+    }
+  }
+
+  void _startAutoNext() {
+    final total = _cfg.autoNextCountdownSeconds;
+    if (total <= 0) {
+      _playNext();
+      return;
+    }
+    LevelService().recordEpisodeWatched();
+    final deadline = DateTime.now().add(Duration(seconds: total));
+    setState(() {
+      _showAutoNext = true;
+      _autoNextSecondsLeft = total;
+      _autoNextProgress = 1.0;
+    });
+    _autoNextTimer?.cancel();
+    _autoNextTimer = Timer.periodic(const Duration(milliseconds: 100), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      final remaining = deadline.difference(DateTime.now());
+      if (remaining <= Duration.zero) {
+        t.cancel();
+        _cancelAutoNext();
+        _playNext();
+        return;
+      }
+      setState(() {
+        _autoNextSecondsLeft = (remaining.inMilliseconds / 1000).ceil();
+        _autoNextProgress =
+            (remaining.inMilliseconds / (total * 1000)).clamp(0.0, 1.0);
+      });
+    });
+  }
+
+  void _cancelAutoNext() {
+    _autoNextTimer?.cancel();
+    _autoNextTimer = null;
+    if (_showAutoNext && mounted) setState(() => _showAutoNext = false);
+    _showAutoNext = false;
+  }
+
+  // --- Sleep timer --------------------------------------------------------------
+  String? get _sleepChipLabel {
+    if (_sleepAtEpisodeEnd) return (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerSleepEndLabel;
+    final d = _sleepDeadline;
+    if (d == null) return null;
+    final remaining = d.difference(DateTime.now());
+    if (remaining.isNegative) return null;
+    final m = remaining.inMinutes;
+    final s = remaining.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerSleepRemaining('$m:$s');
+  }
+
+  void _setSleepTimer(int? minutes, {bool atEpisodeEnd = false}) {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    setState(() {
+      _sleepAtEpisodeEnd = atEpisodeEnd;
+      _sleepSelectedMinutes = minutes;
+      _sleepDeadline = minutes == null
+          ? null
+          : DateTime.now().add(Duration(minutes: minutes));
+    });
+    if (minutes != null) {
+      _sleepTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+        if (!mounted) {
+          t.cancel();
+          return;
+        }
+        final d = _sleepDeadline;
+        if (d == null || DateTime.now().isAfter(d)) {
+          t.cancel();
+          unawaited(_expireSleepTimer());
+        } else {
+          setState(() {});
+        }
+      });
+    }
+  }
+
+  Future<void> _expireSleepTimer() async {
+    if (_sleepFading) return;
+    _sleepFading = true;
+    setState(() {
+      _sleepDeadline = null;
+      _sleepSelectedMinutes = null;
+    });
+    final c = _controller;
+    // S6 (round 2): the fade takes ~2.2s. If the user switches episode
+    // mid-fade, the captured controller is disposed and the fade must stop
+    // — the NEW episode is not ours to pause or re-volume. And the restore
+    // target is the user's edge-HUD volume (_volumeLevel), not a hard-coded
+    // 1.0 that silently undid their volume setting.
+    final gen = _loadGen;
+    bool stale() => gen != _loadGen || !identical(_controller, c);
+    var paused = false;
+    try {
+      if (c != null && c.value.isInitialized) {
+        for (var i = 10; i >= 0; i--) {
+          if (stale()) return;
+          await c.setVolume(i / 10);
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        }
+        if (stale()) return;
+        await c.pause();
+        paused = true;
+        await c.setVolume(_volumeLevel);
+      }
+    } catch (_) {
+      // A disposed controller throws mid-fade; that path is the stale case
+      // above and needs no recovery.
+    } finally {
+      _sleepFading = false;
+    }
+    if (paused && mounted) {
+      showTopToastInfo(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerSleepTimerPaused);
+    }
+  }
+
+  /// The world this playback belongs to. Classic is a world too, so Classic
+  /// viewers earn the same missions; a screen with no character service counts
+  /// as Classic rather than crashing the player.
+  String _watchWorldId() {
+    try {
+      return context.read<CharacterService>().current?.id ??
+          CharacterService.classicId;
+    } catch (_) {
+      return CharacterService.classicId;
+    }
+  }
+
+  /// F2 (R1 M2 / R9 F2): queue a watch-progress checkpoint for the current
+  /// episode. The position is captured synchronously, so the post never
+  /// depends on the controller still being alive when it runs. Posts are
+  /// serialized through [_checkpointChain] (never out of order), and a
+  /// failed post stays in [_pendingCheckpoint] and is retried at the next
+  /// opportunity (health tick, foreground return) instead of vanishing —
+  /// recordWatch is best-effort and swallows network errors.
+  void _queueCheckpoint({bool completed = false, bool force = false}) {
+    if (_episodes.isEmpty) return;
+    final ep = _current;
+    final c = _controller;
+    final live = c != null && c.value.isInitialized;
+    final posSec =
+        live ? c.value.position.inSeconds : _lastPosition.inSeconds;
+    final durSec =
+        live ? c.value.duration.inSeconds : (ep.durationSeconds ?? 0);
+    if (posSec <= 0 && !completed && !force) return;
+    final job = (
+      episodeId: ep.id,
+      episodeNumber: ep.episodeNumber,
+      positionSeconds: posSec,
+      durationSeconds: durSec,
+      // Once the end-of-episode handler has fired for this episode, every
+      // later progress record for it (episode switch, dispose) must keep
+      // completed = true: the server's watch-history upsert overwrites the
+      // flag verbatim, so a plain progress post used to resurrect finished
+      // episodes in Continue Watching and drop their watched checkmarks.
+      completed: completed || _endHandled,
+    );
+    if (!force && !completed) {
+      if (job == _pendingCheckpoint) return; // already queued for retry
+      if (_pendingCheckpoint == null && posSec == _lastCheckpointPosSec) {
+        return; // nothing new to bank
+      }
+    }
+    _pendingCheckpoint = job;
+    // T1 repair: enqueue exactly once — if the identical job is already
+    // sitting in the chain, its queued run posts the same values.
+    if (_enqueuedCheckpoints.add(job)) {
+      _checkpointChain = _checkpointChain.then((_) => _runCheckpoint(job));
+    }
+  }
+
+  Future<void> _runCheckpoint(_Checkpoint job) async {
+    _checkpointInFlight = true;
+    try {
+      final ok = (await DramaService.instance.recordWatch(
+        seriesId: widget.series.id,
+        episodeId: job.episodeId,
+        episodeNumber: job.episodeNumber,
+        positionSeconds: job.positionSeconds,
+        durationSeconds: job.durationSeconds,
+        completed: job.completed,
+      )).isSuccess;
+      if (ok) {
+        _lastCheckpointPosSec = job.positionSeconds;
+        _lastCheckpointAtMs = DateTime.now().millisecondsSinceEpoch;
+        if (_pendingCheckpoint == job) _pendingCheckpoint = null;
+      }
+      // On failure the job stays pending; see _retryPendingCheckpoint.
+    } finally {
+      _checkpointInFlight = false;
+      _enqueuedCheckpoints.remove(job);
+    }
+  }
+
+  void _retryPendingCheckpoint() {
+    final pending = _pendingCheckpoint;
+    if (pending == null || _checkpointInFlight) return;
+    // T1 repair: if the job is already sitting in the chain — e.g. the
+    // health tick and the lifecycle-resumed call land in the same turn,
+    // before the chain callback runs and sets _checkpointInFlight — do
+    // not append it a second time.
+    if (!_enqueuedCheckpoints.add(pending)) return;
+    _checkpointChain = _checkpointChain.then((_) => _runCheckpoint(pending));
+  }
+
+  /// Records the current episode's progress. Callers that awaited this
+  /// (episode end) still get an in-order, attempted post; dispose() cannot
+  /// await, but the queued chain only needs the API client — not this
+  /// widget or the controller — so the dispose-time record is no longer a
+  /// fire-and-forget race against teardown (R9 F2).
+  Future<void> _record({bool completed = false}) async {
+    _queueCheckpoint(completed: completed, force: true);
+    await _checkpointChain;
+  }
+
+  /// F2: 2-second watchdog. Catches what the controller listener cannot:
+  /// a stream that errors or stalls without further notifications, and
+  /// runs the periodic (~10 s) progress checkpoint.
+  void _healthTick() {
+    if (!mounted) return;
+    final c = _controller;
+    if (c == null ||
+        !c.value.isInitialized ||
+        _locked ||
+        _loadFailed ||
+        _needsSignIn ||
+        _initializing) {
+      _stallSinceMs = 0;
+      _stallLastPosMs = -1;
+      return;
+    }
+    if (_streamFailed || _recovering) return;
+    if (c.value.hasError) {
+      _onStreamError(c.value.errorDescription);
+      return;
+    }
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final posMs = c.value.position.inMilliseconds;
+    // A stall = the position stops advancing while the stream should be
+    // moving: buffering, or "playing" with a frozen decoder. A user pause
+    // is NOT a stall — including a pause during buffering, which leaves
+    // isBuffering latched true over a frozen position and used to trip
+    // the recovery overlay over a deliberately paused video (T1 repair).
+    // While [_userPaused] the stall clock is held reset, so resuming
+    // starts a fresh stall window.
+    if (_userPaused) {
+      _stallLastPosMs = posMs;
+      _stallSinceMs = nowMs;
+    } else {
+      final stuck = c.value.isBuffering ||
+          (c.value.isPlaying && posMs <= _stallLastPosMs);
+      if (posMs != _stallLastPosMs || !stuck) {
+        _stallLastPosMs = posMs;
+        _stallSinceMs = nowMs;
+      } else if (nowMs - _stallSinceMs >= _stallTimeout.inMilliseconds) {
+        _onStreamError('The stream stalled and did not recover.');
+        return;
+      }
+    }
+    // Periodic checkpoint + retry of a dropped one.
+    _retryPendingCheckpoint();
+    if (nowMs - _lastCheckpointAtMs >= _checkpointInterval.inMilliseconds) {
+      _queueCheckpoint();
+    }
+  }
+
+  /// F2 (R1 C2): the stream died after playback started. Pause, bank the
+  /// progress reached, and show the recovery overlay; [_retryStream]
+  /// resumes at [_lastPosition].
+  void _onStreamError(String? description) {
+    // C2 (d): the platform error string is consumed here — logged for
+    // debugging, never shown to the viewer (the recovery overlay uses
+    // fixed copy). It used to be stashed in a write-only field.
+    debugPrint('[Player] stream error: $description');
+    if (_streamFailed || _recovering) return;
+    final c = _controller;
+    if (c != null && c.value.isInitialized) {
+      _lastPosition = c.value.position;
+      unawaited(c.pause().then((_) {}, onError: (_) {}));
+    }
+    // T1 repair: bank the progress reached — but only if any was
+    // reached. force:true bypasses the posSec <= 0 guard in
+    // _queueCheckpoint, so a stream that errored before playback had
+    // actually started used to fabricate a 0-progress history row for
+    // an episode the viewer never watched. _lastPosition was just
+    // synced from the controller above (and is the fallback
+    // _queueCheckpoint itself reads when the controller is gone), so
+    // it is the right quantity to test.
+    _queueCheckpoint(force: _lastPosition > Duration.zero);
+    if (!mounted) return;
+    setState(() {
+      _streamFailed = true;
+      _bufferingNow = false;
+    });
+  }
+
+  /// F2: recovery for a mid-playback stream failure — a full reload that
+  /// seeks back to the last known position instead of restarting the
+  /// episode. If the reload itself fails, the existing initial-load error
+  /// overlay takes over.
+  Future<void> _retryStream() async {
+    if (_recovering) return;
+    _recovering = true;
+    final resumeAt = _lastPosition;
+    if (mounted) {
+      setState(() {
+        _streamFailed = false;
+      });
+    }
+    try {
+      await _load(seekTo: resumeAt > Duration.zero ? resumeAt : null);
+    } finally {
+      _recovering = false;
+    }
+  }
+
+  void _playNext() {
+    if (_index < _episodes.length - 1) {
+      _goToEpisode(_index + 1);
+    }
+  }
+
+  void _goToEpisode(int index, {bool viaSwipe = false}) {
+    if (index == _index || index < 0 || index >= _episodes.length) return;
+    _record();
+    setState(() => _index = index);
+    _load();
+    // No ads on episode change: the player shows ONE AdMob interstitial per
+    // episode at a random moment (EpisodeAds.onPosition, called from _onTick).
+    if (viaSwipe) {
+      _haptic();
+      final ep = _episodes[index];
+      _swipeToastTimer?.cancel();
+      setState(
+          () => _swipeToast = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerEpisodeTitleLabel(ep.episodeNumber, ep.displayTitle));
+      _swipeToastTimer = Timer(const Duration(milliseconds: 1600), () {
+        if (mounted) setState(() => _swipeToast = null);
+      });
+    }
+  }
+
+  void _playAt(int index) {
+    if (index == _index) return;
+    _goToEpisode(index);
+    Navigator.of(context).maybePop(); // close episode sheet if open
+  }
+
+  /// Drops the cached series detail so every screen showing this series
+  /// re-reads its lock state from the API.
+  void _invalidateSeriesCaches() {
+    ref.invalidate(seriesDetailProvider(widget.series.id));
+    // A coin unlock changed the balance — keep the Rewards tab / any coin
+    // balance reader from showing the pre-unlock amount.
+    ref.invalidate(rewardsProvider);
+    ref.invalidate(coinBalanceProvider);
+  }
+
+  Future<void> _handleUnlock() async {
+    // The lock overlay stays visible during the network call, so without
+    // this guard a double-tap fires two unlock POSTs (double coin charge /
+    // stacked paywalls).
+    if (_unlocking) return;
+    _unlocking = true;
+    try {
+      if (_access == EpisodeAccess.vipRequired) {
+        final nowVip = await DramaEntitlementService.instance
+            .presentPaywall(context, trigger: 'drama_episode');
+        if (nowVip && mounted) {
+          _invalidateSeriesCaches();
+          _load();
+        }
+        return;
+      }
+      // Strict sequential unlocking: the previous episode must be unlocked
+      // first, even when the balance would cover this one.
+      if (HeroConfig.sequentialUnlock && !_isVip && _index > 0 && _episodes[_index - 1].isLocked) {
+        if (mounted) _showUnlockPreviousFirst(_episodes[_index - 1]);
+        return;
+      }
+      // Coin unlock
+      HeroEvents.unlockAttempt(_current.id.toString(), _current.coinCost);
+      final res = await DramaService.instance.unlockEpisode(_current.id);
+      // The map shape this flow has always consumed: the server's own map
+      // on success; on failure a map rebuilt from the typed ApiError,
+      // carrying the same code/message the service used to embed.
+      final Map<String, dynamic> resMap = res.fold(
+        onSuccess: (m) => m,
+        onFailure: (e) => {
+          'success': false,
+          if (e.code != null) 'code': e.code,
+          'message': e.message,
+        },
+      );
+      if (resMap['success'] == true) {
+        HeroEvents.unlockSuccess(_current.id.toString(), _current.coinCost);
+        if (mounted) {
+          HapticsService.instance.success();
+          showTopToastSuccess(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerEpisodeUnlocked);
+          context.read<UserProvider>().refreshUserInBackground();
+        }
+        final fresh = (await DramaService.instance
+                .fetchEpisode(_current.id, seriesId: widget.series.id))
+            .valueOrNull;
+        if (!mounted) return;
+        _episodes[_index] = fresh ?? _current.copyWith(isUnlocked: true);
+        _invalidateSeriesCaches();
+        _load();
+      } else if (resMap['code'] == 'PREVIOUS_LOCKED') {
+        if (mounted && _index > 0) _showUnlockPreviousFirst(_episodes[_index - 1]);
+      } else if (resMap['code'] == 'INSUFFICIENT_COINS') {
+        // Was a dead-end toast before: now a dialog with the exact
+        // shortfall and an "Earn coins" action into the Rewards tab.
+        if (mounted) {
+          _showInsufficientCoins(resMap['message'] as String?);
+        }
+      } else {
+        if (mounted) showTopToastError(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerCouldNotUnlock);
+      }
+    } finally {
+      _unlocking = false;
+    }
+  }
+
+  /// Sequential rule dialog: says plainly why, and jumps to the earlier episode.
+  void _showUnlockPreviousFirst(EpisodeModel prev) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.backgroundDark,
+        title: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerUnlockInOrderTitle, style: const TextStyle(color: Colors.white)),
+        content: Text(
+          (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerUnlockInOrderBody(_current.episodeNumber, prev.episodeNumber, prev.episodeNumber, prev.coinCost),
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerLater)),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              setState(() => _index = _index - 1);
+              _load();
+            },
+            child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerGoToEpisode(prev.episodeNumber)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Insufficient-coins dialog: how many coins the user is short (computed
+  /// from the episode cost and the displayed balance; the server's own
+  /// message — "Need N coins, balance is B" — is the fallback when the
+  /// local numbers can't produce a shortfall) plus an Earn-coins action.
+  void _showInsufficientCoins(String? serverMessage) {
+    final cost = _current.coinCost;
+    final balance = context.read<UserProvider>().user?.coinBalance ?? 0;
+    final shortfall = cost - balance;
+    final body = shortfall > 0
+        ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerInsufficientCoinsBody(shortfall, cost, balance)
+        : (serverMessage != null && serverMessage.isNotEmpty
+            ? serverMessage
+            : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerEarnMoreCoinsBody);
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.backgroundDark,
+        title: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerNotEnoughCoinsTitle,
+            style: const TextStyle(color: Colors.white)),
+        content: Text(body, style: const TextStyle(color: Colors.white70)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerLater),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _goEarnCoins();
+            },
+            child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerEarnCoins),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Leave the player and land on the Rewards tab of the main shell.
+  void _goEarnCoins() {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    TabRouter.goTo(TabRouter.rewards);
+  }
+
+  // --- Smart back (round 5, item 5a/5d) ---------------------------------------
+  /// Single entry point for every back intent in the player (system
+  /// back via PopScope, the top-bar back button, the lock overlay's
+  /// Back button):
+  ///   * screen locked → stay, with a hint;
+  ///   * unlock/purchase in flight → ask first;
+  ///   * controls hidden (immersive) → first back just reveals them;
+  ///   * otherwise → leave.
+  void _onBackIntent() {
+    if (_controlsLocked) {
+      showTopToastInfo(
+          context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerScreenLockedHint);
+      return;
+    }
+    if (_unlocking) {
+      _confirmExitDuringUnlock();
+      return;
+    }
+    if (!_controlsVisible) {
+      setState(() => _controlsVisible = true);
+      return;
+    }
+    _exitPlayer();
+  }
+
+  void _exitPlayer() {
+    setState(() => _allowPop = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).maybePop();
+    });
+  }
+
+  void _confirmExitDuringUnlock() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.backgroundDark,
+        title: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerPurchaseInProgressTitle,
+            style: const TextStyle(color: Colors.white)),
+        content: Text(
+          (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerPurchaseInProgressBody,
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerStay),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _exitPlayer();
+            },
+            child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerLeaveAnyway),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _disposeController() {
+    _controller?.removeListener(_onTick);
+    _controller?.dispose();
+    _controller = null;
+  }
+
+  @override
+  void dispose() {
+    _audioHook(false);
+    WidgetsBinding.instance.removeObserver(this);
+    _autoNextTimer?.cancel();
+    _sleepTimer?.cancel();
+    _hudTimer?.cancel();
+    _idleTimer?.cancel();
+    _swipeToastTimer?.cancel();
+    _healthTimer?.cancel();
+    _rippleAnim.dispose();
+    if (_episodes.isNotEmpty) _record();
+    unawaited(ArenaWatchClock.instance.flush());
+    _disposeController();
+    _disposePreload();
+    _disposePrev();
+    // Round 5 teardown: release the wakelock, clear the native PiP
+    // state, drop player-only content protection, and restore the
+    // app-wide edge-to-edge system UI (mirrors main.dart).
+    unawaited(WakelockService.instance.release());
+    unawaited(PlayerPlatformService.instance
+        .setPlaybackState(playing: false, aspectRatio: 9 / 16));
+    final level = LuxurySettingsService.instance.protectionLevel;
+    if (ContentProtectionService.releasesOnPlayerExit(level)) {
+      unawaited(ContentProtectionService.instance.setSecure(false));
+    }
+    _captureSub?.cancel();
+    _screenshotSub?.cancel();
+    PlayerPlatformService.instance.setPipModeListener(null);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarContrastEnforced: false,
+    ));
+    super.dispose();
+  }
+
+  // --- Gestures -----------------------------------------------------------------
+  Offset _doubleTapPos = Offset.zero;
+  final List<({int id, Offset pos})> _hearts = [];
+  int _heartSeq = 0;
+
+  Future<void> _toggleLike() async {
+    _haptic();
+    await EpisodeSocial.instance
+        .setLiked(_current.id, !EpisodeSocial.instance.isLiked(_current.id));
+  }
+
+  /// Heart burst where the viewer double-tapped, and the like is set.
+  void _burstHeart(Offset at) {
+    EpisodeSocial.instance.setLiked(_current.id, true);
+    final id = _heartSeq++;
+    setState(() => _hearts.add((id: id, pos: at)));
+    Future.delayed(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _hearts.removeWhere((h) => h.id == id));
+    });
+  }
+
+  void _showCommentSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.backgroundDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => CommentSheet(episodeId: _current.id),
+    );
+  }
+
+  void _onDoubleTapDown(TapDownDetails d, Size size) {
+    _doubleTapPos = d.globalPosition;
+    _doubleTapFraction =
+        size.width == 0 ? 0.5 : (d.globalPosition.dx / size.width);
+  }
+
+  void _onDoubleTap() {
+    if (_controlsLocked) return;
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) return;
+    // Middle third of the screen: like with a heart burst. Sides keep the
+    // 10 second seek.
+    if (_doubleTapFraction > 0.33 && _doubleTapFraction < 0.67) {
+      _haptic();
+      _burstHeart(_doubleTapPos);
+      return;
+    }
+    if (!_cfg.feature('double_tap_seek')) return;
+    final forward = _doubleTapFraction >= 0.5;
+    final delta = Duration(seconds: forward ? 10 : -10);
+    var target = c.value.position + delta;
+    if (target < Duration.zero) target = Duration.zero;
+    if (target > c.value.duration) target = c.value.duration;
+    c.seekTo(target);
+    _haptic();
+    setState(() {
+      _rippleForward = forward;
+      _rippleLabel = forward ? '+10s' : '−10s';
+      _showRipple = true;
+    });
+    _rippleAnim.forward(from: 0);
+  }
+
+  void _onLongPressStart() {
+    if (!_cfg.feature('long_press_2x') || _controlsLocked) return;
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) return;
+    _speedBeforeLongPress = _speed;
+    c.setPlaybackSpeed(2.0);
+    setState(() => _show2xBadge = true);
+  }
+
+  void _onLongPressEnd() {
+    if (!_show2xBadge) return;
+    final c = _controller;
+    c?.setPlaybackSpeed(_speedBeforeLongPress ?? _speed);
+    _speedBeforeLongPress = null;
+    setState(() => _show2xBadge = false);
+  }
+
+  void _onVerticalDragStart(DragStartDetails d, Size size) {
+    _dragStartY = d.globalPosition.dy;
+    _dragTotalDy = 0;
+    _dragStartXFraction =
+        size.width == 0 ? 0.5 : (d.globalPosition.dx / size.width);
+    if (_cfg.feature('edge_brightness_volume') && _dragStartXFraction <= 0.15) {
+      _dragMode = 'volume';
+      _dragStartEdgeValue = _volumeLevel;
+    } else if (_cfg.feature('edge_brightness_volume') &&
+        _dragStartXFraction >= 0.85) {
+      _dragMode = 'brightness';
+      _dragStartEdgeValue = _brightnessLevel;
+    } else {
+      _dragMode = 'swipe';
+    }
+  }
+
+  void _onVerticalDragUpdate(DragUpdateDetails d) {
+    _dragTotalDy = d.globalPosition.dy - _dragStartY;
+    if (_dragMode == 'swipe' || _controlsLocked) return;
+    final value = (_dragStartEdgeValue - _dragTotalDy / 300).clamp(0.0, 1.0);
+    if (_dragMode == 'brightness') {
+      _brightnessLevel = value;
+      unawaited(_applyBrightness(value));
+      _showHud(EdgeHudKind.brightness, value);
+    } else {
+      _volumeLevel = value;
+      unawaited(_applyVolume(value));
+      _showHud(EdgeHudKind.volume, value);
+    }
+  }
+
+  Future<void> _applyBrightness(double value) async {
+    final ok = await PlayerPlatformService.instance.setBrightness(value);
+    if (!ok && mounted) {
+      // Fallback: dim overlay over the video.
+      setState(() => _dimOpacity = (1 - value) * 0.7);
+    } else if (mounted && _dimOpacity != 0) {
+      setState(() => _dimOpacity = 0);
+    }
+  }
+
+  Future<void> _applyVolume(double value) async {
+    final ok = await PlayerPlatformService.instance.setVolume(value);
+    if (!ok) {
+      // Fallback: drive the player's own volume.
+      try {
+        await _controller?.setVolume(value);
+      } catch (_) {}
+    }
+  }
+
+  void _showHud(EdgeHudKind kind, double value) {
+    _hudTimer?.cancel();
+    setState(() {
+      _hudKind = kind;
+      _hudValue = value;
+      _hudVisible = true;
+    });
+    _hudTimer = Timer(const Duration(milliseconds: 800), () {
+      if (mounted) setState(() => _hudVisible = false);
+    });
+  }
+
+  void _onVerticalDragEnd(DragEndDetails d) {
+    if (_dragMode != 'swipe') return;
+    if (!_cfg.feature('swipe_next_episode') || _controlsLocked) return;
+    if (_dragTotalDy <= -60) {
+      if (_index < _episodes.length - 1) {
+        _goToEpisode(_index + 1, viaSwipe: true);
+      }
+    } else if (_dragTotalDy >= 60) {
+      if (_index > 0) _goToEpisode(_index - 1, viaSwipe: true);
+    }
+  }
+
+  Future<void> _enterPip() async {
+    _pipIntentAt = DateTime.now();
+    final ok = await PlayerPlatformService.instance.enterPip();
+    if (!ok && mounted) {
+      showTopToastInfo(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).playerPipNotSupported);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    if (_episodes.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.movie_outlined,
+                    color: Colors.white54, size: 56),
+                SizedBox(height: 2.h),
+                Text(l10n.playerNoEpisodes,
+                    style: TextStyle(color: Colors.white, fontSize: 15)),
+                SizedBox(height: 2.h),
+                TextButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  child: Text(l10n.backLabel,
+                      style: const TextStyle(color: Colors.white70)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    final c = _controller;
+    final size = MediaQuery.of(context).size;
+    final caption = _activeCaption;
+    return PopScope(
+      canPop: _allowPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBackIntent();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: GestureDetector(
+          onTap: () {
+            if (_controlsLocked) return;
+            setState(() => _controlsVisible = !_controlsVisible);
+            // Any touch that brings the chrome back restarts its idle clock,
+            // so the Skip Intro pill is never permanently gone while the
+            // intro is still running.
+            if (_controlsVisible) {
+              _scheduleIdleHide();
+            } else {
+              _idleTimer?.cancel();
+            }
+          },
+          onDoubleTapDown: (d) => _onDoubleTapDown(d, size),
+          onDoubleTap: _onDoubleTap,
+          onLongPressStart: (_) => _onLongPressStart(),
+          onLongPressEnd: (_) => _onLongPressEnd(),
+          onLongPressCancel: _onLongPressEnd,
+          onVerticalDragStart: (d) => _onVerticalDragStart(d, size),
+          onVerticalDragUpdate: _onVerticalDragUpdate,
+          onVerticalDragEnd: _onVerticalDragEnd,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Video / poster
+              if (c != null && c.value.isInitialized)
+                // Portrait video fills the whole screen edge to edge (cover);
+                // a landscape clip is letterboxed so nothing is cropped away.
+                (c.value.aspectRatio > 0 && c.value.aspectRatio <= 1.0)
+                    ? SizedBox.expand(
+                        child: FittedBox(
+                          fit: BoxFit.cover,
+                          clipBehavior: Clip.hardEdge,
+                          child: SizedBox(
+                            width: c.value.size.width,
+                            height: c.value.size.height,
+                            child: VideoPlayer(c),
+                          ),
+                        ),
+                      )
+                    : Center(
+                        child: AspectRatio(
+                          aspectRatio: c.value.aspectRatio == 0
+                              ? 9 / 16
+                              : c.value.aspectRatio,
+                          child: VideoPlayer(c),
+                        ),
+                      )
+              else
+                // Hero pair with the series detail hero (round 5, item
+                // 11): same tag, so detail → player animates the poster.
+                Hero(
+                  tag: 'series-poster-${widget.series.id}',
+                  child: _PosterBackdrop(
+                      url: _current.thumbnailUrl ?? widget.series.posterUrl),
+                ),
+
+              // Dashboard blur segments (per episode, from second X to Y).
+              if (c != null &&
+                  c.value.isInitialized &&
+                  (_playback?.blurSegments.isNotEmpty ?? false))
+                Positioned.fill(
+                  child: BlurSegmentsOverlay(
+                    listenable: c,
+                    positionOf: () => c.value.position,
+                    segments: _playback!.blurSegments,
+                  ),
+                ),
+
+              // Brightness fallback dim overlay
+              if (_dimOpacity > 0)
+                IgnorePointer(
+                  child: ColoredBox(
+                      color: Colors.black.withValues(alpha: _dimOpacity)),
+                ),
+
+              if (_initializing)
+                const Center(
+                    child: CircularProgressIndicator(color: Colors.white)),
+
+              // F2: buffering is a visible state, not a silently frozen
+              // frame. Shown only while playback is otherwise healthy —
+              // the error overlays below take precedence.
+              if (!_initializing &&
+                  !_locked &&
+                  !_loadFailed &&
+                  !_needsSignIn &&
+                  !_streamFailed &&
+                  _bufferingNow)
+                const Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(color: Colors.white),
+                      SizedBox(height: 12),
+                      Text('Buffering…',
+                          style:
+                              TextStyle(color: Colors.white70, fontSize: 13)),
+                    ],
+                  ),
+                ),
+
+              // F2: mid-playback stream failure — resume-in-place retry.
+              if (!_locked && _streamFailed) _streamErrorOverlay(),
+
+              if (_locked) _lockOverlay(),
+
+              if (!_locked && (_loadFailed || _needsSignIn))
+                _loadErrorOverlay(),
+
+              for (final h in _hearts)
+                Positioned(
+                  left: h.pos.dx - 40,
+                  top: h.pos.dy - 40,
+                  child: IgnorePointer(
+                    child: TweenAnimationBuilder<double>(
+                      key: ValueKey('heart-${h.id}'),
+                      tween: Tween(begin: 0, end: 1),
+                      duration: const Duration(milliseconds: 850),
+                      curve: Curves.easeOut,
+                      builder: (_, t, __) => Opacity(
+                        opacity: (1 - t).clamp(0.0, 1.0),
+                        child: Transform.translate(
+                          offset: Offset(0, -90 * t),
+                          child: Transform.scale(
+                            scale: 0.6 + 0.9 * math.sin(t * math.pi / 1.6),
+                            child: Icon(Icons.favorite_rounded,
+                                color: _wc(AppTheme.rose, AppTheme.accentBlue), size: 80),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+              // Double-tap seek ripple
+              if (_showRipple && _cfg.feature('double_tap_seek'))
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Align(
+                      alignment: _rippleForward
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 10.w),
+                        child: SeekRipple(
+                          label: _rippleLabel,
+                          isForward: _rippleForward,
+                          animation: _rippleAnim,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+              // 2x badge
+              if (_show2xBadge)
+                Positioned(
+                  top: 9.h,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 3.w, vertical: 0.6.h),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Text('2×',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                ),
+
+              // Swipe toast chip
+              if (_swipeToast != null)
+                Center(
+                  child: Container(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(_swipeToast!,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700)),
+                  ),
+                ),
+
+              // Edge HUD
+              if (_hudVisible && _hudKind != null)
+                EdgeHud(kind: _hudKind!, value: _hudValue),
+
+              // Captions. Hidden while the coach marks are up: a caption reads
+              // straight through a translucent overlay and collided with the
+              // hints. Raising the scrim is not the fix for that - the caption
+              // should not be on this screen at all.
+              if (caption != null && !_showTutorial)
+                ListenableBuilder(
+                    listenable: NightModeService.instance..load(),
+                    builder: (_, __) => CaptionOverlay(
+                        text: caption,
+                        fontSize: NightModeService.instance
+                            .scaled(_captionFontSizePx),
+                        // While the rail is on screen the caption clears it:
+                        // the rail's own right anchor, its painted width and a
+                        // gutter. With the chrome hidden the rail is gone, so
+                        // the caption gets the width back.
+                        rightInset: (_controlsVisible && !_locked)
+                            ? 3.w + PlayerRailButton.minTarget + 16
+                            : CaptionOverlay.kCaptionRightInsetChromeHidden,
+                        background: _captionBg)),
+
+              if (_controlsVisible &&
+                  !_locked &&
+                  !_loadFailed &&
+                  !_needsSignIn &&
+                  !_streamFailed &&
+                  !_controlsLocked)
+                _controls(c),
+
+              // Skip intro: part of the overlay, so it leaves and returns
+              // with the rest of the chrome instead of hovering alone over a
+              // playing video.
+              if (_controlsVisible &&
+                  !_locked &&
+                  !_loadFailed &&
+                  !_controlsLocked &&
+                  _cfg.feature('skip_intro') &&
+                  c != null &&
+                  c.value.isInitialized &&
+                  c.value.position.inSeconds <= _cfg.skipIntroWindowSeconds &&
+                  c.value.position.inSeconds < _cfg.skipIntroToSeconds)
+                // Centred, clear of the right-hand rail (Share, Settings and
+                // the sponsor badge live there) and of the comment stack.
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 26.h,
+                  child: Center(
+                    child: FilledButton(
+                    onPressed: () =>
+                        c.seekTo(Duration(seconds: _cfg.skipIntroToSeconds)),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: Colors.black87,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20)),
+                    ),
+                    child: Text(l10n.playerSkipIntro,
+                        style: TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                  ),
+                ),
+
+              // Resume banner
+              if (_showResumeBanner && _resumeBannerSeconds != null)
+                Positioned(
+                  top: 11.h,
+                  left: 4.w,
+                  right: 4.w,
+                  child: Center(
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 3.w, vertical: 0.8.h),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.75),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l10n.playerResumeFrom(_fmt(Duration(seconds: _resumeBannerSeconds!))),
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 12),
+                          ),
+                          SizedBox(width: 2.w),
+                          GestureDetector(
+                            onTap: () {
+                              _userPaused = false; // T1 repair: play intent
+                              _controller?.seekTo(Duration.zero);
+                              _controller?.play();
+                              setState(() => _showResumeBanner = false);
+                            },
+                            child: Text(l10n.playerRestart,
+                                style: TextStyle(
+                                    color: _wc(AppTheme.rose, AppTheme.accentBlue),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800)),
+                          ),
+                          SizedBox(width: 2.w),
+                          GestureDetector(
+                            onTap: () =>
+                                setState(() => _showResumeBanner = false),
+                            child: const Icon(Icons.close_rounded,
+                                color: Colors.white70, size: 16),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+              // Auto-next overlay
+              if (_showAutoNext && _index < _episodes.length - 1)
+                AutoNextOverlay(
+                  nextLabel:
+                      l10n.playerEpisodeTitleLabel(_episodes[_index + 1].episodeNumber, _episodes[_index + 1].displayTitle),
+                  progress: _autoNextProgress,
+                  secondsLeft: _autoNextSecondsLeft,
+                  posterUrl: _episodes[_index + 1].thumbnailUrl ??
+                      widget.series.posterUrl,
+                  onNext: () {
+                    HapticsService.instance.light();
+                    _cancelAutoNext();
+                    _playNext();
+                  },
+                  onCancel: () {
+                    HapticsService.instance.selection();
+                    _cancelAutoNext();
+                  },
+                ),
+
+              // End of episode: the video has finished, so the companion
+              // walks in at the bottom with a line, then walks out.
+              if (_showAutoNext && _index < _episodes.length - 1)
+                Positioned(
+                  left: 0,
+                  bottom: 120,
+                  child: CharacterPeek(
+                    key: const ValueKey('end-peek'),
+                    line: CharacterLines.of(
+                        _watcherPending ? 'watcher' : 'endEpisode',
+                        salt: _index),
+                    pose: 'celebrate',
+                    height: 130,
+                  ),
+                ),
+
+              // Watcher character: only while paused (never over playing video),
+              // at a moment set in the dashboard.
+              if (_watcherPending &&
+                  !_showAutoNext &&
+                  c != null &&
+                  c.value.isInitialized &&
+                  !c.value.isPlaying)
+                Positioned(
+                  left: 0,
+                  bottom: 120,
+                  child: CharacterPeek(
+                    key: const ValueKey('watcher-peek'),
+                    line: CharacterLines.of('watcher', salt: _index),
+                    pose: 'celebrate',
+                    height: 130,
+                  ),
+                ),
+
+              if (_showSeal)
+                Positioned.fill(
+                  child: GoldSealStamp(
+                    title: _sealTitle,
+                    onDone: () async {
+                      if (mounted) setState(() => _showSeal = false);
+                      final prize = surpriseBox(widget.series.id.toString());
+                      final got = await LevelService()
+                          .recordBonusXp(prize.amount, dailyCap: 200);
+                      if (mounted && got > 0) {
+                        showTopToastInfo(context, zt('宝箱  ${prize.label}  +$got', 'Chest  ${prize.label}  +$got'));
+                      }
+                    },
+                  ),
+                ),
+
+              // Controls lock overlay
+              if (_controlsLocked && _cfg.feature('lock_controls'))
+                LockOverlay(
+                  onUnlock: () {
+                    _haptic();
+                    setState(() => _controlsLocked = false);
+                  },
+                ),
+
+              // iOS capture privacy cover (round 5, item 3): while the
+              // screen is being recorded/mirrored the video is hidden.
+              if (_captureBlocked)
+                Positioned.fill(
+                  child: Container(
+                    color: Colors.black,
+                    alignment: Alignment.center,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.screen_lock_portrait_rounded,
+                            color: Colors.white54, size: 44),
+                        SizedBox(height: 12),
+                        Text(
+                          l10n.playerContentHiddenRecording,
+                          style: TextStyle(color: Colors.white70, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+              // One-time gesture coach marks (item 8) — topmost layer, but
+              // never over a failure: a first open that cannot load showed the
+              // coach marks on top of the error card, which reads as the player
+              // telling the viewer to swipe a screen that has nothing on it.
+              if (_showTutorial && !_loadFailed && !_needsSignIn)
+                PlayerTutorialOverlay(onDismiss: _dismissTutorial),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Shown when a playable episode's stream failed to load. Retry reloads;
+  /// this is intentionally NOT the unlock overlay (see [_loadFailed]).
+  /// When the failure was a 401 (see [_needsSignIn]) the overlay prompts
+  /// for sign-in and routes to /login instead (SIM-A F3).
+  Widget _loadErrorOverlay() {
+    return PlaybackErrorOverlay(
+      needsSignIn: _needsSignIn,
+      onRetry: () => _load(),
+      onSignIn: () => Navigator.of(context).pushNamed('/login'),
+      onBack: () => Navigator.of(context).maybePop(),
+    );
+  }
+
+  /// F2: shown when the stream fails AFTER playback started (R1 C2).
+  /// Unlike the initial-load overlay, Retry resumes at the last known
+  /// position, and the copy says the viewer's place is saved — the
+  /// checkpoint was banked when the failure was detected.
+  Widget _streamErrorOverlay() {
+    return PlaybackErrorOverlay(
+      needsSignIn: false,
+      title: 'Connection interrupted',
+      // The raw errorDescription is a platform exception string — it is
+      // never shown to the viewer (C2 (d): the write-only field that used
+      // to stash it for debugging was removed).
+      message:
+          'The stream stopped unexpectedly. Your place is saved — retry to continue where you left off.',
+      onRetry: () => unawaited(_retryStream()),
+      onSignIn: () {},
+      onBack: () => Navigator.of(context).maybePop(),
+    );
+  }
+
+  Widget _lockOverlay() {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    final vip = _access == EpisodeAccess.vipRequired;
+    // The scrim stays at 0.7: darkening the whole poster to make a card
+    // readable is the wrong trade on the one screen where the user is looking
+    // at the poster. Contrast is fixed locally instead, by the card's own
+    // fill, and Back gets the player's standard bottom gradient.
+    return Stack(children: [
+      Positioned.fill(
+          child: Container(color: Colors.black.withValues(alpha: 0.7))),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: IgnorePointer(
+          child: Container(
+            height: 15.h,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.transparent,
+                  Colors.black.withValues(alpha: 0.85),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8.w),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+          Icon(vip ? Icons.workspace_premium_rounded : Icons.lock_rounded,
+              color: vip ? AppTheme.amber : Colors.white, size: 56),
+          SizedBox(height: 2.h),
+          Text(
+            vip ? l10n.shortsVipEpisode : l10n.playerUnlockThisEpisode,
+            style: TextStyle(
+                color: Colors.white,
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w800),
+          ),
+          SizedBox(height: 1.h),
+          Text(
+            vip
+                ? l10n.playerVipSubscribeBody
+                : l10n.playerSpendCoinsBody(_current.coinCost),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white70, fontSize: 10.5.sp),
+          ),
+          SizedBox(height: 3.h),
+          // One width for the CTA and the card: the card hugged the column
+          // while the pill hugged its label, so their edges did not line up.
+          SizedBox(
+            width: math.min(260.0, MediaQuery.sizeOf(context).width - 64),
+            child: FilledButton(
+            onPressed: _handleUnlock,
+            style: FilledButton.styleFrom(
+              backgroundColor: vip ? AppTheme.amberStrong : Colors.white,
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 1.5.h),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!vip) ...[const CoinGlyph(size: 18), SizedBox(width: 2.w)],
+                Flexible(
+                  child: Text(
+                    vip ? l10n.goVip : l10n.playerUnlockForCoins(_current.coinCost),
+                    softWrap: true,
+                    style: TextStyle(
+                        color: Colors.black87,
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+            ),
+          ),
+          SizedBox(height: 1.5.h),
+          SizedBox(
+            width: math.min(260.0, MediaQuery.sizeOf(context).width - 64),
+            child: _vipPerksCard(),
+          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            // Back is a row of the column, not a positioned overlay: at 200%
+            // text the content grows, and a fixed bottom inset let the card
+            // grow underneath it. Here the content scrolls in the space above
+            // it and can never reach it.
+            Padding(
+              padding: EdgeInsets.only(bottom: 1.h),
+              child: Center(
+                child: SizedBox(
+                  height: 48,
+                  child: TextButton(
+                    onPressed: _onBackIntent,
+                    style: TextButton.styleFrom(
+                        minimumSize: const Size(96, 48),
+                        foregroundColor: Colors.white),
+                    child: Text(l10n.backLabel,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ]);
+  }
+
+  /// Free (coins + ads) vs VIP split, driven by the dashboard
+  /// (`hero.subscription.*`). Shown with the unlock price so the choice is
+  /// visible before any coins are spent.
+  Widget _vipPerksCard() {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    final perks = <String>[
+      if (HeroConfig.subUnlockAll) l10n.playerPerkUnlockAll,
+      if (HeroConfig.subNoAds) l10n.playerPerkNoAds,
+      if (HeroConfig.subHdQuality) l10n.playerPerkHdQuality,
+      if (HeroConfig.subBonusCoins) l10n.playerPerkBonusCoins,
+    ];
+    if (perks.isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
+      decoration: BoxDecoration(
+        // Opaque, not a tint: the poster's white title art used to come
+        // through this card and take "Bonus coins" and "See VIP" to 1.7:1.
+        color: const Color(0xFF16161A),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.amber.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.workspace_premium_rounded,
+                color: AppTheme.amber, size: 18),
+            const SizedBox(width: 6),
+            Text('VIP', style: TextStyle(color: AppTheme.amber, fontWeight: FontWeight.w800, fontSize: 11.sp)),
+          ]),
+          for (final p in perks)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              // Expanded, not min: at 200% the perk text is wider than the
+              // card and used to run off its right edge.
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.check_rounded,
+                      color: Color(0xFF66BB6A), size: 14),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(p,
+                        softWrap: true,
+                        style:
+                            TextStyle(color: Colors.white, fontSize: 10.sp)),
+                  ),
+                ],
+              ),
+            ),
+          TextButton(
+            onPressed: () async {
+              final nowVip = await DramaEntitlementService.instance
+                  .presentPaywall(context, trigger: 'unlock_overlay');
+              if (nowVip && mounted) {
+                _invalidateSeriesCaches();
+                _load();
+              }
+            },
+            child: Text(l10n.playerSeeVip, style: const TextStyle(color: AppTheme.amber)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _controls(VideoPlayerController? c) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    final sleepLabel = _sleepChipLabel;
+    return SafeArea(
+      child: Stack(
+        children: [
+          // Top bar
+          Positioned(
+            top: 0,
+            left: 4.w,
+            right: 4.w,
+            child: Row(
+              children: [
+                HeaderGlassIconButton(
+                  isDark: true,
+                  icon: Icons.arrow_back_ios_new_rounded,
+                  onTap: _onBackIntent,
+                ),
+                SizedBox(width: 4.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(widget.series.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.w700)),
+                      Text(l10n.playerEpisodeNumber(_current.episodeNumber),
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 11)),
+                    ],
+                  ),
+                ),
+                SizedBox(width: 3.w),
+                if (_cfg.feature('quality_selector') &&
+                    _playback != null &&
+                    qualityMenuVisible(_playback!.qualities)) ...[
+                  GestureDetector(
+                    onTap: _showQualitySheet,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 2.5.w, vertical: 0.6.h),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(_qualityLabel == 'Original' ? l10n.playerOriginal : _qualityLabel,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                  SizedBox(width: 3.w),
+                ],
+                // PiP is Android-only (round 5, item 6): iOS's
+                // video_player rendering path has no PiP bridge, so
+                // the button simply doesn't appear there.
+                if (_cfg.feature('pip') &&
+                    defaultTargetPlatform == TargetPlatform.android)
+                  HeaderGlassIconButton(
+                    isDark: true,
+                    icon: Icons.picture_in_picture_alt_rounded,
+                    onTap: _enterPip,
+                  ),
+                if (_cfg.feature('pip') &&
+                    defaultTargetPlatform == TargetPlatform.android)
+                  SizedBox(width: 3.w),
+                if (_cfg.feature('lock_controls'))
+                  HeaderGlassIconButton(
+                    isDark: true,
+                    icon: Icons.lock_open_rounded,
+                    onTap: () {
+                      _haptic();
+                      setState(() => _controlsLocked = true);
+                    },
+                  ),
+              ],
+            ),
+          ),
+
+          // Sleep timer chip
+          if (sleepLabel != null)
+            Positioned(
+              top: 6.5.h,
+              right: 4.w,
+              child: Container(
+                padding:
+                    EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.bedtime_rounded,
+                        color: Colors.white, size: 13),
+                    SizedBox(width: 1.w),
+                    Text(sleepLabel,
+                        style:
+                            const TextStyle(color: Colors.white, fontSize: 11)),
+                  ],
+                ),
+              ),
+            ),
+
+          // Center play/pause
+          if (c != null && c.value.isInitialized)
+            Center(
+              child: IconButton(
+                iconSize: 64,
+                icon: Icon(
+                  c.value.isPlaying
+                      ? Icons.pause_circle_filled_rounded
+                      : Icons.play_circle_fill_rounded,
+                  color: Colors.white.withValues(alpha: 0.9),
+                ),
+                onPressed: () => setState(() {
+                  // T1 repair: track deliberate pause/resume so the
+                  // stall watchdog never mistakes a user pause during
+                  // buffering for a dead stream.
+                  if (c.value.isPlaying) {
+                    _userPaused = true;
+                    c.pause();
+                  } else {
+                    _userPaused = false;
+                    c.play();
+                  }
+                }),
+              ),
+            ),
+
+          // Right action rail
+          Positioned(
+            right: 3.w,
+            bottom: 14.h,
+            child: Column(
+              children: [
+                if (_hasDubs) ...[
+                  PlayerRailButton(
+                    icon: Icons.translate_rounded,
+                    label: _selectedLang == null
+                        ? l10n.playerDub
+                        : _selectedLang!.toUpperCase(),
+                    onTap: _showLanguageSheet,
+                  ),
+                  SizedBox(height: 1.1.h),
+                ],
+                ListenableBuilder(
+                  listenable: EpisodeSocial.instance,
+                  builder: (_, __) {
+                    final liked = EpisodeSocial.instance.isLiked(_current.id);
+                    return PlayerRailButton(
+                      key: const Key('rail_like'),
+                      icon: liked
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      color: liked ? _wc(AppTheme.rose, AppTheme.accentBlue) : Colors.white,
+                      label: '${EpisodeSocial.instance.likeCount(_current.id)}',
+                      onTap: _toggleLike,
+                    );
+                  },
+                ),
+                SizedBox(height: 1.1.h),
+                ListenableBuilder(
+                  listenable: EpisodeSocial.instance,
+                  builder: (_, __) => PlayerRailButton(
+                    key: const Key('rail_comment'),
+                    icon: Icons.chat_bubble_outline_rounded,
+                    label: '${EpisodeSocial.instance.commentCount(_current.id)}',
+                    onTap: _showCommentSheet,
+                  ),
+                ),
+                SizedBox(height: 1.1.h),
+                PlayerRailButton(
+                  icon: Icons.list_rounded,
+                  label: l10n.detailEpisodes,
+                  onTap: _showEpisodeSheet,
+                ),
+                SizedBox(height: 1.1.h),
+                if (_cfg.captionsEnabled) ...[
+                  // The label names the control, not the chosen language. It
+                  // used to read the caption code, so captions on showed "EN"
+                  // and the button read as a dub control; the code lives in the
+                  // sheet, which marks the selected row.
+                  PlayerRailButton(
+                    icon: Icons.closed_caption_rounded,
+                    label: l10n.playerSubtitlesRail,
+                    onTap: _showCaptionSheet,
+                  ),
+                  SizedBox(height: 1.1.h),
+                ],
+                PlayerRailButton(
+                  icon: Icons.share_rounded,
+                  label: l10n.rewardShare,
+                  onTap: _shareEpisode,
+                ),
+                SizedBox(height: 1.1.h),
+                PlayerRailButton(
+                  icon: Icons.settings_rounded,
+                  label: l10n.settings,
+                  onTap: _showSettingsSheet,
+                ),
+                SizedBox(height: 1.1.h),
+                PlayerRailButton(
+                  icon: _index < _episodes.length - 1
+                      ? Icons.skip_next_rounded
+                      : Icons.replay_rounded,
+                  label: _index < _episodes.length - 1 ? l10n.playerNext : l10n.playerReplay,
+                  onTap: () {
+                    if (_index < _episodes.length - 1) {
+                      _playNext();
+                    } else {
+                      _userPaused = false; // T1 repair: play intent
+                      c?.seekTo(Duration.zero);
+                      c?.play();
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          // Permanent HERO DRAMA brand mark, top-left, semi-transparent
+          // (dashboard: on/off, opacity, size). Overlay only; never burned in.
+          if (AppConfigService.instance.brandWatermarkEnabled)
+            Positioned(
+              top: 0,
+              left: 0,
+              child: SafeArea(
+                child: IgnorePointer(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 0, 0),
+                    child: Opacity(
+                      opacity: AppConfigService.instance.brandWatermarkOpacity,
+                      child: Image.asset('assets/images/hero_logo.png',
+                          key: const ValueKey('brand-watermark'),
+                          width: MediaQuery.of(context).size.width *
+                              AppConfigService.instance.brandWatermarkSize,
+                          fit: BoxFit.contain),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // Sparse preset-only danmaku (setting in Sound & effects, default on).
+          if (c != null &&
+              c.value.isInitialized &&
+              !CinemaModeService.instance.enabled)
+            Positioned.fill(
+              child: DanmakuLayer(
+                key: ValueKey('dm-${_current.id}'),
+                seed: _current.id.hashCode,
+                episodeId: _current.id,
+                playing: () => c.value.isPlaying,
+              ),
+            ),
+
+          // Sponsor watermark: appears for exactly 3 seconds (dashboard-set
+          // episode / second / corner); never intercepts touches.
+          if (c != null && c.value.isInitialized)
+            Positioned.fill(
+              child: SponsorWatermark(
+                key: ValueKey('wm-${_current.id}'),
+                providerKey: 'o:${widget.series.id}:${_current.episodeNumber}',
+                listenable: c,
+                positionOf: () => c.value.position,
+              ),
+            ),
+
+          // Sponsors: slim side-scrolling strip under the scrubber. Follows the
+          // controls (hidden when they hide) so it never covers the video.
+          if (_controlsVisible &&
+              !(ref
+                          .watch(sponsorsProvider('p:${widget.series.id}'))
+                          .asData
+                          ?.value ??
+                      const [])
+                  .isEmpty)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0.6.h,
+              child: SponsorStrip(playerSeriesId: widget.series.id),
+            ),
+
+          // Bottom scrubber
+          if (c != null && c.value.isInitialized)
+            Positioned(
+              left: 4.w,
+              right: 4.w,
+              bottom: (ref
+                              .watch(sponsorsProvider('p:${widget.series.id}'))
+                              .asData
+                              ?.value ??
+                          const [])
+                      .isEmpty
+                  ? 3.h
+                  : 5.6.h,
+              // One row at normal text; at large text the two times move
+              // under the bar, because a fixed 10px label still scales with the
+              // text scaler and had no room left beside the bar.
+              child: Builder(builder: (context) {
+                final bigText =
+                    MediaQuery.textScalerOf(context).scale(1.0) > 1.3;
+                final bar = _cfg.feature('scrub_chapters')
+                    ? ChapterProgressBar(controller: c)
+                    : VideoProgressIndicator(
+                        c,
+                        allowScrubbing: true,
+                        colors: VideoProgressColors(
+                          playedColor:
+                              _wc(AppTheme.redBright, AppTheme.accentBlue),
+                          bufferedColor: Colors.white30,
+                          backgroundColor: Colors.white24,
+                        ),
+                      );
+                final pos = Text(_fmt(c.value.position),
+                    style: const TextStyle(
+                        color: Colors.white70, fontSize: 10));
+                final dur = Text(_fmt(c.value.duration),
+                    style: const TextStyle(
+                        color: Colors.white70, fontSize: 10));
+                if (bigText) {
+                  return Column(mainAxisSize: MainAxisSize.min, children: [
+                    Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 2.w),
+                        child: bar),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [pos, dur],
+                    ),
+                  ]);
+                }
+                return Row(
+                  children: [
+                    pos,
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 2.w),
+                        child: bar,
+                      ),
+                    ),
+                    dur,
+                  ],
+                );
+              }),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _showLanguageSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.backgroundDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 2.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerAudioDubbing,
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800)),
+                SizedBox(height: 2.h),
+                for (final lang in _languages)
+                  _LangRow(
+                    label: lang == null ? (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerOriginal : langName(lang),
+                    flag: lang == null ? '' : flagFor(lang),
+                    selected: lang == _selectedLang,
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _switchLanguage(lang);
+                    },
+                  ),
+                SizedBox(height: 1.h),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showQualitySheet() {
+    final playback = _playback;
+    if (playback == null) return;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.backgroundDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 2.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerQuality,
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800)),
+                SizedBox(height: 2.h),
+                _LangRow(
+                  label: (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerOriginal,
+                  flag: '',
+                  selected: _qualityLabel == 'Original',
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _switchQuality('Original');
+                  },
+                ),
+                for (final q in playback.qualities)
+                  _LangRow(
+                    label: q.label,
+                    flag: '',
+                    selected: _qualityLabel == q.label,
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _switchQuality(q.label);
+                    },
+                  ),
+                SizedBox(height: 1.h),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  static String _captionLangName(String code) {
+    switch (code) {
+      case 'orig':
+        return 'Original';
+      case 'ar':
+        return 'العربية';
+      case 'en':
+        return 'English';
+      case 'zh':
+        return '中文';
+      case 'es':
+        return 'Español';
+      case 'pt':
+        return 'Português';
+      default:
+        return code.toUpperCase();
+    }
+  }
+
+  void _showCaptionSheet() {
+    final langs =
+        supportedCaptionLangs(_playback?.captionLanguages ?? const <String>[]);
+    // Order: orig, ar, en first (when present), then the rest as offered.
+    // Only languages that were uploaded for this episode are listed.
+    final ordered = <String>[];
+    for (final preferred in const ['orig', 'ar', 'en']) {
+      if (langs.contains(preferred)) ordered.add(preferred);
+    }
+    for (final l in langs) {
+      if (!ordered.contains(l)) ordered.add(l);
+    }
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.backgroundDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => CaptionSheet(
+        langs: ordered,
+        selectedLang: _captionLang,
+        selectedSize: _captionFontSize,
+        selectedBg: _captionBg,
+        langName: _captionLangName,
+        onLang: (lang) {
+          Navigator.of(ctx).pop();
+          _applyCaptionLang(lang);
+        },
+        onSize: (size) async {
+          setState(() => _captionFontSize = size);
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('caption_font_size', size);
+          } catch (_) {}
+        },
+        onBg: (bg) async {
+          setState(() => _captionBg = bg);
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('caption_bg', bg);
+          } catch (_) {}
+        },
+      ),
+    );
+  }
+
+  void _showSettingsSheet() {
+    showModalBottomSheet(
+      context: context,
+      // The sheet holds more controls than a phone screen has room for, so it
+      // takes the height it needs and scrolls inside a cap that always fits.
+      isScrollControlled: true,
+      backgroundColor: AppTheme.backgroundDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(builder: (ctx, setSheet) {
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+              ),
+              child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 2.h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerPlaybackSettings,
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w800)),
+                  SizedBox(height: 2.h),
+                  if (_cfg.feature('speed_menu')) ...[
+                    Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerSpeed,
+                        style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.w700)),
+                    SizedBox(height: 1.h),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final s in const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
+                          ChoiceChip(
+                            label: Text(s == 1.0 ? '1×' : '${s}×'),
+                            selected: _speed == s,
+                            onSelected: (_) async {
+                              setSheet(() => _speed = s);
+                              setState(() => _speed = s);
+                              await _controller?.setPlaybackSpeed(s);
+                              try {
+                                final prefs =
+                                    await SharedPreferences.getInstance();
+                                await prefs.setDouble('player_speed', s);
+                              } catch (_) {}
+                            },
+                          ),
+                      ],
+                    ),
+                    SizedBox(height: 2.h),
+                  ],
+                  if (_cfg.feature('binge_mode'))
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerBingeMode,
+                          style: TextStyle(color: Colors.white)),
+                      subtitle: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerBingeModeSubtitle,
+                          style: TextStyle(color: Colors.white54)),
+                      value: _bingeOn,
+                      onChanged: (v) async {
+                        setSheet(() => _bingeOn = v);
+                        setState(() => _bingeOn = v);
+                        try {
+                          final prefs = await SharedPreferences.getInstance();
+                          await prefs.setBool('player_binge', v);
+                        } catch (_) {}
+                      },
+                    ),
+                  if (_cfg.feature('pip'))
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerBackgroundAudio,
+                          style: TextStyle(color: Colors.white)),
+                      subtitle: Text(
+                          (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerBackgroundAudioSubtitle,
+                          style: TextStyle(color: Colors.white54)),
+                      value: _bgAudioOn,
+                      onChanged: (v) async {
+                        setSheet(() => _bgAudioOn = v);
+                        setState(() => _bgAudioOn = v);
+                        try {
+                          final prefs = await SharedPreferences.getInstance();
+                          await prefs.setBool('player_bg_audio', v);
+                        } catch (_) {}
+                      },
+                    ),
+                  if (_cfg.feature('sleep_timer')) ...[
+                    SizedBox(height: 1.h),
+                    Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerSleepTimer,
+                        style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.w700)),
+                    SizedBox(height: 1.h),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        ChoiceChip(
+                          label: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).offLabel),
+                          selected:
+                              _sleepDeadline == null && !_sleepAtEpisodeEnd,
+                          onSelected: (_) {
+                            _setSleepTimer(null);
+                            setSheet(() {});
+                          },
+                        ),
+                        for (final m in const [15, 30, 60])
+                          ChoiceChip(
+                            label: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerMinutes(m)),
+                            selected: !_sleepAtEpisodeEnd &&
+                                _sleepSelectedMinutes == m,
+                            onSelected: (_) {
+                              _setSleepTimer(m);
+                              setSheet(() {});
+                            },
+                          ),
+                        ChoiceChip(
+                          label: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerEndOfEpisode),
+                          selected: _sleepAtEpisodeEnd,
+                          onSelected: (_) {
+                            _setSleepTimer(null, atEpisodeEnd: true);
+                            setSheet(() {});
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                  SizedBox(height: 1.h),
+                ],
+              ),
+              ),
+            ),
+          );
+        });
+      },
+    );
+  }
+
+  Future<void> _shareEpisode() async {
+    final ep = _current;
+    unawaited(DramaService.instance.shareSeries(widget.series.id));
+    try {
+      await HeroShare.showSheet(context,
+          title: widget.series.title,
+          seriesId: widget.series.id.toString(),
+          episode: ep.episodeNumber);
+    } catch (_) {
+      if (mounted) showTopToastError(context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailShareFailed);
+    }
+  }
+
+  void _showEpisodeSheet() {
+    const rangeSize = 30;
+    final total = _episodes.length;
+    int rangeStart = (_index ~/ rangeSize) * rangeSize;
+    final isVip = _isVip;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.backgroundDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(builder: (ctx, setSheet) {
+          final ranges = <int>[for (var i = 0; i < total; i += rangeSize) i];
+          final end = (rangeStart + rangeSize).clamp(0, total);
+
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: 82.h),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.h),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 12.w,
+                        height: 0.5.h,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    if (!isVip) ...[
+                      _vipBanner(ctx),
+                      SizedBox(height: 2.h),
+                    ],
+                    Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: SizedBox(
+                            width: 12.w,
+                            height: 16.w,
+                            child: TileImage(
+                              imageUrl: widget.series.posterUrl,
+                              fallbackIcon: Icons.movie_rounded,
+                              isDark: true,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 3.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(widget.series.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10.5.sp,
+                                      fontWeight: FontWeight.w600)),
+                              SizedBox(height: 0.4.h),
+                              Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerTotalEpisodes(total),
+                                  style: TextStyle(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.6),
+                                      fontSize: 9.5.sp)),
+                            ],
+                          ),
+                        ),
+                        SizedBox(width: 4.w),
+                        _myListButton(_inMyList, () async {
+                          // Was a sheet-local `false` before: the button
+                          // always claimed "not in list", so the first tap
+                          // re-added (and could never remove). State now
+                          // comes from the server via _loadMyListState.
+                          final add = !_inMyList;
+                          setState(() => _inMyList = add);
+                          setSheet(() {});
+                          final result = (await DramaService.instance
+                                  .toggleFavorite(widget.series.id, add))
+                              .valueOrNull;
+                          if (!mounted) return;
+                          // toggleFavorite returns the resulting state on
+                          // success and null on failure, so a failed REMOVE
+                          // is caught too (it used to show the "Removed"
+                          // success toast and then resurrect). Roll back to
+                          // the pre-tap state on either path.
+                          if (result == null) {
+                            setState(() => _inMyList = !add);
+                            setSheet(() {});
+                            showTopToastError(
+                                context, (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailMyListUpdateFailed);
+                            return;
+                          }
+                          ref.invalidate(myListProvider);
+                          showTopToastSuccess(
+                              context,
+                              add
+                                  ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailAddedToMyList
+                                  : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).detailRemovedFromMyList);
+                        }),
+                      ],
+                    ),
+                    SizedBox(height: 2.h),
+                    if (ranges.length > 1) ...[
+                      SizedBox(
+                        height: 3.5.h,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: ranges.length,
+                          separatorBuilder: (_, __) => SizedBox(width: 3.w),
+                          itemBuilder: (_, i) {
+                            final start = ranges[i];
+                            final rEnd = (start + rangeSize).clamp(0, total);
+                            final active = start == rangeStart;
+                            return GestureDetector(
+                              onTap: () => setSheet(() => rangeStart = start),
+                              child: Container(
+                                alignment: Alignment.center,
+                                padding:
+                                    EdgeInsets.symmetric(horizontal: 3.5.w),
+                                child: Text(
+                                  '${start + 1}-$rEnd',
+                                  style: TextStyle(
+                                    color: active
+                                        ? _wc(AppTheme.rose, AppTheme.accentBlue)
+                                        : Colors.white.withValues(alpha: 0.6),
+                                    fontSize: 11.sp,
+                                    fontWeight: active
+                                        ? FontWeight.w800
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      SizedBox(height: 1.5.h),
+                    ],
+                    Flexible(
+                      child: GridView.builder(
+                        shrinkWrap: true,
+                        // Cells were 42.4 square at 320 (six fixed columns),
+                        // under the 48dp touch minimum. A max extent of 58
+                        // gives 52.8 at 320 and 49.1 at 412, so every cell
+                        // clears 48 while the numeral keeps its size.
+                        gridDelegate:
+                            const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 58,
+                          childAspectRatio: 1,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                        ),
+                        itemCount: end - rangeStart,
+                        itemBuilder: (_, i) {
+                          final gi = rangeStart + i;
+                          final ep = _episodes[gi];
+                          return _PlayerEpisodeTile(
+                            episode: ep,
+                            isCurrent: gi == _index,
+                            watched: _completedEpisodeIds.contains(ep.id),
+                            onTap: () => _playAt(gi),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        });
+      },
+    );
+  }
+
+  Widget _vipBanner(BuildContext ctx) {
+    return GestureDetector(
+      onTap: () async {
+        Navigator.of(ctx).maybePop();
+        final nowVip = await DramaEntitlementService.instance
+            .presentPaywall(context, trigger: 'episodes_sheet');
+        if (nowVip) _load(seekTo: _controller?.value.position);
+      },
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.6.h),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          gradient: const LinearGradient(
+            colors: [AppTheme.goldPale, AppTheme.amberStrong],
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerActivateVipBanner,
+                style: TextStyle(
+                  color: const Color(0xFF5A3D00),
+                  fontSize: 10.5.sp,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 0.7.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFF7A5200),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerActivate,
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w800)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _myListButton(bool inList, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.9.h),
+        decoration: BoxDecoration(
+          color: inList
+              ? Colors.white.withValues(alpha: 0.12)
+              : _wc(AppTheme.rose, AppTheme.accentBlue),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(inList ? Icons.check_rounded : Icons.add_rounded,
+                color: Colors.white, size: 16),
+            SizedBox(width: 1.w),
+            Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).tabMyList,
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10.sp,
+                    fontWeight: FontWeight.w800)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _fmt(Duration d) {
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+}
+
+/// Episode grid tile for the player's episode sheet: current episode gets an
+/// accent background + equalizer icon, watched episodes a checkmark, locked
+/// episodes a lock badge with their coin cost.
+class _PlayerEpisodeTile extends StatelessWidget {
+  const _PlayerEpisodeTile({
+    required this.episode,
+    required this.isCurrent,
+    required this.watched,
+    this.onTap,
+  });
+
+  final EpisodeModel episode;
+  final bool isCurrent;
+  final bool watched;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final locked = episode.isLocked;
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        decoration: BoxDecoration(
+          color: isCurrent
+              ? AppTheme.accentBlue.withValues(alpha: 0.9)
+              : AppTheme.cardDarkBlue,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isCurrent
+                ? AppTheme.accentBlue
+                : Colors.white.withValues(alpha: 0.08),
+          ),
+        ),
+        child: Stack(
+          children: [
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${episode.episodeNumber}',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (locked && episode.coinCost > 0)
+                    Text(
+                      '${episode.coinCost}',
+                      style: const TextStyle(
+                          color: AppTheme.amber, fontSize: 8),
+                    ),
+                ],
+              ),
+            ),
+            if (isCurrent)
+              const Positioned(
+                top: 3,
+                right: 3,
+                child: Icon(Icons.equalizer_rounded,
+                    size: 12, color: Colors.white),
+              )
+            else if (watched)
+              const Positioned(
+                top: 3,
+                right: 3,
+                child: Icon(Icons.check_circle_rounded,
+                    size: 12, color: Colors.greenAccent),
+              ),
+            if (locked)
+              Positioned(
+                top: 3,
+                left: 3,
+                child: Icon(
+                  episode.isVipOnly
+                      ? Icons.workspace_premium_rounded
+                      : Icons.lock_rounded,
+                  size: 12,
+                  color: episode.isVipOnly
+                      ? AppTheme.amber
+                      : Colors.white.withValues(alpha: 0.6),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PosterBackdrop extends StatelessWidget {
+  const _PosterBackdrop({required this.url});
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    if (url == null || url!.isEmpty) {
+      return const ColoredBox(color: Colors.black);
+    }
+    // Decode at screen width, not at the poster's own resolution: this is the
+    // player's first frame, painted while the route is still animating in.
+    final decodeWidth =
+        (MediaQuery.sizeOf(context).width * 1.5).round().clamp(360, 1080);
+    if (url!.startsWith('asset:')) {
+      return Image.asset(url!.substring(6),
+          fit: BoxFit.cover,
+          cacheWidth: decodeWidth,
+          errorBuilder: (_, __, ___) => const ColoredBox(color: Colors.black));
+    }
+    return Image.network(url!,
+        fit: BoxFit.cover,
+        cacheWidth: decodeWidth,
+        errorBuilder: (_, __, ___) => const ColoredBox(color: Colors.black));
+  }
+}
+
+class _LangRow extends StatelessWidget {
+  const _LangRow({
+    required this.label,
+    required this.flag,
+    required this.selected,
+    this.onTap,
+  });
+
+  final String label;
+  final String flag;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        margin: EdgeInsets.only(bottom: 1.h),
+        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppTheme.accentBlue.withValues(alpha: 0.18)
+              : Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(12),
+          border: selected
+              ? Border.all(color: AppTheme.accentBlue, width: 1.2)
+              : null,
+        ),
+        child: Row(
+          children: [
+            if (flag.isNotEmpty) ...[
+              Text(flag, style: const TextStyle(fontSize: 20)),
+              SizedBox(width: 3.w),
+            ],
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 11.5.sp,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                ),
+              ),
+            ),
+            if (selected)
+              Icon(Icons.check_circle_rounded,
+                  color: AppTheme.accentBlue, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The player's load-error overlay (SIM-A F3). Two states:
+///  - generic failure: "Couldn't load this episode" + Retry;
+///  - [needsSignIn]: the playback endpoint answered 401/UNAUTHORIZED, so
+///    retrying cannot help — the overlay prompts "Sign in to watch" and
+///    the primary action routes to /login (wired by the screen).
+/// Stateless and callback-driven so both states are widget-testable.
+class PlaybackErrorOverlay extends StatelessWidget {
+  const PlaybackErrorOverlay({
+    super.key,
+    required this.needsSignIn,
+    required this.onRetry,
+    required this.onSignIn,
+    required this.onBack,
+    this.title,
+    this.message,
+  });
+
+  final bool needsSignIn;
+  final VoidCallback onRetry;
+  final VoidCallback onSignIn;
+  final VoidCallback onBack;
+
+  /// F2: optional copy overrides (mid-playback stream failure). Null
+  /// keeps the original load-failure / sign-in copy verbatim.
+  final String? title;
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    return Container(
+      color: Colors.black.withValues(alpha: 0.7),
+      alignment: Alignment.center,
+      padding: EdgeInsets.symmetric(horizontal: 8.w),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            needsSignIn ? Icons.lock_rounded : Icons.cloud_off_rounded,
+            color: Colors.white,
+            size: 56,
+          ),
+          SizedBox(height: 2.h),
+          Text(
+            title ??
+                (needsSignIn ? l10n.playerSignInToWatch : l10n.playerLoadFailed),
+            style: TextStyle(
+                color: Colors.white,
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w800),
+          ),
+          SizedBox(height: 1.h),
+          Text(
+            message ??
+                (needsSignIn
+                    ? l10n.playerSignInBody
+                    : l10n.playerConnectionBody),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white70, fontSize: 10.5.sp),
+          ),
+          SizedBox(height: 3.h),
+          FilledButton(
+            key: ValueKey(needsSignIn ? 'player-signin-cta' : 'player-retry'),
+            onPressed: needsSignIn ? onSignIn : onRetry,
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.black87,
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 1.5.h),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30)),
+            ),
+            child: Text(needsSignIn ? l10n.settingsProfileSignIn : l10n.retry,
+                style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w800)),
+          ),
+          SizedBox(height: 2.h),
+          TextButton(
+            onPressed: onBack,
+            child: Text(l10n.backLabel, style: const TextStyle(color: Colors.white70)),
+          ),
+        ],
+      ),
+    );
+  }
+}
