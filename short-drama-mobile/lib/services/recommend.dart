@@ -1,0 +1,70 @@
+import '../core/genre_names.dart';
+import '../core/zt.dart';
+/// Local recommendations and spoiler-free recap. Pure, no network.
+
+/// The genre each character likes (matches the demo genres).
+final kCharacterGenre = {
+  'huoling': 'Revenge',
+  'blaze': 'Revenge',
+  'shenyue': 'Romance',
+  'luna': 'Romance',
+  'fengyu': 'Fantasy',
+  'viper': 'Fantasy',
+  'xuelian': 'Suspense',
+  'frost': 'Suspense',
+  'jinlei': 'CEO / Billionaire',
+  'thunder': 'CEO / Billionaire',
+};
+
+final ZhNames kCharacterCn = ZhNames();
+
+/// Emotion words per genre (no plot, so no spoilers).
+final kGenreEmotion = {
+  'Romance': zt(genreMoodZh['Romance']!, 'Heartbeat'),
+  'Revenge': zt(genreMoodZh['Revenge']!, 'Fierce'),
+  'CEO / Billionaire': zt(genreMoodZh['CEO / Billionaire']!, 'Bold'),
+  'Urban': zt(genreMoodZh['Urban']!, 'Everyday'),
+  'Fantasy': zt(genreMoodZh['Fantasy']!, 'Magical'),
+  'Suspense': zt(genreMoodZh['Suspense']!, 'Tense'),
+  'Kids / Family': zt(genreMoodZh['Kids / Family']!, 'Warm'),
+  'Werewolf': zt(genreMoodZh['Werewolf']!, 'Mysterious'),
+};
+
+class RecItem {
+  const RecItem(this.id, this.genre);
+  final String id;
+  final String? genre;
+}
+
+/// First series of the character's genre that is not already finished; else
+/// the first unfinished one; else null. [day] rotates among matches so the
+/// pick changes daily.
+String? recommendFor(String charId, List<RecItem> all, Set<String> finished, {DateTime? day}) {
+  final open = all.where((s) => !finished.contains(s.id)).toList();
+  if (open.isEmpty) return null;
+  final g = kCharacterGenre[charId];
+  final match = open.where((s) => s.genre == g).toList();
+  final pool = match.isNotEmpty ? match : open;
+  final d = day ?? DateTime.now();
+  return pool[(d.day + d.month) % pool.length].id;
+}
+
+/// Spoiler-free recap: emotion words with counts from finished series' genres.
+List<(String, int)> recapEmotions(List<RecItem> all, Set<String> finished) {
+  final count = <String, int>{};
+  for (final s in all) {
+    if (!finished.contains(s.id)) continue;
+    final e = kGenreEmotion[s.genre];
+    if (e == null) continue;
+    count[e] = (count[e] ?? 0) + 1;
+  }
+  final out = count.entries.map((e) => (e.key, e.value)).toList();
+  out.sort((a, b) => b.$2.compareTo(a.$2));
+  return out;
+}
+
+String recapLine(List<(String, int)> emotions, int seals) {
+  if (seals == 0) return zt('还没有印章。看完一部剧，这里会记下你的心情。', 'No stamps yet. Finish a drama and your mood is recorded here.');
+  final top = emotions.isEmpty ? '' : emotions.first.$1;
+  return zt('你已集齐 $seals 枚印章${top.isEmpty ? '' : '，最多的心情是「$top」'}。', 'You have $seals stamps${top.isEmpty ? '' : ', most often feeling "$top"'}.');
+}
