@@ -67,7 +67,9 @@ void main() {
           'title=${title.left.toStringAsFixed(1)},${title.top.toStringAsFixed(1)} '
           '${title.width.toStringAsFixed(1)}x${title.height.toStringAsFixed(1)} '
           'scaler=${scaler.scale(10).toStringAsFixed(1)}/10 '
-          'titleFont=${DefaultTextStyle.of(ctx).style.fontSize}');
+          'titleFont=${DefaultTextStyle.of(ctx).style.fontSize} '
+          'defaultFamily=${DefaultTextStyle.of(ctx).style.fontFamily} '
+          'defaultFallback=${DefaultTextStyle.of(ctx).style.fontFamilyFallback}');
     });
   }
 }

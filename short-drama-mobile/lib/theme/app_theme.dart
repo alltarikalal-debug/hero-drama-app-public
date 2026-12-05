@@ -440,7 +440,10 @@ class AppTheme {
       ),
 
       // Typography system using Inter font family
-      textTheme: _buildTextTheme(),
+      // google_fonts builds each style with its own family and a fallback list
+      // of just that family, which drops the CJK names the app declares. A
+      // device's system fallback hides it; a render shows it as notdef bars.
+      textTheme: _buildTextTheme().apply(fontFamilyFallback: AppType.fallback),
       fontFamily: AppType.bodyFamily,
       fontFamilyFallback: AppType.fallback,
 
@@ -872,7 +875,8 @@ class AppTheme {
       ),
 
       // Typography
-      textTheme: _buildTextTheme(isLight: true),
+      textTheme:
+          _buildTextTheme(isLight: true).apply(fontFamilyFallback: AppType.fallback),
       fontFamily: AppType.bodyFamily,
       fontFamilyFallback: AppType.fallback,
 
