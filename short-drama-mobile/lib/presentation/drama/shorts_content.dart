@@ -596,7 +596,7 @@ class ShortFeedCard extends StatelessWidget {
                 // The label needs a width of its own: unconstrained it takes
                 // whatever the word is ("No likes" is twice the width of "0")
                 // and squeezes the caption next to it.
-                width: 15.w,
+                width: 18.w,
                 child: Text(
                   // A bare "0" under the heart read as a broken counter; the
                   // count now says what it counts.
