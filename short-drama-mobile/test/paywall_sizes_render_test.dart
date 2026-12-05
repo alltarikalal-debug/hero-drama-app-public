@@ -155,6 +155,8 @@ void main() {
     for (var i = 0; i < 6; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
+    // First paint of the real tree, thrown away: the face resolves on first use.
+    await run(t, w: 320, h: 640, inset: 24, tag: 'warm');
     await run(t, w: 320, h: 640, inset: 24, tag: '320x640');
     await run(t, w: 412, h: 640, inset: 24, tag: '412x640');
     await run(t, w: 320, h: 568, inset: 24, tag: '320x568');

@@ -468,21 +468,27 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
     required VoidCallback onTap,
     double size = 38,
   }) {
-    return SizedBox(
-      width: _kTap,
-      height: _kTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         onTap: onTap,
-        child: Center(
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              color: _chromeButtonBg,
-              shape: BoxShape.circle,
+        customBorder: const CircleBorder(),
+        // The splash covers the whole 48 box; the painted circle stays [size].
+        splashColor: Colors.white.withValues(alpha: 0.16),
+        highlightColor: Colors.white.withValues(alpha: 0.08),
+        child: SizedBox(
+          width: _kTap,
+          height: _kTap,
+          child: Center(
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                color: _chromeButtonBg,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: Colors.white, size: size * 0.47),
             ),
-            child: Icon(icon, color: Colors.white, size: size * 0.47),
           ),
         ),
       ),
