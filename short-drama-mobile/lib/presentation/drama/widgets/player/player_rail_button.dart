@@ -50,6 +50,24 @@ class PlayerRailButton extends StatelessWidget {
     // label's own scaler is clamped at 1.3 while the icon keeps scaling with
     // the system, so the name stays legible and the rail keeps its width.
     final scaler = MediaQuery.textScalerOf(context);
+    final largeText = scaler.scale(1.0) > 1.3;
+    final labelText = MediaQuery(
+      data: MediaQuery.of(context).copyWith(
+        textScaler: TextScaler.linear(scaler.scale(1.0).clamp(1.0, 1.3)),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        // 9 px was fixed and unreadable on a 412 phone as well as a 320 one.
+        // Two steps, 11 at 320 and 12 from 412 up.
+        style: TextStyle(
+          color: color,
+          fontSize: MediaQuery.sizeOf(context).width >= 412 ? 12.0 : 11.0,
+        ),
+      ),
+    );
     return Semantics(
       label: label,
       button: true,
@@ -79,37 +97,22 @@ class PlayerRailButton extends StatelessWidget {
             SizedBox(height: 0.5.h),
             // The gutter grows with the label up to 96dp and stops: past
             // that the label ellipsises instead of reaching across the
-            // picture. The scrim is what makes a label readable over video,
-            // and it is only there while the rail itself is up.
+            // picture. Above 1.3 the label sits over video at 14.3sp, so it
+            // gets a soft scrim; at normal text it reads bare, which is the
+            // look every episode already has.
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: kRailLabelGutter),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                child: MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                    textScaler:
-                        TextScaler.linear(scaler.scale(1.0).clamp(1.0, 1.3)),
-                  ),
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                    // 9 px was fixed and unreadable on a 412 phone as well as
-                    // a 320 one. Two steps, 11 at 320 and 12 from 412 up.
-                    style: TextStyle(
-                      color: color,
-                      fontSize: MediaQuery.sizeOf(context).width >= 412
-                          ? 12.0
-                          : 11.0,
-                    ),
-                  ),
-                ),
-              ),
+              child: largeText
+                  ? Container(
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      child: labelText,
+                    )
+                  : labelText,
             ),
           ],
         ),

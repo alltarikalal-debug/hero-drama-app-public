@@ -68,6 +68,31 @@ void main() {
                 color: Colors.black,
                 child: Stack(
                 children: [
+                  // A bright frame behind the rail so the scrim has something
+                  // to work against. Painted, not decoded: an image asset is
+                  // async and paints nothing in a pumped frame.
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFFFFF6DC), Color(0xFFFFC46B)],
+                        ),
+                      ),
+                      child: Align(
+                        alignment: const Alignment(0.6, -0.2),
+                        child: Container(
+                          width: 220,
+                          height: 220,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFFFDF5),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                   Positioned(
                     right: 3.w,
                     bottom: 14.h,
