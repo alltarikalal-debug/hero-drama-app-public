@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import '../../core/app_export.dart';
 import '../../services/character/character_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../../theme/typography.dart';
 import '../../services/haptics_service.dart';
 import '../../services/missions/mission_board.dart';
 import '../../services/missions/mission_catalog.dart';
@@ -555,8 +556,15 @@ class _MissionTile extends StatelessWidget {
                     ),
                     child: Text(
                       l10n.rewardClaim,
+                      // The claim label is two Chinese characters under zh.
+                      // A bare TextStyle here names no fallback, so the label
+                      // was painted by whatever face the platform happened to
+                      // pick; naming the app's own fallback list makes the
+                      // glyphs a property of the app, not of the device.
                       style: TextStyle(
-                          fontSize: 9.sp, fontWeight: FontWeight.w800),
+                          fontSize: 9.sp,
+                          fontWeight: FontWeight.w800,
+                          fontFamilyFallback: AppType.fallback),
                     ),
                   ),
                 ),
