@@ -7,7 +7,7 @@ import 'package:drama_now/widgets/music_mute_button.dart';
 import 'package:drama_now/widgets/music_route_observer.dart';
 import 'package:drama_now/presentation/weather/widgets/weather_layer.dart';
 import 'package:drama_now/widgets/ink_transition.dart';
-import 'package:drama_now/widgets/bubble_layer.dart';
+import 'package:drama_now/widgets/poster_bubbles.dart';
 import 'package:drama_now/services/media/weather_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -26,7 +26,6 @@ import 'package:drama_now/services/character/character_service.dart';
 import 'package:drama_now/services/accessory_service.dart';
 import 'package:drama_now/services/media/audio_service.dart';
 import 'core/zt.dart';
-import 'theme/world_theme.dart';
 import 'l10n/app_localizations.dart';
 
 /// QA-only entry point override (`--dart-define=QA_START_ROUTE=/login`): opens
@@ -187,18 +186,11 @@ class MyApp extends StatelessWidget {
                 child: Stack(children: [
                   Positioned.fill(child: AppLockGate(child: child!)),
                   const WeatherLayer(),
-                  // The poster bubbles are part of the Worlds layer: Classic
-                  // gets none of it.
-                  Builder(builder: (ctx) {
-                    final chars = ctx.watch<CharacterService>();
-                    final ch = chars.isClassic ? null : chars.current;
-                    // Worlds mode: the app takes the character's colour and
-                    // Classic stays neutral.
-                    WorldTheme.set(ch?.id, ch?.accent);
-                    return chars.isClassic
-                        ? const SizedBox.shrink()
-                        : const BubbleLayer();
-                  }),
+                  // The poster bubbles are mounted for every viewer: the
+                  // layer reads the catalogue, not the character. The world
+                  // colour still follows the character, and Classic keeps the
+                  // neutral palette (see PosterBubbles).
+                  const PosterBubbles(),
                   const CoinBubbleLayer(),
                   const MusicMuteButton(),
                 ]),
