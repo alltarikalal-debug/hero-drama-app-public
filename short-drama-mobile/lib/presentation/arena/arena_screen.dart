@@ -367,7 +367,10 @@ class _ArenaScreenState extends State<ArenaScreen>
                   Padding(
                     padding: EdgeInsets.fromLTRB(4, 10, 4, 2),
                     child: SizedBox(
-                      height: 38,
+                      // 48, not 38: the label was 20dp tall inside a 38dp
+                      // container, so the height was the box's and it sat under
+                      // the 48dp touch target on every width.
+                      height: 48,
                       width: double.infinity,
                       child: FilledButton(
                         key: const ValueKey('arena-enter-lobby'),

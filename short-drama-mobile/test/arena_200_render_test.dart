@@ -108,6 +108,13 @@ void main() {
             '${r.height.toStringAsFixed(1)} at y${r.top.toStringAsFixed(1)}..'
             '${r.bottom.toStringAsFixed(1)} in viewport $h');
       }
+      final enter = find.byKey(const ValueKey('arena-enter-lobby'));
+      if (enter.evaluate().isNotEmpty) {
+        final r = t.getRect(enter);
+        print('ARENA $tag enter ${r.width.toStringAsFixed(1)}x'
+            '${r.height.toStringAsFixed(1)} at ${r.left.toStringAsFixed(1)},'
+            '${r.top.toStringAsFixed(1)}');
+      }
       print('ARENA $tag exception=${t.takeException()}');
       await _shot(t, k, '/tmp/arena_${tag}.png');
       // The hub is a scroll view: what sits below the fold is not laid out
@@ -120,7 +127,12 @@ void main() {
         await t.drag(sc, const Offset(0, -700));
         await t.pump(const Duration(milliseconds: 120));
         await t.drag(sc, const Offset(0, -700));
-        await t.pump(const Duration(milliseconds: 400));
+        // The rows and cards reveal on a stagger of up to ~1.5s. Pumping less
+        // than that photographs them at opacity 0 and the frame reads as an
+        // empty screen, which is a harness artifact, not a defect.
+        for (var i = 0; i < 8; i++) {
+          await t.pump(const Duration(milliseconds: 250));
+        }
         final c2 = find.byKey(const ValueKey('arena-match-watch'));
         if (c2.evaluate().isNotEmpty) {
           final r = t.getRect(c2.first);
