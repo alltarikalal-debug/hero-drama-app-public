@@ -343,6 +343,12 @@ void main() {
     });
   }
 
+  // TODO(item 2): this frame does not prove what it looks like it proves.
+  // The chips still read "Romance / Revenge / Kids" because ZT.code is only
+  // set by the app's MaterialApp builder, which this test does not use, and
+  // the "All" chip paints 全部 as two bars, so the CJK fallback is not reaching
+  // that label either. Make the test build the app theme with ZT.code = 'zh'
+  // and a zh locale before it is used as evidence for the genre wiring.
   testWidgets('chips zh 320', (t) async {
     await _size(t, 320);
     await t.pumpWidget(ProviderScope(
