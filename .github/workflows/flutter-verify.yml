@@ -1,0 +1,232 @@
+name: Flutter verify
+# The full Flutter suite, as its own job so a round can be reported as verified
+# without depending on a build. apk.yml also runs the suite, but only when a
+# build is being made; this runs on every push to a wave branch.
+#
+# Runs on the public mirror, not on the private repo: every job on the private
+# repo fails before its first step with a billing annotation ("recent account
+# payments have failed or your spending limit needs to be increased"), so a run
+# there proves nothing. Push the branch to the mirror to get a real result.
+on:
+  workflow_dispatch:
+  push:
+    # Every branch that can carry a change worth verifying. The cap branch went
+    # quiet because it was not listed, and a verify job that only runs on
+    # branches someone remembered is a job that reports nothing.
+    branches: ['main', 'muse/**', 'cap/**', 'release/**', 'wip/**', 'app-*']
+
+concurrency:
+  group: flutter-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: analyze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Pub get and analyze
+        working-directory: short-drama-mobile
+        run: |
+          flutter pub get
+          flutter analyze
+
+  suite:
+    name: full suite (shard ${{ matrix.shard }} of 2)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # flutter test --shard-index is 0-based
+        shard: [0, 1]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Pub get
+        working-directory: short-drama-mobile
+        run: flutter pub get
+      - name: Test
+        working-directory: short-drama-mobile
+        run: |
+          set -o pipefail
+          flutter test --total-shards 2 --shard-index ${{ matrix.shard }} --reporter expanded 2>&1 | tee /tmp/suite.log
+      - name: Name the failing tests
+        if: failure()
+        # The names used to go only to $GITHUB_STEP_SUMMARY, which the API does
+        # not expose and the log endpoint does not carry, so a red shard told
+        # the reader nothing. The same names now go to stdout, which is in the
+        # job log, and a missing log is said out loud instead of printing an
+        # empty list.
+        run: |
+          LOG=/tmp/suite.log
+          if [ ! -s "$LOG" ]; then
+            echo "::error::full suite shard ${{ matrix.shard }} of 2 failed and there is no log at $LOG - the Test step died before it wrote one, so there are no test names to read. The Test step above is the evidence."
+            exit 1
+          fi
+          LAST=$(tail -1 "$LOG")
+          NAMES=$(grep -E '\+[0-9]+ -[0-9]+: ' "$LOG" | tail -20 || true)
+          DETAIL=$(grep -E '\[E\]|Expected:|Actual:|Test failed' "$LOG" | tail -40 || true)
+          {
+            echo "### Full suite, shard ${{ matrix.shard }} of 2: FAIL"
+            echo
+            echo "Last line: \`$LAST\`"
+            echo
+            echo 'Failing tests:'
+            echo '```'
+            printf '%s\n' "$NAMES"
+            printf '%s\n' "$DETAIL"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::full suite shard ${{ matrix.shard }} of 2 FAILED. Last line: $LAST"
+          echo '----- failing tests -----'
+          printf '%s\n' "$NAMES"
+          echo '----- assertions -----'
+          printf '%s\n' "$DETAIL"
+          echo '-------------------------'
+          exit 1
+      - name: Summary on success
+        if: success()
+        run: |
+          {
+            echo "### Full suite, shard ${{ matrix.shard }} of 2: PASS"
+            echo '```'
+            tail -1 /tmp/suite.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  survey:
+    name: 200% text survey (four sizes)
+    # A gate, not a report. Any screen that overflows at 200% text fails this
+    # job, and the synthetic fixture is asserted on every run, so an instrument
+    # that stops seeing overflows fails instead of passing quietly.
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Pub get
+        working-directory: short-drama-mobile
+        run: flutter pub get
+      - name: Every screen at 200% text, 320x568, 320x640, 360x640, 412x915
+        working-directory: short-drama-mobile
+        run: flutter test test/text_scale_survey_test.dart --reporter expanded
+
+  # One job per integration test file, each with its own runner and its own
+  # emulator, and one automatic retry. On b46d04c and again on 961a6017 this
+  # job died with the emulator gone ("could not connect to TCP port 5554") in
+  # the middle of the second file, which cost the whole run and named nothing.
+  # Split this way a dead runner costs one file, the retry gets a fresh
+  # emulator, and the diagnostics say whether it was memory, disk or time.
+  integration:
+    name: "integration_test: ${{ matrix.file }}"
+    # A job with no bound sits inside android-emulator-runner until the
+    # repository default, which is how a 41-second test failure became a
+    # 30-minute wait that reported nothing.
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        file: [app_boot_test, onboarding_flow_test]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Pub get
+        working-directory: short-drama-mobile
+        run: flutter pub get
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # Assertions are on the widget tree, so a headless emulator is enough.
+      # This job does not capture frames.
+      #
+      # Two faults made this step green on every branch while it ran nothing.
+      # The runner executes each script line in its own shell, so a cd on the
+      # line above the test was lost and flutter ran from the repo root; and a
+      # pipeline's exit status is tee's, so the failure never reached the step.
+      # One line, no tee, and the test's own status is the step's status.
+      - name: Run ${{ matrix.file }} (attempt 1)
+        id: attempt1
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            cd short-drama-mobile && { flutter test integration_test/${{ matrix.file }}.dart --reporter expanded > /tmp/it-${{ matrix.file }}.log 2>&1; rc=$?; cat /tmp/it-${{ matrix.file }}.log; exit $rc; }
+      - name: Run ${{ matrix.file }} (attempt 2, fresh emulator)
+        id: attempt2
+        if: steps.attempt1.outcome == 'failure'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            cd short-drama-mobile && { flutter test integration_test/${{ matrix.file }}.dart --reporter expanded > /tmp/it-${{ matrix.file }}-retry.log 2>&1; rc=$?; cat /tmp/it-${{ matrix.file }}-retry.log; exit $rc; }
+      - name: Diagnostics for a dead or slow emulator
+        if: failure()
+        run: |
+          {
+            echo "### ${{ matrix.file }}: diagnostics"
+            echo
+            echo '```'
+            echo "--- free -m ---"; free -m || true
+            echo "--- df -h ---"; df -h || true
+            echo "--- uptime ---"; uptime || true
+            echo "--- adb devices ---"; adb devices || true
+            echo "--- emulator log tail ---"
+            for f in ~/.android/avd/*.avd/*.log /tmp/android-*/emulator*.log; do
+              [ -f "$f" ] && { echo "== $f"; tail -80 "$f"; }
+            done
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          free -m || true; df -h || true; uptime || true
+      - name: Upload the emulator's own log and the test log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: integration-${{ matrix.file }}
+          path: |
+            /tmp/it-${{ matrix.file }}.log
+            /tmp/it-${{ matrix.file }}-retry.log
+            /tmp/android-*/emulator*.log
+          if-no-files-found: warn
+      - name: Name the failing assertions
+        if: failure()
+        run: |
+          LOG=/tmp/it-${{ matrix.file }}.log
+          [ -s "$LOG" ] || LOG=/tmp/it-${{ matrix.file }}-retry.log
+          if [ ! -s "$LOG" ]; then
+            echo "::error::${{ matrix.file }} failed and there is no log at /tmp/it-${{ matrix.file }}.log - the step died before it wrote one (check the diagnostics step: memory, disk, uptime, emulator log), so there are no assertion names to read."
+            exit 1
+          fi
+          LAST=$(tail -1 "$LOG")
+          DETAIL=$(grep -E '\[E\]|Expected:|Actual:|Test failed|EXCEPTION' "$LOG" | tail -40 || true)
+          {
+            echo '### integration_test ${{ matrix.file }}: FAIL'
+            echo
+            echo "Last line: \`$LAST\`"
+            echo '```'
+            printf '%s\n' "$DETAIL"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::${{ matrix.file }} FAILED. Last line: $LAST"
+          echo '----- assertions -----'
+          printf '%s\n' "$DETAIL"
+          echo '----------------------'
+          exit 1

@@ -1,0 +1,56 @@
+# Acceptance scenario 2 - Profile, Settings and the login screen.
+# Items: 2 (support address is real), 4 (no CTA leads to a paywall that cannot
+# load), 8 (no notification toggle that cannot deliver), 9 (a wrong password
+# must not sign in).
+# Assumes scenario 1 has already run, so the app is on Home with a guest session.
+#
+# Some labels here are provisional: the Profile tab and the Settings entry are
+# icon controls whose accessibility label is not fixed in the ARB. If a tap step
+# fails, the report prints the labels that were actually on screen; correct this
+# file from that list. That is expected once, not a defect in the app.
+
+launch
+settle Home|Playlist|Search 90
+tap Profile|Me|My|Account|Mine
+settle Settings|Preferences 45
+expect Settings
+shot 01-profile
+
+# Item 4. With no store products wired, no upgrade entry point may be offered.
+expect_absent Go Pro
+expect_absent Upgrade
+
+# Item 8. A push toggle that cannot deliver must be gone.
+expect_absent Push Notifications
+
+tap Settings|Preferences
+settle Contact us|Support|Help 45
+expect Contact us|Support|Help
+shot 02-settings
+
+# Item 2. The support address must not be the placeholder.
+tap Contact us|Support|Help
+sleep 3
+expect_absent domain.com
+shot 03-contact
+
+keyevent KEYCODE_BACK
+sleep 2
+keyevent KEYCODE_BACK
+sleep 2
+
+# Item 9. Sign-in must reject a wrong password instead of accepting anything.
+settle Profile|Me|My|Account|Mine 30
+tap Sign in|Sign In
+settle Password|Email 45
+expect Password|Email
+shot 04-login
+tap Email
+type acceptance.test@example.invalid
+tap Password
+type not-the-password
+tap Sign In
+sleep 6
+expect Password|Sign in failed
+expect_absent Playlist
+shot 05-login-rejected
