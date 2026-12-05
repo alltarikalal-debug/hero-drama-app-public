@@ -3572,9 +3572,13 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                     Flexible(
                       child: GridView.builder(
                         shrinkWrap: true,
+                        // Cells were 42.4 square at 320 (six fixed columns),
+                        // under the 48dp touch minimum. A max extent of 58
+                        // gives 52.8 at 320 and 49.1 at 412, so every cell
+                        // clears 48 while the numeral keeps its size.
                         gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 6,
+                            const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 58,
                           childAspectRatio: 1,
                           mainAxisSpacing: 8,
                           crossAxisSpacing: 8,
