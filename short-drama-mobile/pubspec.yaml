@@ -1,7 +1,7 @@
 name: drama_now
 description: "HERO DRAMA — short drama streaming app."
 publish_to: none
-version: 1.1.9+34
+version: 1.1.10+36
 
 environment:
   sdk: ^3.6.0
