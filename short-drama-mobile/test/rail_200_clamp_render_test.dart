@@ -49,11 +49,20 @@ void main() {
         ),
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
+          // The rail's label names no family, so it inherits the theme's; the
+          // test environment has no platform font to fall back to.
+          theme: ThemeData(
+            useMaterial3: true,
+            fontFamily: 'Inter',
+            fontFamilyFallback: const ['Noto Sans SC'],
+          ),
           home: Scaffold(
             backgroundColor: Colors.black,
             body: RepaintBoundary(
               key: k,
-              child: Stack(
+              child: Container(
+                color: Colors.black,
+                child: Stack(
                 children: [
                   Positioned(
                     right: 3.w,
@@ -75,6 +84,7 @@ void main() {
                     ),
                   ),
                 ],
+                ),
               ),
             ),
           ),
