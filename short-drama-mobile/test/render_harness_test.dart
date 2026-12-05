@@ -86,6 +86,21 @@ const _brightPoster = DecoratedBox(
 
 // ------------------------------------------------------------------- surface
 
+/// The same surface as [_app], with the system font at 200%.
+Widget _scaled(Widget child) => ProviderScope(
+      child: Sizer(
+        builder: (_, __, ___) => MaterialApp(
+          theme: _theme(),
+          builder: (context, c) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2.0)),
+            child: c!,
+          ),
+          home: Scaffold(body: child),
+        ),
+      ),
+    );
+
 Widget _app(Widget child, {required Alignment align, Widget? background}) {
   return Sizer(
     builder: (_, __, ___) => MaterialApp(
@@ -229,6 +244,22 @@ void main() {
       await _size(t, w);
       await t.pumpWidget(
           ProviderScope(child: _screen(const SnakeScreen(seed: 7))));
+      for (final e in find.byType(Text).evaluate()) {
+        final tw = e.widget as Text;
+        final r = t.getRect(find.byElementPredicate((x) => x == e));
+        // ignore: avoid_print
+        print('GTEXT "${tw.data}" ${r.left.toStringAsFixed(0)},'
+            '${r.top.toStringAsFixed(0)} ${r.width.toStringAsFixed(0)}x'
+            '${r.height.toStringAsFixed(0)} size=${tw.style?.fontSize}');
+      }
+      for (final e in find
+          .byElementPredicate((x) => x.widget.runtimeType.toString() == '_Joystick')
+          .evaluate()) {
+        final r = t.getRect(find.byElementPredicate((x) => x == e));
+        // ignore: avoid_print
+        print('GJOY ${r.left.toStringAsFixed(0)},${r.top.toStringAsFixed(0)} '
+            '${r.width.toStringAsFixed(0)}x${r.height.toStringAsFixed(0)}');
+      }
       await _shot(t, 'snake_$px');
     });
 
@@ -236,6 +267,22 @@ void main() {
       await _size(t, w);
       await t.pumpWidget(
           ProviderScope(child: _screen(const Match3Screen(seed: 7))));
+      for (final e in find.byType(Text).evaluate()) {
+        final tw = e.widget as Text;
+        final r = t.getRect(find.byElementPredicate((x) => x == e));
+        // ignore: avoid_print
+        print('GTEXT "${tw.data}" ${r.left.toStringAsFixed(0)},'
+            '${r.top.toStringAsFixed(0)} ${r.width.toStringAsFixed(0)}x'
+            '${r.height.toStringAsFixed(0)} size=${tw.style?.fontSize}');
+      }
+      for (final e in find
+          .byElementPredicate((x) => x.widget.runtimeType.toString() == '_Joystick')
+          .evaluate()) {
+        final r = t.getRect(find.byElementPredicate((x) => x == e));
+        // ignore: avoid_print
+        print('GJOY ${r.left.toStringAsFixed(0)},${r.top.toStringAsFixed(0)} '
+            '${r.width.toStringAsFixed(0)}x${r.height.toStringAsFixed(0)}');
+      }
       await _shot(t, 'match3_$px');
     });
 
@@ -310,6 +357,57 @@ void main() {
     ));
     await _shot(t, 'cjk_diag');
   });
+
+  // A game board is a fixed-aspect surface with captions around it: the place
+  // a 200% system font is most likely to overflow. Snake and match3 are the
+  // two that carry prose (the start card's legend and the match3 instruction
+  // line), so they are the two that get measured at 200%.
+  for (final w in const [320.0, 800.0]) {
+    final px = w.toInt();
+    testWidgets('snake 200% $px', (t) async {
+      SnakeScreen.animate = false;
+      await _size(t, w);
+      await t.pumpWidget(_scaled(const SnakeScreen(seed: 7)));
+      for (final e in find.byType(Text).evaluate()) {
+        final tw = e.widget as Text;
+        final r = t.getRect(find.byElementPredicate((x) => x == e));
+        // ignore: avoid_print
+        print('GTEXT "${tw.data}" ${r.left.toStringAsFixed(0)},'
+            '${r.top.toStringAsFixed(0)} ${r.width.toStringAsFixed(0)}x'
+            '${r.height.toStringAsFixed(0)} size=${tw.style?.fontSize}');
+      }
+      for (final e in find
+          .byElementPredicate((x) => x.widget.runtimeType.toString() == '_Joystick')
+          .evaluate()) {
+        final r = t.getRect(find.byElementPredicate((x) => x == e));
+        // ignore: avoid_print
+        print('GJOY ${r.left.toStringAsFixed(0)},${r.top.toStringAsFixed(0)} '
+            '${r.width.toStringAsFixed(0)}x${r.height.toStringAsFixed(0)}');
+      }
+      await _shot(t, 'snake200_$px');
+    });
+    testWidgets('match3 200% $px', (t) async {
+      await _size(t, w);
+      await t.pumpWidget(_scaled(const Match3Screen(seed: 7)));
+      for (final e in find.byType(Text).evaluate()) {
+        final tw = e.widget as Text;
+        final r = t.getRect(find.byElementPredicate((x) => x == e));
+        // ignore: avoid_print
+        print('GTEXT "${tw.data}" ${r.left.toStringAsFixed(0)},'
+            '${r.top.toStringAsFixed(0)} ${r.width.toStringAsFixed(0)}x'
+            '${r.height.toStringAsFixed(0)} size=${tw.style?.fontSize}');
+      }
+      for (final e in find
+          .byElementPredicate((x) => x.widget.runtimeType.toString() == '_Joystick')
+          .evaluate()) {
+        final r = t.getRect(find.byElementPredicate((x) => x == e));
+        // ignore: avoid_print
+        print('GJOY ${r.left.toStringAsFixed(0)},${r.top.toStringAsFixed(0)} '
+            '${r.width.toStringAsFixed(0)}x${r.height.toStringAsFixed(0)}');
+      }
+      await _shot(t, 'match3_200_$px');
+    });
+  }
 
   for (final w in const [320.0, 412.0, 800.0]) {
     final px = w.toInt();
