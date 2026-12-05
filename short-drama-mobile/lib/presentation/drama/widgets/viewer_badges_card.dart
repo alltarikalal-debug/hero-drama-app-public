@@ -18,8 +18,18 @@ String _achievementTitle(AppLocalizations l10n, String title) => switch (title) 
 
 /// Viewer level + badges, computed from the viewer's own watch history and
 /// My List. Works offline and with the server (no external accounts).
-class ViewerBadgesCard extends StatelessWidget {
+class ViewerBadgesCard extends StatefulWidget {
   const ViewerBadgesCard({super.key});
+
+  @override
+  State<ViewerBadgesCard> createState() => _ViewerBadgesCardState();
+}
+
+class _ViewerBadgesCardState extends State<ViewerBadgesCard> {
+  /// False until the quiet "+n" line is tapped. The card shows what was earned
+  /// and what comes next; the full list is one tap away, not a wall of locks on
+  /// the first screen of a new account.
+  bool _all = false;
 
   Future<({int eps, int favs, int series, int mins})> _load() async {
     // Badges are decoration computed from whatever is available: a failed
@@ -52,15 +62,63 @@ class ViewerBadgesCard extends StatelessWidget {
         final d = snap.data ?? (eps: 0, favs: 0, series: 0, mins: 0);
         final level = 1 + d.eps ~/ 5;
         final into = d.eps % 5;
-        final badges = <(String, String, bool)>[
-          ('🎬', l10n.badgeFirstEpisode, d.eps >= 1),
-          ('🍿', l10n.badgeBingeWatcher, d.eps >= 10),
-          ('🔥', l10n.badgeMarathoner, d.eps >= 50),
-          ('❤️', l10n.badgeCollector, d.favs >= 5),
-          ('🧭', l10n.badgeExplorer, d.series >= 5),
-          for (final a in watchTimeAchievements(d.mins))
-            (a.$1, _achievementTitle(l10n, a.$2), a.$3),
+        // Each badge carries how far along it is, so the card can lead with the
+        // nearest one instead of listing everything in a fixed order.
+        final badges = <({String emoji, String title, bool earned, double progress})>[
+          (
+            emoji: '🎬',
+            title: l10n.badgeFirstEpisode,
+            earned: d.eps >= 1,
+            progress: (d.eps / 1).clamp(0.0, 1.0)
+          ),
+          (
+            emoji: '🍿',
+            title: l10n.badgeBingeWatcher,
+            earned: d.eps >= 10,
+            progress: (d.eps / 10).clamp(0.0, 1.0)
+          ),
+          (
+            emoji: '🔥',
+            title: l10n.badgeMarathoner,
+            earned: d.eps >= 50,
+            progress: (d.eps / 50).clamp(0.0, 1.0)
+          ),
+          (
+            emoji: '❤️',
+            title: l10n.badgeCollector,
+            earned: d.favs >= 5,
+            progress: (d.favs / 5).clamp(0.0, 1.0)
+          ),
+          (
+            emoji: '🧭',
+            title: l10n.badgeExplorer,
+            earned: d.series >= 5,
+            progress: (d.series / 5).clamp(0.0, 1.0)
+          ),
+          for (final a in kWatchTimeAchievements)
+            (
+              emoji: a.$1,
+              title: _achievementTitle(l10n, a.$2),
+              earned: d.mins >= a.$3,
+              progress: (d.mins / a.$3).clamp(0.0, 1.0)
+            ),
         ];
+        final earned = badges.where((b) => b.earned).toList();
+        final locked = badges.where((b) => !b.earned).toList()
+          ..sort((a, b) => b.progress.compareTo(a.progress));
+        // Nothing earned yet: lead with the two nearest, which is what a new
+        // viewer can actually reach, and leave the rest behind the quiet line.
+        // With progress: what was earned, then the one that comes next.
+        final lead = earned.isEmpty
+            ? locked.take(2).toList()
+            : <({String emoji, String title, bool earned, double progress})>[
+                ...earned,
+                if (locked.isNotEmpty) locked.first,
+              ];
+        final rest = earned.isEmpty
+            ? locked.skip(2).toList()
+            : locked.skip(1).toList();
+        final visible = _all ? [...lead, ...rest] : lead;
         return Container(
           key: const Key('viewer_badges_card'),
           margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
@@ -93,59 +151,101 @@ class ViewerBadgesCard extends StatelessWidget {
                       color: fg.withValues(alpha: 0.55), fontSize: 8.5.sp)),
               SizedBox(height: 1.4.h),
               Wrap(spacing: 2.w, runSpacing: 1.h, children: [
-                for (final b in badges)
-                  Stack(clipBehavior: Clip.none, children: [
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 2.5.w, vertical: 0.7.h),
-                      decoration: BoxDecoration(
-                        color: b.$3
-                            ? const Color(0x33FFC247)
-                            : fg.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                            color: b.$3
-                                ? const Color(0xFFFFC247)
-                                : fg.withValues(alpha: 0.25),
-                            width: b.$3 ? 1.5 : 1),
-                      ),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        if (b.$3)
-                          Text(b.$1, style: TextStyle(fontSize: 9.sp))
-                        else
-                          Icon(Icons.lock_outline_rounded,
-                              size: 14, color: fg.withValues(alpha: 0.55)),
-                        SizedBox(width: 1.5.w),
-                        // The longest badge label overran the card and clipped
-                        // its own text; the pill now shrinks instead.
-                        Flexible(
-                          child: Text(b.$3 ? b.$2 : l10n.badgesLocked(b.$2),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 8.5.sp,
-                                  fontWeight:
-                                      b.$3 ? FontWeight.w700 : FontWeight.w500,
-                                  color: b.$3
-                                      ? fg
-                                      : fg.withValues(alpha: 0.6))),
-                        ),
-                      ]),
-                    ),
-                    // Red seal stamped on every earned badge.
-                    if (b.$3)
-                      const Positioned(
-                        right: -6,
-                        top: -8,
-                        child: RedSeal(),
-                      ),
-                  ]),
+                for (final b in visible)
+                  _badgePill(b, fg, l10n,
+                      earned: b.earned,
+                      next: !b.earned && lead.contains(b)),
               ]),
+              if (rest.isNotEmpty) ...[
+                SizedBox(height: 0.6.h),
+                // One quiet line for everything not shown, and it opens on tap.
+                // A count and a chevron, no words: the app is bilingual and this
+                // needs no new copy in ten locales to say "+7".
+                InkWell(
+                  key: const Key('badges_expand'),
+                  onTap: () => setState(() => _all = !_all),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 0.5.h),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text('+${rest.length}',
+                          style: TextStyle(
+                              color: fg.withValues(alpha: 0.45),
+                              fontSize: 8.5.sp,
+                              fontWeight: FontWeight.w600)),
+                      Icon(
+                          _all
+                              ? Icons.expand_less_rounded
+                              : Icons.expand_more_rounded,
+                          size: 15,
+                          color: fg.withValues(alpha: 0.45)),
+                    ]),
+                  ),
+                ),
+              ],
             ],
           ),
         );
       },
     );
+  }
+
+  /// One badge. Three states, all in the card's existing language: earned (gold
+  /// fill, gold ring, the red seal), next (hollow gold ring, the emoji at full
+  /// size, no seal - an invitation), and locked (quiet fill, a lock, the label
+  /// marked as locked).
+  Widget _badgePill(
+    ({String emoji, String title, bool earned, double progress}) b,
+    Color fg,
+    AppLocalizations l10n, {
+    required bool earned,
+    required bool next,
+  }) {
+    final gold = const Color(0xFFFFC247);
+    return Stack(clipBehavior: Clip.none, children: [
+      Container(
+        padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.7.h),
+        decoration: BoxDecoration(
+          color: earned
+              ? const Color(0x33FFC247)
+              : next
+                  ? gold.withValues(alpha: 0.06)
+                  : fg.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+              color: earned
+                  ? gold
+                  : next
+                      ? gold.withValues(alpha: 0.55)
+                      : fg.withValues(alpha: 0.25),
+              width: earned ? 1.5 : 1),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (earned || next)
+            Text(b.emoji, style: TextStyle(fontSize: 9.sp))
+          else
+            Icon(Icons.lock_outline_rounded,
+                size: 14, color: fg.withValues(alpha: 0.55)),
+          SizedBox(width: 1.5.w),
+          Flexible(
+            child: Text(earned || next ? b.title : l10n.badgesLocked(b.title),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 8.5.sp,
+                    fontWeight:
+                        earned ? FontWeight.w700 : (next ? FontWeight.w600 : FontWeight.w500),
+                    color: earned
+                        ? fg
+                        : next
+                            ? fg.withValues(alpha: 0.85)
+                            : fg.withValues(alpha: 0.6))),
+          ),
+        ]),
+      ),
+      // Red seal stamped on every earned badge.
+      if (earned)
+        const Positioned(right: -6, top: -8, child: RedSeal()),
+    ]);
   }
 }
 
