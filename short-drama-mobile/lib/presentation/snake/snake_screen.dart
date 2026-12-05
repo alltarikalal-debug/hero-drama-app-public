@@ -443,17 +443,35 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
               border: Border.all(color: kSnakeGoldDeep.withValues(alpha: 0.55)),
             ),
             child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(zt('滑动或用摇杆开始', 'Swipe or use the joystick to start'),
+              // Start, not center: a bulleted legend has to share one left
+              // edge, or every line starts somewhere else and the list reads
+              // as text dropped on the board (audit item 28). The title keeps
+              // its own centre by filling the width and centring inside it.
+              child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+              SizedBox(
+                width: double.infinity,
+                child: Text(zt('滑动或用摇杆开始', 'Swipe or use the joystick to start'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+              ),
               const SizedBox(height: 5),
               _legendRow(kSnakePowerColor, zt('金灯笼: 超级龙 10秒, 分数x2, 撞碎石柱', 'Gold: giant dragon 10s, x2 points, smash pillars')),
               _legendRow(kSnakeSlowColor, zt('冰灯笼: 减速', 'Ice: slows the dragon')),
               _legendRow(kSnakeTrapColor, zt('紫灯笼: 陷阱, 更快且方向反转', 'Purple: trap, faster and reversed')),
               const SizedBox(height: 5),
-              Text(l10n.snakeCoinRateLine(HeroConfig.gamePointsPerCoin, HeroConfig.gameDailyCapCoins),
-                  style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
+              // Indented by the bullet + gap so it shares the legend's text
+              // edge instead of hanging 15dp to the left of it.
+              Padding(
+                padding: const EdgeInsets.only(left: 15),
+                child: Text(
+                    l10n.snakeCoinRateLine(HeroConfig.gamePointsPerCoin,
+                        HeroConfig.gameDailyCapCoins),
+                    style:
+                        const TextStyle(color: Colors.white60, fontSize: 11.5)),
+              ),
               ]),
             ),
             ),
