@@ -611,6 +611,47 @@ void main() {
     }
   });
 
+  // NOTE on the 1.75 threshold in series_poster_card.dart: at text scale >= 1.75
+  // the title may take 3 lines and the meta 4. 1.75 is below the 2.0 the OS
+  // offers as its large setting and above the 1.3-1.5 many phones default to,
+  // so ordinary large text keeps the compact card and only a deliberate
+  // "very large" setting grows it. The real-label test below fails at 2.0 if
+  // the meta is held to two lines ("CEO / Billionaire - 120 EP" is cut), so
+  // do not remove the threshold without re-running it.
+  testWidgets('poster long genre label at 200% in the 320 cell', (t) async {
+    await _size(t, 320);
+    await t.pumpWidget(ProviderScope(
+      child: Sizer(
+        builder: (_, __, ___) => MaterialApp(
+          theme: _theme(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2.0)),
+            child: child!,
+          ),
+          home: Scaffold(
+            backgroundColor: const Color(0xFF000000),
+            body: Center(
+              child: SizedBox(
+                width: 30.0.w,
+                child: const SeriesPosterCard(
+                    series: SeriesModel(
+                        id: 'p1',
+                        slug: 'p1',
+                        title:
+                            "The CEO's Revenge Is a Very Long Series Title Indeed",
+                        genreName: 'CEO / Billionaire',
+                        totalEpisodes: 120,
+                        coverImageUrl: 'asset:assets/posters/p0012.jpg')),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await _shot(t, 'poster_long_meta200_320');
+  });
+
   // The app's real status vocabulary, taken from the sources rather than typed:
   // the model's own labels ("Completed" / "Ongoing") and every metaLine the
   // genre table can produce (genreZh holds all eight catalogue genres).
