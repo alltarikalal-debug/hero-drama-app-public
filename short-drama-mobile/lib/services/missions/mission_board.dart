@@ -1,3 +1,4 @@
+import '../../core/zt.dart';
 import '../checkin_streak.dart' show dayKey;
 import 'mission_catalog.dart';
 import 'watch_snapshot.dart';
@@ -126,12 +127,21 @@ class MissionBoard {
   String get weeklyResetLabel => shortDuration(untilWeeklyReset);
 }
 
-/// Compact "2d 4h" / "6h 12m" / "12m" label.
+/// Compact "2d 4h" / "6h 12m" / "12m" label, in the language the screen is
+/// reading. English keeps the compact Latin form; Chinese gets 天 / 小时 / 分,
+/// because a Chinese screen that says "11h 44m后重置" two lines above
+/// "0/20 分钟" is two ways of writing a duration on one screen (audit 2).
 String shortDuration(Duration d) {
-  if (d.inMinutes <= 0) return 'now';
-  if (d.inDays >= 1) return '${d.inDays}d ${d.inHours % 24}h';
-  if (d.inHours >= 1) return '${d.inHours}h ${d.inMinutes % 60}m';
-  return '${d.inMinutes}m';
+  if (d.inMinutes <= 0) return zt('现在', 'now');
+  if (d.inDays >= 1) {
+    return zt('${d.inDays}天${d.inHours % 24}小时',
+        '${d.inDays}d ${d.inHours % 24}h');
+  }
+  if (d.inHours >= 1) {
+    return zt('${d.inHours}小时${d.inMinutes % 60}分',
+        '${d.inHours}h ${d.inMinutes % 60}m');
+  }
+  return zt('${d.inMinutes}分钟', '${d.inMinutes}m');
 }
 
 /// Builds the board. Pure: the caller supplies the three scopes' snapshots and
