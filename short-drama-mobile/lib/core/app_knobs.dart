@@ -46,7 +46,11 @@ class AppKnobs {
   /// Park the bubble mid-screen for an emulator recording that has to tap it
   /// blind. Off by default, including in QA builds: a pinned bubble ignores
   /// keep-out, so its stills do not show where the bubble really lands.
-  static const bool bubbleQaPinned =
+  /// Pins a bubble to the spot it landed on instead of animating it in, so a
+  /// QA frame can be taken of a resting bubble. Mutable only so the pinned
+  /// path can be exercised in a test; it is false in every shipped build
+  /// unless both QA defines are set.
+  static bool bubbleQaPinned =
       _qa && bool.fromEnvironment('QA_BUBBLE_PIN');
   static const int bubbleOfferSeconds = 5; // "Watch <title>" chip lifetime
   static const int bubbleCatalogueTtlSeconds = 120; // re-read posters this often

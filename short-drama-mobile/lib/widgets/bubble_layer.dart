@@ -282,9 +282,14 @@ class _BubbleLayerState extends State<BubbleLayer>
   double sizeFor0(Size s) => BubbleLayer.heightFor(s);
 
   Offset _pos(_B b, Size size) {
-    final s = BubbleLayer.sizeFor(size);
     if (AppKnobs.bubbleQaPinned) {
-      return Offset(size.width / 2 - s / 2, size.height * 0.45);
+      // The QA pin used to sit at 45% of the screen height, which on Home is
+      // over the Missions card and on Profile over the achievement rows - a
+      // place the app itself can never put a bubble, because a bubble only
+      // rests in a slot the screen reserved for it. Pinning to the verified
+      // landing spot makes a QA frame show the resting place a viewer sees,
+      // and a screen that reserves no home still gets no pinned bubble.
+      return b.settledAt;
     }
     final t = b.c.value;
     // The bubble falls in from the top of the screen and eases onto its
@@ -368,7 +373,7 @@ class _BubbleLayerState extends State<BubbleLayer>
     final slots = BubbleKeepOut.slots;
     final bad = <_B>[];
     for (final b in _bubbles) {
-      if (b.popped || AppKnobs.bubbleQaPinned) continue;
+      if (b.popped) continue;
       final fall =
           (b.c.value * AppKnobs.bubbleRiseSeconds / BubbleLayer.kFallSeconds);
       if (fall < 1) continue; // still falling in; the landing was verified
