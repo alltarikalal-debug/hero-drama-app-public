@@ -162,6 +162,12 @@ Future<void> _size(WidgetTester t, double w) async {
 
 Future<void> _shot(WidgetTester t, String name) async {
   await t.pump(const Duration(milliseconds: 400));
+  // Asset images decode off the frame loop. Without letting the real event
+  // loop run for a moment, the capture can catch a poster still decoding and
+  // the same frame differs by a few hundred pixels between two runs - which is
+  // how poster200_320 came to fail against its own fresh baseline by 261 px.
+  await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+  await t.pump(const Duration(milliseconds: 40));
   await expectLater(
       find.byType(MaterialApp), matchesGoldenFile('goldens/visual/$name.png'));
 }
