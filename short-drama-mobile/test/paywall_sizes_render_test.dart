@@ -127,6 +127,9 @@ Future<void> run(
   print('PW $tag terms   ${rect(t, const Key('paywall_terms'))}');
   print('PW $tag privacy ${rect(t, const Key('paywall_privacy'))}');
   print('PW $tag restore ${rect(t, const Key('paywall_restore'))}');
+  final sc = t.state<ScrollableState>(find.byType(Scrollable).first);
+  print('PW $tag scrollExtent=${sc.position.maxScrollExtent.toStringAsFixed(1)} '
+      'viewport=${sc.position.viewportDimension.toStringAsFixed(1)}');
   print('PW $tag exception=${t.takeException()}');
   if (!scrollToBottom) {
     await shot(t, k, '/tmp/paywall_${tag}_top.png');
@@ -136,6 +139,8 @@ Future<void> run(
   for (var i = 0; i < 10; i++) {
     await t.pump(const Duration(milliseconds: 60));
   }
+  final sc2 = t.state<ScrollableState>(find.byType(Scrollable).first);
+  print('PW $tag scrolled pixels=${sc2.position.pixels.toStringAsFixed(1)}');
   print('PW $tag scrolled cont    ${rect(t, const Key('paywall_continue'))}');
   print('PW $tag scrolled restore ${rect(t, const Key('paywall_restore'))}');
   await shot(t, k, '/tmp/paywall_${tag}_bottom.png');
@@ -162,5 +167,11 @@ void main() {
     await run(t, w: 320, h: 568, inset: 24, tag: '320x568');
     await run(
         t, w: 320, h: 568, inset: 24, tag: '320x568s', scrollToBottom: true);
+    await run(t, w: 320, h: 520, inset: 24, tag: '320x520');
+    await run(
+        t, w: 320, h: 520, inset: 24, tag: '320x520s', scrollToBottom: true);
+    await run(t, w: 320, h: 480, inset: 24, tag: '320x480');
+    await run(
+        t, w: 320, h: 480, inset: 24, tag: '320x480s', scrollToBottom: true);
   }, timeout: const Timeout(Duration(seconds: 240)));
 }
