@@ -24,7 +24,12 @@ import '../../theme/app_theme.dart';
 /// action. Same economy and daily cap as Snake (`hero.snake.*` settings,
 /// endpoint /games/match3/score). Playable offline.
 class Match3Screen extends StatefulWidget {
-  const Match3Screen({super.key, this.startMoves = 20, this.isTabActive = true});
+  const Match3Screen(
+      {super.key, this.startMoves = 20, this.isTabActive = true, this.seed});
+
+  /// Board seed. Null in the app, where the board should differ every game; a
+  /// render passes one so two runs of the same code produce the same picture.
+  final int? seed;
 
   /// The engine's move budget. Tests pass a small number so the game-over card
   /// can be rendered without playing 20 real matches.
@@ -39,7 +44,8 @@ class Match3Screen extends StatefulWidget {
 }
 
 class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderStateMixin {
-  late final Match3Engine _e = Match3Engine(startMoves: widget.startMoves);
+  late final Match3Engine _e =
+      Match3Engine(startMoves: widget.startMoves, seed: widget.seed);
   final Match3Fx _fx = Match3Fx();
   final GlobalKey<ConfettiBurstState> _confetti = GlobalKey<ConfettiBurstState>();
   late final Ticker _ticker;

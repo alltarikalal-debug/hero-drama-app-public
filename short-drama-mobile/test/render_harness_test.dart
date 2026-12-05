@@ -197,13 +197,15 @@ void main() {
     testWidgets('snake ready $px', (t) async {
       SnakeScreen.animate = false;
       await _size(t, w);
-      await t.pumpWidget(ProviderScope(child: _screen(const SnakeScreen())));
+      await t.pumpWidget(
+          ProviderScope(child: _screen(const SnakeScreen(seed: 7))));
       await _shot(t, 'snake_$px');
     });
 
     testWidgets('match3 $px', (t) async {
       await _size(t, w);
-      await t.pumpWidget(ProviderScope(child: _screen(const Match3Screen())));
+      await t.pumpWidget(
+          ProviderScope(child: _screen(const Match3Screen(seed: 7))));
       await _shot(t, 'match3_$px');
     });
 

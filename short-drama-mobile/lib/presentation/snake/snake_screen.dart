@@ -25,7 +25,12 @@ class SnakeScreen extends StatefulWidget {
   /// False in tests: the per-frame ticker is off and frames are pumped by hand.
   static bool animate = true;
 
-  const SnakeScreen({super.key, this.isTabActive = true, this.onClose});
+  const SnakeScreen(
+      {super.key, this.isTabActive = true, this.onClose, this.seed});
+
+  /// Board seed. Null in the app, where every game should differ; a render
+  /// passes one so two runs of the same code produce the same picture.
+  final int? seed;
   final bool isTabActive;
   final VoidCallback? onClose;
 
@@ -43,7 +48,7 @@ Color _panel(Color classic, double dark) {
 }
 
 class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStateMixin {
-  final SnakeEngine _e = SnakeEngine();
+  late final SnakeEngine _e = SnakeEngine(seed: widget.seed);
   final SnakeFx _fx = SnakeFx();
   late final Ticker _ticker;
   _Phase _phase = _Phase.ready;
