@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1446,12 +1445,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String gameRewardLimitUsedUp(
-    int score,
-    int ppc,
-    int coins,
-    int earned,
-    int cap,
-  ) {
+      int score, int ppc, int coins, int earned, int cap) {
     return '$score 分 ÷ $ppc = $coins 枚金币，但今日上限已用完（$earned/$cap）。';
   }
 
@@ -2349,11 +2343,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String playerUnlockInOrderBody(
-    int coins,
-    int current,
-    int previous,
-    int previousAgain,
-  ) {
+      int coins, int current, int previous, int previousAgain) {
     return '第 $current 集需在第 $previous 集之后解锁。请先解锁第 $previousAgain 集（$coins 金币）。VIP 可一次解锁全部。';
   }
 
@@ -3418,4 +3408,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sortShortest => '最短';
+
+  @override
+  String shortsLikeCount(int count) {
+    return '$count 个赞';
+  }
 }

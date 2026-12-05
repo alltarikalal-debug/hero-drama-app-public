@@ -2,6 +2,7 @@ import 'package:drama_now/services/api/video_controller_factory.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sizer/sizer.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../models/drama/short_item.dart';
@@ -17,6 +18,13 @@ import 'drama_navigation.dart';
 import '../../widgets/bubble_keepout.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
+
+/// A soft shadow behind overlay text. The Shorts caption sits on a full-bleed
+/// poster - a bright fire background made the dim grey episode line unreadable -
+/// so the text carries its own contrast instead of relying on the artwork.
+const List<Shadow> _overlayShadow = [
+  Shadow(color: Color(0xCC000000), blurRadius: 10),
+];
 
 /// Worlds mode (a character is active): [world]. Classic: the fixed [classic]
 /// colour exactly as before. No new colour source: [world] is always an
@@ -512,6 +520,8 @@ class ShortFeedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = (AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en')));
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 8, 20),
       child: Row(
@@ -526,28 +536,39 @@ class ShortFeedCard extends StatelessWidget {
                   item.seriesTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Colors.white,
-                    fontSize: 16,
+                    fontSize: 16.sp,
                     fontWeight: FontWeight.w700,
+                    shadows: _overlayShadow,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  (item.title.isEmpty || item.title.toLowerCase().startsWith('episode'))
-                      ? (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).shortsEpisodeNumber(item.episodeNumber)
-                      : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).shortsCaptionEpisode(
+                  (item.title.isEmpty ||
+                          item.title.toLowerCase().startsWith('episode'))
+                      ? l10n.shortsEpisodeNumber(item.episodeNumber)
+                      : l10n.shortsCaptionEpisode(
                           item.captionTitle, item.episodeNumber),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  style: TextStyle(
+                    // Was a dim grey 13px: at 800 the poster is full bleed and
+                    // the label stayed at phone size, so it read as a caption
+                    // that had lost its hierarchy. It scales with the frame now
+                    // and carries its own shadow for contrast.
+                    color: Colors.white.withValues(alpha: 0.92),
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w500,
+                    shadows: _overlayShadow,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   key: const ValueKey('short-watch-full'),
                   onPressed: onWatchFull,
                   icon: const Icon(Icons.play_circle_outline, size: 18),
-                  label: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).shortsWatchFullEpisode),
+                  label: Text(l10n.shortsWatchFullEpisode),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
                     side: const BorderSide(color: Colors.white54),
@@ -572,8 +593,15 @@ class ShortFeedCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '$likeCount',
-                style: const TextStyle(color: Colors.white, fontSize: 12),
+                // A bare "0" under the heart read as a broken counter; the
+                // count now says what it counts.
+                l10n.shortsLikeCount(likeCount),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w600,
+                  shadows: _overlayShadow,
+                ),
               ),
               const SizedBox(height: 8),
               IconButton(

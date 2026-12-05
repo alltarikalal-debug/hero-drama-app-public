@@ -1010,5 +1010,6 @@
   "sortCatalogue": "目录",
   "sortMostWatched": "最多观看",
   "sortNewest": "最新",
-  "sortShortest": "最短"
+  "sortShortest": "最短",
+  "shortsLikeCount": "{count} 个赞"
 }

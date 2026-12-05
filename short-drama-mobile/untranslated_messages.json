@@ -695,7 +695,8 @@
     "sortCatalogue",
     "sortMostWatched",
     "sortNewest",
-    "sortShortest"
+    "sortShortest",
+    "shortsLikeCount"
   ],
 
   "es": [
@@ -1394,7 +1395,8 @@
     "sortCatalogue",
     "sortMostWatched",
     "sortNewest",
-    "sortShortest"
+    "sortShortest",
+    "shortsLikeCount"
   ],
 
   "fr": [
@@ -2093,7 +2095,8 @@
     "sortCatalogue",
     "sortMostWatched",
     "sortNewest",
-    "sortShortest"
+    "sortShortest",
+    "shortsLikeCount"
   ],
 
   "it": [
@@ -2792,7 +2795,8 @@
     "sortCatalogue",
     "sortMostWatched",
     "sortNewest",
-    "sortShortest"
+    "sortShortest",
+    "shortsLikeCount"
   ],
 
   "ja": [
@@ -3491,7 +3495,8 @@
     "sortCatalogue",
     "sortMostWatched",
     "sortNewest",
-    "sortShortest"
+    "sortShortest",
+    "shortsLikeCount"
   ],
 
   "ko": [
@@ -4190,7 +4195,8 @@
     "sortCatalogue",
     "sortMostWatched",
     "sortNewest",
-    "sortShortest"
+    "sortShortest",
+    "shortsLikeCount"
   ],
 
   "pt": [
@@ -4889,7 +4895,8 @@
     "sortCatalogue",
     "sortMostWatched",
     "sortNewest",
-    "sortShortest"
+    "sortShortest",
+    "shortsLikeCount"
   ],
 
   "ru": [
@@ -5588,7 +5595,8 @@
     "sortCatalogue",
     "sortMostWatched",
     "sortNewest",
-    "sortShortest"
+    "sortShortest",
+    "shortsLikeCount"
   ],
 
   "tr": [
@@ -6287,6 +6295,7 @@
     "sortCatalogue",
     "sortMostWatched",
     "sortNewest",
-    "sortShortest"
+    "sortShortest",
+    "shortsLikeCount"
   ]
 }
