@@ -115,11 +115,17 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
                     ),
                   );
                 },
-                child: TileImage(
-                  imageUrl: series.bannerUrl,
-                  style: TileImageStyle.cover,
-                  borderRadius: 18,
-                  fallbackIcon: Icons.movie_rounded,
+                // The boundary is the cost fix: without it every frame of the
+                // drift re-rasterises the whole poster. With it the art is
+                // drawn once into its own layer and the frame only changes the
+                // matrix.
+                child: RepaintBoundary(
+                  child: TileImage(
+                    imageUrl: series.bannerUrl,
+                    style: TileImageStyle.cover,
+                    borderRadius: 18,
+                    fallbackIcon: Icons.movie_rounded,
+                  ),
                 ),
               ),
               // Motes behind the figure's light, then the sweep in front of
