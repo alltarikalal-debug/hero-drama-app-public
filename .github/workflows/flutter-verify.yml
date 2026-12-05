@@ -1,0 +1,70 @@
+name: Flutter verify
+# The full Flutter suite, as its own job so a round can be reported as verified
+# without depending on a build. apk.yml also runs the suite, but only when a
+# build is being made; this runs on every push to a wave branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main', 'muse/**']
+
+concurrency:
+  group: flutter-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: analyze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Pub get and analyze
+        working-directory: short-drama-mobile
+        run: |
+          flutter pub get
+          flutter analyze
+
+  suite:
+    name: full suite (shard ${{ matrix.shard }} of 2)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # flutter test --shard-index is 0-based
+        shard: [0, 1]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Pub get
+        working-directory: short-drama-mobile
+        run: flutter pub get
+      - name: Test
+        working-directory: short-drama-mobile
+        run: |
+          set -o pipefail
+          flutter test --total-shards 2 --shard-index ${{ matrix.shard }} --reporter expanded 2>&1 | tee /tmp/suite.log
+      - name: Name the failing tests
+        if: failure()
+        run: |
+          {
+            echo "### Full suite, shard ${{ matrix.shard }} of 2: FAIL"
+            echo
+            echo 'Failing tests:'
+            echo '```'
+            grep -E '\+[0-9]+ -[0-9]+: ' /tmp/suite.log | tail -20 || true
+            grep -E '\[E\]|Expected:|Actual:|Test failed' /tmp/suite.log | tail -40 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::full suite shard ${{ matrix.shard }} failed - failing tests are listed in the job summary"
+          exit 1
+      - name: Summary on success
+        if: success()
+        run: |
+          {
+            echo "### Full suite, shard ${{ matrix.shard }} of 2: PASS"
+            echo '```'
+            tail -1 /tmp/suite.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

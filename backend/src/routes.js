@@ -307,11 +307,68 @@ const absUrl = (u) => (u && u.startsWith('/') && PUBLIC_BASE ? PUBLIC_BASE + u :
 const EPISODE_MEDIA_SQL = "(pe.videoUrl IS NOT NULL AND TRIM(pe.videoUrl) <> '' OR EXISTS (SELECT 1 FROM episode_dubs pd WHERE pd.episodeId = pe.id AND pd.videoUrl IS NOT NULL AND TRIM(pd.videoUrl) <> ''))";
 const playableSqlFor = (ref) => `EXISTS (SELECT 1 FROM episodes pe WHERE pe.seriesId = ${ref} AND ${EPISODE_MEDIA_SQL})`;
 const PLAYABLE_SQL = playableSqlFor('series.id');
+
+// C4 (scale audit): the ranking path rebuilt the full ranked id list from the
+// catalogue on every request. Cache it behind a version stamp that the series
+// and episode write paths bump, with a short TTL so a write path we do not own
+// (the catalog import script, a manual SQL fix) still refreshes within a minute.
+const CATALOGUE_CACHE_TTL_MS = 60 * 1000;
+const rankIdCache = { stamp: null, at: 0, order: null };
+// Bounds on the search candidate sets: a broad query must not pull the whole
+// catalogue into JS. Both sit far above any page the app asks for.
+const SEARCH_LIKE_CAP = 300;
+const SEARCH_LIGHT_CAP = 2000;
+// C5 (hard candidate bound). Before this, the fuzzy pass hydrated every
+// pinyin/fuzzy hit in the light scan and ranked them all, so the bound was the
+// scan size: at the 2,000-series launch target SEARCH_LIGHT_CAP stopped capping
+// anything and one broad query pulled the whole catalogue into JS and read it
+// back row by row. Now the light projection carries the fields the ranker
+// reads, fuzzy candidates are ranked straight from it, only the requested page
+// is hydrated, and the fuzzy pool has its own cap. Peak work is bounded by
+// these three numbers plus the page size, not by catalogue size.
+const SEARCH_FUZZY_CAP = 200;
+const SEARCH_LIGHT_COLS = 'id, title, titleAr, titleEn, titleZh, tags, synopsis, synopsisAr, synopsisZh, viewCount, ratingAvg, ratingCount, createdAt';
+function catalogueStamp() {
+  const r = get("SELECT value FROM meta WHERE key='catalogue_version'");
+  return r ? r.value : '0';
+}
+function bumpCatalogue() {
+  run("INSERT INTO meta(key,value) VALUES('catalogue_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", Date.now() + ':' + crypto.randomUUID());
+}
+function rankedIds() {
+  const stamp = catalogueStamp();
+  const fresh = rankIdCache.order && rankIdCache.stamp === stamp && (Date.now() - rankIdCache.at) < CATALOGUE_CACHE_TTL_MS;
+  if (!fresh) {
+    rankIdCache.order = all(`SELECT id FROM series WHERE ${PLAYABLE_SQL} ORDER BY rankScore DESC`).map((r) => r.id);
+    rankIdCache.stamp = stamp;
+    rankIdCache.at = Date.now();
+  }
+  return rankIdCache.order;
+}
 const playableCount = (seriesId) => get("SELECT COUNT(*) c FROM episodes WHERE seriesId=? AND ((videoUrl IS NOT NULL AND TRIM(videoUrl) <> '') OR EXISTS (SELECT 1 FROM episode_dubs d WHERE d.episodeId = episodes.id AND d.videoUrl IS NOT NULL AND TRIM(d.videoUrl) <> ''))", seriesId).c;
 const episodeHasMedia = (e) => !!((e.videoUrl && String(e.videoUrl).trim()) || (e.id && get("SELECT 1 x FROM episode_dubs WHERE episodeId=? AND videoUrl IS NOT NULL AND TRIM(videoUrl) <> '' LIMIT 1", e.id)));
-function seriesJson(s) {
-  const g = s.genreId ? get('SELECT * FROM genres WHERE id=?', s.genreId) : null;
-  const playable = playableCount(s.id);
+// C5 (scale audit): seriesJson used to run two queries per row (playable count
+// and genre lookup), so a 500-row list cost about 1000 queries. A caller that
+// renders a list can build the context once for the whole page instead.
+function seriesJsonContext(rows) {
+  const ids = rows.map((r) => r.id);
+  const playable = new Map();
+  const genres = new Map();
+  if (ids.length) {
+    const marks = ids.map(() => '?').join(',');
+    const counts = all(`SELECT e.seriesId sid, COUNT(*) c FROM episodes e WHERE e.seriesId IN (${marks}) AND ((e.videoUrl IS NOT NULL AND TRIM(e.videoUrl) <> '') OR EXISTS (SELECT 1 FROM episode_dubs d WHERE d.episodeId = e.id AND d.videoUrl IS NOT NULL AND TRIM(d.videoUrl) <> '')) GROUP BY e.seriesId`, ...ids);
+    for (const r of counts) playable.set(r.sid, r.c);
+  }
+  const genreIds = Array.from(new Set(rows.map((r) => r.genreId).filter(Boolean)));
+  if (genreIds.length) {
+    const marks = genreIds.map(() => '?').join(',');
+    for (const g of all(`SELECT * FROM genres WHERE id IN (${marks})`, ...genreIds)) genres.set(g.id, g);
+  }
+  return { playable, genres };
+}
+function seriesJson(s, ctx) {
+  const g = ctx && ctx.genres ? (ctx.genres.get(s.genreId) || null) : (s.genreId ? get('SELECT * FROM genres WHERE id=?', s.genreId) : null);
+  const playable = ctx && ctx.playable ? (ctx.playable.get(s.id) || 0) : playableCount(s.id);
   return { id: s.id, slug: s.slug, title: s.title, synopsis: s.synopsis, tagline: s.tagline, coverImageUrl: absUrl(s.coverImageUrl), heroImageUrl: absUrl(s.heroImageUrl),
     trailerUrl: s.trailerUrl, gradientStart: s.gradientStart, gradientEnd: s.gradientEnd, genreId: s.genreId,
     genre: g ? genreJson(g) : null, genreName: g ? g.name : null, releaseYear: s.releaseYear, releaseYearDefaulted: !!s.releaseYearDefaulted, totalEpisodes: s.totalEpisodes, totalSeasons: s.totalSeasons,
@@ -1072,7 +1129,7 @@ async function handle(req, res, url, body) {
     if (f !== 'ranking') return ok(res, { series: rows.map(seriesJson) });
     // Ranking responses gain rankDelta vs the stored daily snapshot
     // (prevIndex - currentIndex; positive = moved up). First ever = all 0.
-    const fullOrder = all(`SELECT id FROM series WHERE ${PLAYABLE_SQL} ORDER BY rankScore DESC`).map((r) => r.id);
+    const fullOrder = rankedIds();
     let snap = null;
     const snapRow = get("SELECT value FROM meta WHERE key='rank_snapshot'");
     if (snapRow) { try { snap = JSON.parse(snapRow.value); } catch { snap = null; } }
@@ -1108,6 +1165,34 @@ async function handle(req, res, url, body) {
     // settings (hero.search), with the defaults below. The response adds
     // total/hasMore and honours ?offset= alongside the existing ?limit=.
     const rawQ = String(q.get('q') || '').trim();
+    // C4b (scale audit): an empty q is browse, not search. It used to go
+    // through the LIKE pass and the ranking pool, so the candidate cap decided
+    // how much of the catalogue it could reach and total was the size of that
+    // pool. It is a plain paged query now, with its own COUNT: total is the
+    // real number of playable series, paging walks all of them, and nothing
+    // here is ranked. Non-empty queries are unchanged.
+    if (!rawQ) {
+      const hsB = heroCfg().search || {};
+      const ALL_B = ['relevance', 'newest', 'rating', 'views'];
+      const enabledB = Array.isArray(hsB.enabledSorts)
+        ? hsB.enabledSorts
+        : (typeof hsB.enabledSorts === 'string' ? hsB.enabledSorts.split(',') : []);
+      const sortsB = enabledB.map((x) => String(x).trim()).filter((x) => ALL_B.includes(x));
+      const allowedB = sortsB.length ? sortsB : ALL_B;
+      let sortB = String(q.get('sort') || hsB.defaultSort || 'relevance');
+      if (!ALL_B.includes(sortB) || !allowedB.includes(sortB)) sortB = 'relevance';
+      const orderB = sortB === 'newest'
+        ? 'releaseYear DESC, createdAt DESC'
+        : sortB === 'rating'
+          ? 'ratingAvg DESC, ratingCount DESC'
+          : sortB === 'views'
+            ? 'viewCount DESC'
+            : 'rankScore DESC';
+      const offsetB = Math.max(parseInt(q.get('offset') || '0', 10) || 0, 0);
+      const totalB = get(`SELECT COUNT(*) c FROM series WHERE ${PLAYABLE_SQL}`).c;
+      const rowsB = all(`SELECT * FROM series WHERE ${PLAYABLE_SQL} ORDER BY ${orderB} LIMIT ? OFFSET ?`, limit, offsetB);
+      return ok(res, { series: rowsB.map(seriesJson), sort: sortB, sorts: allowedB, suggestions: [], total: totalB, hasMore: offsetB + rowsB.length < totalB, candidatesCapped: false });
+    }
     const term = '%' + likeEscape(rawQ) + '%';
     const needle = searchRank.normalizeText(rawQ);
     const pq = searchRank.pinyinQueryOf(rawQ);
@@ -1117,27 +1202,15 @@ async function handle(req, res, url, body) {
     // catalogue. A truly empty q keeps the browse behaviour below.
     const junkQuery = rawQ.length > 0 && !needle && !pq;
     const byId = new Map();
-    if (!junkQuery) {
-      for (const s of all(`SELECT * FROM series WHERE (title LIKE ? ESCAPE '\\' OR titleAr LIKE ? ESCAPE '\\' OR titleEn LIKE ? ESCAPE '\\' OR titleZh LIKE ? ESCAPE '\\' OR synopsis LIKE ? ESCAPE '\\' OR synopsisAr LIKE ? ESCAPE '\\' OR synopsisZh LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\') AND ${PLAYABLE_SQL}`, term, term, term, term, term, term, term, term)) {
-        byId.set(s.id, s);
-      }
-    }
-    if (needle && (pq || searchRank.fuzzyBudget(needle) > 0)) {
-      const light = all(`SELECT id, title, titleAr, titleEn, titleZh, tags FROM series WHERE ${PLAYABLE_SQL}`);
-      const extra = [];
-      for (const s of light) {
-        if (byId.has(s.id)) continue;
-        if (searchRank.pinyinHit(s, pq) || searchRank.fuzzyTitleHit(s, needle, searchRank.fuzzyBudget(needle))) {
-          extra.push(s.id);
-        }
-      }
-      if (extra.length) {
-        const marks = extra.map(() => '?').join(',');
-        for (const s of all('SELECT * FROM series WHERE id IN (' + marks + ') AND ${PLAYABLE_SQL}', ...extra)) {
-          byId.set(s.id, s);
-        }
-      }
-    }
+    const likeRows = junkQuery ? [] : all(`SELECT * FROM series WHERE (title LIKE ? ESCAPE '\\' OR titleAr LIKE ? ESCAPE '\\' OR titleEn LIKE ? ESCAPE '\\' OR titleZh LIKE ? ESCAPE '\\' OR synopsis LIKE ? ESCAPE '\\' OR synopsisAr LIKE ? ESCAPE '\\' OR synopsisZh LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\') AND ${PLAYABLE_SQL} LIMIT ?`, term, term, term, term, term, term, term, term, SEARCH_LIKE_CAP + 1);
+    // C5: ask for one row past the cap, so "the cap was reached" means rows
+    // were really left out. It used to be `length >= cap`, which calls an
+    // exact-cap result capped and, at catalogue scale, makes every query look
+    // partial. A capped candidate set must not report its own size as the
+    // result total, which is what candidatesCapped is for.
+    const likeCapped = likeRows.length > SEARCH_LIKE_CAP;
+    if (likeCapped) likeRows.length = SEARCH_LIKE_CAP;
+    for (const s of likeRows) byId.set(s.id, s);
     const tierCache = new Map();
     const tier = (s) => {
       let t = tierCache.get(s.id);
@@ -1150,7 +1223,10 @@ async function handle(req, res, url, body) {
       }
       return t;
     };
-    const matched = Array.from(byId.values()).filter((s) => tier(s) >= 0);
+    const num = (v) => (typeof v === 'number' && isFinite(v) ? v : 0);
+    // Sort settings are read before the candidate pool is built: the pool is
+    // cut with the request's own order below, so this block moved up from
+    // where it used to sit (after the pool, before the ranking).
     const hs = heroCfg().search || {};
     const ALL_SORTS = ['relevance', 'newest', 'rating', 'views'];
     const enabledRaw = Array.isArray(hs.enabledSorts)
@@ -1160,7 +1236,59 @@ async function handle(req, res, url, body) {
     const sorts = enabled.length ? enabled : ALL_SORTS;
     let sort = String(q.get('sort') || hs.defaultSort || 'relevance');
     if (!ALL_SORTS.includes(sort) || !sorts.includes(sort)) sort = 'relevance';
-    const num = (v) => (typeof v === 'number' && isFinite(v) ? v : 0);
+    // C5: when the fuzzy pool has to be cut, keep the candidates the request's
+    // own order would rank first, so a sort=views page is not built from
+    // candidates that were chosen for relevance. Ties fall back to tier, and
+    // the caller breaks an exact tie on id.
+    const candidateOrder = (a, b) => {
+      if (sort === 'newest') return String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || (tier(a) - tier(b));
+      if (sort === 'rating') return (num(b.ratingAvg) - num(a.ratingAvg)) || (num(b.ratingCount) - num(a.ratingCount)) || (tier(a) - tier(b));
+      if (sort === 'views') return (num(b.viewCount) - num(a.viewCount)) || (tier(a) - tier(b));
+      return (tier(a) - tier(b)) ||
+        (num(b.viewCount) - num(a.viewCount)) ||
+        (num(b.ratingAvg) - num(a.ratingAvg)) ||
+        (num(b.ratingCount) - num(a.ratingCount));
+    };
+    let lightCapped = false;
+    let fuzzyCapped = false;
+    // Total number of fuzzy/pinyin candidates found, before the pool cap cuts
+    // them. It is a floor for `total` below, never a count of the catalogue.
+    let fuzzyHitTotal = 0;
+    // Ids that are in the pool as light projection rows rather than full rows.
+    // Only these need hydrating, and only for the page that is returned.
+    const lightIds = new Set();
+    if (needle && (pq || searchRank.fuzzyBudget(needle) > 0)) {
+      const light = all(`SELECT ${SEARCH_LIGHT_COLS} FROM series WHERE ${PLAYABLE_SQL} LIMIT ?`, SEARCH_LIGHT_CAP + 1);
+      // Same one-past-the-cap probe as the LIKE pass: a scan that covered the
+      // whole catalogue is complete, not capped, even when the catalogue is
+      // exactly the cap size.
+      lightCapped = light.length > SEARCH_LIGHT_CAP;
+      if (lightCapped) light.length = SEARCH_LIGHT_CAP;
+      const budget = searchRank.fuzzyBudget(needle);
+      const extra = [];
+      for (const s of light) {
+        if (byId.has(s.id)) continue;
+        if (searchRank.pinyinHit(s, pq) || searchRank.fuzzyTitleHit(s, needle, budget)) {
+          extra.push(s);
+        }
+      }
+      // C5: keep the best SEARCH_FUZZY_CAP fuzzy candidates and rank them from
+      // the light rows. candidateOrder is the request's own order, so the kept
+      // candidates are the ones that order would have put first. Below the cap
+      // the scan order is kept, which is what the pool order was before this
+      // change.
+      fuzzyHitTotal = extra.length;
+      if (extra.length > SEARCH_FUZZY_CAP) {
+        extra.sort((a, b) => candidateOrder(a, b) || String(a.id).localeCompare(String(b.id)));
+        extra.length = SEARCH_FUZZY_CAP;
+        fuzzyCapped = true;
+      }
+      for (const s of extra) {
+        byId.set(s.id, s);
+        lightIds.add(s.id);
+      }
+    }
+    const matched = Array.from(byId.values()).filter((s) => tier(s) >= 0);
     const ranked = matched.slice().sort((a, b) => {
       if (sort === 'newest') return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
       if (sort === 'rating') return (num(b.ratingAvg) - num(a.ratingAvg)) || (num(b.ratingCount) - num(a.ratingCount));
@@ -1187,8 +1315,43 @@ async function handle(req, res, url, body) {
       }
     }
     const offset = Math.max(parseInt(q.get('offset') || '0', 10) || 0, 0);
-    const total = ranked.length;
-    return ok(res, { series: ranked.slice(offset, offset + limit).map(seriesJson), sort, sorts, suggestions, total, hasMore: offset + limit < total });
+    // C4 (corrected): when a candidate query was capped, count the LIKE
+    // universe for real instead of passing the capped candidate count off as
+    // the total. Fuzzy-only matches cannot be counted without the scan that
+    // was just capped, so the total is the larger of the two and
+    // candidatesCapped marks the number as a floor rather than a census.
+    // C5: the fuzzy candidates found before the pool cap are added to the LIKE
+    // hits (they are disjoint: a row already in the LIKE pass is never counted
+    // as a fuzzy candidate). Otherwise a query that only reaches the fuzzy pass
+    // would report the 200-candidate pool as its total. Still a floor.
+    const candidatesCapped = likeCapped || lightCapped || fuzzyCapped;
+    const likeTotal = () => junkQuery ? 0 : get(`SELECT COUNT(*) c FROM series WHERE (title LIKE ? ESCAPE '\\' OR titleAr LIKE ? ESCAPE '\\' OR titleEn LIKE ? ESCAPE '\\' OR titleZh LIKE ? ESCAPE '\\' OR synopsis LIKE ? ESCAPE '\\' OR synopsisAr LIKE ? ESCAPE '\\' OR synopsisZh LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\') AND ${PLAYABLE_SQL}`, term, term, term, term, term, term, term, term).c;
+    const total = candidatesCapped
+      ? Math.max(likeTotal(), ranked.length, fuzzyHitTotal + likeRows.length)
+      : ranked.length;
+    // hasMore must describe rows that can actually be served: past the capped
+    // candidate list there is nothing left to page through even though the
+    // true total is larger, and candidatesCapped already says so.
+    const pageable = candidatesCapped ? Math.min(total, ranked.length) : total;
+    // C5: hydrate the page, not the pool. Fuzzy candidates were ranked from the
+    // light projection, so the rows the client gets are the same full rows it
+    // got before; at most `limit` (100) of them are read back instead of every
+    // candidate. A row that fails the playable filter on read-back (only
+    // possible if the catalogue changed inside this request) keeps its light
+    // row so the page length and hasMore stay consistent.
+    const page = ranked.slice(offset, offset + limit);
+    if (lightIds.size) {
+      const need = page.filter((s) => lightIds.has(s.id));
+      if (need.length) {
+        const marks = need.map(() => '?').join(',');
+        const full = new Map(all(`SELECT * FROM series WHERE id IN (${marks}) AND ${PLAYABLE_SQL}`, ...need.map((s) => s.id)).map((r) => [r.id, r]));
+        for (let i = 0; i < page.length; i++) {
+          const f = full.get(page[i].id);
+          if (f) page[i] = f;
+        }
+      }
+    }
+    return ok(res, { series: page.map(seriesJson), sort, sorts, suggestions, total, hasMore: offset + limit < pageable, candidatesCapped });
   }
   if (req.method === 'GET' && p === '/home') {
     // Honor the app's ?locale= when sections exist for it; fall back to 'en'.
@@ -2846,19 +3009,47 @@ function adminHandle(req, res, url, body) {
       else { run('INSERT INTO episodes(id,seriesId,seasonId,seasonNumber,episodeNumber,title,videoUrl,thumbnailUrl,isFree,coinCost,isVipOnly,publishedAt,sortOrder) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', auth.uid(), sid, null, 1, n, it.title || ('Episode ' + n), it.videoUrl, it.thumbnailUrl || null, free, cost, 0, now(), n); created++; }
     }
     const cnt = get('SELECT COUNT(*) c FROM episodes WHERE seriesId=?', sid).c;
-    if (cnt > (sr.totalEpisodes || 0)) run('UPDATE series SET totalEpisodes=? WHERE id=?', cnt, sid);
+    if (cnt > (sr.totalEpisodes || 0)) run('UPDATE series SET totalEpisodes=? WHERE id=?', cnt, sid); bumpCatalogue();
     return ok(res, { created, updated, skipped, totalEpisodes: Math.max(cnt, sr.totalEpisodes || 0) });
   }
-    if (req.method === 'GET' && p === '/series') return ok(res, { items: all('SELECT * FROM series ORDER BY sortOrder').map((r) => ({ ...seriesJson(r), sourceLinks: r.sourceLinks ? J(r.sourceLinks) : null })) });
-    if (req.method === 'POST' && p === '/series') { const b = normSeries(body); const id = b.id || 'series-' + (b.slug || auth.uid()); const cols = SER_FIELDS.filter((f) => b[f] !== undefined); run(`INSERT INTO series(id,${cols.join(',')},createdAt) VALUES(?,${cols.map(() => '?').join(',')},?)`, id, ...cols.map((c) => b[c]), now()); return ok(res, seriesJson(get('SELECT * FROM series WHERE id=?', id)), 201); }
+    if (req.method === 'GET' && p === '/series') {
+      // C3 (scale audit): this returned the entire catalogue on every call.
+      // Paged now, with the total so the dashboard can show a count and ask
+      // for the next page. Default page size matches the episodes list below.
+      const sLimit = Math.min(500, Math.max(1, parseInt(url.searchParams.get('limit'), 10) || 500));
+      const sOffset = Math.max(0, parseInt(url.searchParams.get('offset'), 10) || 0);
+      const sTotal = get('SELECT COUNT(*) c FROM series').c;
+      const sRows = all('SELECT * FROM series ORDER BY sortOrder LIMIT ? OFFSET ?', sLimit, sOffset);
+      const sCtx = seriesJsonContext(sRows);
+      const sItems = sRows.map((r) => ({ ...seriesJson(r, sCtx), sourceLinks: r.sourceLinks ? J(r.sourceLinks) : null }));
+      return ok(res, { items: sItems, total: sTotal, limit: sLimit, offset: sOffset, hasMore: sOffset + sItems.length < sTotal });
+    }
+    if (req.method === 'POST' && p === '/series') { const b = normSeries(body); const id = b.id || 'series-' + (b.slug || auth.uid()); const cols = SER_FIELDS.filter((f) => b[f] !== undefined); run(`INSERT INTO series(id,${cols.join(',')},createdAt) VALUES(?,${cols.map(() => '?').join(',')},?)`, id, ...cols.map((c) => b[c]), now()); bumpCatalogue(); return ok(res, seriesJson(get('SELECT * FROM series WHERE id=?', id)), 201); }
     if ((m = /^\/series\/([^/]+)$/.exec(p))) { const id = decodeURIComponent(m[1]); const b = normSeries(body);
       if (!get('SELECT 1 x FROM series WHERE id=?', id)) return err(res, 404, 'NOT_FOUND', 'Series not found');
-      if (req.method === 'PATCH') { const cols = SER_FIELDS.filter((f) => b[f] !== undefined); if (cols.length) run(`UPDATE series SET ${cols.map((c) => c + '=?').join(',')} WHERE id=?`, ...cols.map((c) => b[c]), id); return ok(res, seriesJson(get('SELECT * FROM series WHERE id=?', id))); }
-      if (req.method === 'DELETE') { run('DELETE FROM episodes WHERE seriesId=?', id); run('DELETE FROM series WHERE id=?', id); return ok(res, { success: true }); } }
+      if (req.method === 'PATCH') { const cols = SER_FIELDS.filter((f) => b[f] !== undefined); if (cols.length) { run(`UPDATE series SET ${cols.map((c) => c + '=?').join(',')} WHERE id=?`, ...cols.map((c) => b[c]), id); bumpCatalogue(); } return ok(res, seriesJson(get('SELECT * FROM series WHERE id=?', id))); }
+      if (req.method === 'DELETE') { run('DELETE FROM episodes WHERE seriesId=?', id); run('DELETE FROM series WHERE id=?', id); bumpCatalogue(); return ok(res, { success: true }); } }
   }
   if (p.startsWith('/episodes')) {
-    if (req.method === 'GET' && p === '/episodes') { const sid = url.searchParams.get('seriesId'); const rows = sid ? all('SELECT * FROM episodes WHERE seriesId=? ORDER BY episodeNumber', sid) : all('SELECT * FROM episodes ORDER BY seriesId, episodeNumber LIMIT 500'); return ok(res, { items: rows.map((e) => ({ ...e, blurSegments: parseBlur(e.blurSegments), isFree: !!e.isFree, isVipOnly: !!e.isVipOnly, dubs: all('SELECT lang,videoUrl FROM episode_dubs WHERE episodeId=?', e.id) })) }); }
-    if (req.method === 'POST' && p === '/episodes') { const id = body.id || auth.uid();
+    if (req.method === 'GET' && p === '/episodes') {
+      // C3 (scale audit): the dubs lookup used to run once per episode row
+      // (N+1). One IN query now, grouped in memory. The seriesId branch is
+      // bounded too: a series has far fewer episodes than the catalogue cap.
+      const sid = url.searchParams.get('seriesId');
+      const rows = sid
+        ? all('SELECT * FROM episodes WHERE seriesId=? ORDER BY episodeNumber LIMIT 1000', sid)
+        : all('SELECT * FROM episodes ORDER BY seriesId, episodeNumber LIMIT 500');
+      const dubsByEpisode = new Map();
+      if (rows.length) {
+        const marks = rows.map(() => '?').join(',');
+        for (const d of all(`SELECT episodeId, lang, videoUrl FROM episode_dubs WHERE episodeId IN (${marks})`, ...rows.map((e) => e.id))) {
+          if (!dubsByEpisode.has(d.episodeId)) dubsByEpisode.set(d.episodeId, []);
+          dubsByEpisode.get(d.episodeId).push({ lang: d.lang, videoUrl: d.videoUrl });
+        }
+      }
+      return ok(res, { items: rows.map((e) => ({ ...e, blurSegments: parseBlur(e.blurSegments), isFree: !!e.isFree, isVipOnly: !!e.isVipOnly, dubs: dubsByEpisode.get(e.id) || [] })) });
+    }
+    if (req.method === 'POST' && p === '/episodes') { bumpCatalogue(); const id = body.id || auth.uid();
       // A negative coinCost would make the unlock endpoint MINT coins.
       if (body.coinCost !== undefined && (!Number.isInteger(Number(body.coinCost)) || Number(body.coinCost) < 0)) return err(res, 400, 'VALIDATION', 'coinCost must be a non-negative integer');
       run('INSERT INTO episodes(id,seriesId,seasonId,seasonNumber,episodeNumber,title,description,videoUrl,thumbnailUrl,durationSeconds,isFree,coinCost,isVipOnly,publishedAt,sortOrder) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', id, body.seriesId, body.seasonId || null, body.seasonNumber || 1, body.episodeNumber, body.title || null, body.description || null, body.videoUrl || null, body.thumbnailUrl || null, body.durationSeconds || null, body.isFree ? 1 : 0, body.coinCost || 0, body.isVipOnly ? 1 : 0, body.publishedAt || now(), body.sortOrder || body.episodeNumber || 0); (body.dubs || []).forEach((d) => run('INSERT OR REPLACE INTO episode_dubs(id,episodeId,lang,videoUrl) VALUES(?,?,?,?)', auth.uid(), id, d.lang, d.videoUrl)); if (body.qualityUrls && typeof body.qualityUrls === 'object') run('UPDATE episodes SET qualityUrls=? WHERE id=?', JSON.stringify(body.qualityUrls), id); if (Array.isArray(body.blurSegments)) run('UPDATE episodes SET blurSegments=? WHERE id=?', JSON.stringify(cleanBlur(body.blurSegments)), id); if (body.videoUrl && settings.getSetting('captions_auto_generate') && settings.getSetting('captions_enabled')) { try { captions.enqueueCaptionJob(id); } catch (e) { console.error('[captions] auto-generate enqueue failed', e); } } return ok(res, get('SELECT * FROM episodes WHERE id=?', id), 201); }
@@ -2870,8 +3061,13 @@ function adminHandle(req, res, url, body) {
         // Changing the video changes the audio: regenerate captions so tracks
         // never stay matched to the old audio (when auto-generate is on).
         if (body.videoUrl && body.videoUrl !== existingEp.videoUrl && settings.getSetting('captions_auto_generate') && settings.getSetting('captions_enabled')) { try { captions.enqueueCaptionJob(id); } catch (e) { console.error('[captions] regen enqueue failed', e); } }
+        // Playability is what the ranked id cache and the browse total are built
+        // from, and a PATCH can change it (videoUrl, dubs). Without this bump a
+        // newly playable episode stayed out of /discover?f=ranking and the browse
+        // total until the cache TTL expired.
+        if (cols.length || Array.isArray(body.dubs)) bumpCatalogue();
         return ok(res, get('SELECT * FROM episodes WHERE id=?', id)); }
-      if (req.method === 'DELETE') { run('DELETE FROM episodes WHERE id=?', id); return ok(res, { success: true }); } }
+      if (req.method === 'DELETE') { run('DELETE FROM episodes WHERE id=?', id); bumpCatalogue(); return ok(res, { success: true }); } }
   }
   if (p.startsWith('/home-sections')) {
     if (req.method === 'GET' && p === '/home-sections') return ok(res, { items: all('SELECT * FROM home_sections ORDER BY sortOrder').map((s) => ({ ...s, seriesIds: all('SELECT seriesId FROM home_section_items WHERE sectionId=? ORDER BY sortOrder', s.id).map((r) => r.seriesId) })) });
