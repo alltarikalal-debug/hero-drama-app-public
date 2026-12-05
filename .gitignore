@@ -1,0 +1,9 @@
+# Runtime databases — never commit. A live SQLite DB + WAL + SHM (40 MB) were
+# committed under backend/data/ and removed 2026-12-04 (branch muse/structure).
+*.db
+*.db-wal
+*.db-shm
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

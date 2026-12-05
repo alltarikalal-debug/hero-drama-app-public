@@ -1,0 +1,161 @@
+{
+ "pack": "Hero Drama — Snake game art set",
+ "board": "17 x 23 cells",
+ "style": "Gold #F5C451 / deep gold #D4902A, crimson #C1121F / deep crimson #7A0A14, near-black #0B0205-#2A060B; jade green #3FA46A is a sprite-only accent (snake body). No blue, no baked-in text.",
+ "rendering": "Drawn procedurally (Python PIL/numpy) at 4x supersample, downscaled with LANCZOS; sRGB, transparent PNG with clean alpha edges.",
+ "tiling": "Body pieces are analytic functions of (distance from band centreline, arc length): identical cross-section profile on every joining edge; scale pattern period 16 px divides the 128 px cell; corner pattern completes exactly 6 periods along the quarter arc so its phase matches the straights at both joins. Measured max seam diff: straights 0, tail base 0, corner joins <=9 (antialiasing at the curved band edge only; the pattern's own internal adjacent-column max is 15). Head and corner rotations are exact (max diff 0). Head sprites carry a neck stub built from the same profile/shade field, so the head's rear edge IS the body cross-section: measured head-to-body seam diff 0 (vertical joins) / 1 (horizontal joins), rear transparent run 0 px in all four directions.",
+ "frame_note": "frame/corner.png is the top-left corner; corner_r90/r180/r270.png are its exact rotations for the other three corners. Frame pieces are opaque rectangles by design (9-slice trim).",
+ "files": [
+  {
+   "name": "head_up.png",
+   "use": "Snake head, facing up (north), with a neck stub behind the dome whose rear edge carries the body band's exact 110 px cross-section (same profile/shade field as the body pieces), so it joins a body segment with no gap. Rotate-free source: all other heads are exact 90-degree rotations of this file.",
+   "width": 128,
+   "height": 128,
+   "bytes": 13273
+  },
+  {
+   "name": "head_right.png",
+   "use": "Snake head, facing right (east). Exact rotation of head_up.png.",
+   "width": 128,
+   "height": 128,
+   "bytes": 13178
+  },
+  {
+   "name": "head_down.png",
+   "use": "Snake head, facing down (south). Exact rotation of head_up.png.",
+   "width": 128,
+   "height": 128,
+   "bytes": 13169
+  },
+  {
+   "name": "head_left.png",
+   "use": "Snake head, facing left (west). Exact rotation of head_up.png.",
+   "width": 128,
+   "height": 128,
+   "bytes": 12849
+  },
+  {
+   "name": "body_horizontal.png",
+   "use": "Straight body segment, connects west+east. Tiles seamlessly on both axes by construction (pattern period 16 px divides 128).",
+   "width": 128,
+   "height": 128,
+   "bytes": 2955
+  },
+  {
+   "name": "body_vertical.png",
+   "use": "Straight body segment, connects north+south. Tiles seamlessly on both axes by construction.",
+   "width": 128,
+   "height": 128,
+   "bytes": 3194
+  },
+  {
+   "name": "corner_0.png",
+   "use": "Body corner connecting west + north.",
+   "width": 128,
+   "height": 128,
+   "bytes": 17534
+  },
+  {
+   "name": "corner_1.png",
+   "use": "Body corner connecting north + east. Exact rotation of corner_0.png.",
+   "width": 128,
+   "height": 128,
+   "bytes": 16974
+  },
+  {
+   "name": "corner_2.png",
+   "use": "Body corner connecting east + south. Exact rotation of corner_0.png.",
+   "width": 128,
+   "height": 128,
+   "bytes": 17074
+  },
+  {
+   "name": "corner_3.png",
+   "use": "Body corner connecting south + west. Exact rotation of corner_0.png.",
+   "width": 128,
+   "height": 128,
+   "bytes": 17267
+  },
+  {
+   "name": "tail.png",
+   "use": "Tail end with a rounded gold cap (no bare point), in the set's canonical UP orientation: base (north edge) joins a body segment seamlessly, tip points south. Rotate to orient with the head scheme, keyed by the direction from the tail cell to its neighbouring body cell (N: none, E: ROTATE_270, S: ROTATE_180, W: ROTATE_90): base must face the neighbouring body cell.",
+   "width": 128,
+   "height": 128,
+   "bytes": 8140
+  },
+  {
+   "name": "food_lantern.png",
+   "use": "Food: crimson-and-gold lantern.",
+   "width": 128,
+   "height": 128,
+   "bytes": 6075
+  },
+  {
+   "name": "food_glow.png",
+   "use": "Soft radial gold glow for the food, additive-friendly; draw centred on the lantern cell at 2x cell size.",
+   "width": 256,
+   "height": 256,
+   "bytes": 13352
+  },
+  {
+   "name": "frame/corner.png",
+   "use": "Board frame 9-slice corner, top-left. Gold-trimmed dark lacquer with jade stud.",
+   "width": 64,
+   "height": 64,
+   "bytes": 995
+  },
+  {
+   "name": "frame/corner_r90.png",
+   "use": "Board frame corner rotated 90 degrees (top-right).",
+   "width": 64,
+   "height": 64,
+   "bytes": 1037
+  },
+  {
+   "name": "frame/corner_r180.png",
+   "use": "Board frame corner rotated 180 degrees (bottom-right).",
+   "width": 64,
+   "height": 64,
+   "bytes": 1036
+  },
+  {
+   "name": "frame/corner_r270.png",
+   "use": "Board frame corner rotated 270 degrees (bottom-left).",
+   "width": 64,
+   "height": 64,
+   "bytes": 1036
+  },
+  {
+   "name": "frame/edge_horizontal.png",
+   "use": "Board frame 9-slice horizontal edge (tile/stretch along x).",
+   "width": 64,
+   "height": 8,
+   "bytes": 129
+  },
+  {
+   "name": "frame/edge_vertical.png",
+   "use": "Board frame 9-slice vertical edge (tile/stretch along y).",
+   "width": 8,
+   "height": 64,
+   "bytes": 121
+  },
+  {
+   "name": "frame/centre.png",
+   "use": "Board frame 9-slice centre tile: dark lacquered wood, opaque.",
+   "width": 64,
+   "height": 64,
+   "bytes": 4533
+  },
+  {
+   "name": "preview_snake.mp4",
+   "use": "Preview: 1080x1920, 12 fps, 10.75 s. Real sprites in play on the framed 17x23 board; snake eats two lanterns and grows by one each time, with a gold glow flash on each eat.",
+   "width": 1080,
+   "height": 1920,
+   "bytes": 73980
+  }
+ ],
+ "head_neck_fix_2026_12_03": "Answer to Instinct's 2026-12-03 00:53 EET rejection of the polish delivery (commit 1282cc5f): the head dome ended short of the rear tile edge (12 px fully transparent, 15 px without solid alpha on the centreline; rear cross-section 8 px against the 110 px band), leaving a 6 px visible gap in the preview. Fix = option (a) from the verdict, a neck stub on the head sprites (not a renderer overlap): behind the unchanged dome, a stub built from the body's own profile/shade field flares from inside the dome (half-width 37 at 44 px from the edge) to the full band half-width 55 at the rear edge, with shade arc length measured from the rear edge so the edge row equals a body straight's edge row exactly. Measured after the fix: rear transparent run 0 px in all four directions; rear edge width 114 px at alpha>0, identical to the body edge (114); head-to-body seam diff 0 (head_up/body_vertical, body_vertical/head_down) and 1 (body_horizontal/head_right, head_left/body_horizontal); rotations still exact (0); body/corner/tail files byte-identical to the previous delivery. Preview regenerated from the fixed sprites and the join checked in motion frames in all four directions, numerically (no background pixel within +/-12 px of the shared edge on the centreline) and visually.",
+ "tail_rotation_fix_2026_12_03": "Answer to Instinct's issue #1 verdict (2026-12-03 23:08 UTC): the neck fix passed measurement, but the delivery was rejected because the tail rendered flipped 180 degrees when the snake moves down. Root cause: tail.png was the only sprite authored sideways (base at the EAST edge) while the whole set's canonical orientation is UP (head_up is the source sprite; every directional variant is a rotation of it), and the preview's tail rotation table keyed to the sideways file flipped the tail on vertical travel. Reproduced before the fix by composing straight snakes in all four travel directions: E and W correct (base width 114 at the neighbour edge, cap trailing), S (down) and N (up) flipped (base facing away from the body, cap pointing into it). Fix = rotation only, no pixel redraw (per the verdict: 'rotate the tail, no change to the drawing'): tail.png transposed ROTATE_90 (lossless; pixel multiset identical) so the base/join sits at the NORTH edge and the rounded gold cap points SOUTH, and the preview renderer (verify_and_preview.py) now rotates it with the head scheme keyed by the direction from the tail cell to its neighbour (N: none, E: ROTATE_270, S: ROTATE_180, W: ROTATE_90). Heads, body, corners and frame untouched (byte-identical). Measured after the fix: all four travel directions correct (base edge width 114 at the neighbour edge, cap edge 8 trailing); the tail's base edge bytes are identical to the edge that measured seam 0 against body_horizontal in the original delivery (diff 0); the checker's seam_v against body_vertical's bottom row reads 1, traced to body_vertical's own pre-existing +/-1 boundary-row rounding (its bottom row differs by 1 from body_horizontal's west column) - not introduced by the rotation. Straights seam 0, corner joins unchanged (raw 12 in AA-only pixels at alpha <=18, premultiplied 4, same as the original set). Preview regenerated (73,980 B) and the tail verified in encoded frames on all four legs: down leg frame 81 tail cell (4,8) cap tapered at top/trailing with base full at bottom; up leg frame 39 tail cell (12,10) base full at top, cap tapered at bottom; east leg frame 12 tail cell (6,11) cap tapered at left; west leg frame 51 tail cell (12,6) cap tapered at right.",
+ "polish_2026_12_03": "Body thickened per Instinct's PASS polish note: band width 100 -> 110 px (profile half-width 50 -> 55, gold trim/edge lines shifted with it, identical cross-section on every joining edge). Tail bare point closed with a rounded gold cap (radius 14 px, smoothstep taper to the unchanged base section). Tiling re-verified after the change: seam max abs diff straights 0, tail base join 0, corner joins <=9 (antialiasing only, same as the original set); 3x3 loop max seam 9; head/corner rotations still exact (0). Preview regenerated from the new sprites.",
+ "preview_script_fix_reverified_2026_12_03": "Independent re-verification by Muse after Instinct's 02:02 / 02:22 / 02:27 EET entries (M-15a closed accepted-with-note): the preview composer (verify_and_preview.py) was re-run from scratch and regenerated preview_snake.mp4 byte-identical to the delivered file (73,980 B, md5 e41366dd104a9657d96225483be9c0c8, 1080x1920, 12 fps, 10.75 s, 129 frames). All 129 encoded frames were then scanned programmatically: in every frame the tail's wide base faces the neighbouring body cell and the narrow capped tip trails at the free end - all four travel directions exercised (E, N, S, W) - and the head neck join carries full band width in every frame (the only detector exceptions are the eat-flash frames at the two eat steps, where the gold flash overlays the head cell; the sprite-level head-to-body seam stands at 0/1 as delivered). No art file was changed by this re-verification: every sprite md5 matches the accepted set, and tail.png's only change remains the prescribed lossless ROTATE_90 in commit e67d5d1."
+}

@@ -1,0 +1,10 @@
+node_modules/
+
+# Local env — real values live in the deploy platform, never in git.
+.env
+
+# Runtime database files — the seed of record is data/library.json (tracked);
+# the SQLite DB is created at runtime and must never be committed.
+data/*.db
+data/*.db-wal
+data/*.db-shm
