@@ -750,11 +750,17 @@ class MockApi {
     var out = rows.toList();
     final q = '${query['q'] ?? ''}'.toLowerCase().trim();
     if (q.isNotEmpty) {
+      // Same field list as the /search route above: a query that matched a
+      // genre or a word from the synopsis must survive this pass, or the
+      // offline build answers "no results" for a series it is holding.
       out = out
           .where((s) =>
               '${s['title']}'.toLowerCase().contains(q) ||
               '${s['titleAr'] ?? ''}'.toLowerCase().contains(q) ||
-              '${s['titleEn'] ?? ''}'.toLowerCase().contains(q))
+              '${s['titleEn'] ?? ''}'.toLowerCase().contains(q) ||
+              '${s['titleZh'] ?? ''}'.toLowerCase().contains(q) ||
+              '${s['genreName'] ?? ''}'.toLowerCase().contains(q) ||
+              '${s['synopsis']}'.toLowerCase().contains(q))
           .toList();
     }
     final country = '${query['country'] ?? ''}'.toLowerCase().trim();
