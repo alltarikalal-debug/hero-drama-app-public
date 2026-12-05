@@ -51,8 +51,19 @@ void main() {
 
       final card = t.getRect(find.byType(SeriesPosterCard));
       final cell = t.getRect(find.byType(SizedBox).last);
-      final title = t.getRect(find.text(
-          'The CEO\'s Revenge Is a Very Long Series Title Indeed'));
+      // The card fits its title through fitTitle, so what it paints can be a
+      // truncated prefix of the series title. Measure the widget the card
+      // actually paints (posterTitleKey) rather than re-deriving the string,
+      // and still prove it is this series' title and not another one.
+      final titleFinder = find.byKey(posterTitleKey);
+      final title = t.getRect(titleFinder);
+      final painted = t.widget<Text>(titleFinder).data ?? '';
+      expect(
+          'The CEO\'s Revenge Is a Very Long Series Title Indeed'
+              .startsWith(painted.replaceAll('\u2026', '').trimRight()),
+          isTrue,
+          reason: 'painted title "$painted" is not a prefix of the series '
+              'title, so the card is showing something else');
       final poster = t.getRect(find.byType(ClipRRect).first);
       for (final e in find.byType(Text).evaluate()) {
         final w = e.widget as Text;
