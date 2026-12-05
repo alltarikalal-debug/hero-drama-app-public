@@ -633,19 +633,31 @@ class _SlimSmartBar extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: textColor,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: textColor,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
                       ),
-                    ),
+                      // The balance survives the collapse: same chip, same
+                      // feed, same tap as the expanded header.
+                      HeaderCoinChip(
+                        isDark: isDark,
+                        badgeHeight: 26,
+                        fallbackBalance:
+                            context.read<UserProvider>().user?.coinBalance ?? 0,
+                        showLabel: true,
+                      ),
+                    ],
                   ),
                 ),
               ),
