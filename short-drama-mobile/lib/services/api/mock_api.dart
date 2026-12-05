@@ -1437,36 +1437,13 @@ class MockApi {
       case '/legal':
         return ok({'values': {}, 'pages': {}});
       case '/sponsors':
-        {
-          // Offline demo sponsors (dashboard-managed on a real server).
-          final area = '${query['area'] ?? ''}';
-          const names = [
-            'Zest Cola',
-            'Nimbus Phone',
-            'Lotus Tea',
-            'Volt Sneakers',
-            'Pearl Bank'
-          ];
-          final items = <Map<String, dynamic>>[
-            for (var i = 1; i <= 5; i++)
-              {
-                'id': 'demo-sp-$i',
-                'name': names[i - 1],
-                'logoUrl': 'asset:assets/sponsors/sponsor_$i.png',
-                'linkUrl': 'https://example.com/sponsor$i',
-                'area': area,
-                'sortOrder': i,
-                'episodeNumber': null,
-                'atSeconds': 2,
-                'position': 'bottom-right',
-              },
-          ];
-          final ep = int.tryParse('${query['episodeNumber'] ?? ''}') ?? 1;
-          return ok({
-            'sponsors':
-                area == 'overlay' ? [items[(ep - 1) % items.length]] : items
-          });
-        }
+        // The offline demo ships no sponsors, on purpose. A sponsor strip is a
+        // paid, dashboard-managed placement, and the five brands that used to
+        // live here (ZEST, NIMBUS, LOTUS, VOLT, PEARL, each with a bundled logo
+        // asset) were invented: a paying user was being shown sponsors the app
+        // does not have. With no data the strip renders nothing at all, and a
+        // real server fills it.
+        return ok({'sponsors': <Map<String, dynamic>>[]});
       case '/categories':
         return ok(_raw['genres']);
       case '/auth/me':

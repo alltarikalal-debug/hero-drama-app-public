@@ -27,7 +27,14 @@ class SponsorStrip extends ConsumerWidget {
       return const SizedBox.shrink();
     final async = ref.watch(sponsorsProvider(
         playerSeriesId != null ? 'p:$playerSeriesId' : (seriesId ?? '')));
-    final items = async.asData?.value ?? const <SponsorModel>[];
+    // A sponsor renders only when it arrived with a real logo. The tile's
+    // fallback paints the brand name alone, which is the shape of an invented
+    // placement, so a logo-less entry is dropped here rather than drawn as a
+    // wordmark box. Filtering before the empty check keeps the "nothing to
+    // show" contract for the whole strip, header included.
+    final items = (async.asData?.value ?? const <SponsorModel>[])
+        .where((s) => (s.logoUrl ?? '').trim().isNotEmpty)
+        .toList(growable: false);
     if (items.isEmpty) return const SizedBox.shrink();
     if (playerSeriesId != null) {
       return SizedBox(
