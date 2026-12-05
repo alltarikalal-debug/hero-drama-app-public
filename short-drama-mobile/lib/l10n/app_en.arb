@@ -3897,6 +3897,15 @@
       }
     }
   },
+  "missionsCoinsEarnedLine": "{coins} coins from missions today",
+  "@missionsCoinsEarnedLine": {
+    "description": "Missions header, first line: coins earned today. The reset countdown is its own line so a duration never splits across a line break",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
   "missionsCoinsEarnedHeader": "{coins} coins from missions today · today resets in {label}",
   "@missionsCoinsEarnedHeader": {
     "description": "Added in F18 (UI l10n wiring)",

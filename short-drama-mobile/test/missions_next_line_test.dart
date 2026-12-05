@@ -2,7 +2,9 @@ import 'package:drama_now/l10n/app_localizations.dart';
 import 'package:drama_now/presentation/missions/missions_screen.dart';
 import 'package:drama_now/services/missions/mission_board.dart';
 import 'package:drama_now/services/missions/mission_catalog.dart';
-import 'package:flutter/widgets.dart';
+import 'package:drama_now/core/zt.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Audit item 2, the Missions banner sentence.
@@ -81,6 +83,44 @@ void main() {
     expect(s, isNot(contains('Next')), reason: s);
     // ignore: avoid_print
     print('MISSIONS_ZH $s');
+  });
+
+  // A duration printed inside a sentence split across a line at 320
+  // ("11小" / "时41分"), so the header prints it in a clause of its own. This
+  // is the check that the clause stays one line at the narrowest width, for
+  // every shape a countdown takes.
+  testWidgets('a countdown clause never wraps at 320', (t) async {
+    ZT.code = 'zh';
+    addTearDown(() => ZT.code = 'en');
+    t.view.physicalSize = const Size(320, 568);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    for (final d in const [
+      Duration(hours: 11, minutes: 41),
+      Duration(days: 3, hours: 4),
+      Duration(minutes: 12),
+    ]) {
+      final label = shortDuration(d);
+      await t.pumpWidget(MaterialApp(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+                width: 290,
+                child: Text(zh.missionsResetsIn(label), maxLines: 1)),
+          ),
+        ),
+      ));
+      await t.pump();
+      final rp = t.renderObject<RenderParagraph>(find.byType(RichText).last);
+      // ignore: avoid_print
+      print('DURATION $label overflowed=${rp.didExceedMaxLines} '
+          'w=${rp.size.width.toStringAsFixed(1)} h=${rp.size.height.toStringAsFixed(1)}');
+      expect(rp.didExceedMaxLines, isFalse,
+          reason: 'the countdown clause needs more than one line at 320: $label');
+    }
   });
 
   test('every metric and scope is localized in Chinese', () {

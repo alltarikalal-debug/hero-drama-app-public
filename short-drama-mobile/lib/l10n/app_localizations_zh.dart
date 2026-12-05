@@ -2855,6 +2855,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String missionsCoinsEarnedLine(int coins) {
+    return '今日已从任务获得 $coins 金币';
+  }
+
+  @override
   String missionsCoinsEarnedHeader(int coins, String label) {
     return '今日已从任务获得 $coins 金币 · 今日将在 $label 后重置';
   }

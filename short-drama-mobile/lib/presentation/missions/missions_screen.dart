@@ -327,13 +327,21 @@ class _Header extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: 0.4.h),
+                // Two clauses, not one sentence: the countdown is a duration,
+                // and Chinese breaks between any two characters, so inside a
+                // sentence it split as "11小" / "时41分". Its own line keeps it
+                // whole at every width.
                 Text(
                   board.claimableCoins > 0
-                      ? l10n.missionsCoinsReadyHeader(
-                          board.claimableCoins, board.dailyResetLabel)
-                      : l10n.missionsCoinsEarnedHeader(
-                          board.coinsEarnedToday, board.dailyResetLabel),
+                      ? l10n.missionsCoinsReady(board.claimableCoins)
+                      : l10n.missionsCoinsEarnedLine(board.coinsEarnedToday),
                   style: TextStyle(color: subColor, fontSize: 9.sp),
+                ),
+                Text(
+                  l10n.missionsResetsIn(board.dailyResetLabel),
+                  style: TextStyle(
+                      color: subColor.withValues(alpha: 0.75),
+                      fontSize: 9.sp),
                 ),
               ],
             ),

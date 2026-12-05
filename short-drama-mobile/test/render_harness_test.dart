@@ -698,8 +698,9 @@ void main() {
   // episode in the peak hour today · +8 coins" inside an otherwise Chinese
   // screen, because the headline was assembled in English in the widget. It
   // now comes from the ARB, so the same frame is Chinese end to end.
-  testWidgets('missions zh 412', (t) async {
-    await _size(t, 412);
+  for (final mw in const [320.0, 412.0]) {
+  testWidgets('missions zh ${mw.toInt()}', (t) async {
+    await _size(t, mw);
     await t.pumpWidget(ProviderScope(
       child: Sizer(
         builder: (_, __, ___) => MaterialApp(
@@ -715,8 +716,9 @@ void main() {
         ),
       ),
     ));
-    await _shot(t, 'missions_zh_412');
+    await _shot(t, 'missions_zh_${mw.toInt()}');
   });
+  }
 
   testWidgets('cjk diagnostic', (t) async {
     await _size(t, 320);

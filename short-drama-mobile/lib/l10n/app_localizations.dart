@@ -5170,6 +5170,12 @@ abstract class AppLocalizations {
   /// **'{coins} coins ready to claim · today resets in {label}'**
   String missionsCoinsReadyHeader(int coins, String label);
 
+  /// Missions header, first line: coins earned today. The reset countdown is its own line so a duration never splits across a line break
+  ///
+  /// In en, this message translates to:
+  /// **'{coins} coins from missions today'**
+  String missionsCoinsEarnedLine(int coins);
+
   /// Added in F18 (UI l10n wiring)
   ///
   /// In en, this message translates to:

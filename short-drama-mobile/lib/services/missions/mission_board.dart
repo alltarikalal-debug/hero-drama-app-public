@@ -132,6 +132,11 @@ class MissionBoard {
 /// because a Chinese screen that says "11h 44m后重置" two lines above
 /// "0/20 分钟" is two ways of writing a duration on one screen (audit 2).
 String shortDuration(Duration d) {
+  // Chinese breaks between any two characters, so a duration printed inside a
+  // longer sentence splits across a line ("11小" / "时41分"). Zero-width joiners
+  // were tried and the line breaker ignored them, so the rule is: print a
+  // duration in a clause of its own, never mid-sentence. The missions header
+  // does that - see missionsCoinsEarnedLine and missionsResetsIn.
   if (d.inMinutes <= 0) return zt('现在', 'now');
   if (d.inDays >= 1) {
     return zt('${d.inDays}天${d.inHours % 24}小时',

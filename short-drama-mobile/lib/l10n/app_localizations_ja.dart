@@ -2941,6 +2941,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String missionsCoinsEarnedLine(int coins) {
+    return '$coins coins from missions today';
+  }
+
+  @override
   String missionsCoinsEarnedHeader(int coins, String label) {
     return '$coins coins from missions today · today resets in $label';
   }
