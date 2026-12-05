@@ -185,22 +185,26 @@ class _ViewerBadgeAreaState extends State<ViewerBadgeArea> {
         // Nothing earned yet: lead with the two nearest, which is what a new
         // viewer can actually reach, and leave the rest behind the quiet line.
         // With progress: what was earned, then the one that comes next.
-        final lead = earned.isEmpty
-            ? locked.take(2).toList()
-            : <({String emoji, String title, bool earned, double progress})>[
-                ...earned,
-                if (locked.isNotEmpty) locked.first,
-              ];
-        final rest = earned.isEmpty
-            ? locked.skip(2).toList()
-            : locked.skip(1).toList();
-        final visible = _all ? [...lead, ...rest] : lead;
+        // At most four pills, whatever the state: four is what a 320 card can
+        // hold above its level bar without reading as a wall. Fresh account:
+        // the two nearest. With progress: the earned ones, then the next to
+        // earn if there is room. The expander carries the true count of the
+        // rest.
+        final shown = <({String emoji, String title, bool earned, double progress})>[];
+        if (earned.isEmpty) {
+          shown.addAll(locked.take(2));
+        } else {
+          shown.addAll(earned.take(4));
+          if (shown.length < 4 && locked.isNotEmpty) shown.add(locked.first);
+        }
+        final rest = badges.where((b) => !shown.contains(b)).toList();
+        final visible = _all ? [...shown, ...rest] : shown;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Wrap(spacing: 2.w, runSpacing: 1.h, children: [
+              Wrap(spacing: 2.w, runSpacing: 1.6.h, children: [
                 for (final b in visible)
                   _badgePill(b, fg, l10n,
                       earned: b.earned,
-                      next: !b.earned && lead.contains(b)),
+                      next: !b.earned && shown.contains(b)),
               ]),
               if (rest.isNotEmpty) ...[
                 SizedBox(height: 0.6.h),
@@ -243,13 +247,9 @@ class _ViewerBadgeAreaState extends State<ViewerBadgeArea> {
     required bool next,
   }) {
     final gold = const Color(0xFFFFC247);
-    return Stack(clipBehavior: Clip.none, children: [
-      Container(
-        // An earned badge carries the seal over its right end, so it keeps
-        // room for it: without that the stamp sat on the last letter of the
-        // label ("First episod|e").
+    return Container(
         padding: EdgeInsets.only(
-            left: 2.5.w, right: earned ? 2.5.w + 13 : 2.5.w, top: 0.7.h, bottom: 0.7.h),
+            left: 2.5.w, right: 2.w, top: 0.7.h, bottom: 0.7.h),
         decoration: BoxDecoration(
           color: earned
               ? const Color(0x33FFC247)
@@ -286,25 +286,30 @@ class _ViewerBadgeAreaState extends State<ViewerBadgeArea> {
                             ? fg.withValues(alpha: 0.85)
                             : fg.withValues(alpha: 0.6))),
           ),
+          // The seal sits inside the pill at its trailing end, upright and
+          // small. It used to be stamped over the corner from outside, so at
+          // 320 it hung into the next pill and into the row above.
+          if (earned) ...[
+            SizedBox(width: 1.5.w),
+            const RedSeal(size: 13, tilt: false),
+          ],
         ]),
-      ),
-      // Red seal stamped on every earned badge.
-      if (earned)
-        const Positioned(right: -6, top: -8, child: RedSeal()),
-    ]);
+      );
   }
 }
 
 /// A small red carved seal (印) tilted like a hand stamp.
 class RedSeal extends StatelessWidget {
-  const RedSeal({super.key, this.size = 22});
+  const RedSeal({super.key, this.size = 22, this.tilt = true});
   final double size;
+
+  /// The hand-stamp tilt. Off inside a pill, where an upright seal reads as
+  /// part of the badge instead of a sticker over it.
+  final bool tilt;
 
   @override
   Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: -0.2,
-      child: Container(
+    final seal = Container(
         key: const Key('red_seal'),
         width: size,
         height: size,
@@ -321,8 +326,8 @@ class RedSeal extends StatelessWidget {
                 fontSize: size * 0.62,
                 height: 1,
                 fontWeight: FontWeight.w900)),
-      ),
-    );
+      );
+    return tilt ? Transform.rotate(angle: -0.2, child: seal) : seal;
   }
 }
 
