@@ -501,21 +501,37 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
             ),
           ),
           const SizedBox(height: 6),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Flexible(child: Text('${zt('最高分', 'Best')} $_best', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 12))),
-            const SizedBox(width: 8),
-            Flexible(child: Text('${zt('今日', 'Today')} $_earnedToday / $cap', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 12))),
-          ]),
+          // At 200% the two lines are wider than one row, so the second one
+          // takes its own run. They used to be ellipsised, which cost the cap
+          // on "Today 0 / 120" and digits on "Best 1234" - the two numbers
+          // this row exists to show.
+          // Full width, so the pair still sits at the two edges at 100%:
+          // a bare Wrap shrink-wraps and would centre the two labels.
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              runSpacing: 2,
+              children: [
+                Text('${zt('最高分', 'Best')} $_best', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                Text('${zt('今日', 'Today')} $_earnedToday / $cap', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+              ],
+            ),
+          ),
           const SizedBox(height: 2),
           Text(
             (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).match3HowToPlay,
             textAlign: TextAlign.center,
-            // Three lines, no ellipsis: the rules are the only explanation of
-            // the game and the last one was cut to "swap a special to fi...".
-            // Each rule is glued with non-breaking spaces in the ARB, so a
-            // line can only break at a " · " separator and never inside a
-            // rule (the bomb rule used to break as "corner =" / "bomb").
-            maxLines: 3,
+            // Three lines at 100%, no ellipsis: the rules are the only
+            // explanation of the game and the last one was cut to "swap a
+            // special to fi...". Each rule is glued with non-breaking spaces
+            // in the ARB, so a line can only break at a " · " separator and
+            // never inside a rule (the bomb rule used to break as
+            // "corner =" / "bomb"). At a larger text scale they take more
+            // lines: the board above is the flexible part of the column and
+            // gives up the height, because cut rules explain nothing.
+            maxLines: _rulesLines(context),
             style: const TextStyle(color: Colors.white38, fontSize: 11, height: 1.25),
           ),
         ]),
@@ -615,6 +631,13 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
   /// font - all four numbers stay.
   /// The four stat cards hold their text at 1.3x: at 200% the labels clipped to
   /// "SC / MO / LEV" in a card about 70 dp wide, and a card cannot say SC.
+  /// Lines the rules caption may take. Three at 100%, more as the text
+  /// grows, so a reader at 200% gets the whole rules text.
+  int _rulesLines(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(11) / 11;
+    return (3 * scale).ceil().clamp(3, 9);
+  }
+
   Widget _chip(String l, String v, Color vc, {bool coin = false, bool compact = false}) {
     final mq = MediaQuery.of(context);
     return MediaQuery(
@@ -627,10 +650,18 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
         padding: EdgeInsets.fromLTRB(compact ? 7 : 10, 6, compact ? 7 : 10, 6),
         decoration: BoxDecoration(color: const Color(0xFF21090D), borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.white20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l,
-              maxLines: 1,
-              overflow: TextOverflow.clip,
-              style: TextStyle(color: coin ? kSnakeGold : Colors.white60, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: compact ? 0.2 : 0.6)),
+          // The label clamps at 1.3 with the rest of the control type, but
+          // four chips across a 320 screen leave 53 dp for it, and "SCORE"
+          // at 1.3 is wider than that: scaled down to fit rather than clipped
+          // mid-word.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(l,
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+                style: TextStyle(color: coin ? kSnakeGold : Colors.white60, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: compact ? 0.2 : 0.6)),
+          ),
           Row(children: [
             if (coin && !compact) ...[const Icon(Icons.monetization_on_rounded, color: kSnakeGold, size: 16), const SizedBox(width: 3)],
             Flexible(child: Text(v, maxLines: 1, overflow: TextOverflow.clip, style: TextStyle(color: vc, fontSize: compact ? 18 : 17, fontWeight: FontWeight.w900))),
