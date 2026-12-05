@@ -275,8 +275,12 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
                   errorBuilder: (_, __, ___) => const SizedBox.shrink()),
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Flexible(
+                  // Two lines, not one: at 320 with the badge beside it the
+                  // title had 209.5dp for a 32sp Cinzel line and was cut. The
+                  // ellipsis stays as a backstop for a longer locale, not as
+                  // the answer for this one.
                   child: Text(zt('擂台大厅', 'Arena lobby'),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                           fontFamily: 'Cinzel',
@@ -531,8 +535,11 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
               Icon(m.icon, size: 15, color: on ? _gold : _dim),
               const SizedBox(width: 5),
               Flexible(
+                // Two lines for the mode name and its status line: two tiles
+                // share 320 minus padding, and one line each cut "Challenge"
+                // and "Rung 1 - 2 eps" mid-word.
                 child: Text(m.title,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         color: _ink,
@@ -542,7 +549,7 @@ class _ArenaLobbyScreenState extends State<ArenaLobbyScreen>
             ]),
             const SizedBox(height: 3),
             Text(_statusLine(m),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                     color: on ? _gold : _dim,
