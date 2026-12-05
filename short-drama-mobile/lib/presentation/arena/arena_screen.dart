@@ -454,7 +454,7 @@ class _ArenaScreenState extends State<ArenaScreen>
             pad + 4,
             0,
             pad + 4,
-            MediaQuery.textScalerOf(context).scale(1.0) > 1.3 ? 420 : 200),
+            200),
         children: [
           _header(pad),
           Padding(
@@ -510,8 +510,15 @@ class _ArenaScreenState extends State<ArenaScreen>
               dy: 18,
               child: _row(rest[i], i + 4),
             ),
+          if (MediaQuery.textScalerOf(context).scale(1.0) > 1.3)
+            Padding(
+                padding: const EdgeInsets.only(top: 12, bottom: 20),
+                child: _myRank(s, pad)),
         ],
       ),
+      // Above 1.3 the rank card scrolls with the list instead of being
+      // pinned: a pinned card covers whatever stacked card is under it.
+      if (MediaQuery.textScalerOf(context).scale(1.0) <= 1.3)
       Positioned(
           left: pad + 4,
           right: pad + 4,
@@ -577,18 +584,18 @@ class _ArenaScreenState extends State<ArenaScreen>
                     key: ValueKey('podium-medal-$rank'),
                     width: 44,
                     height: 44,
-                    errorBuilder: (_, __, ___) => Text('$rank',
+                    errorBuilder: (_, __, ___) => _clamp(Text('$rank',
                         style: const TextStyle(
                             fontFamily: 'Cinzel',
                             fontSize: 34,
                             color: Color(0xFFE8C77B),
-                            fontWeight: FontWeight.w700)))
-                : Text('$rank',
+                            fontWeight: FontWeight.w700))))
+                : _clamp(Text('$rank',
                     style: const TextStyle(
                         fontFamily: 'Cinzel',
                         fontSize: 34,
                         color: Color(0xFFE8C77B),
-                        fontWeight: FontWeight.w700)),
+                        fontWeight: FontWeight.w700))),
           ),
           const SizedBox(height: 6),
           Text(p.name,
@@ -677,9 +684,11 @@ class _ArenaScreenState extends State<ArenaScreen>
                       begin: s.total.toDouble(), end: s.myRank.toDouble()),
                   duration: const Duration(milliseconds: 900),
                   curve: Curves.easeOutCubic,
-                  builder: (_, v, __) => Text('${v.round()}',
+                  // The rank figure is display type, not reading text: it
+                  // clamps at 1.3 while the labels around it stay at 2.0.
+                  builder: (_, v, __) => _clamp(Text('${v.round()}',
                       style: const TextStyle(
-                          fontFamily: 'Cinzel', fontSize: 28, color: _ink)),
+                          fontFamily: 'Cinzel', fontSize: 28, color: _ink))),
                 ),
               ]);
           final nameCol = Column(
