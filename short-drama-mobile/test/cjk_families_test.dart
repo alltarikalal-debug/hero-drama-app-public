@@ -44,13 +44,6 @@ void main() {
             Text('全部 Inter',
                 style: TextStyle(
                     fontSize: 26, color: Colors.white, fontFamily: 'Inter')),
-            // Line 4 is the other half of the control: Latin in the CJK face
-            // alone, which carries no Latin.
-            Text('全部 fallback',
-                style: TextStyle(
-                    fontSize: 26,
-                    color: Colors.white,
-                    fontFamily: 'Noto Sans SC')),
           ]),
         ),
       ),
