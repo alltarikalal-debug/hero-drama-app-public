@@ -13,7 +13,6 @@ import '../../../services/character/character_expression.dart';
 import '../../../services/character/character_service.dart';
 import '../../../services/home_prefs.dart';
 import '../character_choice_screen.dart';
-import '../../../theme/world_theme.dart';
 import '../../../theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../widgets/bubble_keepout.dart';
@@ -707,8 +706,12 @@ class CharacterBanner extends StatelessWidget {
   Widget _brandBanner(BuildContext context) {
     final l10n = AppLocalizations.of(context) ??
         lookupAppLocalizations(const Locale('en'));
-    final accent = WorldTheme.accent ?? AppTheme.accentBlue;
-    final accent2 = Color.lerp(accent, Colors.white, 0.45)!;
+    // The card carries its own palette, never the world accent: the Home CTA
+    // is accent red, and a brand card in the same red made two adjacent blocks
+    // of one colour, so neither the card nor the action read as itself.
+    const brandTop = Color(0xFF1D3A8F);
+    const brandBottom = Color(0xFF0C1730);
+    final accent2 = AppTheme.sky;
     return GestureDetector(
       onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const CharacterChoiceScreen())),
@@ -717,18 +720,15 @@ class CharacterBanner extends StatelessWidget {
         margin: margin ?? const EdgeInsets.fromLTRB(16, 40, 16, 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: [
-              accent.withValues(alpha: 0.95),
-              Color.lerp(accent, Colors.black, 0.55)!,
-            ],
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [brandTop, brandBottom],
           ),
-          border: Border.all(color: accent2.withValues(alpha: 0.55)),
+          border: Border.all(color: accent2.withValues(alpha: 0.45)),
           boxShadow: [
             BoxShadow(
-                color: accent.withValues(alpha: 0.35),
+                color: brandTop.withValues(alpha: 0.45),
                 blurRadius: 18,
                 offset: const Offset(0, 6)),
           ],
