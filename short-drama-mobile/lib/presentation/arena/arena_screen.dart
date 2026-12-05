@@ -466,7 +466,21 @@ class _ArenaScreenState extends State<ArenaScreen>
           if (podium.length == 3)
             HofFrame(
               key: const ValueKey('arena-hof-frame'),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              // Three columns cannot hold a name, a role, a points line and a
+              // country at 200%, so above 1.3 each place gets the full width
+              // in rank order instead.
+              child: MediaQuery.textScalerOf(context).scale(1.0) > 1.3
+                  ? Column(children: [
+                      for (final e in [
+                        (podium[0], 1, 170.0),
+                        (podium[1], 2, 130.0),
+                        (podium[2], 3, 115.0),
+                      ])
+                        Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _podium(e.$1, e.$2, e.$3)),
+                    ])
+                  : Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Expanded(
                     child: ArenaReveal(
                         key: ValueKey('$sk-pod2'),
