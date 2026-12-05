@@ -143,8 +143,8 @@ class _AliveStillState extends State<AliveStill>
           final t = _c.value * 2 * math.pi;
           // The figure: 0.7dp of drift and 0.8% of breath over a whole cycle,
           // anchored at the bottom so the feet stay put on the card.
-          final dy = math.cos(t) * 0.7;
-          final breath = 1.0 + 0.008 * (0.5 - 0.5 * math.cos(t));
+          final dy = math.cos(t) * 1.1;
+          final breath = 1.0 + 0.012 * (0.5 - 0.5 * math.cos(t));
           return Stack(
             clipBehavior: Clip.none,
             children: [
@@ -198,12 +198,12 @@ class _AliveLight extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     final a = t * 2 * math.pi;
-    final r = size.width * (0.46 + 0.05 * (0.5 - 0.5 * math.cos(a)));
+    final r = size.width * (0.44 + 0.07 * (0.5 - 0.5 * math.cos(a)));
     final cx = size.width * 0.5 + math.sin(a) * size.width * 0.02;
     final cy = size.height * 0.52 + math.cos(a) * size.height * 0.02;
     final paint = Paint()
       ..shader = RadialGradient(colors: [
-        accent.withValues(alpha: 0.22),
+        accent.withValues(alpha: 0.26),
         accent.withValues(alpha: 0.0),
       ]).createShader(
           Rect.fromCircle(center: Offset(cx, cy), radius: r));
@@ -233,18 +233,18 @@ class _AliveMotes extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || fade <= 0) return;
-    for (var i = 0; i < 7; i++) {
+    for (var i = 0; i < 9; i++) {
       final s = ((seed * 31 + i * 17) % 100) / 100.0;
       final p = (t * 2 + s) % 1.0;
       final x = size.width * (0.12 + 0.76 * ((s * 7.3) % 1.0)) +
           math.sin((p + s) * 2 * math.pi) * size.width * 0.04;
       final y = size.height * (1.02 - p * 1.05);
-      final r = 0.7 + s * 1.5;
+      final r = 0.9 + s * 1.8;
       canvas.drawCircle(
         Offset(x, y),
         r,
         Paint()
-          ..color = accent.withValues(alpha: 0.30 * fade * (0.4 + s * 0.6)),
+          ..color = accent.withValues(alpha: 0.50 * fade * (0.4 + s * 0.6)),
       );
     }
   }

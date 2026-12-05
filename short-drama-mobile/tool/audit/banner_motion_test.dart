@@ -216,6 +216,20 @@ void main() {
       File('/tmp/audit/banner_alive_5s_320.png').writeAsBytesSync(five);
       File('/tmp/audit/banner_alive_rested_320.png').writeAsBytesSync(rested);
     }
+    if (Platform.environment['AUDIT_CLIP'] == '1') {
+      // A clip for a human to watch: real time, 8 fps, ten seconds.
+      final dir = Directory('/tmp/audit/banner_alive_frames');
+      dir.createSync(recursive: true);
+      await tester.pumpWidget(_app(_page, const Locale('zh')));
+      for (var i = 0; i < 80; i++) {
+        await tester.pump(const Duration(milliseconds: 125));
+        final bytes = await _raw(tester);
+        File('/tmp/audit/banner_alive_frames/f_${i.toString().padLeft(3, '0')}.png')
+            .writeAsBytesSync(bytes);
+      }
+      print('BANNER clip frames written');
+      return;
+    }
     print('BANNER one_five=${!_eq(one, five)} five_rested=${!_eq(five, rested)} '
         'rested_later=${_eq(rested, later)} '
         'scheduled=${tester.binding.hasScheduledFrame}');
