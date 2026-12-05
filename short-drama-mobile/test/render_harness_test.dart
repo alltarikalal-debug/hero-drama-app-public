@@ -563,6 +563,53 @@ void main() {
     }
   });
 
+  testWidgets('poster meta word is never cut', (t) async {
+    for (final scale in const [1.0, 2.0]) {
+      for (final w in const [320.0, 412.0, 800.0]) {
+        await _size(t, w);
+        await t.pumpWidget(ProviderScope(
+          child: Sizer(
+            builder: (_, __, ___) => MaterialApp(
+              theme: _theme(),
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
+              home: Scaffold(
+                body: Center(
+                  child: SizedBox(
+                    width: 30.0.w,
+                    child: const SeriesPosterCard(
+                        series: SeriesModel(
+                            id: 'p1',
+                            slug: 'p1',
+                            title: 'Title',
+                            coverImageUrl: 'asset:assets/posters/p0012.jpg')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ));
+        final el = find.byKey(posterMetaKey).evaluate().first;
+        final para = el.renderObject! as RenderParagraph;
+        final word = (el.widget as Text).data!;
+        // A word that does not fit would show an ellipsis or break; one that
+        // fits lays out as a single line with no overflow.
+        expect(para.didExceedMaxLines, isFalse,
+            reason: '"$word" cut at ${w}dp ${scale}x');
+        expect(para.size.height < para.size.width * 2, isTrue);
+        final lines = para.getBoxesForSelection(
+            TextSelection(baseOffset: 0, extentOffset: word.length));
+        expect(lines.length, 1,
+            reason: '"$word" broke across lines at ${w}dp ${scale}x');
+        // ignore: avoid_print
+        print('META ${scale}x ${w.toInt()} "$word" box=${para.size.width.toStringAsFixed(1)}');
+      }
+    }
+  });
+
   // The same invariant in the width the title actually gets in the app: the
   // grid hands the card a 30%-of-screen cell, so the cell (and the title box)
   // widens with the device. The fixed 150 box above does not.

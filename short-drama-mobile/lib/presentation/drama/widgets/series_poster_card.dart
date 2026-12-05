@@ -185,16 +185,36 @@ class SeriesPosterCard extends StatelessWidget {
               ),
               if (showMeta) ...[
                 const SizedBox(height: 4),
-                Text(
-                  series.metaLine.isNotEmpty
-                      ? series.metaLine
-                      : series.episodeLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: textColor.withValues(alpha: 0.55),
-                    fontSize: (9.sp).clamp(7.5, 10.0),
-                  ),
+                LayoutBuilder(
+                  builder: (context, box) {
+                    // A status word is never cut. The size starts at the
+                    // screen-based value and shrinks only as far as the longest
+                    // single word needs to fit the box (a word cannot wrap, it
+                    // can only be broken or ellipsised). Several-word labels
+                    // wrap to a second line instead of truncating.
+                    final label = series.metaLine.isNotEmpty
+                        ? series.metaLine
+                        : series.episodeLabel;
+                    final base = (9.sp).clamp(7.5, 10.0);
+                    final ambient = DefaultTextStyle.of(context).style;
+                    final scaler = MediaQuery.textScalerOf(context);
+                    final size = fitMetaSize(label,
+                        base: base,
+                        floor: 7.5,
+                        maxWidth: box.maxWidth,
+                        ambient: ambient,
+                        scaler: scaler);
+                    return Text(
+                      label,
+                      key: posterMetaKey,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: textColor.withValues(alpha: 0.55),
+                        fontSize: size,
+                      ),
+                    );
+                  },
                 ),
               ],
             ],
@@ -250,4 +270,31 @@ String fitTitle(
     }
   }
   return '${full.substring(0, lo).trimRight()}\u2026';
+}
+
+/// Identifies the meta line, so a test can measure it.
+const posterMetaKey = ValueKey<String>('poster-meta');
+
+/// The largest size, from [base] down to [floor], at which the longest single
+/// word of [label] fits [maxWidth] on one line.
+double fitMetaSize(
+  String label, {
+  required double base,
+  required double floor,
+  required double maxWidth,
+  required TextStyle ambient,
+  required TextScaler scaler,
+}) {
+  final words = label.split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+  var widest = 0.0;
+  for (final w in words) {
+    final p = TextPainter(
+      text: TextSpan(text: w, style: ambient.copyWith(fontSize: base)),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+    if (p.width > widest) widest = p.width;
+  }
+  if (widest <= maxWidth - 1 || widest == 0) return base;
+  return (base * (maxWidth - 1) / widest).clamp(floor, base);
 }
