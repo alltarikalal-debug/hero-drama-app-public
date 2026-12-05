@@ -1945,6 +1945,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get myListNothingWatched => 'Nothing watched yet';
 
   @override
+  String get myListBrowseDramas => 'Browse dramas';
+
+  @override
   String get myListStartDramaHint => 'Start a drama to see it here';
 
   @override

@@ -2417,6 +2417,10 @@
   "@myListNothingWatched": {
     "description": "Added in F18 (UI l10n wiring)"
   },
+  "myListBrowseDramas": "Browse dramas",
+  "@myListBrowseDramas": {
+    "description": "Button under the My List empty states; opens the Discover tab (audit 19)"
+  },
   "myListStartDramaHint": "Start a drama to see it here",
   "@myListStartDramaHint": {
     "description": "Added in F18 (UI l10n wiring)"

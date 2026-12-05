@@ -19,7 +19,9 @@ import 'package:drama_now/core/zt.dart';
 import 'package:drama_now/models/drama/genre_model.dart';
 import 'package:drama_now/models/drama/series_model.dart';
 import 'package:drama_now/models/drama/short_item.dart';
+import 'package:drama_now/presentation/drama/my_list_content.dart';
 import 'package:drama_now/presentation/drama/shorts_content.dart';
+import 'package:drama_now/core/tab_router.dart';
 import 'package:drama_now/presentation/drama/widgets/genre_filter_chips.dart';
 import 'package:drama_now/presentation/drama/widgets/ranking_list_tile.dart';
 import 'package:drama_now/presentation/drama/widgets/series_poster_card.dart';
@@ -240,6 +242,34 @@ Future<void> _shot(WidgetTester t, String name) async {
 
 void main() {
   setUpAll(loadRenderFonts);
+
+  // Audit 19: My List with nothing in it, both tabs. A fresh install lands here.
+  for (final w in const [320.0, 412.0])
+    testWidgets('my list empty ${w.toInt()}', (t) async {
+      await _size(t, w);
+      await t.pumpWidget(ProviderScope(
+        overrides: [
+          watchHistoryProvider.overrideWith((ref) async => const []),
+          myListProvider.overrideWith((ref) async => const []),
+        ],
+        child: Sizer(
+          builder: (_, __, ___) => MaterialApp(
+            theme: _theme(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const Scaffold(body: MyListContent()),
+          ),
+        ),
+      ));
+      await t.pump(const Duration(milliseconds: 300));
+      await _shot(t, 'mylist_empty_${w.toInt()}');
+      // The button must navigate: it asks the shell for the Discover tab.
+      final asked = <int>[];
+      TabRouter.register(asked.add);
+      addTearDown(() => TabRouter.unregister(asked.add));
+      await t.tap(find.byKey(const Key('mylist_browse_button')));
+      expect(asked, [TabRouter.discover]);
+    });
 
   // Audit 24: login at 320 and 412, 100% and 200%. Every frame is scrolled to
   // the bottom as well, because "Continue as Guest" lives below the fold.

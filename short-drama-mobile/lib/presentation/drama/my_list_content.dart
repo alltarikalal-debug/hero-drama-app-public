@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
+import '../../core/tab_router.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/drama/content_type.dart';
 import '../../models/drama/watch_history_model.dart';
@@ -339,6 +340,16 @@ class _MyListContentState extends ConsumerState<MyListContent> {
                   style: TextStyle(
                       color: textColor.withValues(alpha: 0.5),
                       fontSize: 10.sp)),
+              SizedBox(height: 3.h),
+              // The line above is an instruction; this is the way to do it.
+              // It opens Discover, the tab that lists dramas to start.
+              ElevatedButton(
+                key: const Key('mylist_browse_button'),
+                onPressed: () => TabRouter.goTo(TabRouter.discover),
+                child: Text((AppLocalizations.of(context) ??
+                        lookupAppLocalizations(const Locale('en')))
+                    .myListBrowseDramas),
+              ),
             ],
           ),
         ),

@@ -1880,6 +1880,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get myListNothingWatched => '还没有观看记录';
 
   @override
+  String get myListBrowseDramas => '浏览剧集';
+
+  @override
   String get myListStartDramaHint => '开始看一部剧，它会出现在这里';
 
   @override

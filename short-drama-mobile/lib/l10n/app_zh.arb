@@ -554,6 +554,7 @@
   "dailyPeakHour": "今日高峰时段：{start}:00 至 {end}:00，观看积分翻倍",
   "myListRecentlyWatched": "最近观看",
   "myListCollection": "我的收藏",
+  "myListBrowseDramas": "浏览剧集",
   "myListNothingWatched": "还没有观看记录",
   "myListStartDramaHint": "开始看一部剧，它会出现在这里",
   "myListCollectionEmpty": "你的收藏是空的",

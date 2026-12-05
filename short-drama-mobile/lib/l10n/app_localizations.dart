@@ -3447,6 +3447,12 @@ abstract class AppLocalizations {
   /// **'Nothing watched yet'**
   String get myListNothingWatched;
 
+  /// Button under the My List empty states; opens the Discover tab (audit 19)
+  ///
+  /// In en, this message translates to:
+  /// **'Browse dramas'**
+  String get myListBrowseDramas;
+
   /// Added in F18 (UI l10n wiring)
   ///
   /// In en, this message translates to:
