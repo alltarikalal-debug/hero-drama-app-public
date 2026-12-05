@@ -97,7 +97,8 @@ String _r(Rect r) =>
     'y${r.top.toStringAsFixed(1)}..${r.bottom.toStringAsFixed(1)} '
     '(${r.width.toStringAsFixed(1)}x${r.height.toStringAsFixed(1)})';
 
-Future<void> _run(WidgetTester tester, double w, double h) async {
+Future<void> _run(WidgetTester tester, double w, double h,
+    {bool classic = false}) async {
   ZT.code = 'en';
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = Size(w, h);
@@ -107,7 +108,7 @@ Future<void> _run(WidgetTester tester, double w, double h) async {
   // A pack character, because the banner (and so the slot) only exists when
   // one is chosen: with the Classic character Home reserves no home at all.
   final cs = CharacterService();
-  await cs.choose('thunder');
+  if (!classic) await cs.choose('thunder');
   await tester.pumpWidget(_wrap(const DiscoverContent(), cs));
   for (var pass = 0; pass < 5; pass++) {
     await tester.runAsync(() async {
@@ -157,7 +158,8 @@ Future<void> _run(WidgetTester tester, double w, double h) async {
   }
   print('HOME exception=${tester.takeException()}');
   await expectLater(find.byType(MaterialApp),
-      matchesGoldenFile('goldens_audit/home_slot_${w.toInt()}x${h.toInt()}.png'));
+      matchesGoldenFile(
+          'goldens_audit/home_slot_${classic ? 'classic_' : ''}${w.toInt()}x${h.toInt()}.png'));
   await tester.pumpWidget(const SizedBox.shrink());
 }
 
@@ -170,6 +172,11 @@ void main() {
 
   testWidgets('home_slot_320x568', (tester) async {
     await _run(tester, 320, 568);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
+  // No character chosen: Classic Home, which used to render no banner at all.
+  testWidgets('home_classic_320x568', (tester) async {
+    await _run(tester, 320, 568, classic: true);
   }, timeout: const Timeout(Duration(seconds: 120)));
 
   testWidgets('home_slot_320x640', (tester) async {

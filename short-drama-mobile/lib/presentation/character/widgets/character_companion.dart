@@ -12,6 +12,10 @@ import '../../../services/accessory_service.dart';
 import '../../../services/character/character_expression.dart';
 import '../../../services/character/character_service.dart';
 import '../../../services/home_prefs.dart';
+import '../character_choice_screen.dart';
+import '../../../theme/world_theme.dart';
+import '../../../theme/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../widgets/bubble_keepout.dart';
 import '../../../services/media/audio_service.dart';
 import '../../../services/level_service.dart';
@@ -696,12 +700,128 @@ class CharacterBanner extends StatelessWidget {
   /// covers art and nothing else.
   final bool bubbleSlot;
 
+  /// The card when there is no companion to draw: same geometry, same
+  /// reserved art column, the app's own mark in it instead of a character.
+  /// Tapping opens the character chooser, because a card with no character
+  /// and no action is a dead card.
+  Widget _brandBanner(BuildContext context) {
+    final l10n = AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
+    final accent = WorldTheme.accent ?? AppTheme.accentBlue;
+    final accent2 = Color.lerp(accent, Colors.white, 0.45)!;
+    return GestureDetector(
+      onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const CharacterChoiceScreen())),
+      child: Container(
+        height: height,
+        margin: margin ?? const EdgeInsets.fromLTRB(16, 40, 16, 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [
+              accent.withValues(alpha: 0.95),
+              Color.lerp(accent, Colors.black, 0.55)!,
+            ],
+          ),
+          border: Border.all(color: accent2.withValues(alpha: 0.55)),
+          boxShadow: [
+            BoxShadow(
+                color: accent.withValues(alpha: 0.35),
+                blurRadius: 18,
+                offset: const Offset(0, 6)),
+          ],
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            if (bubbleSlot)
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                width: height * 0.88,
+                child: BubbleLandingSlot(child: const SizedBox.expand()),
+              ),
+            Positioned(
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: height * 0.88,
+              child: IgnorePointer(
+                child: Center(
+                  // The mark stands in the art column where a character
+                  // would. hero_logo.png carries a black field, so it is
+                  // presented as the app's icon tile, the same way the header
+                  // draws it, instead of a bare mark on the red card.
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Image.asset('assets/images/app_icon.png',
+                        height: height * 0.46,
+                        width: height * 0.46,
+                        fit: BoxFit.cover),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 16,
+              top: 14,
+              bottom: 14,
+              right: height * 0.88,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FutureBuilder(
+                    future: LevelService().current(),
+                    builder: (context, snap) {
+                      final lv = snap.data?.level;
+                      if (lv == null) return const SizedBox.shrink();
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: accent2)),
+                        child: Text(zt('${lv}级', 'Lv $lv'),
+                            key: const ValueKey('banner-level'),
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800)),
+                      );
+                    },
+                  ),
+                  Text(l10n.appTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final svc = context.watch<CharacterService>();
     final ch = svc.current;
-    if (ch == null || svc.isClassic) return const SizedBox.shrink();
-    if (!HomePrefs.instance.showCompanion.value) return const SizedBox.shrink();
+    // The card renders in every state. Three of them used to render nothing
+    // (Classic, nothing chosen yet, companion switched off), which meant no
+    // reserved art column and so no coin surface on the default Home.
+    if (ch == null || svc.isClassic || !HomePrefs.instance.showCompanion.value) {
+      return _brandBanner(context);
+    }
     // The pack draws the character, so the pack names it. The cast entry is
     // the old roster: its name ("Huo Ling / Phoenix flame") belongs to a
     // drawing the pack replaced, and a label that names a different character

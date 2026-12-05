@@ -679,8 +679,10 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
           child: Center(
             child: SingleChildScrollView(
               // The pill keeps real clearance from the card's gold border:
-              // it used to sit 1-2dp above it and read as clipped.
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 20),
+              // it used to sit 2dp above it and read as clipped. 24dp of
+              // padding measures 16dp under the pill, the same gap the copy
+              // above it gets.
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(zt('游戏结束', 'Game over'), style: TextStyle(color: kSnakeGold, fontSize: 22, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 10),
