@@ -26,8 +26,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async => loadRenderFonts());
 
-  testWidgets('rail 320 at 2.0', (t) async {
-    t.view.physicalSize = const Size(320, 640);
+  for (final c in const [(320.0, 1.0), (320.0, 2.0), (412.0, 2.0)])
+  testWidgets('rail ${c.$1.toInt()} at ${c.$2}', (t) async {
+    final w = c.$1;
+    final scale = c.$2;
+    final tag = '${w.toInt()}_${scale.toStringAsFixed(1)}';
+    t.view.physicalSize = Size(w, 640);
     t.view.devicePixelRatio = 1.0;
     addTearDown(t.view.reset);
     final l10n = lookupAppLocalizations(const Locale('en'));
@@ -43,9 +47,9 @@ void main() {
     final k = GlobalKey();
     await t.pumpWidget(Sizer(
       builder: (_, __, ___) => MediaQuery(
-        data: const MediaQueryData(
-          size: Size(320, 640),
-          textScaler: TextScaler.linear(2.0),
+        data: MediaQueryData(
+          size: Size(w, 640),
+          textScaler: TextScaler.linear(scale),
         ),
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
@@ -97,13 +101,13 @@ void main() {
     for (final e in t.allRenderObjects.whereType<RenderParagraph>()) {
       final txt = e.text.toPlainText();
       final box = e.localToGlobal(Offset.zero) & e.size;
-      print('RAIL2 "$txt" w=${box.width.toStringAsFixed(1)} '
+      print('RAIL2 $tag "$txt" w=${box.width.toStringAsFixed(1)} '
           'h=${box.height.toStringAsFixed(1)} '
           'fs=${e.text.style?.fontSize} '
           'x${box.left.toStringAsFixed(1)}..${box.right.toStringAsFixed(1)} '
           'exceeded=${e.didExceedMaxLines}');
     }
-    print('RAIL2 exception=${t.takeException()}');
-    await _shot(t, k, '/tmp/rail_320_200_clamped.png');
+    print('RAIL2 $tag exception=${t.takeException()}');
+    await _shot(t, k, '/tmp/rail_${tag}_gutter.png');
   }, timeout: const Timeout(Duration(seconds: 120)));
 }
