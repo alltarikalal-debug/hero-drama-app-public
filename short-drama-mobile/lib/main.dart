@@ -161,17 +161,15 @@ class MyApp extends StatelessWidget {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            // The interface is English, Chinese or Arabic (all three have
-            // complete localizations). Every other device language gets
-            // English; those languages remain subtitle and dub languages in
-            // the player.
-            supportedLocales: const [Locale('en'), Locale('zh'), Locale('ar')],
+            // The interface is English or Chinese (both have complete
+            // localizations). Every other device language gets English; those
+            // languages remain subtitle and dub languages in the player.
+            supportedLocales: const [Locale('en'), Locale('zh')],
             localeResolutionCallback: (locale, supportedLocales) {
               if (locale == null) {
                 return localeProvider.locale ?? const Locale('en');
               }
               if (locale.languageCode == 'zh') return const Locale('zh');
-              if (locale.languageCode == 'ar') return const Locale('ar');
               return const Locale('en');
             },
             // 🚨 CRITICAL: NEVER REMOVE OR MODIFY
