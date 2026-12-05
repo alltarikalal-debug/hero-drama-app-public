@@ -262,6 +262,13 @@ void main() {
         ),
       ));
       await t.pump(const Duration(milliseconds: 300));
+      // ignore: avoid_print
+      print('MYLISTTEXT ${w.toInt()} ${outOfBoundsText(t)}');
+      for (final e in find.byType(Text).evaluate()) {
+        final r = t.getRect(find.byElementPredicate((x) => x == e));
+        // ignore: avoid_print
+        print('MYLISTRECT ${w.toInt()} "${(e.widget as Text).data}" ${r.left.toStringAsFixed(1)}-${r.right.toStringAsFixed(1)}');
+      }
       await _shot(t, 'mylist_empty_${w.toInt()}');
       // The button must navigate: it asks the shell for the Discover tab.
       final asked = <int>[];

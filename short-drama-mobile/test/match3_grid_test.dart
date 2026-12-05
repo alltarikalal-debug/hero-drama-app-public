@@ -27,6 +27,16 @@ void main() {
       print('M3GRID ${sz.width.toInt()}x${sz.height.toInt()} board '
           '${b.width.toStringAsFixed(1)}x${b.height.toStringAsFixed(1)} '
           'cell ${cell.toStringAsFixed(1)} label ${label}sp');
+      // The rules line (audit 29) must fit vertically too: every line of it
+      // above the bottom edge of the screen, and not under the board.
+      final rules = find.textContaining('Tap two tiles');
+      if (rules.evaluate().isNotEmpty) {
+        final r = t.getRect(rules);
+        // ignore: avoid_print
+        print('M3RULES ${sz.width.toInt()}x${sz.height.toInt()} top ${r.top.toStringAsFixed(1)} bottom ${r.bottom.toStringAsFixed(1)} h ${r.height.toStringAsFixed(1)} board bottom ${b.bottom.toStringAsFixed(1)}');
+        expect(r.bottom, lessThanOrEqualTo(sz.height));
+        expect(r.top, greaterThanOrEqualTo(b.bottom));
+      }
       expect(b.height / 9, closeTo(cell, 0.01));
       expect(label, greaterThanOrEqualTo(12));
       expect(t.takeException(), isNull);

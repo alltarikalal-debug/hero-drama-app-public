@@ -64,7 +64,7 @@ class BubbleLayer extends StatefulWidget {
   static const double kFallSeconds = 1.8;
 
   /// Title strip under the poster.
-  static const double kLabelHeight = 22;
+  static const double kLabelHeight = 26;
 
   /// Full bubble height: the poster square plus the title strip.
   static double heightFor(Size screen) => sizeFor(screen) + kLabelHeight;
@@ -497,7 +497,10 @@ class _BubbleLayerState extends State<BubbleLayer>
                     type: MaterialType.transparency,
                     child: Text(
                       b.series.title,
-                      maxLines: 1,
+                      // Two lines: one line showed about 11 characters, too
+                      // few to tell which series it is (audit 9). Two 12 dp
+                      // lines plus the 1+1 padding are 26 = kLabelHeight.
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: TextStyle(

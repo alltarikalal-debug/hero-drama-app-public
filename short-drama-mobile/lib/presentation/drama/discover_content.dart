@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../../widgets/glyph_loader.dart';
 import 'package:flutter/material.dart';
 import '../../core/hero_config.dart';
@@ -34,6 +35,7 @@ import 'widgets/series_poster_card.dart';
 import 'widgets/promo_banner.dart';
 import 'widgets/sponsor_strip.dart';
 import '../../widgets/bubble_keepout.dart';
+import '../../widgets/bubble_layer.dart';
 import '../missions/missions_entry_card.dart';
 import 'package:provider/provider.dart' as prov;
 import '../../services/character/character_service.dart';
@@ -127,8 +129,16 @@ class DiscoverContent extends ConsumerWidget {
             const BubbleKeepOutZone(child: _PickedForYou()),
             // The one place on Home a poster bubble may land: decorative art
             // with no words and nothing to tap.
-            const BubbleLandingSlot(
-                child: CharacterBanner(pose: 'greeting', height: 140)),
+            // Tall enough for a whole bubble, derived from the bubble's own
+            // constants: a slot even 1 dp short is refused silently and the
+            // bubble never appears (at 412 the bubble needs 144, not 140).
+            BubbleLandingSlot(
+                child: CharacterBanner(
+                    pose: 'greeting',
+                    height: math.max(
+                        140.0,
+                        BubbleLayer.heightFor(MediaQuery.sizeOf(context)) +
+                            BubbleLayer.kLift))),
             const BubbleKeepOutZone(child: _PlayNow()),
             const BubbleKeepOutZone(child: _ArenaEntry()),
             const BubbleKeepOutZone(child: MissionsEntryCard()),
