@@ -28,15 +28,19 @@ class GenreFilterChips extends ConsumerWidget {
       color: isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight,
       fontSize: 11.sp,
       fontWeight: FontWeight.w600,
-      // The label is Chinese under the zh locale and this style is built from
-      // scratch, so it has to name the CJK faces itself: a bare TextStyle here
-      // lost them and painted 全部 as two bars.
+      // These two styles are the only text on Home that named no family at
+      // all, so the label fell to the platform chain while everything around
+      // it was Inter (audit 5b). The CJK faces still have to be named here
+      // because the style is built from scratch: a bare TextStyle lost them
+      // and painted 全部 as two bars.
+      fontFamily: AppType.bodyFamily,
       fontFamilyFallback: AppType.fallback,
     );
     final chipLabelSelected = TextStyle(
       color: isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight,
       fontSize: 11.sp,
       fontWeight: FontWeight.w800,
+      fontFamily: AppType.bodyFamily,
       fontFamilyFallback: AppType.fallback,
     );
     // The row used to be a fixed SizedBox(height: 5.h) around a ListView, which
@@ -49,17 +53,33 @@ class GenreFilterChips extends ConsumerWidget {
       constraints: const BoxConstraints(minHeight: 48),
       // The row is wider than the screen at every width, so the next chip is
       // always cut at the right edge - at 800 a chip was sliced through its
-      // letters and read as a broken glyph. Fading the last stretch instead of
-      // cutting keeps the "there is more" cue without a half letter.
-      child: ShaderMask(
-        shaderCallback: (rect) => const LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [Colors.white, Colors.white, Colors.transparent],
-          stops: [0, 0.94, 1],
-        ).createShader(rect),
-        blendMode: BlendMode.dstIn,
-        child: SingleChildScrollView(
+      // letters and read as a broken glyph, and at 320 "Kids / Family" began
+      // 295.3 in and was sliced too. Fading the last stretch instead of
+      // cutting keeps the "there is more" cue without a half letter. The ramp
+      // is fixed in dp, the same 8dp clear plus 28dp fade the arena hub list
+      // uses vertically: the percentage fade this used to be (94% of the
+      // width) was 19dp at 320, so a sliced chip still showed through it.
+      child: LayoutBuilder(builder: (context, box) {
+        final w = box.maxWidth;
+        return ShaderMask(
+          shaderCallback: (rect) => LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: const [
+              Color(0xFF000000),
+              Color(0xFF000000),
+              Color(0x00000000),
+              Color(0x00000000)
+            ],
+            stops: [
+              0.0,
+              ((w - 36) / w).clamp(0.0, 0.9),
+              ((w - 8) / w).clamp(0.0, 0.97),
+              1.0
+            ],
+          ).createShader(rect),
+          blendMode: BlendMode.dstIn,
+          child: SingleChildScrollView(
         key: const Key('genre_chips'),
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.symmetric(horizontal: 4.w),
@@ -96,8 +116,9 @@ class GenreFilterChips extends ConsumerWidget {
               ),
           ],
         ),
-      ),
-      ),
+        ),
+        );
+      }),
     );
   }
 }
