@@ -1544,6 +1544,18 @@ abstract class AppLocalizations {
   /// **'No subscription packages available.'**
   String get paywallNoPackages;
 
+  /// No description provided for @paywallEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No plans available right now'**
+  String get paywallEmptyTitle;
+
+  /// No description provided for @paywallEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is for sale at the moment.'**
+  String get paywallEmptyBody;
+
   /// No description provided for @paywallPurchaseFailed.
   ///
   /// In en, this message translates to:

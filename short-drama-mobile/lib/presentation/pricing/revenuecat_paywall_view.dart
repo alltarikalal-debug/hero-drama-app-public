@@ -145,86 +145,24 @@ class _RevenueCatPaywallViewState extends State<RevenueCatPaywallView> {
       );
     }
 
-    if (_loadError != null || _offering == null || _offering!.availablePackages.isEmpty) {
-      final l10n = AppLocalizations.of(context);
-      final message = l10n?.paywallNoPackages ?? 'Subscriptions are not available right now.';
-      return Theme(
-        data: AppTheme.darkTheme,
-        child: Scaffold(
-          backgroundColor: AppTheme.paywallShell,
-          body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    message,
-                    // LTR copy: keep its punctuation at its own end of the
-                    // line under an RTL locale (V2 audit D5).
-                    textDirection: textDirectionFor(message),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppTheme.textPrimaryDark,
-                      fontSize: 15,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  // The way out comes first and is a real button: a paywall
-                  // that cannot load must never be a dead end.
-                  FilledButton(
-                    key: const Key('paywall_continue'),
-                    onPressed: () {
-                      if (widget.onDismiss != null) {
-                        widget.onDismiss!();
-                      } else if (Navigator.of(context).canPop()) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-                    child:
-                        Text(l10n?.paywallContinueToApp ?? 'Continue to the app'),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      TextButton(
-                        onPressed: () {
-                          setState(() {
-                            _isLoading = true;
-                            _loadError = null;
-                          });
-                          _loadOffering();
-                        },
-                        child: Text(l10n?.paywallRetry ?? 'Retry'),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          if (widget.onDismiss != null) {
-                            widget.onDismiss!();
-                          } else if (Navigator.of(context).canPop()) {
-                            Navigator.of(context).pop();
-                          }
-                        },
-                        child: Text(l10n?.paywallClose ?? 'Close'),
-                      ),
-                      TextButton(
-                        onPressed: () => LegalUrlLauncher.openTerms(context),
-                        child: Text(l10n?.paywallTerms ?? 'Terms of Use'),
-                      ),
-                      TextButton(
-                        onPressed: () => LegalUrlLauncher.openPrivacy(context),
-                        child: Text(l10n?.paywallPrivacy ?? 'Privacy Policy'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+    if (_loadError != null ||
+        _offering == null ||
+        _offering!.availablePackages.isEmpty) {
+      return PaywallUnavailableView(
+        onLeave: () {
+          if (widget.onDismiss != null) {
+            widget.onDismiss!();
+          } else if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          }
+        },
+        onRetry: () {
+          setState(() {
+            _isLoading = true;
+            _loadError = null;
+          });
+          _loadOffering();
+        },
       );
     }
 
@@ -233,6 +171,180 @@ class _RevenueCatPaywallViewState extends State<RevenueCatPaywallView> {
       onDismiss: widget.onDismiss,
       onProUnlocked: widget.onPurchaseComplete,
       onPurchaseCompleted: _persistPurchase,
+    );
+  }
+}
+
+/// The paywall when there is nothing to sell: no store account, no offering,
+/// or a failed load. Every user of a build without a store account sees this
+/// screen, so it is laid out as a deliberate state rather than an error page:
+/// one filled control (the way out), one outlined recovery, a quiet close, and
+/// the two legal documents together on one muted line at the bottom.
+///
+/// Tap targets stay at 48dp or more on every control at every width.
+class PaywallUnavailableView extends StatelessWidget {
+  const PaywallUnavailableView({
+    super.key,
+    required this.onLeave,
+    required this.onRetry,
+  });
+
+  final VoidCallback onLeave;
+  final VoidCallback onRetry;
+
+  static const double _minTarget = 48;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n =
+        AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'));
+    final title = l10n.paywallEmptyTitle;
+    final body = l10n.paywallEmptyBody;
+
+    return Theme(
+      data: AppTheme.darkTheme,
+      child: Scaffold(
+        backgroundColor: AppTheme.paywallShell,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 4),
+            child: Column(
+              children: [
+                Expanded(
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Icon(Icons.workspace_premium_rounded,
+                            size: 40,
+                            color: Colors.white.withValues(alpha: 0.28)),
+                        const SizedBox(height: 18),
+                        Text(
+                          title,
+                          // LTR copy: keep its punctuation at its own end of
+                          // the line under an RTL locale (V2 audit D5).
+                          textDirection: textDirectionFor(title),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppTheme.textPrimaryDark,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            height: 1.3,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          body,
+                          textDirection: textDirectionFor(body),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppTheme.textSecondaryDark,
+                            fontSize: 13,
+                            height: 1.45,
+                          ),
+                        ),
+                        const SizedBox(height: 26),
+                        // The way out is the only filled control on the
+                        // screen: a paywall that cannot load must never be a
+                        // dead end.
+                        FilledButton(
+                          key: const Key('paywall_continue'),
+                          onPressed: onLeave,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(_minTarget),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Text(l10n.paywallContinueToApp),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton(
+                          key: const Key('paywall_retry'),
+                          onPressed: onRetry,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(_minTarget),
+                            shape: const StadiumBorder(),
+                            foregroundColor: Colors.white,
+                            side: BorderSide(
+                                color: Colors.white.withValues(alpha: 0.28)),
+                          ),
+                          child: Text(l10n.paywallRetry),
+                        ),
+                        const SizedBox(height: 2),
+                        TextButton(
+                          key: const Key('paywall_close'),
+                          onPressed: onLeave,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size.fromHeight(_minTarget),
+                            foregroundColor:
+                                Colors.white.withValues(alpha: 0.45),
+                          ),
+                          child: Text(l10n.paywallClose),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // The two legal documents live together on one muted line.
+                // A Row, not a Wrap: they must never be split across two
+                // lines, whatever the width.
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _LegalLink(
+                      key: const Key('paywall_terms'),
+                      label: l10n.paywallTerms,
+                      onTap: () => LegalUrlLauncher.openTerms(context),
+                    ),
+                    Text('·',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.28),
+                          fontSize: 12,
+                        )),
+                    _LegalLink(
+                      key: const Key('paywall_privacy'),
+                      label: l10n.paywallPrivacy,
+                      onTap: () => LegalUrlLauncher.openPrivacy(context),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A legal link: text-quiet, but a 48dp tap target like everything else here.
+///
+/// A plain InkWell rather than a TextButton: the button's label box stretched
+/// to the row's leftover width, which pushed the pair past 320 and split them.
+class _LegalLink extends StatelessWidget {
+  const _LegalLink({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        height: PaywallUnavailableView._minTarget,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Text(
+          label,
+          textDirection: textDirectionFor(label),
+          style: TextStyle(
+            color: AppTheme.textSecondaryDark,
+            fontSize: 12,
+            height: 1.2,
+          ),
+        ),
+      ),
     );
   }
 }

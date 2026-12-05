@@ -801,6 +801,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get paywallNoPackages => '暂无可用订阅套餐。';
 
   @override
+  String get paywallEmptyTitle => '暂无可购买的套餐';
+
+  @override
+  String get paywallEmptyBody => '目前没有可购买的套餐。';
+
+  @override
   String get paywallPurchaseFailed => '购买失败';
 
   @override

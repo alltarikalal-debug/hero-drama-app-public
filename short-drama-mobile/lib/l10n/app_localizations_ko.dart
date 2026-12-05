@@ -822,6 +822,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get paywallNoPackages => 'No subscription packages available.';
 
   @override
+  String get paywallEmptyTitle => 'No plans available right now';
+
+  @override
+  String get paywallEmptyBody => 'Nothing is for sale at the moment.';
+
+  @override
   String get paywallPurchaseFailed => 'Purchase failed';
 
   @override

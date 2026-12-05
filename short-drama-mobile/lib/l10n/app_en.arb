@@ -1036,6 +1036,8 @@
   "paywallRestore": "Restore Purchase",
   "paywallGotIt": "OK",
   "paywallNoPackages": "No subscription packages available.",
+  "paywallEmptyTitle": "No plans available right now",
+  "paywallEmptyBody": "Nothing is for sale at the moment.",
   "paywallPurchaseFailed": "Purchase failed",
   "paywallRestoreSuccess": "Purchases restored. Pro is active.",
   "paywallRestoreNone": "No active subscription found to restore.",

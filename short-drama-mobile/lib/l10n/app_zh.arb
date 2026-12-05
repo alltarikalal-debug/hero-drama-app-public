@@ -238,6 +238,8 @@
   "paywallRestore": "恢复购买",
   "paywallGotIt": "好的",
   "paywallNoPackages": "暂无可用订阅套餐。",
+  "paywallEmptyTitle": "暂无可购买的套餐",
+  "paywallEmptyBody": "目前没有可购买的套餐。",
   "paywallPurchaseFailed": "购买失败",
   "paywallRestoreSuccess": "购买已恢复。Pro 已生效。",
   "paywallRestoreNone": "未找到可恢复的有效订阅。",
