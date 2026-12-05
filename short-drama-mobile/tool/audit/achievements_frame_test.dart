@@ -130,6 +130,10 @@ void main() {
     await _shot(tester, const Size(320, 568), const Locale('en'), '320_en');
   }, timeout: const Timeout(Duration(seconds: 90)));
 
+  testWidgets('ach_320_zh', (tester) async {
+    await _shot(tester, const Size(320, 568), const Locale('zh'), '320_zh');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
   testWidgets('ach_412_en', (tester) async {
     await _shot(tester, const Size(412, 732), const Locale('en'), '412_en');
   }, timeout: const Timeout(Duration(seconds: 90)));
