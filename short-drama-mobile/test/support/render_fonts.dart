@@ -29,6 +29,14 @@ Future<void> loadRenderFonts() async {
     'assets/fonts/Inter-ExtraBold.ttf',
     'assets/fonts/Inter-Black.ttf',
   ]);
+  // google_fonts names each face after its weight ("Inter_regular",
+  // "Inter_500", ...). Those names are what the app's text styles actually
+  // carry, so they have to resolve too - an unresolvable primary family makes
+  // the engine ignore the fallback list and paint notdef.
+  await _load('Inter_regular', const ['assets/fonts/Inter-Regular.ttf']);
+  await _load('Inter_500', const ['assets/fonts/Inter-Medium.ttf']);
+  await _load('Inter_600', const ['assets/fonts/Inter-SemiBold.ttf']);
+  await _load('Inter_700', const ['assets/fonts/Inter-Bold.ttf']);
   await _load('Cinzel', const [
     'assets/fonts/Cinzel-Regular.ttf',
     'assets/fonts/Cinzel-Bold.ttf',

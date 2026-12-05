@@ -54,6 +54,38 @@ void main() {
       final title = t.getRect(find.text(
           'The CEO\'s Revenge Is a Very Long Series Title Indeed'));
       final poster = t.getRect(find.byType(ClipRRect).first);
+      for (final e in find.byType(Text).evaluate()) {
+        final w = e.widget as Text;
+        final st = DefaultTextStyle.of(e);
+        final merged = st.style.merge(w.style);
+        final d = w.data ?? '';
+        final r = t.getRect(find.byElementPredicate((x) => x == e));
+        // ignore: avoid_print
+        print('TEXT "${d.length > 40 ? d.substring(0, 40) : d}" '
+            'units=${d.codeUnits} '
+            'rect=${r.left.toStringAsFixed(1)},${r.top.toStringAsFixed(1)} '
+            '${r.width.toStringAsFixed(1)}x${r.height.toStringAsFixed(1)} '
+            'family=${merged.fontFamily} size=${merged.fontSize?.toStringAsFixed(2)} '
+            'fallback=${merged.fontFamilyFallback}');
+      }
+      for (final e in find.byType(Widget).evaluate()) {
+        if (!t.allElements.any((x) => x == e)) continue;
+      }
+      void walk(Element e, int depth) {
+        final r = e.renderObject;
+        if (r is RenderBox &&
+            r.hasSize &&
+            r.size.height < 60 &&
+            r.size.width > 2) {
+          final box = t.getRect(find.byElementPredicate((x) => x == e));
+          // ignore: avoid_print
+          print('SMALL ${e.widget.runtimeType} '
+              '${box.width.toStringAsFixed(1)}x${box.height.toStringAsFixed(1)} '
+              'at ${box.left.toStringAsFixed(1)},${box.top.toStringAsFixed(1)}');
+        }
+        e.visitChildren((c) => walk(c, depth + 1));
+      }
+      walk(t.element(find.byType(SeriesPosterCard)), 0);
       final scaler = MediaQuery.textScalerOf(
           t.element(find.byType(SeriesPosterCard)));
       final ctx = t.element(find.byType(SeriesPosterCard));

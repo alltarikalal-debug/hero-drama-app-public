@@ -13,6 +13,11 @@ import 'series_badge.dart';
 
 /// Portrait poster tile for a series: cover + badge + view count + title/meta.
 class SeriesPosterCard extends StatelessWidget {
+  /// Fixed dp insets for the badge column. A .w inset on a fixed-width card
+  /// doubles at 800 and squeezes the text out of it.
+  static const double _pad = 6;
+  static const double _padTight = 4;
+
   const SeriesPosterCard({
     super.key,
     required this.series,
@@ -85,18 +90,18 @@ class SeriesPosterCard extends StatelessWidget {
                             ),
                           ),
                           Positioned(
-                              top: 1.5.w,
-                              left: 1.5.w,
+                              top: _pad,
+                              left: _pad,
                               child: PosterLogo(
                                   size: (w * 0.2).clamp(20.0, 34.0))),
                           if (badge != null)
                             Positioned(
-                                top: 1.5.w + (w * 0.2).clamp(20.0, 34.0) + 4,
-                                left: 1.5.w,
+                                top: _pad + (w * 0.2).clamp(20.0, 34.0) + 4,
+                                left: _pad,
                                 child: SeriesBadge(kind: badge)),
                           Positioned(
-                              right: 1.5.w,
-                              bottom: 1.w,
+                              right: _pad,
+                              bottom: _padTight,
                               child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -110,8 +115,8 @@ class SeriesPosterCard extends StatelessWidget {
                                   ])),
                           if (series.dubLanguages.isNotEmpty)
                             Positioned(
-                              top: 1.5.w,
-                              right: 1.5.w,
+                              top: _pad,
+                              right: _pad,
                               child: LangFlags(
                                   codes: series.dubLanguages, fontSize: 11),
                             ),
@@ -121,7 +126,10 @@ class SeriesPosterCard extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(height: 0.8.h),
+              // Gaps are dp, not screen fractions: .h made the space under the
+              // poster grow with the device while the card stayed 150 dp wide,
+              // which is what pushed the text out of the card at 800.
+              const SizedBox(height: 8),
               Text(
                 series.title,
                 maxLines: 2,
@@ -137,7 +145,7 @@ class SeriesPosterCard extends StatelessWidget {
                 ),
               ),
               if (showMeta) ...[
-                SizedBox(height: 0.2.h),
+                const SizedBox(height: 4),
                 Text(
                   series.metaLine.isNotEmpty
                       ? series.metaLine
@@ -146,7 +154,7 @@ class SeriesPosterCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: textColor.withValues(alpha: 0.55),
-                    fontSize: 9.sp,
+                    fontSize: (9.sp).clamp(7.5, 11.5),
                   ),
                 ),
               ],
