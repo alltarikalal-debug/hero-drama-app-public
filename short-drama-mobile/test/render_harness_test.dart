@@ -87,6 +87,32 @@ const _brightPoster = DecoratedBox(
 // ------------------------------------------------------------------- surface
 
 /// The same surface as [_app], with the system font at 200%.
+/// Every text rect on screen, checked against the screen itself.
+///
+/// The harness could not see a whole class of defect: a widget that is clipped
+/// by its parent raises no RenderFlex overflow, so text can be cut off by the
+/// screen edge while every assertion passes (games audit items 26 and 27 at
+/// 200%). This walks the text boxes and returns the ones that fall outside the
+/// screen, with the rect and the screen size, so a test can fail on them.
+List<String> outOfBoundsText(WidgetTester t) {
+  final screen = t.view.physicalSize / t.view.devicePixelRatio;
+  final bad = <String>[];
+  for (final e in find.byType(Text).evaluate()) {
+    final tw = e.widget as Text;
+    final r = t.getRect(find.byElementPredicate((x) => x == e));
+    if (r.left < -0.5 ||
+        r.top < -0.5 ||
+        r.right > screen.width + 0.5 ||
+        r.bottom > screen.height + 0.5) {
+      bad.add('"${tw.data}" ${r.left.toStringAsFixed(0)},'
+          '${r.top.toStringAsFixed(0)} ${r.width.toStringAsFixed(0)}x'
+          '${r.height.toStringAsFixed(0)} on ${screen.width.toStringAsFixed(0)}x'
+          '${screen.height.toStringAsFixed(0)}');
+    }
+  }
+  return bad;
+}
+
 Widget _scaled(Widget child) => ProviderScope(
       child: Sizer(
         builder: (_, __, ___) => MaterialApp(
@@ -368,6 +394,29 @@ void main() {
   // a 200% system font is most likely to overflow. Snake and match3 are the
   // two that carry prose (the start card's legend and the match3 instruction
   // line), so they are the two that get measured at 200%.
+  for (final w in const [320.0, 800.0]) {
+    final px = w.toInt();
+    for (final scale in const [1.0, 2.0]) {
+      testWidgets('snake bounds $px @${scale}x', (t) async {
+        SnakeScreen.animate = false;
+        await _size(t, w);
+        await t.pumpWidget(
+            scale == 1.0 ? _screen(const SnakeScreen(seed: 7)) : _scaled(const SnakeScreen(seed: 7)));
+        await t.pump(const Duration(milliseconds: 400));
+        final bad = outOfBoundsText(t);
+        expect(bad, isEmpty, reason: 'text outside the screen:\n${bad.join('\n')}');
+      });
+      testWidgets('match3 bounds $px @${scale}x', (t) async {
+        await _size(t, w);
+        await t.pumpWidget(
+            scale == 1.0 ? _screen(const Match3Screen(seed: 7)) : _scaled(const Match3Screen(seed: 7)));
+        await t.pump(const Duration(milliseconds: 400));
+        final bad = outOfBoundsText(t);
+        expect(bad, isEmpty, reason: 'text outside the screen:\n${bad.join('\n')}');
+      });
+    }
+  }
+
   for (final w in const [320.0, 800.0]) {
     final px = w.toInt();
     testWidgets('snake 200% $px', (t) async {

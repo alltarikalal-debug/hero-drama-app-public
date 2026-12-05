@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/genre_names.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
@@ -44,7 +46,7 @@ class GenreChip extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              genre.name,
+              genreLabel(genre.name),
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 10.sp,
@@ -143,7 +145,7 @@ class GenreCard extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                genre.name,
+                genreLabel(genre.name),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

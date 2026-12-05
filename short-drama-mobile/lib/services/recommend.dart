@@ -1,3 +1,4 @@
+import '../core/genre_names.dart';
 import '../core/zt.dart';
 /// Local recommendations and spoiler-free recap. Pure, no network.
 
@@ -19,14 +20,14 @@ final ZhNames kCharacterCn = ZhNames();
 
 /// Emotion words per genre (no plot, so no spoilers).
 final kGenreEmotion = {
-  'Romance': zt('心动', 'Heartbeat'),
-  'Revenge': zt('热血', 'Fierce'),
-  'CEO / Billionaire': zt('霸气', 'Bold'),
-  'Urban': zt('日常', 'Everyday'),
-  'Fantasy': zt('奇幻', 'Magical'),
-  'Suspense': zt('紧张', 'Tense'),
-  'Kids / Family': zt('温馨', 'Warm'),
-  'Werewolf': zt('神秘', 'Mysterious'),
+  'Romance': zt(genreZh['Romance']!, 'Heartbeat'),
+  'Revenge': zt(genreZh['Revenge']!, 'Fierce'),
+  'CEO / Billionaire': zt(genreZh['CEO / Billionaire']!, 'Bold'),
+  'Urban': zt(genreZh['Urban']!, 'Everyday'),
+  'Fantasy': zt(genreZh['Fantasy']!, 'Magical'),
+  'Suspense': zt(genreZh['Suspense']!, 'Tense'),
+  'Kids / Family': zt(genreZh['Kids / Family']!, 'Warm'),
+  'Werewolf': zt(genreZh['Werewolf']!, 'Mysterious'),
 };
 
 class RecItem {

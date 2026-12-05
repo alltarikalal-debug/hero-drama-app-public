@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
+import '../../../core/genre_names.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/drama/drama_providers.dart';
 
@@ -79,7 +80,7 @@ class GenreFilterChips extends ConsumerWidget {
               Padding(
                 padding: EdgeInsets.only(right: 2.w),
                 child: ChoiceChip(
-                  label: Text(g.name),
+                  label: Text(genreLabel(g.name)),
                   labelStyle: sel == g.id ? chipLabelSelected : chipLabel,
                   selected: sel == g.id,
                   showCheckmark: false,
