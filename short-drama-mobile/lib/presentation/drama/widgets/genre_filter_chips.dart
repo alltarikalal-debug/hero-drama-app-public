@@ -40,7 +40,19 @@ class GenreFilterChips extends ConsumerWidget {
     // label instead of clipping it at large text scales.
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
-      child: SingleChildScrollView(
+      // The row is wider than the screen at every width, so the next chip is
+      // always cut at the right edge - at 800 a chip was sliced through its
+      // letters and read as a broken glyph. Fading the last stretch instead of
+      // cutting keeps the "there is more" cue without a half letter.
+      child: ShaderMask(
+        shaderCallback: (rect) => const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [Colors.white, Colors.white, Colors.transparent],
+          stops: [0, 0.94, 1],
+        ).createShader(rect),
+        blendMode: BlendMode.dstIn,
+        child: SingleChildScrollView(
         key: const Key('genre_chips'),
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.symmetric(horizontal: 4.w),
@@ -71,6 +83,7 @@ class GenreFilterChips extends ConsumerWidget {
               ),
           ],
         ),
+      ),
       ),
     );
   }
