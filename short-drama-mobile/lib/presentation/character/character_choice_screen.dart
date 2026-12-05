@@ -125,10 +125,33 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
             ),
           ),
           child: SafeArea(
-            child: Column(
+            child: LayoutBuilder(builder: (context, vp) {
+            final cardScale = MediaQuery.textScalerOf(context).scale(1.0);
+            // The card needs a real height for its PageView, and it must not
+            // be squeezed to a strip when the header is tall: below this floor
+            // its own name, tagline and subtitle do not fit and the card's
+            // Column overflows (74px at 320x640, 100% text, in the app theme).
+            // The floor grows with the text, so the block that grows is the one
+            // that gets the room.
+            // 150 at 100% (the card's own block needs ~130), plus 80 a step
+            // and another 30 for the extra lines large text wraps into: 330 at
+            // 200% is where the name, tagline and subtitle all fit without the
+            // card's Column overflowing (17px short at 310).
+            final cardFloor =
+                150 + 80 * cardScale.clamp(1.0, 2.0) + 30 * (cardScale - 1).clamp(0.0, 1.5);
+            return Column(
               children: [
+                // The header and the card scroll together; the continue
+                // control stays pinned below, so it is reachable at every text
+                // scale instead of being pushed off the bottom (235px overflow
+                // at 320x568, 200% text).
+                Expanded(child: CustomScrollView(slivers: [
+                SliverToBoxAdapter(child: Column(children: [
                 const SizedBox(height: 8),
+                // 4dp of row inset puts the glyph at x16, where an app bar
+                // puts it; at x0 the visible control sat 4dp off the edge.
                 Row(children: const [
+                  SizedBox(width: 4),
                   SmartBackButton(color: Colors.white),
                   Spacer(),
                   HeroLogoSafeZone(height: 64),
@@ -136,11 +159,17 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                   SizedBox(width: 48),
                 ]),
                 const SizedBox(height: 6),
-                Text(zt('选择你的伙伴', 'Choose your companion'),
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800)),
+                // Side padding: at 200% the title wrapped to the full 320
+                // width and ran edge to edge with no margin at all.
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(zt('选择你的伙伴', 'Choose your companion'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800)),
+                ),
                 const SizedBox(height: 2),
                 // Side padding + centred wrap: unpadded, this line runs
                 // edge to edge at 390 dp and its final period is clipped
@@ -163,8 +192,16 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                       style: TextStyle(color: AppTheme.brandGold)),
                 ),
                 if (classicTop) _classicBanner(),
-                Expanded(
-                  child: PageView.builder(
+                ])),
+                // The card fills whatever the header leaves and keeps a floor
+                // when the header leaves nothing.
+                SliverLayoutBuilder(builder: (context, sc) {
+                  final remaining =
+                      sc.viewportMainAxisExtent - sc.precedingScrollExtent;
+                  return SliverToBoxAdapter(
+                    child: SizedBox(
+                    height: math.max(cardFloor, remaining),
+                    child: PageView.builder(
                     controller: _page,
                     itemCount: chars.length + (classicTop ? 0 : 1),
                     onPageChanged: (i) {
@@ -461,13 +498,17 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                             ),
                           ));
                     },
-                  ),
-                ),
+                  )));
+                }),
+                ])),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: SizedBox(
+                  // A fixed 50 was fine at 100% and cut the label at 200%:
+                  // the continue control has to grow with its own text.
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 50),
+                    child: SizedBox(
                     width: double.infinity,
-                    height: 50,
                     child: AnimatedBuilder(
                       animation: _fx,
                       builder: (_, child) => DecoratedBox(
@@ -511,6 +552,7 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                                 fontSize: 16, fontWeight: FontWeight.w700)),
                       ),
                     ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -524,7 +566,8 @@ class _CharacterChoiceScreenState extends State<CharacterChoiceScreen>
                   ),
                 const SizedBox(height: 6),
               ],
-            ),
+            );
+            }),
           ),
         )),
         if (entering != null)
