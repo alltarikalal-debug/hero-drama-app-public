@@ -171,34 +171,49 @@ class _ArenaScreenState extends State<ArenaScreen>
               builder: (context, snap) {
                 final s = snap.data;
                 return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    const HeroLogoSafeZone(height: 44),
-                    // The title used to share the free width with a Spacer, so
-                    // it was cut to "Friends · Ar..." at 360 px. It takes the
-                    // whole band now, and the label is short enough to fit.
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: () => DramaNav.pushOnce(context,
-                              key: 'arena-social',
-                              builder: (_) => const ArenaSocialScreen()),
-                          child: _clamp(Text(
-                              zt('好友 · 擂台', 'Friends · Arena'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: _ink, fontSize: 12.5))),
+                  Builder(builder: (context) {
+                    final big =
+                        MediaQuery.textScalerOf(context).scale(1.0) > 1.3;
+                    final label = TextButton(
+                      onPressed: () => DramaNav.pushOnce(context,
+                          key: 'arena-social',
+                          builder: (_) => const ArenaSocialScreen()),
+                      child: _clamp(Text(
+                          zt('好友 · 擂台', 'Friends · Arena'),
+                          maxLines: big ? 2 : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: _ink, fontSize: 12.5))),
+                    );
+                    final controls = <Widget>[
+                      const ArenaMuteButton(color: _ink),
+                      const Padding(
+                          padding: EdgeInsets.only(right: 4),
+                          child: SmartBackButton(color: _ink)),
+                    ];
+                    if (big) {
+                      return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              const HeroLogoSafeZone(height: 44),
+                              const Spacer(),
+                              ...controls,
+                            ]),
+                            Align(
+                                alignment: Alignment.centerLeft, child: label),
+                          ]);
+                    }
+                    return Row(children: [
+                      const HeroLogoSafeZone(height: 44),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: label,
                         ),
                       ),
-                    ),
-                    const ArenaMuteButton(color: _ink),
-                    // 4dp of trailing inset: the back control's box was flush
-                    // with the right edge, so its visible box sat 4dp off it.
-                    // Same inset as the chooser's back control.
-                    const Padding(
-                        padding: EdgeInsets.only(right: 4),
-                        child: SmartBackButton(color: _ink)),
-                  ]),
+                      ...controls,
+                    ]);
+                  }),
                   _tabs(pad),
                   if (_tab == ArenaTab.character) _charChips(pad),
                   Expanded(

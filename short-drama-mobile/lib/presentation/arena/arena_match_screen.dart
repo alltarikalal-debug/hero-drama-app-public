@@ -838,6 +838,10 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                       shadows: [Shadow(blurRadius: 6, color: Colors.black)]))),
           // Drawn, not the stamped art: the art carries the Chinese 播 and the
           // seal is the last thing in the Arena still reading Chinese.
+          // Above 1.3 the two-line names need the full width of the band,
+          // and a name never goes behind another element: the seal steps out
+          // rather than sitting on "Thunder".
+          if (MediaQuery.textScalerOf(context).scale(1.0) <= 1.3)
           Center(
               child: Container(
                   key: const ValueKey('arena-seal'),
