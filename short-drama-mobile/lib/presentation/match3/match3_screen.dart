@@ -578,7 +578,7 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
               const SizedBox(height: 8),
               Text(zt('步数用完', 'Out of moves'), style: const TextStyle(color: kSnakeGold, fontSize: 22, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
-              Text('${zt('到达关卡', 'Level')} $_level · Score $score', style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
+              Text('${zt('到达关卡', 'Level')} $_level · ${zt('得分', 'Score')} $score', style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
               const SizedBox(height: 10),
               Text(maths, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4)),
               if (note.isNotEmpty) ...[
