@@ -1,0 +1,1782 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HERO DRAMA — Admin</title>
+<link rel="icon" href="/admin/favicon.png">
+<style>
+:root{--bg:#0b0b10;--panel:#15151d;--panel2:#1c1c27;--border:#2a2a3a;--text:#f2f2f5;--muted:#9a9aad;--accent:#e91e63;--accent2:#ff2e7e;--accent-grad:linear-gradient(135deg,#d90452,#ff2e7e);--ok:#2ecc71;--warn:#ffb020;--danger:#ff4757;--radius:12px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--accent2)}
+button{cursor:pointer;font:inherit}
+.btn{background:var(--accent-grad);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600}
+.btn:hover{filter:brightness(1.12)}
+.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+.btn.small{padding:4px 10px;font-size:13px;border-radius:6px}
+.btn:disabled{opacity:.5;cursor:default}
+input,select,textarea{width:100%;background:#0f0f16;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+label{display:block;font-size:12px;color:var(--muted);margin:0 0 4px;text-transform:uppercase;letter-spacing:.04em}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+tr:hover td{background:rgba(255,255,255,.02)}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.stat .num{font-size:32px;font-weight:800;background:var(--accent-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat .lbl{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.form-grid .wide{grid-column:span 2}
+@media(max-width:640px){.form-grid .wide{grid-column:span 1}}
+.check{display:flex;align-items:center;gap:8px;padding-top:18px}
+.check input{width:auto}
+.check label{margin:0;text-transform:none;font-size:14px;color:var(--text)}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--panel2);border:1px solid var(--accent);color:var(--text);padding:12px 18px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:99;max-width:90vw}
+.toast.err{border-color:var(--danger)}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:var(--panel2);border:1px solid var(--border)}
+.badge.vip{background:#3a2b00;border-color:var(--warn);color:var(--warn)}
+.badge.free{border-color:var(--ok);color:var(--ok)}
+.muted{color:var(--muted)} .small{font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.thumb{width:44px;height:60px;object-fit:cover;border-radius:6px;background:#000}
+.hidden{display:none!important}
+/* layout */
+#app{display:flex;min-height:100vh}
+aside{width:230px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
+.brand img{width:44px;height:44px;border-radius:10px;object-fit:cover}
+.brand .t1{font-weight:900;font-size:18px;letter-spacing:.03em;line-height:1.1}
+.brand .t2{color:var(--accent2);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.12em}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--muted);padding:10px 12px;border-radius:8px;font-weight:600}
+nav button:hover{color:var(--text);background:var(--panel2)}
+nav button.active{color:#fff;background:var(--accent-grad)}
+main{flex:1;padding:22px;min-width:0;overflow-x:auto}
+main h2{margin:0 0 16px;font-size:22px}
+@media(max-width:760px){#app{flex-direction:column}aside{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center}nav{display:flex;flex-wrap:wrap}nav button{width:auto}main{padding:14px}}
+/* login */
+#login{position:fixed;inset:0;background:radial-gradient(1000px 600px at 50% 20%,#2a0a1c,var(--bg));display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+#login .box{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:32px;width:380px;max-width:100%;text-align:center}
+#login img{width:84px;height:84px;border-radius:18px}
+#login h1{margin:14px 0 2px;font-size:26px;letter-spacing:.03em}
+#login p{color:var(--muted);margin:0 0 20px}
+#login form{text-align:left;display:grid;gap:12px}
+.picker-item{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin-bottom:6px}
+.dub-row{display:grid;grid-template-columns:120px 1fr auto;gap:8px;margin-bottom:8px}
+.blur-row{grid-template-columns:repeat(7,minmax(0,1fr)) auto}
+.switch{position:relative;display:inline-block;width:44px;height:24px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch .track{position:absolute;inset:0;background:var(--panel2);border:1px solid var(--border);border-radius:999px;transition:.2s}
+.switch .track:before{content:'';position:absolute;width:18px;height:18px;left:2px;top:2px;background:var(--muted);border-radius:50%;transition:.2s}
+.switch input:checked + .track{background:var(--accent-grad);border-color:transparent}
+.switch input:checked + .track:before{transform:translateX(20px);background:#fff}
+.flag-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.flag-row .spacer{flex:1}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--border);background:var(--panel2);margin:1px 2px 1px 0}
+.chip.ok{border-color:var(--ok);color:var(--ok)}
+.chip.warn{border-color:var(--warn);color:var(--warn)}
+.chip.err{border-color:var(--danger);color:var(--danger)}
+.chip.miss{color:var(--muted)}
+.chip button{background:none;border:0;color:inherit;padding:0;font-size:14px;line-height:1;cursor:pointer}
+.swatch{width:44px;height:44px;border-radius:10px;border:2px solid var(--border);padding:0;color:#fff;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.swatch.sel{border-color:#fff;outline:2px solid var(--accent)}
+.note{background:#2a2300;border:1px solid var(--warn);color:#ffe9a8;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.5}
+.mrow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:end}
+
+/* ===== HERO DRAMA brand skin: same palette (Drama Crimson), logo and Inter font as the app ===== */
+@font-face{font-family:Inter;font-weight:400;src:url(/admin/fonts/Inter-Regular.ttf)}
+@font-face{font-family:Inter;font-weight:500;src:url(/admin/fonts/Inter-Medium.ttf)}
+@font-face{font-family:Inter;font-weight:600;src:url(/admin/fonts/Inter-SemiBold.ttf)}
+@font-face{font-family:Inter;font-weight:700;src:url(/admin/fonts/Inter-Bold.ttf)}
+@font-face{font-family:Inter;font-weight:800;src:url(/admin/fonts/Inter-ExtraBold.ttf)}
+@font-face{font-family:Inter;font-weight:900;src:url(/admin/fonts/Inter-Black.ttf)}
+:root{--bg:#130305;--bg2:#1c0709;--panel:#230a0c;--panel2:#2e1013;--border:#43201f;--text:#fcf4f2;--muted:#c7a9a6;--accent:#e50914;--accent2:#ff5e3a;--accent-grad:linear-gradient(135deg,#e50914,#ff5e3a);--ok:#34d399;--warn:#f5a623;--danger:#ff5468;--radius:16px;--glow:0 10px 34px rgba(229,9,20,.28)}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 500px at 85% -10%,rgba(229,9,20,.16),transparent 60%),radial-gradient(700px 420px at -5% 105%,rgba(255,94,58,.10),transparent 60%),var(--bg);background-attachment:fixed;-webkit-font-smoothing:antialiased}
+::selection{background:var(--accent);color:#fff}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+.btn{border-radius:10px;box-shadow:0 4px 16px rgba(229,9,20,.25);transition:transform .15s,filter .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--glow)}
+.btn.secondary{box-shadow:none;background:var(--panel2)}
+.btn.secondary:hover{border-color:var(--accent2);box-shadow:none}
+.btn.danger:hover{background:rgba(255,84,104,.12);box-shadow:none}
+input,select,textarea{background:#190608;border-radius:10px;border-color:var(--border);transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent2);box-shadow:0 0 0 3px rgba(255,94,58,.22)}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0)),var(--panel);border-radius:var(--radius);box-shadow:0 8px 30px rgba(0,0,0,.28)}
+table{border-collapse:separate;border-spacing:0}
+th{background:var(--bg2);position:sticky;top:0;z-index:1}
+tr:hover td{background:rgba(229,9,20,.06)}
+.thumb{border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+aside{width:248px;background:linear-gradient(180deg,#1c0709,#130305);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{padding:6px 8px 18px;border-bottom:1px solid var(--border);margin-bottom:10px}
+.brand img{width:50px;height:50px;border-radius:0;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(229,9,20,.55))}
+.brand .t1{font-weight:900;font-size:19px;letter-spacing:.04em}
+.brand .t2{background:var(--accent-grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:11px;letter-spacing:.2em}
+nav button{display:flex;align-items:center;gap:11px;border-radius:12px;position:relative;transition:background .15s,color .15s}
+nav button svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+nav button.active{box-shadow:var(--glow)}
+nav button:not(.active):hover{background:rgba(229,9,20,.12)}
+main{padding:0 26px 40px}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;margin:0 -26px 22px;padding:14px 26px;background:rgba(19,3,5,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.topbar .pt{font-size:20px;font-weight:800;letter-spacing:.01em}
+.topbar .crumb{color:var(--muted);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;background:var(--panel2);border:1px solid var(--border)}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.2)}
+main h2{font-size:0;margin:0;height:0;overflow:hidden}
+.stat{position:relative;overflow:hidden;border-radius:var(--radius);padding:20px;background:linear-gradient(145deg,var(--panel2),var(--panel));transition:transform .2s,box-shadow .2s,border-color .2s}
+.stat:before{content:'';position:absolute;right:-28px;top:-28px;width:90px;height:90px;border-radius:50%;background:var(--accent-grad);opacity:.16}
+.stat:hover{transform:translateY(-3px);box-shadow:var(--glow);border-color:rgba(255,94,58,.5)}
+.stat .num{font-size:34px;font-weight:900}
+.stat .ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--accent-grad);margin-bottom:12px;box-shadow:var(--glow)}
+.stat .ico svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.badge.vip{background:#3a2400;border-color:var(--warn);color:var(--warn)}
+.chip{background:var(--panel2)}
+.note{background:#2f1d05;border-color:var(--warn);color:#ffe2a8;border-radius:12px}
+.toast{background:var(--panel2);border-color:var(--accent2);border-radius:12px;box-shadow:var(--glow)}
+.switch input:checked + .track{background:var(--accent-grad)}
+.swatch.sel{outline-color:var(--accent2)}
+.picker-item,.dub-row input{border-radius:10px}
+#login{background:radial-gradient(900px 560px at 50% 18%,rgba(229,9,20,.30),transparent 70%),linear-gradient(180deg,rgba(19,3,5,.80),rgba(19,3,5,.97)),var(--bg)}
+#login .wall{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,1fr);gap:6px;padding:6px;opacity:.28;filter:saturate(1.1);overflow:hidden;z-index:-1;transform:rotate(-4deg) scale(1.2)}
+#login .wall img{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:8px}
+#login .box{background:rgba(35,10,12,.82);backdrop-filter:blur(18px);border-color:var(--border);border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.6),var(--glow)}
+#login img.logo{width:96px;height:96px;border-radius:0;object-fit:contain;filter:drop-shadow(0 10px 22px rgba(229,9,20,.6))}
+#login h1{font-weight:900}
+#login p{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="wall" id="loginWall"></div>
+  <div class="box">
+    <img class="logo" src="/admin/logo.png" alt="HERO DRAMA logo">
+    <h1>HERO DRAMA</h1>
+    <p>Admin Dashboard</p>
+    <form id="loginForm">
+      <div><label for="tokenInput">Admin Token</label>
+      <input id="tokenInput" type="password" placeholder="X-Admin-Token" autocomplete="off"></div>
+      <div id="loginError" class="small" style="color:var(--danger)"></div>
+      <button class="btn" type="submit">Sign in</button>
+    </form>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <aside>
+    <div class="brand"><img src="/admin/logo.png" alt="HERO DRAMA logo"><div><div class="t1">HERO DRAMA</div><div class="t2">Admin</div></div></div>
+    <nav id="nav">
+      <button data-section="overview" class="active">Overview</button>
+      <button data-section="genres">Genres</button>
+      <button data-section="series">Series</button>
+      <button data-section="episodes">Episodes</button>
+      <button data-section="home">Home Sections</button>
+      <button data-section="users">Users</button>
+      <button data-section="rewards">Rewards &amp; Economy</button>
+      <button data-section="analytics">Analytics</button>
+      <button data-section="sponsors">Sponsors &amp; Promos</button>
+      <button data-section="imageads">Image Ads</button>
+      <button data-section="notifications">Notifications</button>
+      <button data-section="legal">Legal &amp; Store</button>
+      <button data-section="hero">Hero settings</button>
+      <button data-section="settings">App Settings</button>
+      <button data-section="engagement">Engagement Lab</button>
+      <button data-section="flags">Feature Flags</button>
+      <button data-section="visual">Visual &amp; Theme</button>
+      <button data-section="captions">Captions &amp; Translation</button>
+      <button data-section="transactions">Transactions</button>
+    </nav>
+    <div class="spacer"></div>
+    <button class="btn secondary" id="logoutBtn">Logout</button>
+  </aside>
+  <main>
+    <div class="topbar"><div><div class="pt" id="pageTitle">Overview</div><div class="crumb">HERO DRAMA admin &middot; controls everything in the app</div></div><div class="spacer"></div><span class="pill"><i></i>Live</span><button class="btn secondary small" id="tbRefresh">Refresh</button></div>
+    <!-- OVERVIEW -->
+    <section id="sec-overview">
+      <h2>Overview</h2>
+      <div class="grid" id="statsGrid"><p class="muted">Loading…</p></div>
+      <button class="btn secondary" id="refreshStats">Refresh</button>
+      <div class="form-grid" style="margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">
+        <div class="card" style="margin:0"><h3 style="margin-top:0">Top 5 Series (by views)</h3><div id="topSeries"></div></div>
+        <div class="card" style="margin:0"><h3 style="margin-top:0">Recent Transactions</h3><div id="recentTx"></div></div>
+      </div>
+    </section>
+
+    <!-- GENRES -->
+    <section id="sec-genres" class="hidden">
+      <h2>Genres</h2>
+      <div class="card">
+        <h3 id="genreFormTitle" style="margin-top:0">New Genre</h3>
+        <form id="genreForm"><input type="hidden" id="g_id">
+          <div class="form-grid">
+            <div><label>Name *</label><input id="g_name" required></div>
+            <div><label>Slug *</label><input id="g_slug" required placeholder="romance"></div>
+            <div><label>Sort Order</label><input id="g_sortOrder" type="number" value="0"></div>
+            <div><label>Color Hex</label><input id="g_colorHex" placeholder="#e91e63"></div>
+            <div class="wide"><label>Icon URL</label><input id="g_iconUrl"></div>
+            <div class="wide"><label>Description</label><textarea id="g_description" rows="2"></textarea></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save Genre</button><button class="btn secondary" type="button" id="genreReset">Clear</button></div>
+        </form>
+      </div>
+      <div class="card"><div style="overflow-x:auto"><table><thead><tr><th></th><th>Name</th><th>Slug</th><th>Sort</th><th>Color</th><th></th></tr></thead><tbody id="genreRows"></tbody></table></div></div>
+    </section>
+
+    <!-- SERIES -->
+    <section id="sec-series" class="hidden">
+      <h2>Series</h2>
+      <div class="card">
+        <h3 id="seriesFormTitle" style="margin-top:0">New Series</h3>
+        <form id="seriesForm"><input type="hidden" id="s_id">
+          <div class="form-grid">
+            <div><label>Title *</label><input id="s_title" required></div>
+            <div><label>Slug *</label><input id="s_slug" required placeholder="my-series"></div>
+            <div><label>Genre</label><select id="s_genreId"><option value="">— none —</option></select></div>
+            <div><label>Tagline</label><input id="s_tagline"></div>
+            <div><label>Arabic title</label><input id="s_titleAr" dir="rtl"></div>
+            <div><label>English title</label><input id="s_titleEn"></div>
+            <div class="wide"><label>Synopsis</label><textarea id="s_synopsis" rows="3"></textarea></div>
+            <div class="wide"><label>Arabic synopsis</label><textarea id="s_synopsisAr" rows="2" dir="rtl"></textarea></div>
+            <div class="wide"><label>English synopsis</label><textarea id="s_synopsisEn" rows="2"></textarea></div>
+            <div class="wide muted small" id="s_sourceLinks"></div>
+            <div class="wide"><label>Cover Image URL</label><input id="s_coverImageUrl"></div>
+            <div class="wide"><label>Hero Image URL</label><input id="s_heroImageUrl"></div>
+            <div class="wide"><label>Trailer URL</label><input id="s_trailerUrl"></div>
+            <div><label>Release Year</label><input id="s_releaseYear" type="number"></div>
+            <div><label>Total Episodes</label><input id="s_totalEpisodes" type="number" value="0"></div>
+            <div><label>Total Seasons</label><input id="s_totalSeasons" type="number" value="1"></div>
+            <div><label>Language</label><input id="s_language" value="en"></div>
+            <div><label>Rating Avg</label><input id="s_ratingAvg" type="number" step="0.1" min="0" max="10"></div>
+            <div><label>Rank Score</label><input id="s_rankScore" type="number" step="0.01"></div>
+            <div><label>Sort Order</label><input id="s_sortOrder" type="number" value="0"></div>
+            <div class="wide"><label>Tags (comma separated)</label><input id="s_tags" placeholder="romance, ceo, revenge"></div>
+            <div class="wide"><label>Dub Languages (comma separated)</label><input id="s_dubLanguages" placeholder="es, ar"></div>
+            <div class="check"><input type="checkbox" id="s_isVipOnly"><label for="s_isVipOnly">VIP Only</label></div>
+            <div class="check"><input type="checkbox" id="s_isExclusive"><label for="s_isExclusive">Exclusive</label></div>
+            <div class="check"><input type="checkbox" id="s_isNew"><label for="s_isNew">New</label></div>
+            <div class="check"><input type="checkbox" id="s_isHot"><label for="s_isHot">Hot</label></div>
+            <div class="check"><input type="checkbox" id="s_isCompleted"><label for="s_isCompleted">Completed</label></div>
+            <div class="check"><input type="checkbox" id="s_isFeatured"><label for="s_isFeatured">Featured</label></div>
+            <div class="check"><input type="checkbox" id="s_isDubbed"><label for="s_isDubbed">Dubbed</label></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save Series</button><button class="btn secondary" type="button" id="seriesReset">Clear</button></div>
+        </form>
+      </div>
+      <div class="card"><div style="overflow-x:auto"><table><thead><tr><th></th><th>Title</th><th>Genre</th><th>Year</th><th>Eps</th><th>Views</th><th>Flags</th><th></th></tr></thead><tbody id="seriesRows"></tbody></table></div></div>
+    </section>
+
+    <!-- EPISODES -->
+    <section id="sec-episodes" class="hidden">
+      <h2>Episodes</h2>
+      <div class="card"><label>Series</label><div class="row"><select id="epSeriesPick" style="max-width:420px"></select><button class="btn secondary" id="epReload">Reload</button></div></div>
+      <div class="card">
+        <h3 id="epFormTitle" style="margin-top:0">New Episode</h3>
+        <form id="epForm"><input type="hidden" id="e_id">
+          <div class="form-grid">
+            <div><label>Episode Number *</label><input id="e_episodeNumber" type="number" required value="1"></div>
+            <div><label>Season Number</label><input id="e_seasonNumber" type="number" value="1"></div>
+            <div><label>Title</label><input id="e_title"></div>
+            <div><label>Duration (seconds)</label><input id="e_durationSeconds" type="number"></div>
+            <div class="wide"><label>Description</label><textarea id="e_description" rows="2"></textarea></div>
+            <div class="wide"><label>Video URL (server-side; an .m3u8 HLS link gives automatic adaptive quality)</label><input id="e_videoUrl"></div>
+            <div class="wide"><label>Quality files (optional, one per line: <code>1080p, https://...</code> also 720p, 480p, 360p). Viewers then get a quality picker.</label><textarea id="e_qualityUrls" rows="3"></textarea></div>
+            <div class="wide"><label>Episode picture (upload a frame from the episode or an attractive image; shown to viewers in the app)</label>
+              <div class="row"><input type="file" id="e_thumbFile" accept="image/jpeg,image/png,image/webp" style="max-width:340px"><img id="e_thumbPreview" class="thumb hidden" alt="preview" style="width:60px;height:80px"></div>
+              <label style="margin-top:8px">...or Thumbnail URL</label><input id="e_thumbnailUrl"></div>
+            <div><label>Coin Cost</label><input id="e_coinCost" type="number" value="0"></div>
+            <div><label>Sort Order</label><input id="e_sortOrder" type="number"></div>
+            <div class="check"><input type="checkbox" id="e_isFree"><label for="e_isFree">Free</label></div>
+            <div class="check"><input type="checkbox" id="e_isVipOnly"><label for="e_isVipOnly">VIP Only</label></div>
+          </div>
+          <div style="margin-top:14px"><label>Dub Tracks</label><div id="dubRows"></div>
+          <button class="btn secondary small" type="button" id="addDub">+ Add dub track</button></div>
+          <div style="margin-top:14px"><label>Blur segments (hide part of the video from second X to second Y)</label>
+          <div class="note" style="margin-bottom:6px">Full frame by default. Set a region (percent of the frame) to blur only that area, for example a logo or a subtitle line. The app blurs the video in these time ranges.</div>
+          <div id="blurRows"></div>
+          <button class="btn secondary small" type="button" id="addBlur">+ Add blur segment</button></div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save Episode</button><button class="btn secondary" type="button" id="epReset">Clear</button></div>
+        </form>
+      </div>
+      <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Title</th><th>Duration</th><th>Access</th><th>Coins</th><th>Views</th><th>Dubs</th><th></th></tr></thead><tbody id="epRows"></tbody></table></div></div>
+      <div class="card">
+        <h3 style="margin-top:0">Subtitles for one episode</h3>
+        <div class="note" style="margin-bottom:10px">Upload the subtitle file for one episode. .srt, .vtt and .ass are accepted, UTF-8 only. Every file is checked before it is stored: you see the cue count, the first and last timecode and the duration, and the English track's cue count next to it. Nothing is replaced automatically. A new file is kept as another version, and you choose which version the player uses.</div>
+        <div class="row">
+          <select id="subEpisode" style="max-width:320px"></select>
+          <select id="subLang" style="max-width:180px">
+            <option value="zh">Chinese (zh)</option><option value="en">English (en)</option>
+            <option value="ar">Arabic (ar)</option><option value="fr">French (fr)</option>
+            <option value="es">Spanish (es)</option><option value="tr">Turkish (tr)</option>
+            <option value="de">German (de)</option><option value="pt">Portuguese (pt)</option>
+            <option value="ru">Russian (ru)</option><option value="id">Indonesian (id)</option>
+            <option value="ja">Japanese (ja)</option><option value="ko">Korean (ko)</option>
+            <option value="hi">Hindi (hi)</option><option value="ur">Urdu (ur)</option>
+            <option value="fa">Persian (fa)</option><option value="it">Italian (it)</option>
+          </select>
+          <input type="file" id="subFileOne" accept=".srt,.vtt,.ass">
+          <div class="check" style="padding:0"><input type="checkbox" id="subMakeLive"><label for="subMakeLive">make it live now</label></div>
+          <button class="btn" id="subUploadOne" type="button">Upload and check</button>
+        </div>
+        <div id="subOneResult" class="small" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:16px"><h4 style="margin:0">Versions for this episode</h4><span class="spacer"></span><button class="btn secondary small" id="subVersionsReload" type="button">Refresh</button></div>
+        <div id="subEnNote" class="small muted" style="margin:6px 0"></div>
+        <div style="overflow-x:auto"><table><thead><tr><th>Language</th><th>Source</th><th>File</th><th>Cues</th><th>vs English</th><th>First</th><th>Last</th><th>Duration</th><th>Live</th><th></th></tr></thead><tbody id="subVersionRows"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Subtitles for a whole series at once</h3>
+        <div class="note" style="margin-bottom:10px">For a season drop: upload many files and the episode number and language come from each file name (examples: <code>12.ar.srt</code>, <code>ep12_en.vtt</code>). Each file is checked and reported separately, and files for a language that already has a live track are kept as versions instead of replacing it. The default language below is used only for files that do not name one.</div>
+        <div class="row"><select id="subDefLang" style="max-width:160px"><option value="ar">Arabic (ar)</option><option value="en">English (en)</option><option value="zh">Chinese (zh)</option></select>
+        <input type="file" id="subFiles" multiple accept=".srt,.vtt,.ass"><button class="btn" id="subUpload" type="button">Upload subtitles</button></div>
+        <div id="subResult" class="small muted" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Bulk import episode links — selected series</h3>
+        <div class="note" style="margin-bottom:10px">One episode per line: <code>episodeNumber, videoUrl</code> (direct video link, https). Existing episodes get their link updated. Episodes 1-3 are free, the rest cost 10 coins (change them afterwards in the table above).</div>
+        <textarea id="bulkLinks" rows="5" placeholder="1, https://.../ep1.mp4&#10;2, https://.../ep2.mp4"></textarea>
+        <div class="row" style="margin-top:8px"><button class="btn" id="bulkImport" type="button">Import episodes</button><span id="bulkResult" class="small muted"></span></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Cast — <span id="castSeriesName" class="muted">pick a series above</span></h3>
+        <form id="castForm"><input type="hidden" id="c_id">
+          <div class="form-grid">
+            <div><label>Actor Name *</label><input id="c_name"></div>
+            <div><label>Character Name</label><input id="c_characterName"></div>
+            <div><label>Sort Order</label><input id="c_sortOrder" type="number" value="0"></div>
+            <div class="wide"><label>Photo URL</label><input id="c_photoUrl"></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save Cast Member</button><button class="btn secondary" type="button" id="castReset">Clear</button></div>
+        </form>
+        <div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th></th><th>Actor</th><th>Character</th><th>Sort</th><th></th></tr></thead><tbody id="castRows"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- HOME SECTIONS -->
+    <section id="sec-home" class="hidden">
+      <h2>Home Sections</h2>
+      <div class="card">
+        <h3 id="homeFormTitle" style="margin-top:0">New Home Section</h3>
+        <form id="homeForm"><input type="hidden" id="h_id">
+          <div class="form-grid">
+            <div><label>Title *</label><input id="h_title" required></div>
+            <div><label>Slug *</label><input id="h_slug" required placeholder="featured"></div>
+            <div><label>Subtitle</label><input id="h_subtitle"></div>
+            <div><label>Section Type *</label><select id="h_sectionType">
+              <option value="featured_hero">featured_hero</option><option value="series_carousel">series_carousel</option>
+              <option value="ranking_list">ranking_list</option><option value="new_releases">new_releases</option>
+              <option value="hot_grid">hot_grid</option><option value="vertical_grid">vertical_grid</option>
+              <option value="genre_grid">genre_grid</option></select></div>
+            <div><label>Sort Order</label><input id="h_sortOrder" type="number" value="0"></div>
+          </div>
+          <div style="margin-top:14px"><label>Series (in display order)</label>
+            <div id="homePicked"></div>
+            <div class="row"><select id="homeAddPick" style="max-width:420px"></select><button class="btn secondary small" type="button" id="homeAddBtn">Add series</button></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save Section</button><button class="btn secondary" type="button" id="homeReset">Clear</button></div>
+        </form>
+      </div>
+      <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Title</th><th>Slug</th><th>Type</th><th>Sort</th><th>Series</th><th></th></tr></thead><tbody id="homeRows"></tbody></table></div></div>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section id="sec-analytics" class="hidden">
+      <h2>Analytics</h2>
+      <div class="grid" id="anStats"></div>
+      <div class="card"><h3 style="margin-top:0">New users &amp; active viewers (last 14 days)</h3><div id="anDaily"></div></div>
+      <div class="card"><h3 style="margin-top:0">Most watched series</h3><div style="overflow-x:auto"><table><thead><tr><th>Series</th><th>Views</th><th>Viewers</th><th>Saved</th><th></th></tr></thead><tbody id="anTop"></tbody></table></div></div>
+      <div class="card"><h3 style="margin-top:0">Drop-off per episode</h3><div class="row"><select id="anSeries" style="max-width:420px"></select></div><p class="muted small">Viewers who opened each episode, and how many finished it. A sharp fall shows where people quit.</p><div id="anDrop"></div></div>
+      <div class="card"><h3 style="margin-top:0">Coins by source</h3><div style="overflow-x:auto"><table><thead><tr><th>Type</th><th>Earned</th><th>Spent</th><th>Count</th></tr></thead><tbody id="anCoins"></tbody></table></div></div>
+      <div class="card"><h3 style="margin-top:0">Referrals</h3><div id="anRef" class="small"></div></div>
+    </section>
+
+    <!-- IMAGE ADS -->
+    <section id="sec-imageads" class="hidden">
+      <h2>Image Ads</h2>
+      <div class="card" style="max-width:820px">
+        <p class="small">A picture ad covering about 3/4 of the screen with the app visible behind it. The close button appears after the seconds you set (0 = close button at once). Separate from the AdMob video interstitial.</p>
+        <form id="iaForm"><input type="hidden" id="ia_id">
+          <div class="form-grid">
+            <div><label>Title (for you) *</label><input id="ia_title" required></div>
+            <div><label>Link (opens when the picture is tapped)</label><input id="ia_link" placeholder="https://..."></div>
+            <div><label>Close button after (seconds, 0 to 120)</label><input id="ia_skip" type="number" min="0" max="120" value="15"></div>
+            <div><label>Where</label><select id="ia_place"><option value="app_open">When the app opens</option><option value="home">Each time Home tab is opened</option><option value="between_episodes">Between episodes</option></select></div>
+            <div><label>Show on every Nth trigger</label><input id="ia_every" type="number" min="1" max="100" value="1"></div>
+            <div><label>Repeat every N seconds while on Home (0 = no repeat)</label><input id="ia_repeat" type="number" min="0" max="86400" value="0"></div>
+            <div><label>Max times per day per phone</label><input id="ia_max" type="number" min="1" max="50" value="3"></div>
+            <div><label>Order</label><input id="ia_sort" type="number" value="0"></div>
+            <div><label>Picture (upload)</label><input id="ia_file" type="file" accept="image/png,image/jpeg,image/webp"></div>
+          </div>
+          <div class="row" style="margin-top:10px"><div class="check" style="padding:0"><input type="checkbox" id="ia_active" checked><label for="ia_active">On</label></div></div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save</button><button class="btn secondary" type="button" id="iaReset">Clear</button></div>
+        </form>
+      </div>
+      <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Picture</th><th>Title</th><th>Where</th><th>Close after</th><th>Every / cap</th><th>On</th><th></th></tr></thead><tbody id="iaRows"></tbody></table></div></div>
+    </section>
+
+    <!-- LEGAL & STORE -->
+    <section id="sec-hero" class="hidden">
+      <h2>Hero settings (app 1.1)</h2>
+      <div class="card" style="max-width:860px">
+        <p class="small">Everything the app reads from the server for the new features. Empty fields keep the app's documented default. Saved values reach the app on its next launch.</p>
+        <div id="hero_form"></div>
+        <details style="margin-top:14px"><summary>What the app receives now (read-only)</summary><div class="small" id="hero_wiring" style="white-space:pre-wrap;font-family:monospace;margin-top:8px">Loading…</div></details>
+        <div class="row" style="margin-top:10px"><button class="btn" type="button" id="hero_save">Save Hero settings</button><span id="hero_msg" class="small"></span></div>
+      </div>
+    </section>
+
+    <section id="sec-legal" class="hidden">
+      <h2>Legal &amp; Store pages</h2>
+      <div class="card" style="max-width:820px">
+        <p class="small">Drafts, not legal advice. Official website: <strong>www.herodramaapp.com</strong>. Fill the facts below once; every legal page in the app (English and 中文) updates without a new build. Empty fields keep the marked [PLACEHOLDER].</p>
+        <div style="display:grid;gap:10px;grid-template-columns:1fr 1fr">
+          <div><label>Company / operator name</label><input id="lg_company" placeholder="[COMPANY NAME]"></div>
+          <div><label>Effective date</label><input id="lg_date" placeholder="[EFFECTIVE DATE]"></div>
+          <div style="grid-column:1/3"><label>Postal address</label><input id="lg_address" placeholder="[POSTAL ADDRESS]"></div>
+          <div><label>Phone</label><input id="lg_phone" placeholder="+86 131 2345 6789"></div>
+          <div><label>Country</label><input id="lg_country" placeholder="China"></div>
+          <div><label>Website domain</label><input id="lg_domain" placeholder="www.herodramaapp.com"></div>
+          <div><label>Seal image URL (https)</label><input id="lg_seal" placeholder="empty = bundled seal"></div>
+          <div><label>Support email</label><input id="lg_email" placeholder="[SUPPORT EMAIL]"></div>
+          <div><label>Copyright / DMCA email</label><input id="lg_dmca" placeholder="[COPYRIGHT / DMCA EMAIL]"></div>
+          <div style="grid-column:1/3"><label>Governing law / jurisdiction</label><input id="lg_law" placeholder="[GOVERNING LAW / JURISDICTION]"></div>
+        </div>
+        <h3>Page text override (optional)</h3>
+        <p class="small">Leave both boxes empty to use the text bundled in the app. Tokens you can use: {WEBSITE} {WEBSITE_URL} {COMPANY} {ADDRESS} {EMAIL} {DMCA_EMAIL} {JURISDICTION} {DATE}.</p>
+        <select id="lg_page">
+          <option value="privacy">Privacy Policy</option><option value="terms">Terms of Service</option><option value="subscription">Subscription &amp; Purchases</option>
+          <option value="age">Age rating &amp; content</option><option value="data-safety">Data safety</option><option value="delete-account">Delete account &amp; data</option>
+          <option value="consent">Consent &amp; choices</option><option value="copyright">Copyright / DMCA</option><option value="ads-notifications">Ads &amp; notifications</option><option value="contact">About &amp; contact</option>
+        </select>
+        <label>English</label><textarea id="lg_en" rows="8"></textarea>
+        <label>简体中文</label><textarea id="lg_zh" rows="8"></textarea>
+        <div class="row" style="margin-top:10px"><button class="btn" type="button" id="lg_save">Save legal settings</button><span id="lg_msg" class="small"></span></div>
+      </div>
+    </section>
+
+    <!-- SPONSORS & PROMOS -->
+    <section id="sec-sponsors" class="hidden">
+      <h2>Sponsors &amp; Promos</h2>
+      <div class="card" style="max-width:760px">
+        <h3 style="margin-top:0">Switches</h3>
+        <div style="display:grid;gap:12px">
+          <div class="check" style="padding:0"><input type="checkbox" id="sp_enabled"><label for="sp_enabled"><strong>Sponsor strips</strong> &mdash; show sponsor logos in the app (home, series pages, player)</label></div>
+          <div class="check" style="padding:0"><input type="checkbox" id="sp_promoOn"><label for="sp_promoOn"><strong>Promo banner</strong> &mdash; small dismissible ad that appears outside the player</label></div>
+          <div style="max-width:260px"><label>Promo banner every (seconds, min 5)</label><input id="sp_interval" type="number" min="5" value="10"></div>
+          <div><button class="btn" type="button" id="sp_saveSettings">Save switches</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 id="spFormTitle" style="margin-top:0">New Sponsor / Promo</h3>
+        <form id="spForm"><input type="hidden" id="sp_id">
+          <div class="form-grid">
+            <div><label>Name / headline *</label><input id="sp_name" required placeholder="Acme Cola"></div>
+            <div><label>Type / where it shows</label><select id="sp_area">
+              <option value="both">Sponsor: home + series pages</option><option value="home">Sponsor: home only</option>
+              <option value="series">Sponsor: series pages only</option><option value="promo">Promo banner (timed ad)</option><option value="overlay">Watermark on the video (shows 3 seconds)</option></select></div>
+            <div><label>Watermark: episode no. (empty = all episodes)</label><input id="sp_ep" type="number" min="1"></div>
+            <div><label>Watermark: appears at second</label><input id="sp_at" type="number" min="0" value="0"></div>
+            <div><label>Watermark: position</label><select id="sp_pos"><option value="bottom-right">bottom right</option><option value="bottom-left">bottom left</option><option value="top-right">top right</option><option value="top-left">top left</option><option value="center">center</option></select></div>
+            <div><label>Only for series (optional)</label><select id="sp_series"><option value="">All series / app-wide</option></select></div>
+            <div><label>Link (opens when tapped) </label><input id="sp_link" placeholder="https://brand.com/offer"></div>
+            <div><label>Promo text (promo only)</label><input id="sp_body" placeholder="Short line under the headline"></div>
+            <div><label>Order</label><input id="sp_sort" type="number" value="0"></div>
+            <div><label>Logo / image</label><input id="sp_file" type="file" accept="image/png,image/jpeg,image/webp"><img id="sp_prev" alt="" style="display:none;max-height:56px;margin-top:6px;background:#fff;border-radius:8px;padding:4px"></div>
+          </div>
+          <div class="row" style="margin-top:10px;gap:22px">
+            <div class="check" style="padding:0"><input type="checkbox" id="sp_active" checked><label for="sp_active">On</label></div>
+            <div class="check" style="padding:0"><input type="checkbox" id="sp_player"><label for="sp_player">Also show in the video player (slim strip under the controls)</label></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save</button><button class="btn secondary" type="button" id="spReset">Clear</button></div>
+        </form>
+      </div>
+      <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Logo</th><th>Name</th><th>Where</th><th>Link</th><th>Order</th><th>On</th><th></th></tr></thead><tbody id="spRows"></tbody></table></div></div>
+    </section>
+
+    <!-- USERS -->
+    <section id="sec-users" class="hidden">
+      <h2>Users</h2>
+      <div class="card"><div class="row" style="margin-bottom:10px"><input id="userSearch" placeholder="Search by email / name (server-side)…" style="max-width:320px"><button class="btn secondary" id="usersReload">Reload</button></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>User</th><th>Platform</th><th>App</th><th>Locale</th><th>Coins</th><th>VIP</th><th>Grant Coins</th><th></th></tr></thead><tbody id="userRows"></tbody></table></div></div>
+      <div class="card hidden" id="userSummaryCard"><h3 style="margin-top:0">User Summary</h3><div id="userSummary"></div></div>
+    </section>
+
+    <!-- NOTIFICATIONS -->
+    <section id="sec-notifications" class="hidden">
+      <h2>Notifications</h2>
+      <div class="card" style="max-width:640px">
+        <h3 style="margin-top:0">Broadcast Notification</h3>
+        <p class="muted small">Sends a notification to every registered user.</p>
+        <form id="bcForm" style="display:grid;gap:12px">
+          <div><label>Title *</label><input id="bc_title" required></div>
+          <div><label>Body</label><textarea id="bc_body" rows="4"></textarea></div>
+          <div><label>When tapped, open (optional)</label><select id="bc_link"><option value="">The app (notifications inbox)</option></select></div>
+          <div><label>Large image URL (optional) or upload</label><input id="bc_img" placeholder="https://..."><input id="bc_file" type="file" accept="image/png,image/jpeg,image/webp" style="margin-top:6px"></div>
+          <div><label>Send at (optional, leave empty to send now)</label><input id="bc_at" type="datetime-local"></div>
+          <div><button class="btn" type="submit">Send to all users now (push + in-app)</button></div>
+          <div id="bcResult" class="small"></div>
+        </form>
+      </div>
+      <div class="card"><h3 style="margin-top:0">Scheduled</h3><div style="overflow-x:auto"><table><thead><tr><th>Title</th><th>Send at</th><th>Status</th><th></th></tr></thead><tbody id="bcSched"></tbody></table></div></div>
+      <div class="card"><h3 style="margin-top:0">Sent Broadcasts</h3><div style="overflow-x:auto"><table><thead><tr><th>Title</th><th>Body</th><th>Sent To</th><th>When</th></tr></thead><tbody id="bcRows"></tbody></table></div></div>
+    </section>
+
+    <!-- REWARDS & ECONOMY -->
+    <section id="sec-rewards" class="hidden">
+      <h2>Rewards &amp; Economy</h2>
+      <div class="card" style="max-width:760px">
+        <h3 style="margin-top:0">Free episodes &amp; loyalty bonus</h3>
+        <div class="form-grid">
+          <div><label>First N episodes free (every series)</label><input id="fe_free" type="number" min="0"></div>
+          <div><label>Watch-coin bonus % per streak day</label><input id="fe_streak" type="number" min="0"></div>
+          <div><label>Streak bonus cap %</label><input id="fe_cap" type="number" min="0"></div>
+          <div><label>Bonus % per level above 1</label><input id="fe_level" type="number" min="0"></div>
+        </div>
+        <p class="muted small">Episodes after the free ones unlock with coins (price in Economy Settings below) or VIP. The loyalty bonus raises watch-time coin rewards for users who check in daily and level up by watching more.</p>
+        <button class="btn" type="button" id="fe_save">Save</button>
+      </div>
+      <div class="card" style="max-width:760px">
+        <h3 style="margin-top:0">Economy Settings</h3>
+        <form id="ecoForm" style="display:grid;gap:12px">
+          <div class="form-grid">
+            <div><label>Welcome Coin Bonus</label><input id="eco_welcome" type="number" min="0"></div>
+            <div><label>Episode Unlock Coin Cost (default)</label><input id="eco_unlock" type="number" min="0"></div>
+            <div><label>Rewarded-Ad Amount</label><input id="eco_adAmount" type="number" min="0"></div>
+            <div><label>Rewarded-Ad Daily Cap</label><input id="eco_adCap" type="number" min="0"></div>
+          </div>
+          <div><label>Daily Check-in Amounts (7 days)</label>
+            <div class="row" id="ecoCheckin"></div>
+          </div>
+          <div class="form-grid">
+            <div><label>Check-in Level Bonus (per level)</label><input id="eco_checkin_level" type="number" min="0"></div>
+            <div><label>Check-in Streak Bonus (per streak day)</label><input id="eco_checkin_streak" type="number" min="0"></div>
+            <div><label>Check-in Streak Bonus Cap</label><input id="eco_checkin_streakcap" type="number" min="0"></div>
+          </div>
+          <div><button class="btn" type="submit">Save Economy Settings</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <h3 id="taskFormTitle" style="margin-top:0">New Reward Task</h3>
+        <form id="taskForm"><input type="hidden" id="t_origSlug">
+          <div class="form-grid">
+            <div><label>Slug *</label><input id="t_slug" required placeholder="connect_email"></div>
+            <div><label>Title *</label><input id="t_title" required></div>
+            <div><label>Coins</label><input id="t_coins" type="number" value="0"></div>
+            <div><label>Action Type</label><input id="t_actionType" placeholder="watch_episodes"></div>
+            <div><label>Target</label><input id="t_target" type="number" value="1"></div>
+            <div><label>Sort Order</label><input id="t_sortOrder" type="number" value="0"></div>
+            <div class="wide"><label>Description</label><input id="t_description"></div>
+            <div class="check"><input type="checkbox" id="t_active" checked><label for="t_active">Active</label></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save Task</button><button class="btn secondary" type="button" id="taskReset">Clear</button></div>
+        </form>
+      </div>
+      <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Slug</th><th>Title</th><th>Coins</th><th>Action</th><th>Target</th><th>Sort</th><th>Active</th><th></th></tr></thead><tbody id="taskRows"></tbody></table></div></div>
+    </section>
+
+    <!-- APP SETTINGS -->
+    <section id="sec-settings" class="hidden">
+      <h2>App Settings</h2>
+      <div class="card" style="max-width:640px">
+        <h3 style="margin-top:0">HERO DRAMA watermark on videos</h3>
+        <div class="check" style="padding:0"><input type="checkbox" id="wm_on"><label for="wm_on"><strong>Show the H logo, top-left of the player</strong></label></div>
+        <div class="form-grid" style="margin-top:10px">
+          <div><label>Opacity % (5-100)</label><input id="wm_op" type="number" min="5" max="100"></div>
+          <div><label>Size % of screen width (4-40)</label><input id="wm_size" type="number" min="4" max="40"></div>
+        </div>
+        <p class="muted small">Drawn by the app over the video (not burned into the files). Save with the button at the bottom of this page.</p>
+      </div>
+      <div class="card" style="max-width:640px">
+        <h3 style="margin-top:0">Interstitial ad (Google AdMob)</h3>
+        <div style="display:grid;gap:12px">
+          <div class="check" style="padding:0"><input type="checkbox" id="ia_on"><label for="ia_on"><strong>Show one interstitial ad between episodes</strong></label></div>
+          <div class="form-grid">
+            <div><label>After every N episode changes</label><input id="ia_every" type="number" min="1"></div>
+            <div><label>Minimum seconds between ads</label><input id="ia_gap" type="number" min="0"></div>
+            <div><label>Android ad unit ID (empty = Google TEST ad)</label><input id="ia_android" placeholder="ca-app-pub-XXXX/YYYY"></div>
+            <div><label>iOS ad unit ID (empty = Google TEST ad)</label><input id="ia_ios" placeholder="ca-app-pub-XXXX/YYYY"></div>
+          </div>
+          <p class="muted small">Until real unit IDs are entered, Google test ads show (no revenue). The AdMob <em>app</em> ID is set when the app is built.</p>
+        </div>
+      </div>
+      <div class="card" style="max-width:640px">
+        <h3 style="margin-top:0">Push notifications (OneSignal)</h3>
+        <div class="form-grid">
+          <div><label>OneSignal App ID</label><input id="os_app"></div>
+          <div><label>OneSignal REST API key</label><input id="os_key" type="password" autocomplete="off"></div>
+        </div>
+        <p class="muted small">Needed to send real phone notifications from the Notifications page. Without them, messages still reach each user's in-app inbox.</p>
+        <button class="btn" type="button" id="ia_save">Save watermark, ad &amp; push settings</button>
+      </div>
+      <div class="card" style="max-width:640px">
+        <form id="appSettingsForm" style="display:grid;gap:16px">
+          <div class="check" style="padding:0"><input type="checkbox" id="set_maintenance"><label for="set_maintenance"><strong>Maintenance Mode</strong> — all app API calls return 503 (admin stays up)</label></div>
+          <div class="check" style="padding:0"><input type="checkbox" id="set_ads"><label for="set_ads"><strong>Ads Enabled</strong> — rewarded-ad coin claims</label></div>
+          <div><label>Premium Playback Mode</label><select id="set_premium">
+            <option value="disabled">disabled — premium gating off</option>
+            <option value="premium_content">premium_content — VIP-only content requires VIP</option>
+            <option value="all_playback">all_playback — ALL playback requires VIP</option></select></div>
+          <div><button class="btn" type="submit">Save App Settings</button></div>
+          <div id="settingsResult" class="small"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ENGAGEMENT LAB -->
+    <section id="sec-engagement" class="hidden">
+      <h2>Engagement Lab</h2>
+      <div class="card" style="max-width:760px">
+        <h3 style="margin-top:0">Lucky Wheel</h3>
+        <form id="wheelForm" style="display:grid;gap:12px">
+          <div class="check" style="padding:0"><input type="checkbox" id="lab_wheel_enabled"><label for="lab_wheel_enabled">Wheel enabled</label></div>
+          <div><label>Segments (comma-separated coin amounts, 0 = no prize)</label><input id="lab_wheel_segments" placeholder="5,10,15,20,30,50,100,0"></div>
+          <div><label>Weights (comma-separated, optional — leave blank to keep current)</label><input id="lab_wheel_weights" placeholder="e.g. 30,25,15,10,8,5,2,5"></div>
+          <div class="form-grid">
+            <div><label>Free Spins / Day</label><input id="lab_wheel_free" type="number" min="0"></div>
+            <div><label>Extra Spin Cost (coins)</label><input id="lab_wheel_extra" type="number" min="0"></div>
+          </div>
+          <div><button class="btn" type="submit">Save Wheel</button></div>
+        </form>
+      </div>
+      <div class="card" style="max-width:760px">
+        <h3 style="margin-top:0">Treasure Chests</h3>
+        <form id="chestForm" style="display:grid;gap:12px">
+          <div class="check" style="padding:0"><input type="checkbox" id="lab_chests_enabled"><label for="lab_chests_enabled">Chests enabled</label></div>
+          <div><label>Milestones (watch threshold → coins)</label><div id="chestRows"></div>
+          <button class="btn secondary small" type="button" id="addChest">+ Add milestone</button></div>
+          <div><button class="btn" type="submit">Save Chests</button></div>
+        </form>
+      </div>
+      <div class="card" style="max-width:760px">
+        <h3 style="margin-top:0">Watch-Time Rewards</h3>
+        <form id="watchForm" style="display:grid;gap:12px">
+          <div class="check" style="padding:0"><input type="checkbox" id="lab_watch_enabled"><label for="lab_watch_enabled">Watch-time rewards enabled</label></div>
+          <div class="form-grid">
+            <div><label>Coins Per Block</label><input id="lab_watch_coins" type="number" min="0"></div>
+            <div><label>Block Minutes</label><input id="lab_watch_minutes" type="number" min="1"></div>
+            <div><label>Daily Cap (coins)</label><input id="lab_watch_cap" type="number" min="0"></div>
+          </div>
+          <div><button class="btn" type="submit">Save Watch-Time</button></div>
+        </form>
+      </div>
+      <div class="card" style="max-width:760px">
+        <h3 style="margin-top:0">Referrals</h3>
+        <form id="refForm" style="display:grid;gap:12px">
+          <div class="check" style="padding:0"><input type="checkbox" id="lab_ref_enabled"><label for="lab_ref_enabled">Referrals enabled</label></div>
+          <div class="form-grid">
+            <div><label>Referrer Bonus (coins)</label><input id="lab_ref_referrer" type="number" min="0"></div>
+            <div><label>Referee Bonus (coins)</label><input id="lab_ref_referee" type="number" min="0"></div>
+            <div><label>Daily Reward Cap / Referrer (anti-Sybil)</label><input id="lab_ref_cap" type="number" min="0"></div>
+          </div>
+          <div><button class="btn" type="submit">Save Referrals</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Missions</h3>
+        <div class="check" style="padding:0 0 12px"><input type="checkbox" id="lab_missions_enabled"><label for="lab_missions_enabled">Missions enabled (saves immediately)</label></div>
+        <h4 id="missionFormTitle" style="margin:0 0 10px">New Mission</h4>
+        <form id="missionForm"><input type="hidden" id="m_origSlug">
+          <div class="form-grid">
+            <div><label>Slug *</label><input id="m_slug" required placeholder="watch-5-episodes"></div>
+            <div><label>Title *</label><input id="m_title" required></div>
+            <div><label>Metric</label><select id="m_metric">
+              <option value="watch_episodes">watch_episodes</option><option value="watch_minutes">watch_minutes</option>
+              <option value="likes">likes</option><option value="shares">shares</option><option value="checkin">checkin</option></select></div>
+            <div><label>Target</label><input id="m_target" type="number" value="1"></div>
+            <div><label>Coins</label><input id="m_coins" type="number" value="0"></div>
+            <div><label>Sort Order</label><input id="m_sortOrder" type="number" value="0"></div>
+            <div class="wide"><label>Description</label><input id="m_description"></div>
+            <div class="check"><input type="checkbox" id="m_active" checked><label for="m_active">Active</label></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save Mission</button><button class="btn secondary" type="button" id="missionReset">Clear</button></div>
+        </form>
+        <div style="overflow-x:auto;margin-top:14px"><table><thead><tr><th>Slug</th><th>Title</th><th>Metric</th><th>Target</th><th>Coins</th><th>Active</th><th></th></tr></thead><tbody id="missionRows"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Events (coin multipliers)</h3>
+        <h4 id="eventFormTitle" style="margin:0 0 10px">New Event</h4>
+        <form id="eventForm"><input type="hidden" id="ev_id">
+          <div class="form-grid">
+            <div><label>Name *</label><input id="ev_name" required placeholder="Weekend Double Coins"></div>
+            <div><label>Multiplier</label><input id="ev_multiplier" type="number" step="0.1" min="0" value="2"></div>
+            <div><label>Starts At</label><input id="ev_starts" type="datetime-local"></div>
+            <div><label>Ends At</label><input id="ev_ends" type="datetime-local"></div>
+            <div class="check"><input type="checkbox" id="ev_active" checked><label for="ev_active">Active</label></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save Event</button><button class="btn secondary" type="button" id="eventReset">Clear</button></div>
+        </form>
+        <div style="overflow-x:auto;margin-top:14px"><table><thead><tr><th>Name</th><th>Multiplier</th><th>Starts</th><th>Ends</th><th>Active</th><th></th></tr></thead><tbody id="eventRows"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- FEATURE FLAGS -->
+    <section id="sec-flags" class="hidden">
+      <h2>Feature Flags</h2>
+      <p class="muted small" style="margin-top:-8px">Toggles save immediately via App Settings.</p>
+      <div class="card" style="max-width:760px"><h3 style="margin-top:0">Player</h3><div id="flagsPlayer"></div></div>
+      <div class="card" style="max-width:760px"><h3 style="margin-top:0">Experience (weather, danmaku, daily hub)</h3><div id="flagsExp"></div>
+        <div class="form-grid" style="margin-top:10px"><div><label>Seconds between flying comments (min 4)</label><input id="exp_gap" type="number" min="4" value="9"></div><div><label>Peak hour start (0 = automatic 19-22, or 1-23)</label><input id="exp_peak" type="number" min="0" max="23" value="0"></div><div><label>Featured series of the day (series id, 0 = none)</label><input id="exp_feat" type="number" min="0" value="0"></div><div><label>Watcher character reacts at seconds (e.g. 20,60). Shown only at pause or end panel, never over playing video</label><input id="exp_watch" value=""></div></div>
+        <div class="row" style="margin-top:10px"><button class="btn" type="button" id="exp_save">Save these two numbers</button></div></div>
+      <div class="card" style="max-width:760px"><h3 style="margin-top:0">Economy &amp; Captions</h3><div id="flagsEconomy"></div></div>
+    </section>
+
+    <!-- VISUAL & THEME -->
+    <section id="sec-visual" class="hidden">
+      <h2>Visual &amp; Theme</h2>
+      <div class="card" style="max-width:640px">
+        <form id="visualForm" style="display:grid;gap:16px">
+          <div><label>Default Theme Preset (1–7)</label><div class="row" id="themeSwatches"></div></div>
+          <div class="check" style="padding:0"><input type="checkbox" id="vt_confetti"><label for="vt_confetti"><strong>Confetti</strong> — celebrate coin wins &amp; rewards</label></div>
+          <div class="check" style="padding:0"><input type="checkbox" id="vt_haptics"><label for="vt_haptics"><strong>Haptics</strong> — vibration feedback in the player</label></div>
+          <div><label>Accent Color Override (empty = theme default)</label>
+            <div class="row"><input id="vt_accent_text" placeholder="#RRGGBB" style="max-width:200px"><input id="vt_accent_color" type="color" style="width:56px;height:38px;padding:2px"></div></div>
+          <div class="form-grid">
+            <div><label>Auto-Next Countdown (seconds)</label><input id="vt_auto_next" type="number" min="0"></div>
+            <div><label>Skip-Intro Window (seconds)</label><input id="vt_skip_window" type="number" min="0"></div>
+            <div><label>Skip-Intro To (seconds)</label><input id="vt_skip_to" type="number" min="0"></div>
+          </div>
+          <div><button class="btn" type="submit">Save Visual Settings</button></div>
+          <div id="visualResult" class="small"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- CAPTIONS & TRANSLATION -->
+    <section id="sec-captions" class="hidden">
+      <h2>Captions &amp; Translation</h2>
+      <div class="card" style="max-width:760px">
+        <h3 style="margin-top:0">Providers</h3>
+        <div class="note" style="margin-bottom:14px">Real ASR/MT requires the provider API key in the server environment (OPENAI_API_KEY / DEEPL_API_KEY / GOOGLE_TRANSLATE_API_KEY) — keys are never entered here. Demo mode generates placeholder captions so the system can be tested end-to-end.</div>
+        <form id="capForm" style="display:grid;gap:12px">
+          <div class="form-grid">
+            <div><label>ASR Provider (speech → text)</label><select id="cap_asr">
+              <option value="demo">demo</option><option value="openai">openai</option><option value="local-whisper">local-whisper</option></select></div>
+            <div><label>MT Provider (translation)</label><select id="cap_mt">
+              <option value="demo">demo</option><option value="deepl">deepl</option><option value="google">google</option></select></div>
+          </div>
+          <div><label>Target Languages (comma-separated codes)</label><input id="cap_langs" placeholder="ar, en"></div>
+          <div class="check" style="padding:0"><input type="checkbox" id="cap_enabled"><label for="cap_enabled">Captions enabled</label></div>
+          <div class="check" style="padding:0"><input type="checkbox" id="cap_auto"><label for="cap_auto">Auto-generate captions for new episodes</label></div>
+          <div><button class="btn" type="submit">Save Caption Settings</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="row"><h3 style="margin:0">Episode Captions</h3><span class="spacer"></span><button class="btn secondary small" id="capReload">Refresh</button></div>
+        <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Series</th><th>#</th><th>Episode</th><th>Tracks</th><th></th></tr></thead><tbody id="capRows"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Generation Jobs</h3>
+        <div style="overflow-x:auto"><table><thead><tr><th>Episode</th><th>Status</th><th>Step</th><th>Error</th><th>Created</th><th>Finished</th></tr></thead><tbody id="capJobRows"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TRANSACTIONS -->
+    <section id="sec-transactions" class="hidden">
+      <h2>Coin Transactions</h2>
+      <div class="card">
+        <div class="row" style="margin-bottom:10px"><select id="txType" style="max-width:220px"><option value="">All types</option></select><button class="btn secondary" id="txReload">Reload</button><span class="muted small" id="txTotal"></span></div>
+        <div style="overflow-x:auto"><table><thead><tr><th>When</th><th>User</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Ref</th></tr></thead><tbody id="txRows"></tbody></table></div>
+        <div class="row" style="margin-top:10px"><button class="btn secondary small" id="txPrev">← Prev</button><span class="small muted" id="txPage"></span><button class="btn secondary small" id="txNext">Next →</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+'use strict';
+const API = '/api/v1/admin';
+const TOKEN_KEY = 'heroDramaAdminToken';
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = (id) => { const v = $(id).value.trim(); return v === '' ? undefined : Number(v); };
+const str = (id) => $(id).value.trim();
+let cache = { genres: [], series: [], users: [], homePicked: [] };
+
+function toast(msg, isErr) {
+  const t = document.createElement('div'); t.className = 'toast' + (isErr ? ' err' : ''); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 4000);
+}
+function token() { return sessionStorage.getItem(TOKEN_KEY) || ''; }
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, { ...opts, headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token(), ...(opts.headers || {}) } });
+  let data = null; try { data = await res.json(); } catch (e) {}
+  if (res.status === 401) { showLogin('Session expired or invalid token.'); throw new Error('Unauthorized'); }
+  if (!res.ok) throw new Error((data && data.error && data.error.message) || ('HTTP ' + res.status));
+  return data ? data.data : null;
+}
+const get = (p) => api(p);
+const post = (p, b) => api(p, { method: 'POST', body: JSON.stringify(b || {}) });
+const patch = (p, b) => api(p, { method: 'PATCH', body: JSON.stringify(b || {}) });
+const del = (p) => api(p, { method: 'DELETE' });
+
+function showLogin(msg) {
+  sessionStorage.removeItem(TOKEN_KEY);
+  $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+  $('loginError').textContent = msg || '';
+}
+function showApp() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); }
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const t = str('tokenInput'); if (!t) return;
+  sessionStorage.setItem(TOKEN_KEY, t);
+  try { await get('/stats'); showApp(); loadSection('overview'); toast('Signed in'); }
+  catch (err) { showLogin('Invalid admin token.'); }
+});
+$('logoutBtn').addEventListener('click', () => { showLogin(''); $('tokenInput').value = ''; });
+
+/* navigation */
+const loaders = { overview: loadStats, genres: loadGenres, series: loadSeriesSection, episodes: loadEpisodesSection, home: loadHome, analytics: loadAnalytics, sponsors: loadSponsors, users: loadUsers, rewards: loadRewards, notifications: loadNotifications, settings: loadAppSettings, legal: loadLegal, hero: loadHero, imageads: loadImageAds, engagement: loadEngagement, flags: loadFlags, visual: loadVisual, captions: loadCaptionsSection, transactions: loadTransactions };
+const SECTIONS = ['overview','genres','series','episodes','home','analytics','sponsors','users','rewards','notifications','imageads','legal','hero','settings','engagement','flags','visual','captions','transactions'];
+function loadSection(name) {
+  document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.section === name));
+  SECTIONS.forEach((s) => $('sec-' + s).classList.toggle('hidden', s !== name));
+  const fn = loaders[name]; if (fn) fn().catch((e) => { if (e.message !== 'Unauthorized') toast(e.message, true); });
+}
+$('nav').addEventListener('click', (e) => { const b = e.target.closest('button[data-section]'); if (b) loadSection(b.dataset.section); });
+
+/* ---------- Overview ---------- */
+async function loadStats() {
+  const s = await get('/stats');
+  const cards = [['Users', s.users], ['New Users Today', s.newUsersToday], ['VIP Users', s.vipUsers], ['Series', s.series], ['Episodes', s.episodes], ['Total Views', s.views], ['Coins Granted', s.coinsGranted], ['Coins in Circulation', s.coinsInCirculation]];
+  $('statsGrid').innerHTML = cards.map(([l, v]) => `<div class="stat"><div class="num">${esc(v)}</div><div class="lbl">${l}</div></div>`).join('');
+  $('topSeries').innerHTML = (s.topSeries || []).map((t, i) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--border)"><span class="badge">${i + 1}</span><span class="spacer">${esc(t.title)}</span><strong>${esc(t.viewCount)}</strong></div>`).join('') || '<p class="muted small">No series yet.</p>';
+  $('recentTx').innerHTML = (s.recentTransactions || []).map((t) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--border)"><span class="spacer small">${esc(t.userEmail || t.userName || t.userId)} · ${esc(t.type)}</span><strong style="color:${t.amount >= 0 ? 'var(--ok)' : 'var(--danger)'}">${t.amount >= 0 ? '+' : ''}${esc(t.amount)}</strong></div>`).join('') || '<p class="muted small">No transactions yet.</p>';
+}
+$('refreshStats').addEventListener('click', () => loadStats().catch((e) => toast(e.message, true)));
+
+/* ---------- Genres ---------- */
+function genreOptions(sel) { return '<option value="">— none —</option>' + cache.genres.map((g) => `<option value="${esc(g.id)}" ${g.id === sel ? 'selected' : ''}>${esc(g.name)}</option>`).join(''); }
+async function refreshGenres() { const r = await get('/genres'); cache.genres = r.items || []; }
+async function loadGenres() {
+  await refreshGenres();
+  $('genreRows').innerHTML = cache.genres.map((g) => `<tr>
+    <td>${g.iconUrl ? `<img class="thumb" style="width:36px;height:36px" src="${esc(g.iconUrl)}" alt="">` : ''}</td>
+    <td><strong>${esc(g.name)}</strong><div class="muted small">${esc(g.description || '')}</div></td>
+    <td><code>${esc(g.slug)}</code></td><td>${esc(g.sortOrder)}</td>
+    <td>${g.colorHex ? `<span class="badge" style="border-color:${esc(g.colorHex)}">${esc(g.colorHex)}</span>` : ''}</td>
+    <td class="row"><button class="btn secondary small" data-edit-genre="${esc(g.id)}">Edit</button><button class="btn danger small" data-del-genre="${esc(g.id)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No genres yet.</td></tr>';
+}
+function resetGenreForm() { $('genreForm').reset(); $('g_id').value = ''; $('genreFormTitle').textContent = 'New Genre'; }
+$('genreReset').addEventListener('click', resetGenreForm);
+$('genreForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = { name: str('g_name'), slug: str('g_slug'), description: str('g_description') || null, iconUrl: str('g_iconUrl') || null, colorHex: str('g_colorHex') || null, sortOrder: num('g_sortOrder') || 0 };
+  try { if ($('g_id').value) { await patch('/genres/' + encodeURIComponent($('g_id').value), body); toast('Genre updated'); } else { await post('/genres', body); toast('Genre created'); } resetGenreForm(); loadGenres(); }
+  catch (err) { toast(err.message, true); }
+});
+$('genreRows').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-edit-genre]'), dl = e.target.closest('[data-del-genre]');
+  if (ed) { const g = cache.genres.find((x) => x.id === ed.dataset.editGenre); if (!g) return;
+    $('g_id').value = g.id; $('g_name').value = g.name || ''; $('g_slug').value = g.slug || ''; $('g_description').value = g.description || ''; $('g_iconUrl').value = g.iconUrl || ''; $('g_colorHex').value = g.colorHex || ''; $('g_sortOrder').value = g.sortOrder ?? 0; $('genreFormTitle').textContent = 'Edit Genre'; window.scrollTo({top:0,behavior:'smooth'}); }
+  if (dl) { if (!confirm('Delete this genre?')) return; try { await del('/genres/' + encodeURIComponent(dl.dataset.delGenre)); toast('Genre deleted'); loadGenres(); } catch (err) { toast(err.message, true); } }
+});
+
+/* ---------- Series ---------- */
+async function refreshSeries() { const r = await get('/series'); cache.series = r.items || []; }
+async function loadSeriesSection() {
+  await Promise.all([refreshGenres(), refreshSeries()]);
+  $('s_genreId').innerHTML = genreOptions($('s_genreId').value);
+  $('seriesRows').innerHTML = cache.series.map((s) => { const flags = [['VIP', s.isVipOnly], ['Exclusive', s.isExclusive], ['New', s.isNew], ['Hot', s.isHot], ['Done', s.isCompleted], ['Featured', s.isFeatured]].filter(([, v]) => v).map(([l]) => `<span class="badge">${l}</span>`).join(' ');
+    return `<tr><td>${s.coverImageUrl ? `<img class="thumb" src="${esc(s.coverImageUrl)}" alt="">` : ''}</td>
+    <td><strong>${esc(s.title)}</strong><div class="muted small"><code>${esc(s.slug)}</code> · ${esc(s.language || '')}</div></td>
+    <td>${esc(s.genreName || '')}</td><td>${esc(s.releaseYear ?? '')}</td><td>${esc(s.totalEpisodes)}</td><td>${esc(s.viewCount)}</td><td>${flags}</td>
+    <td class="row"><button class="btn secondary small" data-edit-series="${esc(s.id)}">Edit</button><button class="btn danger small" data-del-series="${esc(s.id)}">Delete</button></td></tr>`; }).join('') || '<tr><td colspan="8" class="muted">No series yet.</td></tr>';
+}
+function resetSeriesForm() { $('seriesForm').reset(); $('s_id').value = ''; $('s_language').value = 'en'; $('s_totalSeasons').value = 1; $('seriesFormTitle').textContent = 'New Series'; }
+$('seriesReset').addEventListener('click', resetSeriesForm);
+$('seriesForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = { title: str('s_title'), slug: str('s_slug'), synopsis: str('s_synopsis') || null, titleAr: str('s_titleAr') || null, titleEn: str('s_titleEn') || null, synopsisAr: str('s_synopsisAr') || null, synopsisEn: str('s_synopsisEn') || null, tagline: str('s_tagline') || null,
+    coverImageUrl: str('s_coverImageUrl') || null, heroImageUrl: str('s_heroImageUrl') || null, trailerUrl: str('s_trailerUrl') || null,
+    genreId: $('s_genreId').value || null, releaseYear: num('s_releaseYear'), totalEpisodes: num('s_totalEpisodes') || 0, totalSeasons: num('s_totalSeasons') || 1,
+    language: str('s_language') || 'en', ratingAvg: num('s_ratingAvg'), rankScore: num('s_rankScore'), sortOrder: num('s_sortOrder') || 0,
+    tags: str('s_tags') ? str('s_tags').split(',').map((t) => t.trim()).filter(Boolean) : [],
+    dubLanguages: str('s_dubLanguages') ? str('s_dubLanguages').split(',').map((t) => t.trim()).filter(Boolean) : [],
+    isVipOnly: $('s_isVipOnly').checked, isExclusive: $('s_isExclusive').checked, isNew: $('s_isNew').checked, isHot: $('s_isHot').checked,
+    isCompleted: $('s_isCompleted').checked, isFeatured: $('s_isFeatured').checked, isDubbed: $('s_isDubbed').checked };
+  Object.keys(body).forEach((k) => body[k] === undefined && delete body[k]);
+  try { if ($('s_id').value) { await patch('/series/' + encodeURIComponent($('s_id').value), body); toast('Series updated'); } else { await post('/series', body); toast('Series created'); } resetSeriesForm(); loadSeriesSection(); }
+  catch (err) { toast(err.message, true); }
+});
+$('seriesRows').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-edit-series]'), dl = e.target.closest('[data-del-series]');
+  if (ed) { const s = cache.series.find((x) => x.id === ed.dataset.editSeries); if (!s) return;
+    $('s_id').value = s.id; $('s_title').value = s.title || ''; $('s_slug').value = s.slug || ''; $('s_genreId').innerHTML = genreOptions(s.genreId); $('s_genreId').value = s.genreId || '';
+    $('s_titleAr').value = s.titleAr || ''; $('s_titleEn').value = s.titleEn || ''; $('s_synopsisAr').value = s.synopsisAr || ''; $('s_synopsisEn').value = s.synopsisEn || ''; { const L = s.sourceLinks || {}; $('s_sourceLinks').innerHTML = s.sourceLinks ? 'Source: ' + esc(L.resolution || '') + ' ' + esc(L.size || '') + ' ' + '' : ''; }
+    $('s_tagline').value = s.tagline || ''; $('s_synopsis').value = s.synopsis || ''; $('s_coverImageUrl').value = s.coverImageUrl || ''; $('s_heroImageUrl').value = s.heroImageUrl || ''; $('s_trailerUrl').value = s.trailerUrl || '';
+    $('s_releaseYear').value = s.releaseYear ?? ''; $('s_totalEpisodes').value = s.totalEpisodes ?? 0; $('s_totalSeasons').value = s.totalSeasons ?? 1; $('s_language').value = s.language || 'en';
+    $('s_ratingAvg').value = s.ratingAvg ?? ''; $('s_rankScore').value = s.rankScore ?? ''; $('s_sortOrder').value = s.sortOrder ?? 0;
+    $('s_tags').value = (s.tags || []).join(', '); $('s_dubLanguages').value = (s.dubLanguages || []).join(', ');
+    $('s_isVipOnly').checked = !!s.isVipOnly; $('s_isExclusive').checked = !!s.isExclusive; $('s_isNew').checked = !!s.isNew; $('s_isHot').checked = !!s.isHot; $('s_isCompleted').checked = !!s.isCompleted; $('s_isFeatured').checked = !!s.isFeatured; $('s_isDubbed').checked = !!s.isDubbed;
+    $('seriesFormTitle').textContent = 'Edit Series'; window.scrollTo({top:0,behavior:'smooth'}); }
+  if (dl) { if (!confirm('Delete this series AND all its episodes?')) return; try { await del('/series/' + encodeURIComponent(dl.dataset.delSeries)); toast('Series deleted'); loadSeriesSection(); } catch (err) { toast(err.message, true); } }
+});
+
+/* ---------- Episodes ---------- */
+let epCache = [];
+function dubRow(lang, url) { const d = document.createElement('div'); d.className = 'dub-row'; d.innerHTML = `<input placeholder="lang (e.g. es)" value="${esc(lang || '')}" data-dub-lang><input placeholder="Dub video URL" value="${esc(url || '')}" data-dub-url><button type="button" class="btn danger small">Remove</button>`; d.querySelector('button').addEventListener('click', () => d.remove()); return d; }
+$('addDub').addEventListener('click', () => $('dubRows').appendChild(dubRow()));
+function blurRow(b) { b = b || {}; const d = document.createElement('div'); d.className = 'dub-row blur-row'; const pc = (v, def) => Math.round((v == null ? def : v) * 100); d.innerHTML = `<input type="number" min="0" step="0.1" placeholder="from s" value="${b.from ?? ''}" data-b="from" title="From second"><input type="number" min="0" step="0.1" placeholder="to s" value="${b.to ?? ''}" data-b="to" title="To second"><input type="number" min="0" max="100" placeholder="x %" value="${pc(b.x, 0)}" data-b="x" title="Left %"><input type="number" min="0" max="100" placeholder="y %" value="${pc(b.y, 0)}" data-b="y" title="Top %"><input type="number" min="1" max="100" placeholder="w %" value="${pc(b.w, 1)}" data-b="w" title="Width %"><input type="number" min="1" max="100" placeholder="h %" value="${pc(b.h, 1)}" data-b="h" title="Height %"><input type="number" min="2" max="40" placeholder="blur" value="${b.sigma ?? 14}" data-b="sigma" title="Blur strength 2-40"><button type="button" class="btn danger small" onclick="this.parentNode.remove()">x</button>`; return d; }
+$('addBlur').addEventListener('click', () => $('blurRows').appendChild(blurRow()));
+function collectBlur() { return [...$('blurRows').querySelectorAll('.blur-row')].map((r) => { const g = (k) => parseFloat(r.querySelector('[data-b="' + k + '"]').value); const pc = (k, d) => { const v = g(k); return isNaN(v) ? d : v / 100; }; return { from: g('from'), to: g('to'), x: pc('x', 0), y: pc('y', 0), w: pc('w', 1), h: pc('h', 1), sigma: isNaN(g('sigma')) ? 14 : g('sigma') }; }).filter((b) => !isNaN(b.from) && !isNaN(b.to) && b.to > b.from); }
+function collectDubs() { return [...$('dubRows').querySelectorAll('.dub-row')].map((r) => ({ lang: r.querySelector('[data-dub-lang]').value.trim(), videoUrl: r.querySelector('[data-dub-url]').value.trim() })).filter((d) => d.lang && d.videoUrl); }
+async function loadEpisodesSection() {
+  await refreshSeries();
+  const prev = $('epSeriesPick').value;
+  $('epSeriesPick').innerHTML = cache.series.map((s) => `<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('');
+  if (prev && cache.series.some((s) => s.id === prev)) $('epSeriesPick').value = prev;
+  await loadEpisodes(); await loadCast();
+}
+async function loadEpisodes() {
+  const sid = $('epSeriesPick').value; if (!sid) { $('epRows').innerHTML = '<tr><td colspan="8" class="muted">Create a series first.</td></tr>'; return; }
+  const r = await get('/episodes?seriesId=' + encodeURIComponent(sid)); epCache = r.items || [];
+  $('epRows').innerHTML = epCache.map((ep) => `<tr><td>${esc(ep.episodeNumber)}</td><td class="row" style="flex-wrap:nowrap">${ep.thumbnailUrl ? `<img class="thumb" src="${esc(ep.thumbnailUrl)}" alt="">` : '<div class="thumb" style="display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted)">none</div>'}<span><strong>${esc(ep.title || '')}</strong><div class="muted small">${esc(ep.videoUrl || '')}</div></span></td>
+    <td>${ep.durationSeconds ? esc(ep.durationSeconds) + 's' : ''}</td>
+    <td>${ep.isFree ? '<span class="badge free">Free</span>' : ''} ${ep.isVipOnly ? '<span class="badge vip">VIP</span>' : ''}</td>
+    <td>${esc(ep.coinCost)}</td><td>${esc(ep.viewCount)}</td><td>${(ep.dubs || []).map((d) => esc(d.lang)).join(', ')}</td>
+    <td class="row"><button class="btn secondary small" data-pic-ep="${esc(ep.id)}">Picture</button><button class="btn secondary small" data-edit-ep="${esc(ep.id)}">Edit</button><button class="btn danger small" data-del-ep="${esc(ep.id)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">No episodes for this series.</td></tr>';
+  fillSubEpisodes();
+  loadSubVersions().catch((e) => toast(e.message, true));
+}
+$('epSeriesPick').addEventListener('change', () => { loadEpisodes().catch((e) => toast(e.message, true)); loadCast().catch((e) => toast(e.message, true)); });
+
+/* ---------- Cast (per series, inside Episodes) ---------- */
+let castCache = [];
+async function loadCast() {
+  const sid = $('epSeriesPick').value; const s = cache.series.find((x) => x.id === sid);
+  $('castSeriesName').textContent = s ? s.title : 'pick a series above';
+  if (!sid) { $('castRows').innerHTML = ''; return; }
+  const r = await get('/series/' + encodeURIComponent(sid) + '/cast'); castCache = r.items || [];
+  $('castRows').innerHTML = castCache.map((c) => `<tr><td>${c.photoUrl ? `<img class="thumb" style="width:36px;height:36px;border-radius:50%" src="${esc(c.photoUrl)}" alt="">` : ''}</td>
+    <td><strong>${esc(c.name)}</strong></td><td>${esc(c.characterName || '')}</td><td>${esc(c.sortOrder)}</td>
+    <td class="row"><button class="btn secondary small" data-edit-cast="${esc(c.id)}">Edit</button><button class="btn danger small" data-del-cast="${esc(c.id)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No cast members yet.</td></tr>';
+}
+function resetCastForm() { $('castForm').reset(); $('c_id').value = ''; $('c_sortOrder').value = 0; }
+$('castReset').addEventListener('click', resetCastForm);
+$('castForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); const sid = $('epSeriesPick').value; if (!sid) { toast('Pick a series first', true); return; }
+  const body = { name: str('c_name'), characterName: str('c_characterName') || null, photoUrl: str('c_photoUrl') || null, sortOrder: num('c_sortOrder') || 0 };
+  if (!body.name && !$('c_id').value) { toast('Actor name is required', true); return; }
+  try { if ($('c_id').value) { await patch('/series/' + encodeURIComponent(sid) + '/cast/' + encodeURIComponent($('c_id').value), body); toast('Cast member updated'); } else { await post('/series/' + encodeURIComponent(sid) + '/cast', body); toast('Cast member added'); } resetCastForm(); loadCast(); }
+  catch (err) { toast(err.message, true); }
+});
+$('castRows').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-edit-cast]'), dl = e.target.closest('[data-del-cast]'); const sid = $('epSeriesPick').value;
+  if (ed) { const c = castCache.find((x) => x.id === ed.dataset.editCast); if (!c) return;
+    $('c_id').value = c.id; $('c_name').value = c.name || ''; $('c_characterName').value = c.characterName || ''; $('c_photoUrl').value = c.photoUrl || ''; $('c_sortOrder').value = c.sortOrder ?? 0; window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'}); }
+  if (dl) { if (!confirm('Remove this cast member from the series?')) return; try { await del('/series/' + encodeURIComponent(sid) + '/cast/' + encodeURIComponent(dl.dataset.delCast)); toast('Cast member removed'); loadCast(); } catch (err) { toast(err.message, true); } }
+});
+$('epReload').addEventListener('click', () => loadEpisodesSection().catch((e) => toast(e.message, true)));
+/* Episode pictures: shrink in the browser (max 720px wide JPEG) then upload. */
+async function shrinkImage(file, png, maxW) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Could not read that image')); i.src = url; });
+    const k = Math.min(1, (maxW || 720) / img.width); const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return png ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.86);
+  } finally { URL.revokeObjectURL(url); }
+}
+async function uploadEpPicture(epId, file) { return post('/episodes/' + encodeURIComponent(epId) + '/thumbnail', { dataBase64: await shrinkImage(file) }); }
+$('e_thumbFile').addEventListener('change', async (e) => { const f = e.target.files[0]; const pv = $('e_thumbPreview'); if (!f) { pv.classList.add('hidden'); return; } try { pv.src = await shrinkImage(f); pv.classList.remove('hidden'); } catch (err) { toast(err.message, true); } });
+function resetEpForm() { $('e_thumbPreview').classList.add('hidden'); $('epForm').reset(); $('e_id').value = ''; $('e_episodeNumber').value = 1; $('e_seasonNumber').value = 1; $('dubRows').innerHTML = ''; $('blurRows').innerHTML = ''; $('epFormTitle').textContent = 'New Episode'; }
+$('epReset').addEventListener('click', resetEpForm);
+$('epForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const sid = $('epSeriesPick').value; if (!sid) { toast('Pick a series first', true); return; }
+  const body = { seriesId: sid, episodeNumber: num('e_episodeNumber'), seasonNumber: num('e_seasonNumber') || 1, title: str('e_title') || null,
+    description: str('e_description') || null, videoUrl: str('e_videoUrl') || null, qualityUrls: (() => { const o = {}; $('e_qualityUrls').value.split('\n').forEach((l) => { const m = /^\s*(\d{3,4}p)\s*[,= ]\s*(https?:\/\/\S+)/i.exec(l); if (m) o[m[1].toLowerCase()] = m[2]; }); return o; })(), thumbnailUrl: str('e_thumbnailUrl') || null,
+    durationSeconds: num('e_durationSeconds'), coinCost: num('e_coinCost') || 0, sortOrder: num('e_sortOrder'), isFree: $('e_isFree').checked, isVipOnly: $('e_isVipOnly').checked, dubs: collectDubs(), blurSegments: collectBlur() };
+  Object.keys(body).forEach((k) => body[k] === undefined && delete body[k]);
+  try { let epId = $('e_id').value; if (epId) { await patch('/episodes/' + encodeURIComponent(epId), body); toast('Episode updated'); } else { const created = await post('/episodes', body); epId = created && created.id; toast('Episode created'); }
+    const f = $('e_thumbFile').files[0]; if (f && epId) { await uploadEpPicture(epId, f); toast('Episode picture uploaded'); }
+    resetEpForm(); loadEpisodes(); }
+  catch (err) { toast(err.message, true); }
+});
+$('epRows').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-edit-ep]'), dl = e.target.closest('[data-del-ep]'), pic = e.target.closest('[data-pic-ep]');
+  if (pic) { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/jpeg,image/png,image/webp'; inp.onchange = async () => { if (!inp.files[0]) return; try { await uploadEpPicture(pic.dataset.picEp, inp.files[0]); toast('Episode picture uploaded'); loadEpisodes(); } catch (err) { toast(err.message, true); } }; inp.click(); return; }
+  if (ed) { const ep = epCache.find((x) => x.id === ed.dataset.editEp); if (!ep) return;
+    $('e_id').value = ep.id; $('e_episodeNumber').value = ep.episodeNumber ?? 1; $('e_seasonNumber').value = ep.seasonNumber ?? 1; $('e_title').value = ep.title || ''; $('e_description').value = ep.description || '';
+    $('e_videoUrl').value = ep.videoUrl || ''; try { const qm = ep.qualityUrls ? JSON.parse(ep.qualityUrls) : {}; $('e_qualityUrls').value = Object.entries(qm).map(([k, v]) => k + ', ' + v).join('\n'); } catch (e) { $('e_qualityUrls').value = ''; } $('e_thumbnailUrl').value = ep.thumbnailUrl || ''; $('e_durationSeconds').value = ep.durationSeconds ?? ''; $('e_coinCost').value = ep.coinCost ?? 0; $('e_sortOrder').value = ep.sortOrder ?? '';
+    $('e_isFree').checked = !!ep.isFree; $('e_isVipOnly').checked = !!ep.isVipOnly; $('dubRows').innerHTML = ''; (ep.dubs || []).forEach((d) => $('dubRows').appendChild(dubRow(d.lang, d.videoUrl))); $('blurRows').innerHTML = ''; (ep.blurSegments || []).forEach((b) => $('blurRows').appendChild(blurRow(b)));
+    $('epFormTitle').textContent = 'Edit Episode'; window.scrollTo({top:0,behavior:'smooth'}); }
+  if (dl) { if (!confirm('Delete this episode?')) return; try { await del('/episodes/' + encodeURIComponent(dl.dataset.delEp)); toast('Episode deleted'); loadEpisodes(); } catch (err) { toast(err.message, true); } }
+});
+
+/* ---------- Home Sections ---------- */
+function seriesTitle(id) { const s = cache.series.find((x) => x.id === id); return s ? s.title : id; }
+function renderHomePicked() {
+  $('homePicked').innerHTML = cache.homePicked.map((id, i) => `<div class="picker-item"><span class="badge">${i + 1}</span><span class="spacer">${esc(seriesTitle(id))}</span>
+    <button type="button" class="btn secondary small" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑</button>
+    <button type="button" class="btn secondary small" data-down="${i}" ${i === cache.homePicked.length - 1 ? 'disabled' : ''}>↓</button>
+    <button type="button" class="btn danger small" data-rm="${i}">Remove</button></div>`).join('') || '<p class="muted small">No series selected yet.</p>';
+}
+$('homePicked').addEventListener('click', (e) => {
+  const up = e.target.closest('[data-up]'), dn = e.target.closest('[data-down]'), rm = e.target.closest('[data-rm]'); const a = cache.homePicked;
+  if (up) { const i = +up.dataset.up; [a[i-1], a[i]] = [a[i], a[i-1]]; } else if (dn) { const i = +dn.dataset.down; [a[i+1], a[i]] = [a[i], a[i+1]]; } else if (rm) { a.splice(+rm.dataset.rm, 1); } else return;
+  renderHomePicked();
+});
+$('homeAddBtn').addEventListener('click', () => { const v = $('homeAddPick').value; if (v && !cache.homePicked.includes(v)) { cache.homePicked.push(v); renderHomePicked(); } });
+async function loadHome() {
+  await refreshSeries();
+  $('homeAddPick').innerHTML = cache.series.map((s) => `<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('');
+  const r = await get('/home-sections'); const items = r.items || [];
+  $('homeRows').innerHTML = items.map((s) => `<tr><td><strong>${esc(s.title)}</strong><div class="muted small">${esc(s.subtitle || '')}</div></td><td><code>${esc(s.slug)}</code></td>
+    <td><span class="badge">${esc(s.sectionType)}</span></td><td>${esc(s.sortOrder)}</td><td class="small">${(s.seriesIds || []).map(esc).length} series<div class="muted">${(s.seriesIds || []).map((id) => esc(seriesTitle(id))).join(' · ')}</div></td>
+    <td class="row"><button class="btn secondary small" data-edit-home="${esc(s.id)}">Edit</button><button class="btn danger small" data-del-home="${esc(s.id)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No home sections yet.</td></tr>';
+  $('homeRows').dataset.json = JSON.stringify(items);
+}
+function resetHomeForm() { $('homeForm').reset(); $('h_id').value = ''; cache.homePicked = []; renderHomePicked(); $('homeFormTitle').textContent = 'New Home Section'; }
+$('homeReset').addEventListener('click', resetHomeForm);
+$('homeForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = { slug: str('h_slug'), title: str('h_title'), subtitle: str('h_subtitle') || null, sectionType: $('h_sectionType').value, sortOrder: num('h_sortOrder') || 0, seriesIds: cache.homePicked.slice() };
+  try { if ($('h_id').value) { await patch('/home-sections/' + encodeURIComponent($('h_id').value), body); toast('Section updated'); } else { await post('/home-sections', body); toast('Section created'); } resetHomeForm(); loadHome(); }
+  catch (err) { toast(err.message, true); }
+});
+$('homeRows').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-edit-home]'), dl = e.target.closest('[data-del-home]');
+  const items = JSON.parse($('homeRows').dataset.json || '[]');
+  if (ed) { const s = items.find((x) => x.id === ed.dataset.editHome); if (!s) return;
+    $('h_id').value = s.id; $('h_title').value = s.title || ''; $('h_slug').value = s.slug || ''; $('h_subtitle').value = s.subtitle || ''; $('h_sectionType').value = s.sectionType; $('h_sortOrder').value = s.sortOrder ?? 0;
+    cache.homePicked = (s.seriesIds || []).slice(); renderHomePicked(); $('homeFormTitle').textContent = 'Edit Home Section'; window.scrollTo({top:0,behavior:'smooth'}); }
+  if (dl) { if (!confirm('Delete this home section?')) return; try { await del('/home-sections/' + encodeURIComponent(dl.dataset.delHome)); toast('Section deleted'); loadHome(); } catch (err) { toast(err.message, true); } }
+});
+
+/* ---------- Analytics ---------- */
+async function loadAnalytics(seriesId) {
+  const d = await get('/analytics' + (seriesId ? '?seriesId=' + encodeURIComponent(seriesId) : ''));
+  const t = d.totals;
+  $('anStats').innerHTML = [['Users', t.users], ['VIP', t.vip], ['Active today', t.activeToday], ['Active 7 days', t.active7d], ['Watch minutes today', t.watchMinutesToday], ['Watch minutes total', t.watchMinutesTotal], ['Episode unlocks', t.episodeUnlocks], ['Coins in circulation', t.coinsInCirculation]].map(([k, v]) => `<div class="stat"><div class="num">${esc(v)}</div><div class="lbl">${esc(k)}</div></div>`).join('');
+  const mx = Math.max(1, ...d.daily.map((x) => Math.max(x.signups, x.activeUsers)));
+  $('anDaily').innerHTML = '<div style="display:flex;gap:6px;align-items:flex-end;height:120px">' + d.daily.map((x) => `<div style="flex:1;text-align:center" title="${esc(x.date)}: ${x.signups} new, ${x.activeUsers} active"><div style="display:flex;gap:2px;align-items:flex-end;height:96px;justify-content:center"><div style="width:35%;background:#E50914;height:${Math.round(x.signups / mx * 96)}px;min-height:2px;border-radius:3px"></div><div style="width:35%;background:#FF9F5A;height:${Math.round(x.activeUsers / mx * 96)}px;min-height:2px;border-radius:3px"></div></div><div class="muted" style="font-size:10px">${esc(x.date.slice(5))}</div></div>`).join('') + '</div><div class="muted small" style="margin-top:6px"><span style="color:#E50914">&#9632;</span> new users &nbsp; <span style="color:#FF9F5A">&#9632;</span> active viewers</div>';
+  $('anTop').innerHTML = d.topSeries.map((s) => `<tr><td><strong>${esc(s.title)}</strong></td><td>${esc(s.viewCount)}</td><td>${esc(s.watchers)}</td><td>${esc(s.saves)}</td><td><button class="btn secondary small" data-an-series="${esc(s.id)}">Drop-off</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No data yet.</td></tr>';
+  await refreshSeries();
+  $('anSeries').innerHTML = cache.series.map((s) => `<option value="${esc(s.id)}" ${s.id === d.dropOff.seriesId ? 'selected' : ''}>${esc(s.title)}</option>`).join('');
+  const eps = d.dropOff.episodes; const mv = Math.max(1, ...eps.map((e) => e.viewers));
+  $('anDrop').innerHTML = eps.length ? '<div style="display:flex;gap:3px;align-items:flex-end;height:130px;overflow-x:auto">' + eps.map((e) => `<div style="min-width:12px;flex:1" title="Ep ${e.n}: ${e.viewers} viewers, ${e.completed} finished"><div style="background:#E50914;height:${Math.round(e.viewers / mv * 110)}px;min-height:2px;border-radius:3px 3px 0 0"></div><div class="muted" style="font-size:9px;text-align:center">${e.n}</div></div>`).join('') + '</div>' : '<span class="muted">No episodes.</span>';
+  $('anCoins').innerHTML = d.coinsByType.map((c) => `<tr><td><code>${esc(c.type)}</code></td><td>${esc(c.earned)}</td><td>${esc(c.spent)}</td><td>${esc(c.n)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No coin activity yet.</td></tr>';
+  $('anRef').innerHTML = `<strong>${esc(d.referrals.total)}</strong> users joined with an invite code.` + (d.referrals.topReferrers.length ? '<table style="margin-top:8px"><thead><tr><th>Top inviters</th><th>Code</th><th>Invited</th></tr></thead><tbody>' + d.referrals.topReferrers.map((r) => `<tr><td>${esc(r.who)}</td><td><code>${esc(r.code)}</code></td><td>${esc(r.invited)}</td></tr>`).join('') + '</tbody></table>' : ' Reward amounts are set in Engagement Lab.');
+}
+$('anSeries').addEventListener('change', () => loadAnalytics($('anSeries').value).catch((e) => toast(e.message, true)));
+$('anTop').addEventListener('click', (e) => { const b = e.target.closest('[data-an-series]'); if (b) loadAnalytics(b.dataset.anSeries).catch((x) => toast(x.message, true)); });
+
+/* ---------- free episodes / loyalty / interstitial / push settings ---------- */
+$('fe_save').addEventListener('click', async () => {
+  try { await patch('/settings', { free_episodes_count: num('fe_free') ?? 3, watch_streak_bonus_pct_per_day: num('fe_streak') ?? 0, watch_streak_bonus_cap_pct: num('fe_cap') ?? 0, watch_level_bonus_pct_per_level: num('fe_level') ?? 0 }); toast('Saved'); } catch (err) { toast(err.message, true); }
+});
+$('ia_save').addEventListener('click', async () => {
+  try { await patch('/settings', { watermark_enabled: $('wm_on').checked, watermark_opacity_pct: Math.min(100, Math.max(5, num('wm_op') || 35)), watermark_size_pct: Math.min(40, Math.max(4, num('wm_size') || 12)), interstitial_enabled: $('ia_on').checked, interstitial_every_episodes: Math.max(1, num('ia_every') || 3), interstitial_min_gap_seconds: num('ia_gap') ?? 120, admob_interstitial_android: str('ia_android'), admob_interstitial_ios: str('ia_ios'), onesignal_app_id: str('os_app'), onesignal_rest_key: str('os_key') }); toast('Saved'); } catch (err) { toast(err.message, true); }
+});
+async function loadExtraSettings() {
+  const s = (await get('/settings')).settings;
+  $('fe_free').value = s.free_episodes_count; $('fe_streak').value = s.watch_streak_bonus_pct_per_day; $('fe_cap').value = s.watch_streak_bonus_cap_pct; $('fe_level').value = s.watch_level_bonus_pct_per_level;
+  $('wm_on').checked = !!s.watermark_enabled; $('wm_op').value = s.watermark_opacity_pct; $('wm_size').value = s.watermark_size_pct;
+  $('ia_on').checked = !!s.interstitial_enabled; $('ia_every').value = s.interstitial_every_episodes; $('ia_gap').value = s.interstitial_min_gap_seconds; $('ia_android').value = s.admob_interstitial_android || ''; $('ia_ios').value = s.admob_interstitial_ios || ''; $('os_app').value = s.onesignal_app_id || ''; $('os_key').value = s.onesignal_rest_key || '';
+}
+
+/* ---------- Image Ads ---------- */
+let _ia = [];
+function iaReset() { $('iaForm').reset(); $('ia_id').value = ''; $('ia_skip').value = 15; $('ia_every').value = 1; $('ia_max').value = 3; $('ia_active').checked = true; }
+async function loadImageAds() {
+  const r = await get('/image-ads'); _ia = r.items || [];
+  const PL = { app_open: 'App opens', home: 'Home tab', between_episodes: 'Between episodes' };
+  $('iaRows').innerHTML = _ia.map((a) => `<tr><td>${a.imageUrl ? `<img src="${esc(a.imageUrl)}" alt="" style="height:48px;border-radius:6px">` : '-'}</td><td>${esc(a.title)}</td><td>${esc(PL[a.placement] || a.placement)}</td><td>${a.skipSeconds === 0 ? 'at once' : a.skipSeconds + ' s'}</td><td>every ${a.everyN} / max ${a.maxPerDay} per day${a.repeatSeconds ? ' / repeat ' + a.repeatSeconds + ' s' : ''}</td><td>${a.active ? 'On' : 'Off'}</td><td class="row"><button class="btn secondary small" data-edit-ia="${esc(a.id)}">Edit</button><button class="btn secondary small" data-tog-ia="${esc(a.id)}">${a.active ? 'Turn off' : 'Turn on'}</button><button class="btn secondary small" data-del-ia="${esc(a.id)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="7">No image ads yet.</td></tr>';
+}
+$('iaReset').addEventListener('click', iaReset);
+$('iaForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = { title: $('ia_title').value.trim(), linkUrl: $('ia_link').value.trim(), skipSeconds: Math.min(120, Math.max(0, parseInt($('ia_skip').value, 10) || 0)), placement: $('ia_place').value, everyN: Math.max(1, parseInt($('ia_every').value, 10) || 1), maxPerDay: Math.max(1, parseInt($('ia_max').value, 10) || 3), repeatSeconds: Math.max(0, parseInt($('ia_repeat').value, 10) || 0), sortOrder: parseInt($('ia_sort').value, 10) || 0, active: $('ia_active').checked };
+  try {
+    let row; if ($('ia_id').value) row = await patch('/image-ads/' + encodeURIComponent($('ia_id').value), body); else row = await post('/image-ads', body);
+    const f = $('ia_file').files[0];
+    if (f) await post('/image-ads/' + encodeURIComponent(row.id) + '/image', { dataBase64: await shrinkImage(f, false, 1080) });
+    toast('Saved'); iaReset(); loadImageAds();
+  } catch (err) { toast(err.message, true); }
+});
+$('iaRows').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-edit-ia]'), tg = e.target.closest('[data-tog-ia]'), dl = e.target.closest('[data-del-ia]');
+  try {
+    if (ed) { const a = _ia.find((x) => x.id === ed.dataset.editIa); $('ia_id').value = a.id; $('ia_title').value = a.title; $('ia_link').value = a.linkUrl || ''; $('ia_skip').value = a.skipSeconds; $('ia_place').value = a.placement; $('ia_every').value = a.everyN; $('ia_max').value = a.maxPerDay; $('ia_repeat').value = a.repeatSeconds || 0; $('ia_sort').value = a.sortOrder; $('ia_active').checked = a.active; window.scrollTo(0, 0); }
+    if (tg) { const a = _ia.find((x) => x.id === tg.dataset.togIa); await patch('/image-ads/' + encodeURIComponent(a.id), { active: !a.active }); loadImageAds(); }
+    if (dl) { if (!confirm('Delete this ad?')) return; await del('/image-ads/' + encodeURIComponent(dl.dataset.delIa)); toast('Deleted'); loadImageAds(); }
+  } catch (err) { toast(err.message, true); }
+});
+
+/* ---------- Legal & Store pages ---------- */
+let _lg = { values: {}, pages: {} };
+function lgShowPage() { const p = (_lg.pages || {})[$('lg_page').value] || {}; $('lg_en').value = p.en || ''; $('lg_zh').value = p.zh || ''; }
+function lgKeepPage() { const k = $('lg_page').dataset.cur; if (!k) return; _lg.pages = _lg.pages || {}; const en = $('lg_en').value.trim(), zh = $('lg_zh').value.trim(); if (en || zh) _lg.pages[k] = { en, zh }; else delete _lg.pages[k]; }
+async function loadLegal() {
+  const st = (await get('/settings')).settings; let o = {}; try { o = JSON.parse(st.legal_json || '{}'); } catch (e) { o = {}; }
+  _lg = { values: o.values || {}, pages: o.pages || {} }; const v = _lg.values;
+  $('lg_company').value = v.company || ''; $('lg_address').value = v.address || ''; $('lg_email').value = v.supportEmail || ''; $('lg_dmca').value = v.dmcaEmail || ''; $('lg_law').value = v.jurisdiction || ''; $('lg_phone').value = v.phone || ''; $('lg_country').value = v.country || ''; $('lg_domain').value = v.domain || ''; $('lg_seal').value = v.sealUrl || ''; $('lg_date').value = v.effectiveDate || '';
+  $('lg_page').dataset.cur = $('lg_page').value; lgShowPage();
+}
+$('lg_page').addEventListener('focus', () => { $('lg_page').dataset.cur = $('lg_page').value; });
+$('lg_page').addEventListener('change', () => { const next = $('lg_page').value; $('lg_page').value = $('lg_page').dataset.cur || next; lgKeepPage(); $('lg_page').value = next; $('lg_page').dataset.cur = next; lgShowPage(); });
+$('lg_save').addEventListener('click', async () => {
+  lgKeepPage();
+  const values = { company: $('lg_company').value.trim(), address: $('lg_address').value.trim(), supportEmail: $('lg_email').value.trim(), dmcaEmail: $('lg_dmca').value.trim(), jurisdiction: $('lg_law').value.trim(), phone: $('lg_phone').value.trim(), country: $('lg_country').value.trim(), domain: $('lg_domain').value.trim(), sealUrl: $('lg_seal').value.trim(), effectiveDate: $('lg_date').value.trim() };
+  try { await patch('/settings', { legal_json: JSON.stringify({ values, pages: _lg.pages || {} }) }); $('lg_msg').textContent = '✓ Saved. The app picks it up on next launch.'; $('lg_msg').style.color = 'var(--ok)'; toast('Legal settings saved'); }
+  catch (err) { $('lg_msg').textContent = 'Failed: ' + err.message; $('lg_msg').style.color = 'var(--danger)'; }
+});
+
+/* ---------- Hero settings (hero_json) ---------- */
+const HERO_SCHEMA = [
+  ['Social links', [['social.facebook','Facebook page URL','text','https://www.facebook.com/profile.php?id=1340333599167943'],['social.instagram','Instagram URL','text','https://www.instagram.com/heroapp2026/']]],
+  ['Sign-in options (what the login screen shows)', [
+    ['login.guestEnabled','Continue as Guest','bool',true],
+    ['login.emailEnabled','Email and password','bool',true],
+    ['login.googleEnabled','Google','bool',true],
+    ['login.appleEnabled','Apple (needs an Apple Services ID)','bool',false],
+    ['login.wechatEnabled','WeChat (needs an app id)','bool',false],
+    ['login.qqEnabled','QQ (needs an app id)','bool',false],
+    ['login.weiboEnabled','Weibo (needs an app key)','bool',false],
+    ['login.douyinEnabled','Douyin (needs a client key)','bool',false]]],
+  ['Login provider keys (public app ids; secrets stay in server env)', [
+    ['login.wechatAppId','WeChat app id','text',''],
+    ['login.qqAppId','QQ app id','text',''],
+    ['login.weiboAppId','Weibo app key','text',''],
+    ['login.douyinAppId','Douyin client key','text','']]],
+  ['Episode unlocking', [
+    ['unlock.freeEpisodes','Free episodes per series','int',3],
+    ['unlock.sequential','Strict sequential unlock (episode n needs n-1)','bool',true],
+    ['unlock.ladder','Price ladder: "upToPct:price" pairs, e.g. 33:30, 66:45, 90:60, 100:45','ladder','33:30, 66:45, 90:60, 100:45']]],
+  ['Ads', [
+    ['ads.fromEpisode','First episode that can show an interstitial','int',3],
+    ['ads.placement','Interstitial placement: mid (random moment) or break (end of episode)','text','mid'],
+    ['ads.rewardedCoins','Coins per rewarded ad (overrides Economy tab)','int',20],['ads.rewardedDailyAds','Rewarded ads per day (overrides Economy tab)','int',5],['ads.interstitialUnit','AdMob interstitial unit id','text',''],['ads.rewardedUnit','AdMob rewarded unit id','text','']]],
+  ['Search (Chinese titles, sorting, suggestions)', [
+    ['search.defaultSort','Default sort: relevance | newest | rating | views','text','relevance'],
+    ['search.enabledSorts','Sort buttons shown in the app (comma separated)','text','relevance, newest, rating, views'],
+    ['search.suggestionsEnabled','Show suggestion chips while typing','bool',true],
+    ['search.maxSuggestions','Maximum suggestions','int',6]]],
+  ['Network states (what the viewer reads when a request fails)', [
+    ['network.offlineTitle','No connection: title','text','No internet connection'],
+    ['network.offlineBody','No connection: message','text','Check your connection, then tap Retry. Your coins and progress are safe.'],
+    ['network.slowTitle','Slow connection: title','text','Slow connection'],
+    ['network.slowBody','Slow connection: message','text','This is taking too long. Try again where the signal is better.'],
+    ['network.serverTitle','Server problem: title','text','We could not load this'],
+    ['network.serverBody','Server problem: message','text','Something went wrong on our side. Try again in a moment.'],
+    ['network.retryLabel','Retry button label','text','Retry'],
+    ['network.slowSeconds','Seconds before a request is reported as slow','int',8]]],
+  ['Paywall honesty (nothing is shown unless you set it here)', [
+    ['paywall.offerEndsAt','Real offer end, ISO-8601 (e.g. 2026-12-05T23:59:00Z). Empty = no countdown at all','text',''],
+    ['paywall.socialProof','Social proof line on the paywall. Empty = hidden (never a made-up stat)','text','']]],
+  ['Subscription (free = coins + ads; paid = ...)', [
+    ['subscription.noAds','VIP: no ads','bool',true],['subscription.unlockAll','VIP: every episode unlocked','bool',true],
+    ['subscription.hdQuality','VIP: higher quality','bool',true],['subscription.bonusCoinsMultiplier','VIP: bonus coins','bool',true],['subscription.vipOnly','Subscription page shown to VIP only','bool',false]]],
+  ['Snake game', [
+    ['snake.enabled','Games enabled (Snake, Match-3, Arena)','bool',true],
+    ['snake.pointsPerCoin','Points per coin (all games)','int',15],
+    ['snake.dailyCapCoins','Daily coin cap, shared by all games','int',120],
+    ['snake.resetHour','Daily reset hour (0-23)','int',0]]],
+  ['World picker', [['worlds.classicOnTop','Classic shown alone above the worlds','bool',true]]],
+  ['Browsing image ad (picture ad on Home)', [['ads.imageMaxPerSession','Image ads per app session (1-5)','int',1],['ads.imageMinGapMinutes','Minutes between two image ads (1-1440)','int',10]]],
+  ['Lantern', [['rewards.lanternCoinsPerDay','Lantern coins per day (server and app)','int',5]]],
+  ['Coin bubble notification (server only, parked, nothing reaches phones)', [['bubbleNotify.enabled','Compute and record due notifications (leave OFF)','bool',false],['bubbleNotify.cadenceHours','Hours between bubble drops','int',6],['bubbleNotify.quietHours','Skip if the app was opened within this many hours before the drop','int',3]]],
+  ['Weather (visual)', [['weather.art','Storm art: pack (layered lightning) or drawn','text','pack'],['weather.clouds.art','Cloud art: pack, drawn or muse','text','pack'],['weather.clouds.count','Clouds drifting at once (1-4)','int',3],['weather.fog.enabled','Fog layer under the clouds','bool',false],['weather.force','Force a weather kind for testing (rain, storm, clouds, snow, petals, sparks). Empty = by world','text','']]],
+  ['Companion pack (the five animated characters)', [['characters.pack.enabled','Show the pack characters','bool',true],['characters.pack.character','Which character is shown (thunder, viper, frost, blaze, luna)','text','thunder'],['companions.bust','Bust portraits','bool',true]]],
+  ['Share', [['share.baseUrl','Share link base URL','text','https://www.herodramaapp.com'],['share.text','Share message','text','Watch this on HERO Drama']]],
+  ['Push notification types', [['push.appId','OneSignal app id (empty = use Settings tab)','text',''],['push.newEpisode','New episode in a followed series','bool',true],['push.streakReminder','Streak reminder','bool',true],['push.coinsReady','Coins ready','bool',true]]],
+  ['Arena (九州擂台) — switch and rules', [
+    ['arena.enabled','Arena on (off removes its Discover row and screens)','bool',true],
+    ['arena.roundsPerDay','Challenge rounds per player per day','int',3],
+    ['arena.roundMinutes','Minutes a round stays open','int',30],
+    ['arena.powerCeiling','Daily power ceiling per player','int',205],
+    ['arena.pointsPerWatchMinute','Power per watch minute','int',1],
+    ['arena.pointsPerEpisode','Power per finished episode','int',10],
+    ['arena.pointsPerStreakDay','Power per streak day','int',5],
+    ['arena.peakHourStart','Peak window start hour (0-23)','int',19],
+    ['arena.peakHourEnd','Peak window end hour (0-24, equal = off)','int',22],
+    ['arena.peakMultiplier','Power multiplier inside the peak window','int',2],
+    ['arena.emotes','Emote strip phrases, comma separated (max 6)','list','Go!, Great, Respect']]],
+  ['Arena — modes and seasons', [
+    ['arena.modes.challenge','Challenge rounds (擂台赛)','bool',true],
+    ['arena.modes.ladder','Season ladder (天梯)','bool',true],
+    ['arena.modes.groups','Watch groups (茶馆)','bool',true],
+    ['arena.schoolStandings','School standings: ranks or lobby','text','ranks'],
+    ['arena.seasonWeeks','Weeks per season','int',4],
+    ['arena.resetWeekday','Reset weekday (1 = Monday)','int',1],
+    ['arena.groupsMax','Group memberships per player','int',1],
+    ['arena.groupGoalEpisodes','Weekly group goal in episodes','int',500],
+    ['arena.demoPlayers','Seeded demo players','int',60],
+    ['arena.tasteQuiz','Taste quiz on first Arena run','bool',true]]],
+  ['Arena — names (empty falls back to the built-in name)', [
+    ['arena.fighters.thunder','Thunder (惊雷)','text','惊雷'],
+    ['arena.fighters.viper','Viper (竹影)','text','竹影'],
+    ['arena.fighters.frost','Frost (寒霜)','text','寒霜'],
+    ['arena.fighters.blaze','Blaze (烈焰)','text','烈焰'],
+    ['arena.fighters.luna','Luna (月华)','text','月华']]],
+  ['Arena - scoring, duels and sessions', [
+    ['arena.arenaPointsPerView','Arena power per view','int',3],
+    ['arena.cheerPower','Power per cheer sent','int',0],
+    ['arena.cheersPerRound','Cheers allowed per round','int',3],
+    ['arena.comebackMultiplierPct','Comeback multiplier (%)','int',125],
+    ['arena.comebackThresholdPct','Comeback threshold (% behind)','int',25],
+    ['arena.completionBonusMaxSec','Completion bonus: longest counted watch (sec)','int',90],
+    ['arena.completionBonusMinSec','Completion bonus: shortest counted watch (sec)','int',20],
+    ['arena.completionBonusPct','Completion bonus (% of the episode)','int',50],
+    ['arena.dailyPowerCap','Daily power cap per player','int',180],
+    ['arena.duelDrawPoints','Duel: points for a draw','int',10],
+    ['arena.duelDrawViews','Duel: views counted for a draw','int',1],
+    ['arena.duelLossPoints','Duel: points for a loss','int',0],
+    ['arena.duelWinPoints','Duel: points for a win','int',30],
+    ['arena.duelWinViews','Duel: views counted for a win','int',3],
+    ['arena.pointsPerSessionWp','Watch-party power per session','int',2],
+    ['arena.roundPowerCap','Power cap inside one round','int',60],
+    ['arena.sessionPowerCap','Power cap inside one session','int',20],
+    ['arena.streakMinViews','Minimum views that keep a streak','int',5],
+    ['arena.viewsPerRoundCap','Views counted per round','int',8],
+    ['arena.wpPerMinute','Watch-party power per minute','int',1]]],
+  ['Arena - visuals', [
+    ['arenaVisuals.backdrop','Arena backdrop art','bool',true],
+    ['arenaVisuals.sigils','Arena sigils','bool',true]]],
+  ['Coin thief and coin day', [
+    ['thief.comebackPercent','Comeback boost after a robbery (%)','int',25],
+    ['thief.completePercent','Share of an episode that counts as complete (%)','int',85],
+    ['thief.consolation','Consolation coins when robbed','int',20],
+    ['thief.dormantDays','Days inactive before the thief may visit','int',3],
+    ['thief.enabled','Coin thief on','bool',true],
+    ['thief.episodesNeeded','Episodes needed to protect the pot','int',3],
+    ['thief.freeVisits','Free visits per player','int',2],
+    ['thief.minToSteal','Minimum pot before a steal','int',20],
+    ['thief.spawnFromHour','Thief window start hour (0-23)','int',18],
+    ['thief.spawnToHour','Thief window end hour (0-24)','int',22],
+    ['thief.startDay','Day the thief first appears','int',3],
+    ['thief.reward','Coins awarded when the pot is protected','int',50],
+    ['thief.stealCap','Maximum coins stolen per visit','int',300],
+    ['thief.stealPercent','Share of the pot stolen (%)','int',50],
+    ['thief.warnMinutes','Warning minutes before a visit','int',60],
+    ['thief.windowMinutes','Minutes the pot stays open','int',120],
+    ['coins.resetHour','Coin day reset hour (0-23)','int',0],
+    ['coins.targetHours','Daily coin target in watch hours','int',8]]],
+];
+function heroGet(o, path) { return path.split('.').reduce((a, k) => (a && a[k] !== undefined ? a[k] : undefined), o); }
+function heroSet(o, path, v) { const ks = path.split('.'); let a = o; ks.slice(0, -1).forEach((k) => { a[k] = a[k] || {}; a = a[k]; }); a[ks[ks.length - 1]] = v; }
+async function loadHero() {
+  get('/wiring').then((w) => { $('hero_wiring').textContent = 'API wired to app ' + w.appVersion + '\nToday: ' + JSON.stringify(w.counters) + '\n\nEffective hero config (stored value over app default):\n' + JSON.stringify(w.effective, null, 1); }).catch((e) => { $('hero_wiring').textContent = 'Unavailable: ' + e.message; });
+  const st = (await get('/settings')).settings; let o = {}; try { o = JSON.parse(st.hero_json || '{}'); } catch (e) { o = {}; }
+  $('hero_form').innerHTML = HERO_SCHEMA.map(([title, fields]) => '<h3>' + title + '</h3><div style="display:grid;gap:10px;grid-template-columns:1fr 1fr">' + fields.map(([path, label, type, dflt]) => {
+    let v = heroGet(o, path); if (type === 'ladder' && Array.isArray(v)) v = v.map((x) => x.upToPct + ':' + x.price).join(', '); if (type === 'list' && Array.isArray(v)) v = v.join(', ');
+    const id = 'hero__' + path.replace(/\./g, '__');
+    if (type === 'bool') return '<div><label>' + label + '</label><select id="' + id + '" data-type="bool"><option value="">default (' + (dflt ? 'on' : 'off') + ')</option><option value="1"' + (v === true ? ' selected' : '') + '>on</option><option value="0"' + (v === false ? ' selected' : '') + '>off</option></select></div>';
+    return '<div' + (type === 'ladder' || path.indexOf('.facebook') > 0 || path.indexOf('.instagram') > 0 ? ' style="grid-column:1/3"' : '') + '><label>' + label + '</label><input id="' + id + '" data-type="' + type + '" placeholder="' + String(dflt) + '" value="' + (v === undefined ? '' : String(v).replace(/"/g, '&quot;')) + '"></div>';
+  }).join('') + '</div>').join('');
+}
+$('hero_save').addEventListener('click', async () => {
+  // Start from what is stored so keys this form does not show (anything the app reads that is set elsewhere) are never wiped; an emptied field is removed so the app default applies again.
+  let o = {}; try { o = JSON.parse(((await get('/settings')).settings || {}).hero_json || '{}') || {}; } catch (e) { o = {}; }
+  const heroDel = (path) => { const ks = path.split('.'); let a = o; for (const k of ks.slice(0, -1)) { if (!a || typeof a[k] !== 'object') return; a = a[k]; } if (a) delete a[ks[ks.length - 1]]; };
+  HERO_SCHEMA.forEach(([t, fields]) => fields.forEach(([path, , type]) => {
+    const el = $('hero__' + path.replace(/\./g, '__')); if (!el) return; const raw = el.value.trim(); if (raw === '') { heroDel(path); return; }
+    if (type === 'bool') heroSet(o, path, raw === '1');
+    else if (type === 'int') heroSet(o, path, parseInt(raw, 10));
+    else if (type === 'list') heroSet(o, path, raw.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 6));
+    else if (type === 'ladder') heroSet(o, path, raw.split(',').map((x) => x.trim().split(':').map(Number)).filter((a) => a.length === 2 && a.every(Number.isFinite)).map((a) => ({ upToPct: a[0], price: a[1] })));
+    else heroSet(o, path, raw);
+  }));
+  try { await patch('/settings', { hero_json: JSON.stringify(o) }); $('hero_msg').textContent = '✓ Saved. The app picks it up on next launch.'; $('hero_msg').style.color = 'var(--ok)'; toast('Hero settings saved'); }
+  catch (err) { $('hero_msg').textContent = 'Failed: ' + err.message; $('hero_msg').style.color = 'var(--danger)'; }
+});
+
+/* ---------- Sponsors & Promos ---------- */
+async function loadSponsors() {
+  await refreshSeries();
+  $('sp_series').innerHTML = '<option value="">All series / app-wide</option>' + cache.series.map((s) => `<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('');
+  const st = (await get('/settings')).settings;
+  $('sp_enabled').checked = !!st.sponsors_enabled; $('sp_promoOn').checked = !!st.promo_enabled; $('sp_interval').value = st.promo_interval_seconds ?? 10;
+  const r = await get('/sponsors'); const items = r.items || [];
+  const areaName = { both: 'Home + series', home: 'Home', series: 'Series pages', promo: 'Promo banner', overlay: 'Video watermark (3 s)' };
+  $('spRows').innerHTML = items.map((s) => `<tr><td>${s.logoUrl ? `<img src="${esc(s.logoUrl)}" alt="" style="height:34px;max-width:90px;object-fit:contain;background:#fff;border-radius:6px;padding:2px">` : '<span class="muted">none</span>'}</td>
+    <td><strong>${esc(s.name)}</strong><div class="muted small">${esc(s.body || '')}</div></td>
+    <td class="small">${esc(areaName[s.area] || s.area)}${s.seriesId ? '<div class="muted">' + esc(seriesTitle(s.seriesId)) + '</div>' : ''}${s.showInPlayer ? '<div class="muted">+ player strip</div>' : ''}${s.area === 'overlay' ? '<div class="muted">' + (s.episodeNumber ? 'ep ' + s.episodeNumber : 'all episodes') + ' · at ' + (s.atSeconds || 0) + 's · ' + esc(s.position) + '</div>' : ''}</td>
+    <td class="small">${s.linkUrl ? `<a href="${esc(s.linkUrl)}" target="_blank" rel="noopener" style="color:inherit">${esc(s.linkUrl)}</a>` : '<span class="muted">no link</span>'}</td>
+    <td>${esc(s.sortOrder)}</td><td><span class="badge">${s.active ? 'on' : 'off'}</span></td>
+    <td class="row"><button class="btn secondary small" data-edit-sp="${esc(s.id)}">Edit</button><button class="btn secondary small" data-tog-sp="${esc(s.id)}">${s.active ? 'Turn off' : 'Turn on'}</button><button class="btn danger small" data-del-sp="${esc(s.id)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No sponsors yet.</td></tr>';
+  $('spRows').dataset.json = JSON.stringify(items);
+}
+function resetSpForm() { $('spForm').reset(); $('sp_id').value = ''; $('sp_active').checked = true; $('sp_prev').style.display = 'none'; $('spFormTitle').textContent = 'New Sponsor / Promo'; }
+$('spReset').addEventListener('click', resetSpForm);
+$('sp_file').addEventListener('change', () => { const f = $('sp_file').files[0]; if (f) { $('sp_prev').src = URL.createObjectURL(f); $('sp_prev').style.display = 'block'; } });
+$('sp_saveSettings').addEventListener('click', async () => {
+  try { await patch('/settings', { sponsors_enabled: $('sp_enabled').checked, promo_enabled: $('sp_promoOn').checked, promo_interval_seconds: Math.max(5, num('sp_interval') || 10) }); toast('Switches saved'); } catch (err) { toast(err.message, true); }
+});
+$('spForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = { name: str('sp_name'), area: $('sp_area').value, seriesId: $('sp_series').value, linkUrl: str('sp_link'), body: str('sp_body'), sortOrder: num('sp_sort') || 0, active: $('sp_active').checked, showInPlayer: $('sp_player').checked, episodeNumber: $('sp_ep').value || '', atSeconds: $('sp_at').value || 0, position: $('sp_pos').value };
+  try {
+    let row; if ($('sp_id').value) row = await patch('/sponsors/' + encodeURIComponent($('sp_id').value), body); else row = await post('/sponsors', body);
+    const f = $('sp_file').files[0];
+    if (f) await post('/sponsors/' + encodeURIComponent(row.id) + '/logo', { dataBase64: await shrinkImage(f, true, 600) });
+    toast('Saved'); resetSpForm(); loadSponsors();
+  } catch (err) { toast(err.message, true); }
+});
+$('spRows').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-edit-sp]'), tg = e.target.closest('[data-tog-sp]'), dl = e.target.closest('[data-del-sp]');
+  const items = JSON.parse($('spRows').dataset.json || '[]');
+  try {
+    if (ed) { const s = items.find((x) => x.id === ed.dataset.editSp); if (!s) return;
+      $('sp_id').value = s.id; $('sp_name').value = s.name || ''; $('sp_area').value = s.area; $('sp_series').value = s.seriesId || ''; $('sp_link').value = s.linkUrl || ''; $('sp_body').value = s.body || ''; $('sp_sort').value = s.sortOrder ?? 0; $('sp_active').checked = !!s.active; $('sp_player').checked = !!s.showInPlayer; $('sp_ep').value = s.episodeNumber || ''; $('sp_at').value = s.atSeconds || 0; $('sp_pos').value = s.position || 'bottom-right';
+      if (s.logoUrl) { $('sp_prev').src = s.logoUrl; $('sp_prev').style.display = 'block'; } $('spFormTitle').textContent = 'Edit Sponsor / Promo'; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (tg) { const s = items.find((x) => x.id === tg.dataset.togSp); await patch('/sponsors/' + encodeURIComponent(s.id), { active: !s.active }); loadSponsors(); }
+    if (dl) { if (!confirm('Delete this sponsor?')) return; await del('/sponsors/' + encodeURIComponent(dl.dataset.delSp)); toast('Deleted'); loadSponsors(); }
+  } catch (err) { toast(err.message, true); }
+});
+
+/* ---------- Users ---------- */
+async function loadUsers() {
+  const q = ($('userSearch').value || '').trim();
+  const r = await get('/users' + (q ? '?q=' + encodeURIComponent(q) : '')); cache.users = r.items || []; renderUsers();
+}
+function renderUsers() {
+  const rows = cache.users;
+  $('userRows').innerHTML = rows.map((u) => `<tr>
+    <td><strong>${esc(u.name || u.email || '(guest)')}</strong><div class="muted small">${esc(u.email || '')} ${u.isGuest ? '· guest' : ''}</div><div class="muted small"><code>${esc(u.id)}</code></div></td>
+    <td>${esc(u.platform || '—')}</td><td>${esc(u.appVersion || '—')}</td><td>${esc(u.locale || '—')}</td>
+    <td><strong>${esc(u.coinBalance)}</strong></td>
+    <td>${u.isVip ? '<span class="badge vip">VIP</span>' : '<span class="muted">—</span>'}</td>
+    <td><div class="row"><input type="number" value="50" style="width:90px" id="coins-${esc(u.id)}"><button class="btn small" data-coins="${esc(u.id)}">Grant</button></div></td>
+    <td><div class="row"><button class="btn secondary small" data-vip="${esc(u.id)}" data-isvip="${u.isVip ? '1' : '0'}">${u.isVip ? 'Remove VIP' : 'Make VIP'}</button><button class="btn secondary small" data-summary="${esc(u.id)}">Summary</button><button class="btn danger small" data-del-user="${esc(u.id)}">Delete</button></div></td></tr>`).join('') || '<tr><td colspan="8" class="muted">No users found.</td></tr>';
+}
+let userSearchTimer = null;
+$('userSearch').addEventListener('input', () => { clearTimeout(userSearchTimer); userSearchTimer = setTimeout(() => loadUsers().catch((e) => toast(e.message, true)), 350); });
+$('usersReload').addEventListener('click', () => loadUsers().catch((e) => toast(e.message, true)));
+$('userRows').addEventListener('click', async (e) => {
+  const c = e.target.closest('[data-coins]'), v = e.target.closest('[data-vip]'), sm = e.target.closest('[data-summary]'), du = e.target.closest('[data-del-user]');
+  if (c) { const amt = parseInt(document.getElementById('coins-' + c.dataset.coins).value, 10); if (isNaN(amt)) { toast('Enter an amount', true); return; }
+    try { const r = await post('/users/' + encodeURIComponent(c.dataset.coins) + '/coins', { amount: amt }); toast('Coins adjusted. New balance: ' + r.balance); loadUsers(); } catch (err) { toast(err.message, true); } }
+  if (v) { const makeVip = v.dataset.isvip !== '1';
+    try { await post('/users/' + encodeURIComponent(v.dataset.vip) + '/vip', { isVip: makeVip }); toast(makeVip ? 'VIP granted' : 'VIP removed'); loadUsers(); } catch (err) { toast(err.message, true); } }
+  if (sm) { try { const s = await get('/users/' + encodeURIComponent(sm.dataset.summary) + '/summary'); const u = s.user;
+      $('userSummaryCard').classList.remove('hidden');
+      $('userSummary').innerHTML = `<p style="margin-top:0"><strong>${esc(u.name || u.email || '(guest)')}</strong> <span class="muted small">${esc(u.email || '')} · <code>${esc(u.id)}</code></span></p>
+      <div class="grid">${[['Coin Balance', s.coinBalance], ['Favorites', s.favorites], ['Following', s.following], ['Liked', s.liked], ['History Entries', s.historyEntries], ['Episode Unlocks', s.unlocks]].map(([l, val]) => `<div class="stat"><div class="num" style="font-size:24px">${esc(val)}</div><div class="lbl">${l}</div></div>`).join('')}</div>
+      <h4>Recent Transactions</h4>${(s.recentTransactions || []).map((t) => `<div class="row" style="padding:5px 0;border-bottom:1px solid var(--border)"><span class="spacer small">${esc(t.type)} · ${esc(t.createdAt)}</span><strong style="color:${t.amount >= 0 ? 'var(--ok)' : 'var(--danger)'}">${t.amount >= 0 ? '+' : ''}${esc(t.amount)}</strong></div>`).join('') || '<p class="muted small">None.</p>'}`;
+      $('userSummaryCard').scrollIntoView({behavior:'smooth'});
+    } catch (err) { toast(err.message, true); } }
+  if (du) { const u = cache.users.find((x) => x.id === du.dataset.delUser); if (!confirm('DELETE user ' + (u ? (u.email || u.name || u.id) : du.dataset.delUser) + ' and ALL their data? This cannot be undone.')) return;
+    try { await del('/users/' + encodeURIComponent(du.dataset.delUser)); toast('User deleted'); $('userSummaryCard').classList.add('hidden'); loadUsers(); } catch (err) { toast(err.message, true); } }
+});
+
+/* ---------- Notifications ---------- */
+async function loadNotifications() {
+  await refreshSeries(); $('bc_link').innerHTML = '<option value="">The app (notifications inbox)</option><option value="tab:rewards">Rewards tab</option>' + cache.series.slice(0, 300).map((s) => `<option value="series:${esc(s.id)}">Series: ${esc(s.title)}</option>`).join('');
+  try { const sc = (await get('/push/scheduled')).items || []; $('bcSched').innerHTML = sc.map((s) => `<tr><td><strong>${esc(s.title)}</strong></td><td class="small">${esc(new Date(s.sendAt).toLocaleString())}</td><td>${esc(s.status)}</td><td>${s.status === 'pending' ? `<button class="btn secondary small" data-cancel-sch="${esc(s.id)}">Cancel</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4">Nothing scheduled.</td></tr>'; } catch (e) { /* older server */ }
+  const r = await get('/push/log'); const items = r.items || [];
+  $('bcRows').innerHTML = items.map((b) => `<tr><td><strong>${esc(b.title)}</strong></td><td class="small">${esc(b.body || '')}</td><td>${esc(b.inboxCount)}${b.pushSent ? ' + phone push' : ''}</td><td class="small muted">${esc(b.createdAt)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No broadcasts sent yet.</td></tr>';
+}
+$('bcForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('bcResult').textContent = 'Sending…'; $('bcResult').style.color = '';
+  try {
+    const f = $('bc_file').files[0]; if (f) { const up = await post('/push/image', { dataBase64: await shrinkImage(f, false, 1080) }); $('bc_img').value = up.url; }
+    const at = $('bc_at').value ? new Date($('bc_at').value).toISOString() : '';
+    const r = await post('/push/send', { title: str('bc_title'), body: str('bc_body') || str('bc_title'), deepLink: $('bc_link').value, imageUrl: str('bc_img'), sendAt: at });
+    if (r.scheduled) { $('bcResult').textContent = '✓ Scheduled for ' + new Date(r.sendAt).toLocaleString(); $('bcResult').style.color = 'var(--ok)'; $('bcForm').reset(); toast('Scheduled'); loadNotifications(); return; }
+    r.sent = r.inboxRecipients;
+    $('bcResult').textContent = `✓ Added to ${r.inboxRecipients} user inbox(es). Phone push: ` + (r.push.sent ? 'sent' : ('not sent. ' + r.push.reason)); $('bcResult').style.color = 'var(--ok)'; $('bcForm').reset(); toast('Broadcast sent to ' + r.sent + ' user(s)'); loadNotifications();
+  } catch (err) { $('bcResult').textContent = 'Failed: ' + err.message; $('bcResult').style.color = 'var(--danger)'; }
+});
+
+$('bcSched').addEventListener('click', async (e) => { const b = e.target.closest('[data-cancel-sch]'); if (!b) return; try { await del('/push/scheduled/' + encodeURIComponent(b.dataset.cancelSch)); toast('Cancelled'); loadNotifications(); } catch (err) { toast(err.message, true); } });
+
+/* ---------- Rewards & Economy ---------- */
+let taskCache = [];
+async function loadSettingsInto(forms) {
+  const r = await get('/settings'); const s = r.settings;
+  if (forms.includes('eco')) {
+    $('eco_welcome').value = s.welcome_coin_bonus; $('eco_unlock').value = s.episode_unlock_coin_cost;
+    $('eco_adAmount').value = s.ad_reward_amount; $('eco_adCap').value = s.ad_daily_cap;
+    $('ecoCheckin').innerHTML = (s.checkin_amounts || []).map((v, i) => `<div style="width:86px"><label>Day ${i + 1}</label><input type="number" min="0" value="${esc(v)}" data-checkin="${i}"></div>`).join('');
+    $('eco_checkin_level').value = s.checkin_level_bonus ?? ''; $('eco_checkin_streak').value = s.checkin_streak_bonus ?? ''; $('eco_checkin_streakcap').value = s.checkin_streak_cap ?? '';
+  }
+  if (forms.includes('app')) { $('set_maintenance').checked = !!s.maintenance_mode; $('set_ads').checked = !!s.ads_enabled; $('set_premium').value = s.premium_playback_mode; }
+  return s;
+}
+async function loadRewards() { await loadSettingsInto(['eco']); await loadExtraSettings(); await loadTasks(); }
+$('ecoForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const checkin = [...$('ecoCheckin').querySelectorAll('[data-checkin]')].sort((a, b) => a.dataset.checkin - b.dataset.checkin).map((i) => parseInt(i.value, 10) || 0);
+  try { await patch('/settings', { welcome_coin_bonus: num('eco_welcome'), episode_unlock_coin_cost: num('eco_unlock'), ad_reward_amount: num('eco_adAmount'), ad_daily_cap: num('eco_adCap'), checkin_amounts: checkin, checkin_level_bonus: num('eco_checkin_level'), checkin_streak_bonus: num('eco_checkin_streak'), checkin_streak_cap: num('eco_checkin_streakcap') }); toast('Economy settings saved'); }
+  catch (err) { toast(err.message, true); }
+});
+async function loadTasks() {
+  const r = await get('/reward-tasks'); taskCache = r.items || [];
+  $('taskRows').innerHTML = taskCache.map((t) => `<tr><td><code>${esc(t.slug)}</code></td><td><strong>${esc(t.title)}</strong><div class="muted small">${esc(t.description || '')}</div></td>
+    <td>${esc(t.coins)}</td><td>${esc(t.actionType || '')}</td><td>${esc(t.target)}</td><td>${esc(t.sortOrder)}</td>
+    <td>${t.active ? '<span class="badge free">Active</span>' : '<span class="badge">Off</span>'}</td>
+    <td class="row"><button class="btn secondary small" data-edit-task="${esc(t.slug)}">Edit</button><button class="btn danger small" data-del-task="${esc(t.slug)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">No reward tasks.</td></tr>';
+}
+function resetTaskForm() { $('taskForm').reset(); $('t_origSlug').value = ''; $('t_slug').disabled = false; $('t_active').checked = true; $('taskFormTitle').textContent = 'New Reward Task'; }
+$('taskReset').addEventListener('click', resetTaskForm);
+$('taskForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = { slug: str('t_slug'), title: str('t_title'), description: str('t_description') || null, coins: num('t_coins') || 0, actionType: str('t_actionType') || null, target: num('t_target') || 1, sortOrder: num('t_sortOrder') || 0, active: $('t_active').checked };
+  try { if ($('t_origSlug').value) { delete body.slug; await patch('/reward-tasks/' + encodeURIComponent($('t_origSlug').value), body); toast('Task updated'); } else { await post('/reward-tasks', body); toast('Task created'); } resetTaskForm(); loadTasks(); }
+  catch (err) { toast(err.message, true); }
+});
+$('taskRows').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-edit-task]'), dl = e.target.closest('[data-del-task]');
+  if (ed) { const t = taskCache.find((x) => x.slug === ed.dataset.editTask); if (!t) return;
+    $('t_origSlug').value = t.slug; $('t_slug').value = t.slug; $('t_slug').disabled = true; $('t_title').value = t.title || ''; $('t_description').value = t.description || ''; $('t_coins').value = t.coins ?? 0; $('t_actionType').value = t.actionType || ''; $('t_target').value = t.target ?? 1; $('t_sortOrder').value = t.sortOrder ?? 0; $('t_active').checked = !!t.active; $('taskFormTitle').textContent = 'Edit Reward Task'; window.scrollTo({top:0,behavior:'smooth'}); }
+  if (dl) { if (!confirm('Delete reward task ' + dl.dataset.delTask + '?')) return; try { await del('/reward-tasks/' + encodeURIComponent(dl.dataset.delTask)); toast('Task deleted'); loadTasks(); } catch (err) { toast(err.message, true); } }
+});
+
+/* ---------- App Settings ---------- */
+async function loadAppSettings() { await loadSettingsInto(['app']); await loadExtraSettings(); }
+$('appSettingsForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try { await patch('/settings', { maintenance_mode: $('set_maintenance').checked, ads_enabled: $('set_ads').checked, premium_playback_mode: $('set_premium').value });
+    $('settingsResult').textContent = '✓ Settings saved — they take effect immediately.'; $('settingsResult').style.color = 'var(--ok)'; toast('App settings saved');
+  } catch (err) { $('settingsResult').textContent = 'Failed: ' + err.message; $('settingsResult').style.color = 'var(--danger)'; }
+});
+
+/* ---------- Transactions ---------- */
+let txOffset = 0; const TX_LIMIT = 50;
+// Every type grantCoins() can write (routes.js) — the filter must offer all of them,
+// not just the types that happen to appear on the first page of results.
+const TX_TYPES = ['admin_adjust','ad_reward','checkin','chest','episode_unlock','mission','referral','relink_merge','reward_task','watch_time','welcome_bonus','wheel','wheel_spin_cost'];
+async function loadTransactions() {
+  const type = $('txType').value;
+  const r = await get('/transactions?limit=' + TX_LIMIT + '&offset=' + txOffset + (type ? '&type=' + encodeURIComponent(type) : ''));
+  if (!$('txType').dataset.loaded) { const have = new Set([...$('txType').options].map((o) => o.value)); const types = [...new Set([...TX_TYPES, ...(r.items || []).map((t) => t.type)])].filter((t) => t && !have.has(t)); types.forEach((t) => { const o = document.createElement('option'); o.value = t; o.textContent = t; $('txType').appendChild(o); }); $('txType').dataset.loaded = '1'; if (type) $('txType').value = type; }
+  $('txRows').innerHTML = (r.items || []).map((t) => `<tr><td class="small muted">${esc(t.createdAt)}</td><td>${esc(t.userName || t.userEmail || '')}<div class="muted small">${esc(t.userEmail || '')}</div></td>
+    <td><span class="badge">${esc(t.type)}</span></td><td><strong style="color:${t.amount >= 0 ? 'var(--ok)' : 'var(--danger)'}">${t.amount >= 0 ? '+' : ''}${esc(t.amount)}</strong></td><td>${esc(t.balanceAfter)}</td><td class="small muted">${esc(t.refId || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No transactions.</td></tr>';
+  $('txTotal').textContent = r.total + ' total';
+  $('txPage').textContent = 'Showing ' + (r.total ? (txOffset + 1) + '–' + Math.min(txOffset + TX_LIMIT, r.total) : '0') + ' of ' + r.total;
+  $('txPrev').disabled = txOffset === 0; $('txNext').disabled = txOffset + TX_LIMIT >= r.total;
+}
+$('txReload').addEventListener('click', () => { txOffset = 0; loadTransactions().catch((e) => toast(e.message, true)); });
+$('txType').addEventListener('change', () => { txOffset = 0; loadTransactions().catch((e) => toast(e.message, true)); });
+$('txPrev').addEventListener('click', () => { txOffset = Math.max(0, txOffset - TX_LIMIT); loadTransactions().catch((e) => toast(e.message, true)); });
+$('txNext').addEventListener('click', () => { txOffset += TX_LIMIT; loadTransactions().catch((e) => toast(e.message, true)); });
+
+/* ---------- shared helpers (Phase 2) ---------- */
+const parseCsv = (v) => String(v || '').split(',').map((t) => t.trim()).filter(Boolean);
+const parseIntCsv = (v) => parseCsv(v).map((t) => parseInt(t, 10)).filter((n) => !isNaN(n));
+const itemsOf = (r, key) => Array.isArray(r) ? r : ((r && (r.items || (key && r[key]))) || []);
+async function patchSettings(body, okMsg) { await patch('/settings', body); if (okMsg) toast(okMsg); }
+function toLocalInput(iso) { if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return ''; return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+function chipFor(status) { const s = String(status || '').toLowerCase(); if (['ready','done','completed','complete','success','succeeded'].includes(s)) return 'ok'; if (['failed','error'].includes(s)) return 'err'; return 'warn'; }
+
+/* ---------- Engagement Lab ---------- */
+function chestRow(threshold, coins) { const d = document.createElement('div'); d.className = 'mrow'; d.innerHTML = `<div><label>Threshold</label><input type="number" min="0" value="${esc(threshold ?? '')}" data-chest-threshold placeholder="e.g. 10 episodes"></div><div><label>Coins</label><input type="number" min="0" value="${esc(coins ?? '')}" data-chest-coins></div><button type="button" class="btn danger small">Remove</button>`; d.querySelector('button').addEventListener('click', () => d.remove()); return d; }
+$('addChest').addEventListener('click', () => $('chestRows').appendChild(chestRow('', '')));
+function collectChests() { return [...$('chestRows').querySelectorAll('.mrow')].map((r) => ({ threshold: parseInt(r.querySelector('[data-chest-threshold]').value, 10), coins: parseInt(r.querySelector('[data-chest-coins]').value, 10) })).filter((m) => !isNaN(m.threshold) && !isNaN(m.coins)); }
+async function loadEngagement() {
+  const r = await get('/settings'); const s = r.settings || {};
+  $('lab_wheel_enabled').checked = !!s.wheel_enabled;
+  $('lab_wheel_segments').value = (s.wheel_segments || []).join(',');
+  $('lab_wheel_weights').value = '';
+  $('lab_wheel_weights').placeholder = (s.wheel_weights && s.wheel_weights.length) ? 'current: ' + s.wheel_weights.join(',') + ' — leave blank to keep' : 'e.g. 30,25,15,10,8,5,2,5';
+  $('lab_wheel_free').value = s.wheel_free_spins_per_day ?? '';
+  $('lab_wheel_extra').value = s.wheel_extra_spin_cost ?? '';
+  $('lab_chests_enabled').checked = !!s.chests_enabled;
+  $('chestRows').innerHTML = ''; (s.chest_milestones || []).forEach((m) => $('chestRows').appendChild(chestRow(m.threshold, m.coins)));
+  $('lab_watch_enabled').checked = !!s.watch_time_enabled;
+  $('lab_watch_coins').value = s.watch_time_coins_per_block ?? ''; $('lab_watch_minutes').value = s.watch_time_block_minutes ?? ''; $('lab_watch_cap').value = s.watch_time_daily_cap_coins ?? '';
+  $('lab_ref_enabled').checked = !!s.referrals_enabled;
+  $('lab_ref_referrer').value = s.referral_bonus_referrer ?? ''; $('lab_ref_referee').value = s.referral_bonus_referee ?? ''; $('lab_ref_cap').value = s.referral_daily_reward_cap ?? '';
+  $('lab_missions_enabled').checked = !!s.missions_enabled;
+  await Promise.all([loadMissions(), loadEvents()]);
+}
+$('wheelForm').addEventListener('submit', async (e) => { e.preventDefault();
+  const body = { wheel_enabled: $('lab_wheel_enabled').checked, wheel_segments: parseIntCsv($('lab_wheel_segments').value), wheel_free_spins_per_day: num('lab_wheel_free'), wheel_extra_spin_cost: num('lab_wheel_extra') };
+  const w = parseIntCsv($('lab_wheel_weights').value); if (w.length) body.wheel_weights = w;
+  Object.keys(body).forEach((k) => body[k] === undefined && delete body[k]);
+  try { await patchSettings(body, 'Wheel settings saved'); } catch (err) { toast(err.message, true); } });
+$('chestForm').addEventListener('submit', async (e) => { e.preventDefault();
+  try { await patchSettings({ chests_enabled: $('lab_chests_enabled').checked, chest_milestones: collectChests() }, 'Chest settings saved'); } catch (err) { toast(err.message, true); } });
+$('watchForm').addEventListener('submit', async (e) => { e.preventDefault();
+  const body = { watch_time_enabled: $('lab_watch_enabled').checked, watch_time_coins_per_block: num('lab_watch_coins'), watch_time_block_minutes: num('lab_watch_minutes'), watch_time_daily_cap_coins: num('lab_watch_cap') };
+  Object.keys(body).forEach((k) => body[k] === undefined && delete body[k]);
+  try { await patchSettings(body, 'Watch-time settings saved'); } catch (err) { toast(err.message, true); } });
+$('refForm').addEventListener('submit', async (e) => { e.preventDefault();
+  const body = { referrals_enabled: $('lab_ref_enabled').checked, referral_bonus_referrer: num('lab_ref_referrer'), referral_bonus_referee: num('lab_ref_referee'), referral_daily_reward_cap: num('lab_ref_cap') };
+  Object.keys(body).forEach((k) => body[k] === undefined && delete body[k]);
+  try { await patchSettings(body, 'Referral settings saved'); } catch (err) { toast(err.message, true); } });
+$('lab_missions_enabled').addEventListener('change', async (e) => { try { await patchSettings({ missions_enabled: e.target.checked }, 'Missions ' + (e.target.checked ? 'enabled' : 'disabled')); } catch (err) { e.target.checked = !e.target.checked; toast(err.message, true); } });
+
+/* Missions CRUD */
+let missionCache = [];
+async function loadMissions() {
+  const r = await get('/missions'); missionCache = itemsOf(r, 'missions');
+  $('missionRows').innerHTML = missionCache.map((m) => `<tr><td><code>${esc(m.slug)}</code></td><td><strong>${esc(m.title)}</strong><div class="muted small">${esc(m.description || '')}</div></td>
+    <td>${esc(m.metric)}</td><td>${esc(m.target)}</td><td>${esc(m.coins)}</td>
+    <td>${m.active ? '<span class="badge free">Active</span>' : '<span class="badge">Off</span>'}</td>
+    <td class="row"><button class="btn secondary small" data-edit-mission="${esc(m.slug)}">Edit</button><button class="btn danger small" data-del-mission="${esc(m.slug)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No missions yet.</td></tr>';
+}
+function resetMissionForm() { $('missionForm').reset(); $('m_origSlug').value = ''; $('m_slug').disabled = false; $('m_active').checked = true; $('missionFormTitle').textContent = 'New Mission'; }
+$('missionReset').addEventListener('click', resetMissionForm);
+$('missionForm').addEventListener('submit', async (e) => { e.preventDefault();
+  const body = { slug: str('m_slug'), title: str('m_title'), description: str('m_description') || null, metric: $('m_metric').value, target: num('m_target') || 1, coins: num('m_coins') || 0, sortOrder: num('m_sortOrder') || 0, active: $('m_active').checked };
+  try { if ($('m_origSlug').value) { delete body.slug; await patch('/missions/' + encodeURIComponent($('m_origSlug').value), body); toast('Mission updated'); } else { await post('/missions', body); toast('Mission created'); } resetMissionForm(); loadMissions(); }
+  catch (err) { toast(err.message, true); } });
+$('missionRows').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-edit-mission]'), dl = e.target.closest('[data-del-mission]');
+  if (ed) { const m = missionCache.find((x) => x.slug === ed.dataset.editMission); if (!m) return;
+    $('m_origSlug').value = m.slug; $('m_slug').value = m.slug; $('m_slug').disabled = true; $('m_title').value = m.title || ''; $('m_description').value = m.description || ''; $('m_metric').value = m.metric || 'watch_episodes'; $('m_target').value = m.target ?? 1; $('m_coins').value = m.coins ?? 0; $('m_sortOrder').value = m.sortOrder ?? 0; $('m_active').checked = !!m.active; $('missionFormTitle').textContent = 'Edit Mission'; window.scrollTo({top:0,behavior:'smooth'}); }
+  if (dl) { if (!confirm('Delete mission ' + dl.dataset.delMission + '?')) return; try { await del('/missions/' + encodeURIComponent(dl.dataset.delMission)); toast('Mission deleted'); loadMissions(); } catch (err) { toast(err.message, true); } }
+});
+
+/* Events CRUD */
+let eventCache = [];
+async function loadEvents() {
+  const r = await get('/events'); eventCache = itemsOf(r, 'events');
+  $('eventRows').innerHTML = eventCache.map((ev) => `<tr><td><strong>${esc(ev.name)}</strong></td><td>×${esc(ev.multiplier)}</td>
+    <td class="small muted">${esc(ev.startsAt || '')}</td><td class="small muted">${esc(ev.endsAt || '')}</td>
+    <td>${ev.active ? '<span class="badge free">Active</span>' : '<span class="badge">Off</span>'}</td>
+    <td class="row"><button class="btn secondary small" data-edit-event="${esc(ev.id)}">Edit</button><button class="btn danger small" data-del-event="${esc(ev.id)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No events yet.</td></tr>';
+}
+function resetEventForm() { $('eventForm').reset(); $('ev_id').value = ''; $('ev_multiplier').value = 2; $('ev_active').checked = true; $('eventFormTitle').textContent = 'New Event'; }
+$('eventReset').addEventListener('click', resetEventForm);
+$('eventForm').addEventListener('submit', async (e) => { e.preventDefault();
+  const body = { name: str('ev_name'), multiplier: num('ev_multiplier'), startsAt: $('ev_starts').value ? new Date($('ev_starts').value).toISOString() : null, endsAt: $('ev_ends').value ? new Date($('ev_ends').value).toISOString() : null, active: $('ev_active').checked };
+  Object.keys(body).forEach((k) => body[k] === undefined && delete body[k]);
+  try { if ($('ev_id').value) { await patch('/events/' + encodeURIComponent($('ev_id').value), body); toast('Event updated'); } else { await post('/events', body); toast('Event created'); } resetEventForm(); loadEvents(); }
+  catch (err) { toast(err.message, true); } });
+$('eventRows').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-edit-event]'), dl = e.target.closest('[data-del-event]');
+  if (ed) { const ev = eventCache.find((x) => String(x.id) === ed.dataset.editEvent); if (!ev) return;
+    $('ev_id').value = ev.id; $('ev_name').value = ev.name || ''; $('ev_multiplier').value = ev.multiplier ?? 1; $('ev_starts').value = toLocalInput(ev.startsAt); $('ev_ends').value = toLocalInput(ev.endsAt); $('ev_active').checked = !!ev.active; $('eventFormTitle').textContent = 'Edit Event'; window.scrollTo({top:0,behavior:'smooth'}); }
+  if (dl) { if (!confirm('Delete this event?')) return; try { await del('/events/' + encodeURIComponent(dl.dataset.delEvent)); toast('Event deleted'); loadEvents(); } catch (err) { toast(err.message, true); } }
+});
+
+/* ---------- Feature Flags ---------- */
+const PLAYER_FLAGS = [
+  ['player_swipe_next_episode','Swipe for next episode'], ['player_double_tap_seek','Double-tap seek ±10s'], ['player_long_press_2x','Long-press 2× speed'],
+  ['player_edge_brightness_volume','Edge brightness/volume'], ['player_speed_menu','Speed menu'], ['player_quality_selector','Quality selector'],
+  ['player_auto_next','Auto-next countdown'], ['player_binge_mode','Binge mode'], ['player_pip','Picture-in-Picture'], ['player_scrub_chapters','Scrub chapters'],
+  ['player_skip_intro','Skip intro button'], ['player_lock_controls','Lock controls'], ['player_sleep_timer','Sleep timer'], ['player_share_moment','Share moment']];
+const ECO_FLAGS = [
+  ['wheel_enabled','Lucky wheel'], ['chests_enabled','Treasure chests'], ['missions_enabled','Missions'],
+  ['referrals_enabled','Referrals'], ['watch_time_enabled','Watch-time rewards'], ['captions_enabled','Captions'],
+  ['paywall_daily_cap','Launch paywall: max once per 24h']];
+function flagRow([key, label]) { return `<div class="flag-row"><span>${esc(label)}</span><span class="spacer"></span><span class="muted small"><code>${esc(key)}</code></span><label class="switch"><input type="checkbox" data-flag="${esc(key)}"><span class="track"></span></label></div>`; }
+$('flagsPlayer').innerHTML = PLAYER_FLAGS.map(flagRow).join('');
+const EXP_FLAGS = [['exp_weather_enabled','Weather events'], ['exp_danmaku_enabled','Flying comments (danmaku)'], ['exp_daily_hub_enabled','Daily hub (fortune, quest, peak hour)']];
+$('flagsExp').innerHTML = EXP_FLAGS.map(flagRow).join('');
+$('flagsExp').addEventListener('change', (e) => onFlagChange(e));
+$('exp_save').addEventListener('click', async () => { try { await patchSettings({ exp_danmaku_gap_seconds: Math.max(4, parseInt($('exp_gap').value, 10) || 9), exp_peak_hour: Math.min(23, Math.max(0, parseInt($('exp_peak').value, 10) || 0)), exp_featured_series_id: Math.max(0, parseInt($('exp_feat').value, 10) || 0), exp_watcher_seconds: $('exp_watch').value.replace(/\s/g, '') }, 'Saved'); } catch (err) { toast(err.message, true); } });
+$('flagsEconomy').innerHTML = ECO_FLAGS.map(flagRow).join('');
+async function loadFlags() {
+  const r = await get('/settings'); const s = r.settings || {};
+  document.querySelectorAll('[data-flag]').forEach((el) => { el.checked = !!s[el.dataset.flag]; });
+  $('exp_gap').value = s.exp_danmaku_gap_seconds ?? 9; $('exp_peak').value = s.exp_peak_hour ?? 0; $('exp_feat').value = s.exp_featured_series_id ?? 0; $('exp_watch').value = s.exp_watcher_seconds ?? '';
+}
+async function onFlagChange(e) { const el = e.target.closest('[data-flag]'); if (!el) return;
+  try { await patchSettings({ [el.dataset.flag]: el.checked }, (el.checked ? 'Enabled: ' : 'Disabled: ') + el.dataset.flag); } catch (err) { el.checked = !el.checked; toast(err.message, true); } }
+$('flagsPlayer').addEventListener('change', onFlagChange);
+$('flagsEconomy').addEventListener('change', onFlagChange);
+
+/* ---------- Visual & Theme ---------- */
+const THEME_GRADIENTS = ['linear-gradient(135deg,#d90452,#ff2e7e)','linear-gradient(135deg,#6a11cb,#2575fc)','linear-gradient(135deg,#f7971e,#ffd200)','linear-gradient(135deg,#11998e,#38ef7d)','linear-gradient(135deg,#8e2de2,#4a00e0)','linear-gradient(135deg,#fc4a1a,#f7b733)','linear-gradient(135deg,#232526,#414345)'];
+let visualThemePreset = 1;
+function renderSwatches() { $('themeSwatches').innerHTML = THEME_GRADIENTS.map((g, i) => `<button type="button" class="swatch ${visualThemePreset === i + 1 ? 'sel' : ''}" data-theme="${i + 1}" style="background:${g}" title="Preset ${i + 1}">${i + 1}</button>`).join(''); }
+$('themeSwatches').addEventListener('click', (e) => { const b = e.target.closest('[data-theme]'); if (!b) return; visualThemePreset = parseInt(b.dataset.theme, 10); renderSwatches(); });
+$('vt_accent_text').addEventListener('input', () => { const v = str('vt_accent_text'); if (/^#[0-9a-fA-F]{6}$/.test(v)) $('vt_accent_color').value = v; });
+$('vt_accent_color').addEventListener('input', () => { $('vt_accent_text').value = $('vt_accent_color').value; });
+async function loadVisual() {
+  const r = await get('/settings'); const s = r.settings || {};
+  visualThemePreset = Math.min(7, Math.max(1, parseInt(s.default_theme_preset, 10) || 1)); renderSwatches();
+  $('vt_confetti').checked = !!s.confetti_enabled; $('vt_haptics').checked = !!s.haptics_enabled;
+  $('vt_accent_text').value = s.accent_color_override || ''; if (/^#[0-9a-fA-F]{6}$/.test(s.accent_color_override || '')) $('vt_accent_color').value = s.accent_color_override;
+  $('vt_auto_next').value = s.auto_next_countdown_seconds ?? ''; $('vt_skip_window').value = s.skip_intro_window_seconds ?? ''; $('vt_skip_to').value = s.skip_intro_to_seconds ?? '';
+}
+$('visualForm').addEventListener('submit', async (e) => { e.preventDefault();
+  const accent = str('vt_accent_text'); if (accent && !/^#[0-9a-fA-F]{6}$/.test(accent)) { toast('Accent color must be empty or #RRGGBB', true); return; }
+  const body = { default_theme_preset: visualThemePreset, confetti_enabled: $('vt_confetti').checked, haptics_enabled: $('vt_haptics').checked, accent_color_override: accent, auto_next_countdown_seconds: num('vt_auto_next'), skip_intro_window_seconds: num('vt_skip_window'), skip_intro_to_seconds: num('vt_skip_to') };
+  Object.keys(body).forEach((k) => body[k] === undefined && delete body[k]);
+  try { await patch('/settings', body); $('visualResult').textContent = '✓ Visual settings saved.'; $('visualResult').style.color = 'var(--ok)'; toast('Visual settings saved'); }
+  catch (err) { $('visualResult').textContent = 'Failed: ' + err.message; $('visualResult').style.color = 'var(--danger)'; } });
+
+/* ---------- Captions & Translation ---------- */
+let capTargets = ['ar','en'];
+async function loadCaptionsSection() {
+  const r = await get('/settings'); const s = r.settings || {};
+  $('cap_asr').value = s.asr_provider || 'demo'; $('cap_mt').value = s.mt_provider || 'demo';
+  capTargets = (s.caption_target_languages && s.caption_target_languages.length) ? s.caption_target_languages : ['ar','en'];
+  $('cap_langs').value = capTargets.join(', ');
+  $('cap_enabled').checked = !!s.captions_enabled; $('cap_auto').checked = !!s.captions_auto_generate;
+  await loadCaptionsMatrix();
+}
+$('capForm').addEventListener('submit', async (e) => { e.preventDefault();
+  capTargets = parseCsv($('cap_langs').value).map((l) => l.toLowerCase());
+  try { await patchSettings({ asr_provider: $('cap_asr').value, mt_provider: $('cap_mt').value, caption_target_languages: capTargets, captions_enabled: $('cap_enabled').checked, captions_auto_generate: $('cap_auto').checked }, 'Caption settings saved'); }
+  catch (err) { toast(err.message, true); } });
+function trackChip(ep, lang) {
+  const t = (ep.tracks || []).find((x) => x.lang === lang);
+  if (!t) return `<span class="chip miss">${esc(lang)} · missing</span>`;
+  const cls = chipFor(t.status);
+  const delBtn = ` <button type="button" data-del-track="${esc(t.id)}" title="Delete ${esc(lang)} track">×</button>`;
+  return `<span class="chip ${cls}">${esc(lang)} · ${esc(t.status || '')}${t.source ? ' (' + esc(t.source) + ')' : ''}${delBtn}</span>`;
+}
+async function loadCaptionsMatrix() {
+  const [r, epsR] = await Promise.all([get('/captions'), get('/episodes')]);
+  const jobs = (r && r.jobs) || [];
+  // GET /captions only returns episodes that ALREADY have tracks (routes.js joins caption_tracks);
+  // merge in every episode from GET /episodes so first-time generation is reachable for all of them.
+  const byEp = new Map(((r && r.episodes) || []).map((ep) => [ep.episodeId, ep]));
+  (epsR.items || []).forEach((e) => { if (!byEp.has(e.id)) byEp.set(e.id, { episodeId: e.id, seriesId: e.seriesId, episodeNumber: e.episodeNumber, title: e.title, tracks: [] }); });
+  const episodes = [...byEp.values()];
+  $('capRows').innerHTML = episodes.map((ep) => {
+    const langs = [...new Set(['orig', ...capTargets, ...(ep.tracks || []).map((t) => t.lang)])];
+    return `<tr><td><code>${esc(String(ep.seriesId || '').slice(0, 8))}</code></td><td>${esc(ep.episodeNumber)}</td>
+    <td><strong>${esc(ep.title || '')}</strong></td><td>${langs.map((l) => trackChip(ep, l)).join(' ')}</td>
+    <td><button class="btn small" data-gen-cap="${esc(ep.episodeId)}">Generate</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">No episodes found.</td></tr>';
+  $('capJobRows').innerHTML = jobs.map((j) => `<tr><td><code>${esc(String(j.episodeId || '').slice(0, 8))}</code></td>
+    <td><span class="chip ${chipFor(j.status)}">${esc(j.status || '')}</span></td><td>${esc(j.step || '')}</td>
+    <td class="small" style="color:var(--danger)">${esc(j.error || '')}</td><td class="small muted">${esc(j.createdAt || '')}</td><td class="small muted">${esc(j.finishedAt || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No jobs yet.</td></tr>';
+}
+$('capReload').addEventListener('click', () => loadCaptionsMatrix().then(() => toast('Captions refreshed')).catch((e) => toast(e.message, true)));
+$('capRows').addEventListener('click', async (e) => {
+  const gen = e.target.closest('[data-gen-cap]'), dt = e.target.closest('[data-del-track]');
+  if (gen) { try { const r = await post('/episodes/' + encodeURIComponent(gen.dataset.genCap) + '/captions/generate', { targets: capTargets }); toast('Caption job queued: ' + (r.jobId || '')); loadCaptionsMatrix(); } catch (err) { toast(err.message, true); } }
+  if (dt) { if (!confirm('Delete this caption track?')) return; try { await del('/captions/' + encodeURIComponent(dt.dataset.delTrack)); toast('Caption track deleted'); loadCaptionsMatrix(); } catch (err) { toast(err.message, true); } }
+});
+
+
+/* ---------- Subtitles: per-episode upload, check, versions, make live ---------- */
+const SUB_LANG_NAME = { zh: 'Chinese', en: 'English', ar: 'Arabic', fr: 'French', es: 'Spanish', tr: 'Turkish', de: 'German', pt: 'Portuguese', ru: 'Russian', id: 'Indonesian', ja: 'Japanese', ko: 'Korean', hi: 'Hindi', ur: 'Urdu', fa: 'Persian', it: 'Italian', orig: 'Original' };
+const subLangLabel = (l) => (SUB_LANG_NAME[l] ? SUB_LANG_NAME[l] + ' (' + l + ')' : l);
+const fmtDur = (ms) => (ms === null || ms === undefined || isNaN(ms)) ? '' : Math.floor(ms / 60000) + ':' + String(Math.floor((ms % 60000) / 1000)).padStart(2, '0') + '.' + String(Math.round(ms % 1000)).padStart(3, '0');
+const fmtBytes = (n) => !n ? '' : (n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB');
+const subSourceLabel = (s) => (s === 'upload' ? 'upload' : 'Muse ' + String(s || '').toUpperCase());
+// The file goes up as base64 so the server sees the real bytes. Decoding it in
+// the browser first would turn a wrong-encoding file into replacement
+// characters and lose the reason to refuse it.
+async function fileToBase64(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let out = '';
+  for (let i = 0; i < buf.length; i += 0x8000) out += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(out);
+}
+function fillSubEpisodes() {
+  const sel = $('subEpisode'); const prev = sel.value;
+  sel.innerHTML = epCache.length ? epCache.map((ep) => `<option value="${esc(ep.id)}">EP ${esc(ep.episodeNumber)}${ep.title ? ' · ' + esc(ep.title) : ''}</option>`).join('') : '<option value="">No episodes yet</option>';
+  if (prev && epCache.some((ep) => ep.id === prev)) sel.value = prev;
+}
+function subResultLine(r) {
+  let html = [`<strong>${esc(r.filename || '')}</strong>`, r.format ? r.format.toUpperCase() : '', (r.cueCount || 0) + ' cues', r.firstTimecode ? esc(r.firstTimecode) + ' to ' + esc(r.lastTimecode || '') : '', fmtDur(r.durationMs), fmtBytes(r.bytes)].filter(Boolean).join(' · ');
+  if (r.enCueCount) html += `<br>English track: ${r.enCueCount} cues. This file: ${r.cueCount} cues (${r.cueDelta > 0 ? '+' : ''}${r.cueDelta}).`;
+  if (r.warning) html += `<br><span style="color:#c0392b">${esc(r.warning)}</span>`;
+  if (r.isLive) html += '<br>Stored as a new version, and it is live now.';
+  else if (r.liveNow) html += `<br>Stored as a new version, not live. The player still uses ${esc(r.liveNow.source === 'upload' ? (r.liveNow.label || 'an earlier upload') : subSourceLabel(r.liveNow.source))} (${r.liveNow.cueCount || 0} cues). Press "Make live" below to switch.`;
+  return html;
+}
+async function loadSubVersions() {
+  const id = $('subEpisode').value;
+  if (!id) { $('subVersionRows').innerHTML = '<tr><td colspan="10" class="muted">Pick an episode.</td></tr>'; $('subEnNote').textContent = ''; return; }
+  const r = await get('/episodes/' + encodeURIComponent(id) + '/subtitles');
+  const tracks = r.tracks || [];
+  $('subEnNote').textContent = r.enCueCount
+    ? 'English track for this episode: ' + r.enCueCount + ' cues. The comparison column is against it.'
+    : 'No English track for this episode yet, so there is nothing to compare cue counts with.';
+  $('subVersionRows').innerHTML = tracks.map((t) => {
+    const delta = (t.lang !== 'en' && r.enCueCount && t.cueCount) ? (t.cueCount - r.enCueCount) : null;
+    return `<tr><td>${esc(subLangLabel(t.lang))}</td><td>${esc(subSourceLabel(t.source))}</td><td class="small">${esc(t.label || '')}</td><td>${t.cueCount || 0}</td>
+      <td>${delta === null ? '' : (delta > 0 ? '+' : '') + delta}</td><td class="small">${esc(t.firstTimecode || '')}</td><td class="small">${esc(t.lastTimecode || '')}</td><td class="small">${fmtDur(t.durationMs)}</td>
+      <td>${t.isLive ? '<span class="badge free">Live</span>' : ''}</td>
+      <td class="row">${t.isLive ? '' : `<button class="btn secondary small" data-make-live="${esc(t.id)}">Make live</button>`}<button class="btn danger small" data-del-sub="${esc(t.id)}">Delete</button></td></tr>`;
+  }).join('') || '<tr><td colspan="10" class="muted">No subtitle tracks for this episode yet.</td></tr>';
+}
+$('subEpisode').addEventListener('change', () => { loadSubVersions().catch((e) => toast(e.message, true)); });
+$('subVersionsReload').addEventListener('click', () => { loadSubVersions().then(() => toast('Subtitles refreshed')).catch((e) => toast(e.message, true)); });
+$('subUploadOne').addEventListener('click', async () => {
+  const id = $('subEpisode').value; const f = $('subFileOne').files[0]; const lang = $('subLang').value;
+  if (!id) return toast('Pick an episode first', true);
+  if (!f) return toast('Choose a .srt or .vtt file first', true);
+  $('subOneResult').textContent = 'Checking ' + f.name + '…';
+  try {
+    const r = await post('/episodes/' + encodeURIComponent(id) + '/subtitles', { lang, filename: f.name, dataBase64: await fileToBase64(f), makeLive: $('subMakeLive').checked });
+    $('subOneResult').innerHTML = subResultLine({ ...r, filename: f.name });
+    toast(r.isLive ? 'Saved and live: ' + r.cueCount + ' cues' : 'Saved as a version, not live');
+    $('subFileOne').value = '';
+    await loadSubVersions();
+  } catch (err) {
+    $('subOneResult').innerHTML = '<span style="color:#c0392b">' + esc(err.message) + '</span>. Nothing was saved.';
+    toast(err.message, true);
+  }
+});
+$('subVersionRows').addEventListener('click', async (e) => {
+  const mk = e.target.closest('[data-make-live]'), dl = e.target.closest('[data-del-sub]');
+  if (mk) { try { await post('/subtitles/' + encodeURIComponent(mk.dataset.makeLive) + '/live', {}); toast('That version is live now'); await loadSubVersions(); } catch (err) { toast(err.message, true); } }
+  if (dl) { if (!confirm('Delete this subtitle version? The other versions stay.')) return; try { await del('/subtitles/' + encodeURIComponent(dl.dataset.delSub)); toast('Version deleted'); await loadSubVersions(); } catch (err) { toast(err.message, true); } }
+});
+$('subUpload').addEventListener('click', async () => {
+  const sid = $('epSeriesPick').value; const files = [...$('subFiles').files];
+  if (!sid) return toast('Pick a series first', true); if (!files.length) return toast('Choose subtitle files first', true);
+  try {
+    let saved = 0; const lines = [];
+    for (let i = 0; i < files.length; i += 10) {
+      const chunk = await Promise.all(files.slice(i, i + 10).map(async (f) => ({ name: f.name, dataBase64: await fileToBase64(f) })));
+      const r = await post('/series/' + encodeURIComponent(sid) + '/subtitles', { lang: $('subDefLang').value, files: chunk });
+      saved += r.saved;
+      (r.results || []).forEach((x) => {
+        lines.push(x.ok
+          ? `${esc(x.name)}: ${x.cueCount} cues, ${esc(x.firstTimecode || '')} to ${esc(x.lastTimecode || '')}, ${fmtDur(x.durationMs)}${x.enCueCount ? ' (English: ' + x.enCueCount + ')' : ''}${x.isLive ? ', live' : ', kept as a version, not live'}${x.warning ? ', ' + esc(x.warning) : ''}`
+          : `${esc(x.name)}: rejected. ${esc(x.reason || '')}`);
+      });
+    }
+    $('subResult').innerHTML = `Saved ${saved} of ${files.length}.<br>` + lines.join('<br>');
+    toast('Subtitles uploaded: ' + saved);
+    await loadSubVersions();
+  } catch (err) { toast(err.message, true); }
+});
+$('bulkImport').addEventListener('click', async () => {
+  const sid = $('epSeriesPick').value; if (!sid) return toast('Pick a series first', true);
+  const items = $('bulkLinks').value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const m = /^(\d+)\s*[,;\t ]\s*(https?:\/\/\S+)/i.exec(l); return m ? { episodeNumber: Number(m[1]), videoUrl: m[2] } : null; }).filter(Boolean);
+  if (!items.length) return toast('No valid lines (episodeNumber, https link)', true);
+  try { const r = await post('/series/' + encodeURIComponent(sid) + '/episodes/import', { items }); $('bulkResult').textContent = 'Created ' + r.created + ', updated ' + r.updated; toast('Imported'); loadEpisodes(); } catch (err) { toast(err.message, true); }
+});
+
+/* boot */
+if (token()) { get('/stats').then(() => { showApp(); loadSection('overview'); }).catch(() => showLogin('')); } else showLogin('');
+
+/* ---------- brand polish: nav icons, page title, stat icons, login wall ---------- */
+(function () {
+  const I = {
+    overview: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+    genres: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
+    series: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>',
+    episodes: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m10 8 6 4-6 4z"/>',
+    home: '<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M17 4.5a3.5 3.5 0 0 1 0 7M21.5 20c0-2.6-1.4-4.5-3.5-5.4"/>',
+    rewards: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1.1-1.7 2.5-1.7s2.5.7 2.5 1.7-1.1 1.5-2.5 1.8-2.5.8-2.5 1.8 1.1 1.7 2.5 1.7 2.5-.7 2.5-1.7"/>',
+    analytics: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    imageads: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/>',
+    hero: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+    legal: '<path d="M12 3v18M5 7h14M5 7l-2 6a3 3 0 0 0 6 0zM19 7l-2 6a3 3 0 0 0 6 0z"/>',
+    sponsors: '<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+    notifications: '<path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    engagement: '<path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7.5 15h9"/>',
+    flags: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+    visual: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8.1-9-8.1z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+    captions: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 11h4M7 14h2M13 14h4M15 11h2"/>',
+    transactions: '<path d="M7 7h13l-3-3M17 17H4l3 3"/>'
+  };
+  document.querySelectorAll('#nav button').forEach((b) => {
+    const k = b.dataset.section;
+    b.innerHTML = '<svg viewBox="0 0 24 24">' + (I[k] || '') + '</svg><span>' + b.textContent + '</span>';
+  });
+  const titles = {}; document.querySelectorAll('#nav button').forEach((b) => titles[b.dataset.section] = b.textContent.trim());
+  const _ls = window.loadSection; window.loadSection = function (n) { _ls(n); if (titles[n]) $('pageTitle').textContent = titles[n]; };
+  const sync = () => { const a = document.querySelector('#nav button.active'); if (a) $('pageTitle').textContent = titles[a.dataset.section]; };
+  $('nav').addEventListener('click', () => setTimeout(sync, 0));
+  $('tbRefresh').addEventListener('click', () => { const a = document.querySelector('#nav button.active'); if (a) loadSection(a.dataset.section); });
+  const sg = $('statsGrid');
+  const statIcon = '<div class="ico"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9"/><path d="M14 7h6v6"/></svg></div>';
+  new MutationObserver(() => { sg.querySelectorAll('.stat:not([data-i])').forEach((c) => { c.dataset.i = 1; c.insertAdjacentHTML('afterbegin', statIcon); }); }).observe(sg, { childList: true });
+  const wall = $('loginWall');
+  if (wall) wall.innerHTML = Array.from({ length: 60 }, (_, i) => '<img loading="lazy" alt="" src="/posters/p' + String(1 + ((i * 37) % 1000)).padStart(4, '0') + '.jpg">').join('');
+})();
+</script>
+</body>
+</html>
