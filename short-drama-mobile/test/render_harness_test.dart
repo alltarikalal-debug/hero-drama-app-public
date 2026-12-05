@@ -362,6 +362,9 @@ void main() {
         print('GJOY ${r.left.toStringAsFixed(0)},${r.top.toStringAsFixed(0)} '
             '${r.width.toStringAsFixed(0)}x${r.height.toStringAsFixed(0)}');
       }
+      final board = t.getRect(find.byType(AspectRatio).first);
+      // ignore: avoid_print
+      print('M3BOARD $px ${board.width.toStringAsFixed(1)}x${board.height.toStringAsFixed(1)} cell=${(board.width / 8).toStringAsFixed(1)}x${(board.height / 9).toStringAsFixed(1)} screenH=${t.view.physicalSize.height}');
       await _shot(t, 'match3_$px');
     });
 

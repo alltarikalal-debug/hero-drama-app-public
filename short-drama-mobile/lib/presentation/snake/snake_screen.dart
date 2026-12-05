@@ -271,13 +271,13 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 3, 8, 8),
+          padding: const EdgeInsets.fromLTRB(13, 3, 13, 8),
           child: Column(children: [
             Row(children: [
               // With no host callback (pushed as a route rather than hosted
               // in the Games tab) the X was a tap that did nothing.
               _roundBtn(Icons.close_rounded,
-                  widget.onClose ?? () => Navigator.of(context).maybePop()),
+                  widget.onClose ?? () => Navigator.of(context).maybePop(), -5),
               Expanded(
                 child: Column(children: [
                   Text(zt('贪吃蛇', 'Snake'), style: TextStyle(color: kSnakeGold, fontSize: 20, fontWeight: FontWeight.w800)),
@@ -287,7 +287,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
               _roundBtn(_phase == _Phase.paused ? Icons.play_arrow_rounded : Icons.pause_rounded, () {
                 if (_phase == _Phase.playing) setState(() => _phase = _Phase.paused);
                 else if (_phase == _Phase.paused) setState(() => _phase = _Phase.playing);
-              }),
+              }, 5),
             ]),
             // The 56 dp tap targets make the row 8 dp taller; the smaller top
             // padding (-4) and this gap (-4) give it back, so the faces and
@@ -323,6 +323,11 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                 // sized, so the field read as empty.
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 520, maxHeight: 680),
+                  // The frame hugs the grid: the grid is a fixed 17 x 23 and
+                  // draws square cells, so a frame of any other shape is dead
+                  // border on two sides.
+                  child: AspectRatio(
+                  aspectRatio: _e.cols / _e.rows,
                   child: Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
@@ -354,6 +359,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                     ]),
                   );
                 }),
+                  ),
                   ),
                 ),
               ),
@@ -643,7 +649,9 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
   /// A 46 dp button face inside a 56 dp tap target ([kSnakeBtnHit]). The
   /// extra dp are hit area only, the face is not drawn bigger: this button is
   /// pressed in a hurry, at the top corner of a phone held at an angle.
-  Widget _roundBtn(IconData i, VoidCallback f) => SizedBox(
+  Widget _roundBtn(IconData i, VoidCallback f, double dx) => Transform.translate(
+        offset: Offset(dx, 0),
+        child: SizedBox(
         key: ValueKey('snake_btn_${i.codePoint}'),
         width: kSnakeBtnHit,
         height: kSnakeBtnHit,
@@ -665,6 +673,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
               ),
             ),
           ),
+        ),
         ),
       );
 
