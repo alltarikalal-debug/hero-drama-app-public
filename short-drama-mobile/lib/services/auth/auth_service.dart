@@ -28,7 +28,11 @@ class AuthService {
 
   AuthService._internal();
 
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  // Lazy binding: FirebaseAuth.instance is read on first use, not when the
+  // singleton is constructed, so touching AuthService (for example
+  // hasStoredSession, which only reads TokenStore) never requires Firebase.
+  FirebaseAuth? _authInstance;
+  FirebaseAuth get _auth => _authInstance ??= FirebaseAuth.instance;
 
   StreamSubscription<User?>? _authStateSubscription;
   bool _initialized = false;

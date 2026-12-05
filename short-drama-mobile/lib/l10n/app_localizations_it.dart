@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -549,9 +550,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get andAcknowledgeReceiptOfOur => ' and acknowledge\nreceipt of our ';
-
-  @override
-  String get welcomeToAiMusicMaker => 'Welcome to HERO DRAMA!';
 
   @override
   String get customizeYourExperience => 'Customize your experience';
@@ -1504,7 +1502,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String gameRewardLimitUsedUp(
-      int score, int ppc, int coins, int earned, int cap) {
+    int score,
+    int ppc,
+    int coins,
+    int earned,
+    int cap,
+  ) {
     return '$score points ÷ $ppc = $coins coins, but today\'s limit is used up ($earned/$cap).';
   }
 
@@ -2420,7 +2423,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String playerUnlockInOrderBody(
-      int coins, int current, int previous, int previousAgain) {
+    int coins,
+    int current,
+    int previous,
+    int previousAgain,
+  ) {
     return 'Episode $current opens after episode $previous. Unlock episode $previousAgain first ($coins coins). VIP unlocks everything at once.';
   }
 

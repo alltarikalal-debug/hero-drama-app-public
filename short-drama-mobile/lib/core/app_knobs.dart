@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
+
 /// Every owner-tunable number in one place. To change a behaviour, edit the
 /// value here and rebuild. Values that already come from the dashboard/server
 /// (real ad unit IDs, interstitial on/off) still win when a server is set.
@@ -48,6 +50,21 @@ class AppKnobs {
   /// keep-out, so its stills do not show where the bubble really lands.
   static const bool bubbleQaPinned =
       _qa && bool.fromEnvironment('QA_BUBBLE_PIN');
+
+  /// QA-only frame knob for the visual lane: forces one bubble onto the current
+  /// browsing tab at a fixed spot, held at a fixed phase of its fall, so the
+  /// same frame can be shot on every tab.
+  ///
+  ///   --dart-define=QA_BUBBLE_FORCE=pinned   the bubble at rest
+  ///   --dart-define=QA_BUBBLE_FORCE=fall     the bubble mid-fall
+  ///
+  /// A release build cannot take it, whatever defines are passed: the flag is
+  /// false when [kReleaseMode] is true.
+  static const String bubbleQaForce = String.fromEnvironment('QA_BUBBLE_FORCE');
+  static bool get bubbleQaForceOn => !kReleaseMode && bubbleQaForce.isNotEmpty;
+
+  /// Where in the fall a forced bubble is held. 1.0 is landed.
+  static double get bubbleQaForcePhase => bubbleQaForce == 'fall' ? 0.45 : 1.0;
   static const int bubbleOfferSeconds = 5; // "Watch <title>" chip lifetime
   static const int bubbleCatalogueTtlSeconds = 120; // re-read posters this often
   static const bool _qa = bool.fromEnvironment('QA_CAPTURE');

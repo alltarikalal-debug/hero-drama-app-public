@@ -20,6 +20,7 @@ import '../services/drama/drama_service.dart';
 import '../services/level_service.dart';
 import '../providers/app/user_provider.dart';
 import '../services/media/weather_service.dart';
+import '../services/system/app_lock_service.dart';
 import 'app_header.dart';
 import 'bubble_keepout.dart';
 import '../presentation/character/widgets/character_peek.dart';
@@ -38,8 +39,11 @@ import 'tile_image.dart';
 ///  * ad for the series: after the pop a "Watch <title>" chip stays for a few
 ///    seconds; tapping it opens that series' page. When the daily coin cap is
 ///    reached the bubble still pops and still offers the series.
-/// Never over the player, dialogs or the paywall, never in calm mode (see
-/// [WeatherService.blocked]).
+/// Never over the player, dialogs, the paywall or the app lock, never in calm
+/// mode (see [WeatherService.blocked]). A screen can reserve a home for a
+/// bubble ([BubbleLandingSlot]); when it reserves none, the layer computes a
+/// spot clear of every keep-out zone instead of refusing, so the bubbles reach
+/// every browsing tab - including Classic, which reserves no slot anywhere.
 class BubbleLayer extends StatefulWidget {
   const BubbleLayer({super.key, this.checkEvery, this.spawnPercent});
   final Duration? checkEvery;
@@ -63,8 +67,9 @@ class BubbleLayer extends StatefulWidget {
   /// Seconds the fall from the top of the screen takes.
   static const double kFallSeconds = 1.8;
 
-  /// Title strip under the poster.
-  static const double kLabelHeight = 22;
+  /// Title strip under the poster: a fixed two-line box, so the ball sits at
+  /// the same height whether the title is one word or two full lines.
+  static const double kLabelHeight = 30;
 
   /// Full bubble height: the poster square plus the title strip.
   static double heightFor(Size screen) => sizeFor(screen) + kLabelHeight;
@@ -91,6 +96,7 @@ class _B {
   bool coin = false;
   bool offer = false; // show the "Watch" chip
   bool settled = false; // stopped drifting: drawn fully opaque
+  bool forced = false; // QA frame knob: drawn at a fixed phase, never animated
   Offset at = Offset.zero; // where it was popped (offer chip anchor)
   Offset settledAt = Offset.zero; // the clean spot it lands on
 }
@@ -101,6 +107,9 @@ class _BubbleLayerState extends State<BubbleLayer>
   final _rand = math.Random();
   final List<_B> _bubbles = [];
   List<SeriesModel> _cat = const [];
+  /// Which band the last landing spot came from: 'preferred' (the upper band
+  /// the slots live in) or 'lower' (the fallback below it, above the tab bar).
+  String _lastBand = 'preferred';
   DateTime _catAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   late final AnimationController _fly = AnimationController(
@@ -114,6 +123,10 @@ class _BubbleLayerState extends State<BubbleLayer>
     BubbleKeepOut.adShowing.addListener(_onAdChanged);
     CharacterPeek.visible.addListener(_onAdChanged);
     QaAutopilot.start();
+    if (AppKnobs.bubbleQaForceOn) {
+      // Visual-lane frame: one bubble on the tab that is up, at a fixed spot.
+      Timer(const Duration(milliseconds: 600), () => spawn(force: true));
+    }
     _timer = Timer.periodic(
         widget.checkEvery ??
             const Duration(seconds: AppKnobs.bubbleCheckSeconds),
@@ -180,6 +193,37 @@ class _BubbleLayerState extends State<BubbleLayer>
   }
 
   Future<bool> spawn({bool force = false}) async {
+    // The QA frame knob bypasses the ambient gates (ad, companion, weather) and
+    // the keep-out search, but not the route gate: a frame is only ever shot on
+    // a browsing tab.
+    if (AppKnobs.bubbleQaForceOn && force) {
+      if (!_onBrowsingRoute()) {
+        _logSpawn('skip_route');
+        return false;
+      }
+      final cat = await _catalogue();
+      if (cat.isEmpty || !mounted) {
+        _logSpawn('skip_no_catalogue');
+        return false;
+      }
+      final size = MediaQuery.of(context).size;
+      // Keep-out aware, like a real spawn: a frame that hides a card or a row
+      // is a frame of something the app would not do.
+      final spot = _freeSpot(size);
+      if (spot == null) {
+        _logSpawn('skip_no_free_spot');
+        return false;
+      }
+      final b = _B(cat.first, 0.5, this, 1000)
+        ..settledAt = spot
+        ..settled = true
+        ..forced = true;
+      b.c.value = AppKnobs.bubbleQaForcePhase;
+      _logSpawn('ok qa_force band=$_lastBand spot=${spot.dx.toStringAsFixed(0)},'
+          '${spot.dy.toStringAsFixed(0)} phase=${AppKnobs.bubbleQaForcePhase}');
+      setState(() => _bubbles.add(b));
+      return true;
+    }
     if (BubbleKeepOut.adShowing.value) {
       _logSpawn('skip_ad');
       return false;
@@ -188,6 +232,12 @@ class _BubbleLayerState extends State<BubbleLayer>
     // a poster bubble beside it read as two characters talking at once.
     if (CharacterPeek.visible.value) {
       _logSpawn('skip_peek');
+      return false;
+    }
+    // The lock gate is drawn under this layer, so a bubble spawned while the
+    // PIN screen is up would float over it.
+    if (AppLockService.instance.isLocked) {
+      _logSpawn('skip_locked');
       return false;
     }
     final w = WeatherService.instance;
@@ -264,6 +314,13 @@ class _BubbleLayerState extends State<BubbleLayer>
 
   Offset _pos(_B b, Size size) {
     final s = BubbleLayer.sizeFor(size);
+    if (b.forced) {
+      // Held at the phase the knob asked for: same fall maths, no animation.
+      final fall = AppKnobs.bubbleQaForcePhase.clamp(0.0, 1.0);
+      final top = math.max(0.0, b.settledAt.dy - sizeFor0(size));
+      final y = top + (b.settledAt.dy - top) * Curves.bounceOut.transform(fall);
+      return Offset(b.settledAt.dx, y);
+    }
     if (AppKnobs.bubbleQaPinned) {
       return Offset(size.width / 2 - s / 2, size.height * 0.45);
     }
@@ -327,11 +384,42 @@ class _BubbleLayerState extends State<BubbleLayer>
       if (!_slotOnScreen(slot, screen)) continue;
       if (freeOfBubbles(cand)) return cand.topLeft;
     }
-    // No slot, no bubble. A random "clean" spot only looks clean for the
-    // frame it is measured on: the moment the page scrolls, the poster bubble
-    // sits on a title, a card line or a list row, which is what the pass kept
-    // finding. A screen that wants bubbles reserves a home for them
-    // (BubbleLandingSlot); every other screen gets none.
+    // No reserved home: compute one instead of refusing. The candidate has to
+    // clear every keep-out zone (the same test a slot passes). A spot measured
+    // clear can still be covered later by a scroll; [_sweepCovering] removes a
+    // bubble when that happens.
+    const step = 24.0;
+    Offset? scan(double fromY, double toY) {
+      final spots = <Offset>[];
+      for (var y = fromY; y <= toY; y += step) {
+        for (var x = loX; x <= hiX; x += step) {
+          final cand = Rect.fromLTWH(x, y, s, h);
+          if (!freeOfBubbles(cand) || BubbleKeepOut.hits(cand)) continue;
+          spots.add(cand.topLeft);
+        }
+      }
+      if (spots.isEmpty) return null;
+      return spots[_rand.nextInt(spots.length)];
+    }
+
+    // Preferred band: the one the reserved slots are held to, under the header
+    // and above 62% of the height.
+    final preferredMaxY = math.max(loY, screen.height * 0.62 - h);
+    final upper = scan(loY, preferredMaxY);
+    if (upper != null) {
+      _lastBand = 'preferred';
+      return upper;
+    }
+    // Nothing clean up there: move the bubble lower rather than cover a card,
+    // a chip row or a list row. The lower band stops clear of the tab bar.
+    final lowerMinY = math.max(loY, screen.height * 0.62);
+    final lowerMaxY = math.max(lowerMinY, screen.height * 0.82 - h);
+    final lower = scan(lowerMinY, lowerMaxY);
+    if (lower != null) {
+      _lastBand = 'lower';
+      return lower;
+    }
+    _lastBand = 'none';
     return null;
   }
 
@@ -344,6 +432,7 @@ class _BubbleLayerState extends State<BubbleLayer>
   /// under it afterwards. One that now sits on a keep-out (and is not resting
   /// in its reserved slot) leaves instead of covering what the viewer reads.
   void _sweepCovering(Size screen) {
+    if (AppKnobs.bubbleQaForceOn) return; // a forced frame ignores keep-out
     final s = BubbleLayer.sizeFor(screen);
     final h = BubbleLayer.heightFor(screen);
     final slots = BubbleKeepOut.slots;
@@ -490,22 +579,30 @@ class _BubbleLayerState extends State<BubbleLayer>
                   decoration: BoxDecoration(
                       color: const Color(0xE6160F1D),
                       borderRadius: BorderRadius.circular(10)),
-                  // The bubble lives in an overlay with no Material above it, so a
-                  // bare Text falls back to the monospace, underlined debug
-                  // style. A transparent Material gives it the app font.
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Text(
-                      b.series.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: label,
-                          fontWeight: FontWeight.w800,
-                          height: 1.1,
-                          decoration: TextDecoration.none),
+                  // Two lines instead of one: about 20 visible characters
+                  // instead of 10, which is what makes a title recognisable.
+                  // The box is a fixed two lines high, not a box that grows, so
+                  // a short title does not lift the ball. The "Watch <title>"
+                  // chip that follows still carries the full title.
+                  child: SizedBox(
+                    height: label * 1.1 * 2,
+                    // The bubble lives in an overlay with no Material above it, so a
+                    // bare Text falls back to the monospace, underlined debug
+                    // style. A transparent Material gives it the app font.
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: Text(
+                        b.series.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: label,
+                            fontWeight: FontWeight.w800,
+                            height: 1.1,
+                            decoration: TextDecoration.none),
+                      ),
                     ),
                   ),
                 ),
@@ -519,10 +616,15 @@ class _BubbleLayerState extends State<BubbleLayer>
 
   @override
   Widget build(BuildContext context) {
-    if (_bubbles.isEmpty ||
-        WeatherService.instance.blocked ||
-        BubbleKeepOut.adShowing.value ||
-        CharacterPeek.visible.value) {
+    if (_bubbles.isEmpty || AppLockService.instance.isLocked) {
+      return const SizedBox.shrink();
+    }
+    // The QA frame knob draws through an ad or a companion on purpose; a real
+    // session still hides the layer for both.
+    if (!AppKnobs.bubbleQaForceOn &&
+        (WeatherService.instance.blocked ||
+            BubbleKeepOut.adShowing.value ||
+            CharacterPeek.visible.value)) {
       return const SizedBox.shrink();
     }
     // Route changes are honoured on the frame they happen, not on the next
