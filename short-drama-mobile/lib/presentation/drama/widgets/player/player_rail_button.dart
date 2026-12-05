@@ -40,7 +40,17 @@ class PlayerRailButton extends StatelessWidget {
     // circle must open this button's menu, not fall through to the player's
     // tap-to-hide-controls handler.
     final circle = circleFraction.w;
-    return GestureDetector(
+    // Above 1.3 the label cannot hold its word: it broke mid-word ("Episod/es")
+    // and a wider box would eat the picture. The icon stays and the name moves
+    // to semantics and the tooltip, so the control is still named to a screen
+    // reader and on a long press. Normal text keeps the label as it was.
+    final largeText = MediaQuery.textScalerOf(context).scale(1.0) > 1.3;
+    return Semantics(
+      label: label,
+      button: true,
+      child: Tooltip(
+        message: label,
+        child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: ConstrainedBox(
@@ -62,29 +72,24 @@ class PlayerRailButton extends StatelessWidget {
               child: Icon(icon, color: color, size: iconSize),
             ),
             SizedBox(height: 0.5.h),
-            // Two lines inside a bounded width instead of one clipped line:
-            // at 200% "Settings" lost its first letter to the ellipsis and
-            // "Episodes" ran past its chip.
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 76),
-              child: Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              softWrap: true,
-              overflow: TextOverflow.visible,
-              // 9 px was fixed and unreadable on a 412 phone as well as a 320
-              // one. Two steps, 11 at 320 and 12 from 412 up: the label sits in
-              // a vertical stack, so a word wider than its target overhangs
-              // into empty space rather than into a neighbour.
-              style: TextStyle(
-                color: color,
-                fontSize: MediaQuery.sizeOf(context).width >= 412 ? 12.0 : 11.0,
+            if (!largeText)
+              Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                // 9 px was fixed and unreadable on a 412 phone as well as a
+                // 320 one. Two steps, 11 at 320 and 12 from 412 up.
+                style: TextStyle(
+                  color: color,
+                  fontSize:
+                      MediaQuery.sizeOf(context).width >= 412 ? 12.0 : 11.0,
+                ),
               ),
-              ),
-            ),
           ],
         ),
+        ),
+      ),
       ),
     );
   }

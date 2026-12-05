@@ -3101,32 +3101,55 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                       .isEmpty
                   ? 3.h
                   : 5.6.h,
-              child: Row(
-                children: [
-                  Text(_fmt(c.value.position),
-                      style:
-                          const TextStyle(color: Colors.white70, fontSize: 10)),
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 2.w),
-                      child: _cfg.feature('scrub_chapters')
-                          ? ChapterProgressBar(controller: c)
-                          : VideoProgressIndicator(
-                              c,
-                              allowScrubbing: true,
-                              colors: VideoProgressColors(
-                                playedColor: _wc(AppTheme.redBright, AppTheme.accentBlue),
-                                bufferedColor: Colors.white30,
-                                backgroundColor: Colors.white24,
-                              ),
-                            ),
+              // One row at normal text; at large text the two times move
+              // under the bar, because a fixed 10px label still scales with the
+              // text scaler and had no room left beside the bar.
+              child: Builder(builder: (context) {
+                final bigText =
+                    MediaQuery.textScalerOf(context).scale(1.0) > 1.3;
+                final bar = _cfg.feature('scrub_chapters')
+                    ? ChapterProgressBar(controller: c)
+                    : VideoProgressIndicator(
+                        c,
+                        allowScrubbing: true,
+                        colors: VideoProgressColors(
+                          playedColor:
+                              _wc(AppTheme.redBright, AppTheme.accentBlue),
+                          bufferedColor: Colors.white30,
+                          backgroundColor: Colors.white24,
+                        ),
+                      );
+                final pos = Text(_fmt(c.value.position),
+                    style: const TextStyle(
+                        color: Colors.white70, fontSize: 10));
+                final dur = Text(_fmt(c.value.duration),
+                    style: const TextStyle(
+                        color: Colors.white70, fontSize: 10));
+                if (bigText) {
+                  return Column(mainAxisSize: MainAxisSize.min, children: [
+                    Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 2.w),
+                        child: bar),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [pos, dur],
                     ),
-                  ),
-                  Text(_fmt(c.value.duration),
-                      style:
-                          const TextStyle(color: Colors.white70, fontSize: 10)),
-                ],
-              ),
+                  ]);
+                }
+                return Row(
+                  children: [
+                    pos,
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 2.w),
+                        child: bar,
+                      ),
+                    ),
+                    dur,
+                  ],
+                );
+              }),
             ),
         ],
       ),
