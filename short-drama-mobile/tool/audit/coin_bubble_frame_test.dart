@@ -24,6 +24,9 @@ import '../../test/support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{
+    // A real CJK face, so a Chinese frame proves the glyphs and not the
+    // harness. Without it every Chinese frame is tofu and reads as a defect.
+    'NotoSansSC': ['test/fixtures/fonts/CjkTestSubset.ttf'],
     'Inter': [
       'assets/fonts/Inter-Regular.ttf',
       'assets/fonts/Inter-Medium.ttf',
