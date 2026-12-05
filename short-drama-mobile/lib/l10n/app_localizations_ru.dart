@@ -551,9 +551,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get andAcknowledgeReceiptOfOur => ' and acknowledge\nreceipt of our ';
 
   @override
-  String get welcomeToAiMusicMaker => 'Welcome to HERO DRAMA!';
-
-  @override
   String get customizeYourExperience => 'Customize your experience';
 
   @override

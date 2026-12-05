@@ -529,9 +529,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get andAcknowledgeReceiptOfOur => ' 并确认已阅读我们的 ';
 
   @override
-  String get welcomeToAiMusicMaker => '欢迎来到 HERO DRAMA！';
-
-  @override
   String get customizeYourExperience => '定制你的体验';
 
   @override

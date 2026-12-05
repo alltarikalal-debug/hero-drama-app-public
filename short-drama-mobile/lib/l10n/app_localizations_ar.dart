@@ -548,9 +548,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get andAcknowledgeReceiptOfOur => ' وتقرّ بأنك اطّلعت على ';
 
   @override
-  String get welcomeToAiMusicMaker => 'مرحبًا بك في HERO DRAMA!';
-
-  @override
   String get customizeYourExperience => 'خصّص تجربتك';
 
   @override

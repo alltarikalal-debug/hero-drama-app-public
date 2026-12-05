@@ -1048,12 +1048,6 @@ abstract class AppLocalizations {
   /// **' and acknowledge\nreceipt of our '**
   String get andAcknowledgeReceiptOfOur;
 
-  /// Privacy consent screen welcome message
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome to HERO DRAMA!'**
-  String get welcomeToAiMusicMaker;
-
   /// Privacy consent screen title
   ///
   /// In en, this message translates to:
