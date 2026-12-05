@@ -1,4 +1,5 @@
 import '../../core/zt.dart';
+import '../../theme/typography.dart';
 import '../../l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
@@ -192,8 +193,14 @@ class _TrialScreenState extends State<TrialScreen> {
                     backgroundColor: gold,
                     foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(52),
-                    textStyle:
-                        const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                    // The button's own label style replaces the theme's, and
+                    // the theme is where the body face lives: without naming it
+                    // here this one label resolved to no family at all, on the
+                    // most important label of the screen.
+                    textStyle: const TextStyle(
+                        fontFamily: AppType.bodyFamily,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800),
                   ),
                   child: Text(l10n.trialStart),
                 ),
