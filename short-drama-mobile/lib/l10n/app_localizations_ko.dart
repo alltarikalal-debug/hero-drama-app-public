@@ -2937,18 +2937,8 @@ class AppLocalizationsKo extends AppLocalizations {
       'Every mission counts watching only: an episode counts once it has played to its end, and minutes come from time actually played, never from the scrubber.';
 
   @override
-  String missionsCoinsReadyHeader(int coins, String label) {
-    return '$coins coins ready to claim · today resets in $label';
-  }
-
-  @override
   String missionsCoinsEarnedLine(int coins) {
     return '$coins coins from missions today';
-  }
-
-  @override
-  String missionsCoinsEarnedHeader(int coins, String label) {
-    return '$coins coins from missions today · today resets in $label';
   }
 
   @override

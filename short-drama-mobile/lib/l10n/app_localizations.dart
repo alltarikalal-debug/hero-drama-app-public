@@ -5164,23 +5164,11 @@ abstract class AppLocalizations {
   /// **'Every mission counts watching only: an episode counts once it has played to its end, and minutes come from time actually played, never from the scrubber.'**
   String get missionsCountingNote;
 
-  /// Added in F18 (UI l10n wiring)
-  ///
-  /// In en, this message translates to:
-  /// **'{coins} coins ready to claim · today resets in {label}'**
-  String missionsCoinsReadyHeader(int coins, String label);
-
   /// Missions header, first line: coins earned today. The reset countdown is its own line so a duration never splits across a line break
   ///
   /// In en, this message translates to:
   /// **'{coins} coins from missions today'**
   String missionsCoinsEarnedLine(int coins);
-
-  /// Added in F18 (UI l10n wiring)
-  ///
-  /// In en, this message translates to:
-  /// **'{coins} coins from missions today · today resets in {label}'**
-  String missionsCoinsEarnedHeader(int coins, String label);
 
   /// Added in F18 (UI l10n wiring)
   ///

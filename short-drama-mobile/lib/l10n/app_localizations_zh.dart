@@ -2850,18 +2850,8 @@ class AppLocalizationsZh extends AppLocalizations {
       '每个任务只统计观看：一集播放到结尾才计数，分钟数来自实际播放时间，不来自进度条拖动。';
 
   @override
-  String missionsCoinsReadyHeader(int coins, String label) {
-    return '$coins 金币可领取 · 今日将在 $label 后重置';
-  }
-
-  @override
   String missionsCoinsEarnedLine(int coins) {
     return '今日已从任务获得 $coins 金币';
-  }
-
-  @override
-  String missionsCoinsEarnedHeader(int coins, String label) {
-    return '今日已从任务获得 $coins 金币 · 今日将在 $label 后重置';
   }
 
   @override
