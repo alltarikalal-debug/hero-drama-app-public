@@ -2661,7 +2661,11 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
             style: TextStyle(color: Colors.white70, fontSize: 10.5.sp),
           ),
           SizedBox(height: 3.h),
-          FilledButton(
+          // One width for the CTA and the card: the card hugged the column
+          // while the pill hugged its label, so their edges did not line up.
+          SizedBox(
+            width: math.min(260.0, MediaQuery.sizeOf(context).width - 64),
+            child: FilledButton(
             onPressed: _handleUnlock,
             style: FilledButton.styleFrom(
               backgroundColor: vip ? AppTheme.amberStrong : Colors.white,
@@ -2685,9 +2689,13 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 ),
               ],
             ),
+            ),
           ),
           SizedBox(height: 1.5.h),
-          _vipPerksCard(),
+          SizedBox(
+            width: math.min(260.0, MediaQuery.sizeOf(context).width - 64),
+            child: _vipPerksCard(),
+          ),
                       ],
                     ),
                   ),
