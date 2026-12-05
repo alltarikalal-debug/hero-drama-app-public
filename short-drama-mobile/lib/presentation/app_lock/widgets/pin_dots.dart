@@ -15,6 +15,7 @@ class PinDots extends StatelessWidget {
     this.filledColor = Colors.white,
     this.emptyColor,
     this.minSlots = 0,
+    this.optionalSlots = 0,
   });
 
   /// Digits entered so far.
@@ -31,13 +32,19 @@ class PinDots extends StatelessWidget {
   /// the first key press. 0 draws nothing.
   final int minSlots;
 
+  /// Slots drawn after [minSlots] as outlined rings until typed: the gate
+  /// accepts 4 to 6 digits, so these read as "optional", not as missing.
+  final int optionalSlots;
+
   @override
   Widget build(BuildContext context) {
-    final slots = count > minSlots ? count : minSlots;
+    final slots = count > minSlots + optionalSlots ? count : minSlots + optionalSlots;
     return SizedBox(
       height: dotSize,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < slots; i++)
             Container(
@@ -48,10 +55,18 @@ class PinDots extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: i < count
                     ? filledColor
-                    : (emptyColor ?? filledColor.withValues(alpha: 0.22)),
+                    : (i >= minSlots
+                        ? Colors.transparent
+                        : (emptyColor ?? filledColor.withValues(alpha: 0.22))),
+                border: i >= count && i >= minSlots
+                    ? Border.all(
+                        color: emptyColor ?? filledColor.withValues(alpha: 0.22),
+                        width: 1.2)
+                    : null,
               ),
             ),
         ],
+      ),
       ),
     );
   }

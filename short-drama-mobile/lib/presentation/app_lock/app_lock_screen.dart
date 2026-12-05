@@ -245,6 +245,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
         PinDots(
           count: _pin.length,
           minSlots: 4,
+          optionalSlots: 2,
           dotSize: 13 * k,
           spacing: 5 * k,
           emptyColor: Colors.white.withValues(alpha: 0.22),
@@ -259,8 +260,9 @@ class _AppLockScreenState extends State<AppLockScreen> {
         ),
         _pad(k),
         SizedBox(height: 8 * k),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (_biometricAvailable)
               TextButton.icon(

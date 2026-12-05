@@ -26,6 +26,7 @@ import 'package:drama_now/presentation/drama/widgets/series_poster_card.dart';
 import 'package:drama_now/presentation/drama/widgets/viewer_badges_card.dart';
 import 'package:drama_now/providers/drama/drama_providers.dart';
 import 'package:drama_now/presentation/app_lock/app_lock_screen.dart';
+import 'package:drama_now/presentation/app_lock/widgets/pin_dots.dart';
 import 'package:drama_now/presentation/match3/match3_screen.dart';
 import 'package:drama_now/presentation/snake/snake_screen.dart';
 import 'package:drama_now/l10n/app_localizations.dart';
@@ -359,6 +360,20 @@ void main() {
       await _size(t, w);
       await t.pumpWidget(ProviderScope(child: _screen(const AppLockScreen())));
       await _shot(t, 'lock_$px');
+    });
+
+    testWidgets('app lock four digits $px', skip: w > 400, (t) async {
+      await _size(t, w);
+      await t.pumpWidget(ProviderScope(child: _screen(const AppLockScreen())));
+      for (final d in ['1', '2', '3', '4']) {
+        await t.tap(find.text(d).first);
+        await t.pump();
+      }
+      // 4 filled + 2 outlined optional slots, confirm enabled.
+      final dots = find.descendant(
+          of: find.byType(PinDots), matching: find.byType(Container));
+      expect(dots, findsNWidgets(6));
+      await _shot(t, 'lock_four_$px');
     });
 
     testWidgets('app lock $px at 200%', (t) async {
