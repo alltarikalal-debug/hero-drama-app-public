@@ -111,8 +111,10 @@ ThemeData _theme() {
   // environment's default face is Ahem, which draws one box per glyph. Naming
   // the app's own face here is what makes a plain Text render real words.
   return t.copyWith(
-    textTheme: t.textTheme.apply(fontFamily: 'Inter'),
-    primaryTextTheme: t.primaryTextTheme.apply(fontFamily: 'Inter'),
+    textTheme: t.textTheme.apply(
+        fontFamily: 'Inter', fontFamilyFallback: const ['Noto Sans SC']),
+    primaryTextTheme: t.primaryTextTheme
+        .apply(fontFamily: 'Inter', fontFamilyFallback: const ['Noto Sans SC']),
   );
 }
 

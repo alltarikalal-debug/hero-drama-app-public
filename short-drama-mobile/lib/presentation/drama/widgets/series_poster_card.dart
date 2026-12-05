@@ -128,7 +128,10 @@ class SeriesPosterCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: textColor,
-                  fontSize: 11.sp,
+                  // .sp is a fraction of the screen, not of the card: at 800 the
+                  // same 150 dp card had a 29 px title. The clamp keeps the card's
+                  // type the size the card can hold at any screen width.
+                  fontSize: (11.sp).clamp(9.0, 14.0),
                   fontWeight: FontWeight.w600,
                   height: 1.2,
                 ),
