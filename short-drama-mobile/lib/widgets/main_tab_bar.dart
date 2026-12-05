@@ -67,6 +67,14 @@ class MainTabBar extends StatelessWidget {
         final inactiveColor =
             isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight;
 
+        // Three deliberate steps, not a clamp at both ends: 11 at 320, 12 at
+        // 412, 13 from 600 up. Six labels at 320 leave 53.33 dp each; at 12 the
+        // widest pair (Rewards in English, 我的列表 in Chinese) came within
+        // 2 dp of the slot edge, which reads as flush. At 11 they clear it.
+        final screenWidth = MediaQuery.sizeOf(context).width;
+        final labelSize =
+            screenWidth >= 600 ? 13.0 : (screenWidth >= 412 ? 12.0 : 11.0);
+
         return Container(
           decoration: BoxDecoration(
             color: barColor,
@@ -129,7 +137,7 @@ class MainTabBar extends StatelessWidget {
                             // to spare. Mixed case, not uppercase - uppercase
                             // costs width and reads worse at this size, which
                             // is what the audit measured as unreadable.
-                            fontSize: (7.sp).clamp(12.0, 13.0),
+                            fontSize: labelSize,
                             fontWeight:
                                 selected ? FontWeight.w700 : FontWeight.w500,
                             letterSpacing: 0.1,
