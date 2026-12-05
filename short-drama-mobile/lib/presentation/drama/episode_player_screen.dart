@@ -3217,6 +3217,9 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   void _showSettingsSheet() {
     showModalBottomSheet(
       context: context,
+      // The sheet holds more controls than a phone screen has room for, so it
+      // takes the height it needs and scrolls inside a cap that always fits.
+      isScrollControlled: true,
       backgroundColor: AppTheme.backgroundDark,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -3224,7 +3227,11 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       builder: (ctx) {
         return StatefulBuilder(builder: (ctx, setSheet) {
           return SafeArea(
-            child: Padding(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+              ),
+              child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 2.h),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -3343,6 +3350,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   ],
                   SizedBox(height: 1.h),
                 ],
+              ),
               ),
             ),
           );

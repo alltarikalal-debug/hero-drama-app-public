@@ -135,6 +135,7 @@ Future<void> _run(
   bool tutorial = false,
   bool failCreate = false,
   bool hideControls = false,
+  bool openSettings = false,
 }) async {
   ZT.code = 'en';
   tester.view.physicalSize = Size(w, h);
@@ -178,8 +179,19 @@ Future<void> _run(
     }
   }
 
+  if (openSettings) {
+    // The settings sheet: the only way in is the rail's gear.
+    await tester.tap(find.byIcon(Icons.settings_rounded).first);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+  }
+
   print('PLAYER $tag screen=${w.toInt()}x${h.toInt()} tutorial=$tutorial '
       'failCreate=$failCreate hideControls=$hideControls');
+  // Cleared so a layout overflow does not stop the frame from being written:
+  // the stripes are the evidence for a sheet that does not scroll.
+  print('PLAYER $tag exception=${tester.takeException()}');
   for (final k in ['rail_like', 'rail_comment']) {
     print('PLAYER $tag $k=${_r(_rectOf(tester, find.byKey(Key(k))))}');
   }
@@ -270,6 +282,14 @@ void main() {
   // Item 36: first run (tutorial not yet seen) AND the stream fails, which is
   // the pair of conditions that put the gestures tutorial on top of the
   // failure overlay.
+  testWidgets('settings_320', (tester) async {
+    await _run(tester, 'settings_320', 320, 640, openSettings: true);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
+  testWidgets('settings_412', (tester) async {
+    await _run(tester, 'settings_412', 412, 824, openSettings: true);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
   testWidgets('p320_tutfail', (tester) async {
     await _run(tester, '320_tutfail', 320, 640,
         tutorial: true, failCreate: true);
