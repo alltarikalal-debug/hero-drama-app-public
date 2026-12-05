@@ -1,13 +1,15 @@
 import 'package:drama_now/models/drama/series_model.dart';
 import 'package:drama_now/services/language_service.dart';
 import 'package:drama_now/providers/app/locale_provider.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The picker lists the seven main languages. Chinese, English and Arabic
-/// translate the interface (Arabic added by the F4 localization fix); every
-/// other pick keeps the current interface text (the documented fallback)
-/// and is remembered as the subtitle/dub language.
+/// The picker lists the seven main languages. Chinese and English translate
+/// the interface; every other pick, Arabic included, keeps the interface in
+/// English (the documented fallback) and is remembered as the subtitle/dub
+/// language. Arabic translated the interface until INST-15 removed it on the
+/// owner's instruction - the pick itself still works for subtitles and dubs.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -30,19 +32,20 @@ void main() {
     }
   });
 
-  test('Chinese, English and Arabic translate the interface', () {
-    expect(LanguageService.interfaceLanguages, {'en', 'zh', 'ar'});
+  test('Chinese and English translate the interface, Arabic does not', () {
+    expect(LanguageService.interfaceLanguages, {'en', 'zh'});
     expect(LanguageService.interfaceLanguageFor('zh'), 'zh');
     expect(LanguageService.interfaceLanguageFor('en'), 'en');
-    expect(LanguageService.interfaceLanguageFor('ar'), 'ar');
-    for (final other in const ['es', 'fr', 'hi', 'pt']) {
+    // INST-15: the Arabic interface is gone, so an Arabic pick is a subtitle
+    // and dub preference that leaves the interface in English.
+    expect(LanguageService.interfaceLanguageFor('ar'), 'en');
+    for (final other in const ['ar', 'es', 'fr', 'hi', 'pt']) {
       expect(LanguageService.interfaceLanguageFor(other), 'en',
           reason: '$other must fall back to the English interface');
       expect(LanguageService.isSubtitleOnly(other), isTrue);
     }
     expect(LanguageService.isSubtitleOnly('en'), isFalse);
     expect(LanguageService.isSubtitleOnly('zh'), isFalse);
-    expect(LanguageService.isSubtitleOnly('ar'), isFalse);
   });
 
   test('a Spanish pick keeps English text and is saved for subtitles',
@@ -85,13 +88,34 @@ void main() {
     expect(provider.locale?.languageCode, 'en');
   });
 
-  test('a saved Arabic preference loads as the Arabic interface', () async {
+  test('a saved Arabic preference loads the English interface, keeping Arabic',
+      () async {
+    // An install that picked Arabic while the UI still had it: the saved value
+    // stays, the interface comes up in English, and Arabic remains the
+    // subtitle/dub pick. No stored value has to be rewritten.
     SharedPreferences.setMockInitialValues({'app_locale': 'ar'});
     final provider = LocaleProvider();
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
     expect(provider.preferredLanguage, 'ar');
-    expect(provider.locale?.languageCode, 'ar');
+    expect(provider.locale?.languageCode, 'en');
+    expect(SeriesModel.preferredLang, 'en');
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('app_locale'), 'ar',
+        reason: 'the subtitle preference is not destroyed by the UI change');
+  });
+
+  test('a device language resolves to a locale the app supports', () {
+    // The device path in _loadLocale and clearLocale both go through this, so
+    // an Arabic device gets the English interface instead of asking for a
+    // locale the app no longer ships.
+    expect(LocaleProvider.localeForDeviceLanguage('ar'), const Locale('en'));
+    expect(LocaleProvider.localeForDeviceLanguage('es'), const Locale('en'));
+    expect(LocaleProvider.localeForDeviceLanguage('hi'), const Locale('en'));
+    expect(LocaleProvider.localeForDeviceLanguage('zh'), const Locale('zh'));
+    expect(LocaleProvider.localeForDeviceLanguage('en'), const Locale('en'));
+    expect(LocaleProvider.localeForDeviceLanguage('xx'), const Locale('en'));
   });
 
   test('a language saved by an older build still resolves', () async {

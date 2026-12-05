@@ -52,6 +52,17 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
 
   String? _shownId;
 
+  /// The bubble whose rest window is over: it has left and must not come back
+  /// on the next tick. Reset when a new drop arrives.
+  String? _dismissedId;
+
+  /// Runs the leave animation; [_dismissedId] is set when it finishes.
+  String? _leavingId;
+  Timer? _rest;
+  late final AnimationController _out = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: CoinBubbleConfig.leaveMillis));
+
   static const double _size = 108;
   static const _browsing = <String>{'/', '/home', '/main-tabs'};
 
@@ -61,10 +72,15 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
   Rect? _band() {
     final b = _svc.current.value;
     if (b == null || !_gateOpen() || !mounted) return null;
+    // A bubble that has left keeps no band: the space goes back to the series
+    // bubbles the moment the coin bubble is gone.
+    if (b.id == _dismissedId || b.id == _leavingId) return null;
     final scr = MediaQuery.of(context).size;
     final top = MediaQuery.of(context).padding.top + 104;
-    return Rect.fromLTWH(scr.width - _size - 14 - 28, top - 8, _size + 56 + 28,
-        _size + 6 + 26 + 16);
+    // The box is the ball's width now (the caption pill is clamped to it), plus
+    // the sway allowance on both sides.
+    return Rect.fromLTWH(scr.width - _size - 14 - 14 - 8, top - 8,
+        _size + 28 + 16, _size + 6 + 26 + 16);
   }
 
 
@@ -92,13 +108,51 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
     final b = _svc.current.value;
     if (b == null) {
       _bob.stop();
+      _rest?.cancel();
+      _out.reset();
       _shownId = null;
+      _dismissedId = null;
+      _leavingId = null;
     } else if (b.id != _shownId) {
       _shownId = b.id;
-      _fall.forward(from: 0);
+      _dismissedId = null;
+      _leavingId = null;
+      _rest?.cancel();
+      _out.reset();
       _bob.repeat();
+      // The rest window starts when the fall lands, so the viewer always gets
+      // the full rest time with the bubble at rest, not mid-flight.
+      _fall.forward(from: 0).orCancel.then((_) => _startRest(b.id)).catchError((_) {});
     }
     if (mounted) setState(() {});
+  }
+
+  /// Starts (or restarts) the on-screen life of [id].
+  void _startRest(String id) {
+    _rest?.cancel();
+    if (!mounted) return;
+    _rest = Timer(const Duration(seconds: CoinBubbleConfig.restSeconds), () {
+      _leave(id);
+    });
+  }
+
+  /// The rest window is over: the bubble leaves the way it came.
+  Future<void> _leave(String id) async {
+    if (!mounted) return;
+    if (_svc.current.value?.id != id) return;
+    if (_dismissedId == id || _leavingId == id) return;
+    setState(() => _leavingId = id);
+    try {
+      await _out.forward(from: 0).orCancel;
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _dismissedId = id;
+      _leavingId = null;
+    });
+    _bob.stop();
   }
 
   void _onResult() {
@@ -136,6 +190,9 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
   Future<void> _open(CoinBubble b) async {
     if (_opening) return;
     _opening = true;
+    // While the player is up the bubble is not on screen: do not spend its
+    // rest window there.
+    _rest?.cancel();
     final ctx = appNavigatorKey.currentContext;
     try {
       if (ctx == null) return;
@@ -169,6 +226,12 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
       }
     } finally {
       _opening = false;
+      // Back on the tab with the bubble still open: give it its rest window
+      // again rather than leaving it with no timer at all.
+      final cur = _svc.current.value;
+      if (mounted && cur != null && cur.id == b.id && _dismissedId != b.id) {
+        _startRest(b.id);
+      }
     }
   }
 
@@ -179,8 +242,10 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
     _svc.current.removeListener(_onBubble);
     _svc.result.removeListener(_onResult);
     _timer?.cancel();
+    _rest?.cancel();
     _fall.dispose();
     _bob.dispose();
+    _out.dispose();
     return super.dispose();
   }
 
@@ -188,16 +253,21 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
   Widget build(BuildContext context) {
     final b = _svc.current.value;
     if (b == null) return const SizedBox.shrink();
+    // Rest window over: the bubble has left. The drop stays collectable in the
+    // service, but the screen does not keep drawing it.
+    if (b.id == _dismissedId) return const SizedBox.shrink();
     final scr = MediaQuery.of(context).size;
     // Gold in both modes: the coin bubble must never read as a poster
     // bubble. A world only tints the glow, not the body.
     final rim = const Color(0xFFE8B84A);
     final glow = WorldTheme.accent ?? rim;
     final rest = MediaQuery.of(context).padding.top + 104;
-    final left = scr.width - _size - 14;
+    // The sway is +/-14, so the base sits 14 further in: the box never crosses
+    // the 14dp right margin at either extreme of the bob.
+    final left = scr.width - _size - 14 - 14;
     final child = _BubbleBody(rim: rim, glow: glow, size: _size, reward: CoinBubbleConfig.reward);
     return AnimatedBuilder(
-      animation: Listenable.merge([_fall, _bob]),
+      animation: Listenable.merge([_fall, _bob, _out]),
       child: child,
       builder: (context, child) {
         if (!_gateOpen()) return const SizedBox.shrink();
@@ -206,15 +276,21 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
         final t = _bob.value * 2 * math.pi;
         final dx = math.sin(t) * 14;
         final dy = math.cos(t) * 5;
+        // Leaving: it rises back out of the band and fades, the reverse of the
+        // fall in, so the exit reads as the bubble going away rather than
+        // being switched off.
+        final o = b.id == _leavingId ? _out.value : 0.0;
         return Positioned(
           left: left + dx,
-          top: top + dy,
+          top: top + dy - o * _size * 1.2,
           child: Semantics(
             button: true,
             excludeSemantics: true,
             label:
                 (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).coinBubbleSemantics(CoinBubbleConfig.reward),
-            child: GestureDetector(
+            child: Opacity(
+              opacity: (1 - o).clamp(0.0, 1.0),
+              child: GestureDetector(
               key: const ValueKey('coin-bubble'),
               behavior: HitTestBehavior.opaque,
               onTap: () => _open(b),
@@ -224,11 +300,18 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
                   children: [
                     child!,
                     const SizedBox(height: 6),
-                    _Pill(
-                        text:
-                            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).coinBubblePill(CoinBubbleConfig.reward)),
+                    // The caption is clamped to the ball's width: a pill wider
+                    // than the ball was what pushed the whole box 36dp past the
+                    // right edge, because the Column right-aligns its children.
+                    SizedBox(
+                      width: _size,
+                      child: _Pill(
+                          text:
+                              (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).coinBubblePill(CoinBubbleConfig.reward)),
+                    ),
                   ],
                 ),
+              ),
               ),
             ),
           ),
@@ -313,7 +396,11 @@ class _Pill extends StatelessWidget {
         color: Colors.black.withOpacity(0.62),
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Text(text,
+      child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
           style: const TextStyle(
               fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white)),
     );

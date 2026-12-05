@@ -6,6 +6,7 @@ import '../core/app_export.dart';
 import '../qa/test_flags.dart';
 import '../presentation/app_settings/app_settings.dart';
 import '../presentation/drama/widgets/coin_balance_header.dart';
+import '../presentation/account/coin_history_screen.dart';
 import '../presentation/notifications/notifications_screen.dart';
 import '../services/drama/drama_service.dart';
 import '../services/marketing/marketing_event_names.dart';
@@ -99,33 +100,11 @@ class _AppHeaderState extends State<AppHeader> {
           // the tile read as clipped (owner report, 19:53).
           SizedBox(width: 2.w),
           const Spacer(),
-          IntrinsicWidth(
-            child: HeaderGlassChip(
-              isDark: isDark,
-              height: badgeHeight,
-              borderRadius: BorderRadius.circular(badgeHeight / 2),
-              padding: EdgeInsets.symmetric(horizontal: 2.5.w),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  KeyedSubtree(key: _coinKey, child: const CoinGlyph(size: 14)),
-                  SizedBox(width: 1.w),
-                  ValueListenableBuilder<int?>(
-                    valueListenable: MockApi.balanceFeed,
-                    builder: (_, feed, __) => Text(
-                    '${feed ?? coins}',
-                    style: TextStyle(
-                      fontSize: 10.sp,
-                      fontWeight: FontWeight.w800,
-                      color: isDark
-                          ? AppTheme.textPrimaryDark
-                          : AppTheme.textPrimaryLight,
-                    ),
-                  ),
-                  ),
-                ],
-              ),
-            ),
+          HeaderCoinChip(
+            isDark: isDark,
+            badgeHeight: badgeHeight,
+            fallbackBalance: coins,
+            coinKey: _coinKey,
           ),
           // Day streak, only when there is one: a check-in updates it live.
           ValueListenableBuilder<int?>(
@@ -239,5 +218,92 @@ class _AppHeaderState extends State<AppHeader> {
     );
     if (!widget.includeTopSafeArea) return content;
     return SafeArea(bottom: false, child: content);
+  }
+}
+
+/// The header's coin chip, in one place so the expanded header and the
+/// collapsed slim bar show the same balance the same way.
+///
+/// Live balance comes from [MockApi.balanceFeed]; before the feed has a value
+/// the caller's [fallbackBalance] (the user profile's balance) is shown. The
+/// chip is tappable in both states and opens the wallet history.
+class HeaderCoinChip extends StatelessWidget {
+  const HeaderCoinChip({
+    super.key,
+    required this.isDark,
+    required this.badgeHeight,
+    required this.fallbackBalance,
+    this.coinKey,
+    this.showLabel = false,
+  });
+
+  final bool isDark;
+  final double badgeHeight;
+  final int fallbackBalance;
+
+  /// The key registered with CoinTarget, so the coin-bubble layer can find the
+  /// chip. Only the expanded header registers it.
+  final Key? coinKey;
+
+  /// The collapsed bar has room for the word; the expanded row does not, so it
+  /// carries the same word as a semantics label instead.
+  final bool showLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final textColor =
+        isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
+    return Semantics(
+      button: true,
+      label: 'Coins',
+      child: GestureDetector(
+        key: const Key('header_coin_chip'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => CoinHistoryScreen(balance: fallbackBalance),
+          ),
+        ),
+        // A real touch target in both states: the chip is short, so the tap
+        // area is grown to 40 px without changing how the chip looks.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40, minWidth: 40),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: IntrinsicWidth(
+              child: HeaderGlassChip(
+            isDark: isDark,
+            height: badgeHeight,
+            borderRadius: BorderRadius.circular(badgeHeight / 2),
+            padding: EdgeInsets.symmetric(horizontal: 2.5.w),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (coinKey != null)
+                  KeyedSubtree(key: coinKey!, child: const CoinGlyph(size: 14))
+                else
+                  const CoinGlyph(size: 14),
+                SizedBox(width: 1.w),
+                ValueListenableBuilder<int?>(
+                  valueListenable: MockApi.balanceFeed,
+                  builder: (_, feed, __) => Text(
+                    showLabel ? 'Coins ${feed ?? fallbackBalance}' : '${feed ?? fallbackBalance}',
+                    style: TextStyle(
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w800,
+                      color: textColor,
+                    ),
+                  ),
+                ),
+              ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

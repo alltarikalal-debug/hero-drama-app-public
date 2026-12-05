@@ -13,14 +13,15 @@ class LanguageService {
   static const String _subtitleKey = 'preferred_subtitle_language';
   static const String _defaultLanguage = 'en';
 
-  /// Interface languages. The app UI is English, Chinese or Arabic: each of
-  /// the three has a complete localization. Every other device language
-  /// falls back to English for the interface.
+  /// Interface languages. The app UI is English or Chinese: each of the two
+  /// has a complete localization. Every other pick or device language falls
+  /// back to English for the interface.
   /// The language picker lists the seven main languages, the way any app
-  /// does. Only English, Chinese and Arabic translate the interface itself:
-  /// picking any other language keeps the interface in English (the
-  /// documented fallback) and is remembered as the preferred subtitle/dub
-  /// language.
+  /// does. Only English and Chinese translate the interface itself: picking
+  /// any other language keeps the interface in English (the documented
+  /// fallback) and is remembered as the preferred subtitle/dub language.
+  /// Arabic is one of those subtitle/dub picks: its interface translation was
+  /// removed on the owner's instruction, so it no longer changes the UI.
   /// Add a language here and it shows up in the picker; add it to
   /// [interfaceLanguages] as well only when the interface is really
   /// translated into it.
@@ -35,7 +36,7 @@ class LanguageService {
   };
 
   /// Languages that actually translate the interface text.
-  static const Set<String> interfaceLanguages = {'en', 'zh', 'ar'};
+  static const Set<String> interfaceLanguages = {'en', 'zh'};
 
   /// Interface language for a picked language: the language itself when the
   /// interface is translated into it, English for everything else.
