@@ -851,9 +851,34 @@ class _LoginScreenState extends State<LoginScreen> {
   /// 1.2x so the footer cannot grow into the form.
   Widget _guestFooter(AppLocalizations l10n, ThemeData theme) {
     final mq = MediaQuery.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 6, 24, 8),
-      child: Column(
+    return Stack(clipBehavior: Clip.none, children: [
+      // A short fade above the footer: a control that scrolls under it reads
+      // as "more below", not as a clipped button. The scroll view ends where
+      // the footer begins, so the last control always rests fully above it.
+      Positioned(
+        left: 0,
+        right: 0,
+        top: -18,
+        height: 18,
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  AppTheme.backgroundDark.withValues(alpha: 0),
+                  AppTheme.backgroundDark,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      Container(
+        color: AppTheme.backgroundDark,
+        padding: const EdgeInsets.fromLTRB(24, 6, 24, 8),
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -876,6 +901,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ],
       ),
-    );
+      ),
+    ]);
   }
 }
