@@ -40,11 +40,11 @@ class PlayerRailButton extends StatelessWidget {
     // circle must open this button's menu, not fall through to the player's
     // tap-to-hide-controls handler.
     final circle = circleFraction.w;
-    // Above 1.3 the label cannot hold its word: it broke mid-word ("Episod/es")
-    // and a wider box would eat the picture. The icon stays and the name moves
-    // to semantics and the tooltip, so the control is still named to a screen
-    // reader and on a long press. Normal text keeps the label as it was.
-    final largeText = MediaQuery.textScalerOf(context).scale(1.0) > 1.3;
+    // The label never disappears: a large-text user gets three unlabelled
+    // circles and has to long-press to find out which is which. Instead the
+    // label's own scaler is clamped at 1.3 while the icon keeps scaling with
+    // the system, so the name stays legible and the rail keeps its width.
+    final scaler = MediaQuery.textScalerOf(context);
     return Semantics(
       label: label,
       button: true,
@@ -72,8 +72,12 @@ class PlayerRailButton extends StatelessWidget {
               child: Icon(icon, color: color, size: iconSize),
             ),
             SizedBox(height: 0.5.h),
-            if (!largeText)
-              Text(
+            MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler:
+                    TextScaler.linear(scaler.scale(1.0).clamp(1.0, 1.3)),
+              ),
+              child: Text(
                 label,
                 maxLines: 1,
                 softWrap: false,
@@ -86,6 +90,7 @@ class PlayerRailButton extends StatelessWidget {
                       MediaQuery.sizeOf(context).width >= 412 ? 12.0 : 11.0,
                 ),
               ),
+            ),
           ],
         ),
         ),
