@@ -522,7 +522,15 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                 // below the fold, half-hidden behind the CTA (V2 audit D11).
                 constraints: BoxConstraints(minHeight: viewCs.maxHeight),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 40),
+                  // The action panel is taller above 1.3, so the last
+                  // in-scroll row needs the extra room or it hides under it.
+                  padding: EdgeInsets.fromLTRB(
+                      14,
+                      4,
+                      14,
+                      MediaQuery.textScalerOf(context).scale(1.0) > 1.3
+                          ? 140
+                          : 40),
                   child: Column(children: [
                     Row(children: [
                       const SmartBackButton(color: _text),
@@ -787,7 +795,9 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: SizedBox(
-        height: 120,
+        // The names take a second line above 1.3, so the banner grows by that
+        // line instead of letting the names run into the face circles.
+        height: MediaQuery.textScalerOf(context).scale(1.0) > 1.3 ? 168 : 120,
         child: Stack(fit: StackFit.expand, children: [
           Image.asset('assets/arena/versus_banner.webp',
               key: const ValueKey('arena-versus-banner'), fit: BoxFit.cover),
@@ -838,13 +848,15 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: _gold, width: 2)),
                   alignment: Alignment.center,
-                  child: Text(zt('播', 'LIVE'),
+                  // Clamped: at 200% LIVE was clipped to "LI" by the 58dp
+                  // seal, which reads as a broken flag rather than a word.
+                  child: _clamp(Text(zt('播', 'LIVE'),
                       style: const TextStyle(
                           color: _text,
                           fontFamily: 'Cinzel',
                           fontSize: 15,
                           letterSpacing: 1,
-                          fontWeight: FontWeight.w900)))),
+                          fontWeight: FontWeight.w900))))),
         ]),
       ),
     );

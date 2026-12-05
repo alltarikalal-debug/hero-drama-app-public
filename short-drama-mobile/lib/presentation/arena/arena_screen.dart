@@ -433,7 +433,13 @@ class _ArenaScreenState extends State<ArenaScreen>
         key: ValueKey('arena-list-$sk'),
         // The sticky My Rank card sits over the end of the list: the last rows
         // came out from under it with no fade (pixel pass, 1.1.9g).
-        padding: EdgeInsets.fromLTRB(pad + 4, 0, pad + 4, 200),
+        // The pinned rank card grows with the text, so the room under the
+        // list grows with it too; at 200% the last row was cut by it.
+        padding: EdgeInsets.fromLTRB(
+            pad + 4,
+            0,
+            pad + 4,
+            MediaQuery.textScalerOf(context).scale(1.0) > 1.3 ? 420 : 200),
         children: [
           _header(pad),
           Padding(
@@ -561,10 +567,12 @@ class _ArenaScreenState extends State<ArenaScreen>
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                   color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
-          Text(p.title,
-              maxLines: 1,
+          // Two lines and clamped: at 100% "Thunder-god monk" was already
+          // ellipsised in a podium column, and a role line is content.
+          _clamp(Text(p.title,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: _dim, fontSize: 11)),
+              style: const TextStyle(color: _dim, fontSize: 11))),
           Text(_m1(p),
               style: const TextStyle(
                   color: _gold, fontSize: 12.5, fontWeight: FontWeight.w800)),
