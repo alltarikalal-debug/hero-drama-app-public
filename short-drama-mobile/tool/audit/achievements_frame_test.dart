@@ -163,6 +163,14 @@ void main() {
     await _shotEarned(tester, const Size(320, 568), const Locale('en'), 'earn_320_en');
   }, timeout: const Timeout(Duration(seconds: 90)));
 
+  testWidgets('earn_412_en', (tester) async {
+    await _shotEarned(tester, const Size(412, 732), const Locale('en'), 'earn_412_en');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('earn_320_zh', (tester) async {
+    await _shotEarned(tester, const Size(320, 568), const Locale('zh'), 'earn_320_zh');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
   testWidgets('ach_320_en', (tester) async {
     await _shot(tester, const Size(320, 568), const Locale('en'), '320_en');
   }, timeout: const Timeout(Duration(seconds: 90)));
