@@ -287,14 +287,29 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
               }),
             ]),
             const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: _stat(zt('得分', 'SCORE'), '${_e.score}', Colors.white)),
-              const SizedBox(width: 8),
-              Expanded(child: _stat(zt('最高分', 'BEST'), '$_best', kSnakeGold)),
-              const SizedBox(width: 8),
-              Expanded(child: _stat(zt('金币', 'COINS'), '$coinsNow', Colors.white, coin: true)),
-            ]),
+            // Wrap, not Row+Expanded: at 200% the labels broke mid-word
+            // ("SCOR / E", "COIN / S"). A word that a user turned the text up
+            // to read is not something to shrink or ellipsise, so the labels
+            // never wrap and the row does instead - three chips on one line
+            // when they fit, stacked when they do not. Uneven widths are the
+            // price and they are cheaper than a broken word.
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  _stat(zt('得分', 'SCORE'), '${_e.score}', Colors.white),
+                  _stat(zt('最高分', 'BEST'), '$_best', kSnakeGold),
+                  _stat(zt('金币', 'COINS'), '$coinsNow', Colors.white, coin: true),
+                ],
+              ),
+            ),
             const SizedBox(height: 10),
+            if (_phase == _Phase.ready) ...[
+              _readyBar(),
+              const SizedBox(height: 8),
+            ],
             Expanded(
               child: Center(
                 // A phone-sized playfield, centred. On a tablet the board used
@@ -328,7 +343,6 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                     child: Stack(children: [
                       Positioned.fill(child: CustomPaint(painter: SnakePainter(engine: _e, t: _t, pulse: _pulse, fx: _fx))),
                       if (_e.effect != null) Positioned(right: 8, top: 8, child: _effectChip()),
-                      if (_phase == _Phase.ready) _readyOverlay(),
                       if (_phase == _Phase.paused) _overlay(zt('已暂停', 'Paused'), zt('点击继续', 'Tap to resume')),
                       if (_phase == _Phase.over) _rewardCard(ppc, cap),
                     ]),
@@ -430,14 +444,10 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
   /// board is now unobstructed from the first frame; the instruction is one
   /// line, and the legend lives behind the help button where a player who wants
   /// it can find it and everyone else is not reading it over the board.
-  Widget _readyOverlay() {
+  Widget _readyBar() {
     final l10n = AppLocalizations.of(context) ??
         lookupAppLocalizations(const Locale('en'));
-    return Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      child: Container(
+    return Container(
         padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
         decoration: BoxDecoration(
           color: const Color(0x990B0205),
@@ -456,7 +466,6 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
           ),
           _helpButton(l10n),
         ]),
-      ),
     );
   }
 
@@ -660,12 +669,20 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0x33FFFFFF)),
         ),
+        // Both lines scale down instead of wrapping: at 200% the label broke
+        // mid-word ("SCOR / E", "COIN / S") and a stat chip cannot say SCOR.
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l, style: TextStyle(color: coin ? kSnakeGold : Colors.white60, fontSize: 10.5, fontWeight: FontWeight.w700)),
+          Text(l,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                  color: coin ? kSnakeGold : Colors.white60,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700)),
           const SizedBox(height: 2),
-          Row(children: [
+          Row(mainAxisSize: MainAxisSize.min, children: [
             if (coin) ...[const Icon(Icons.monetization_on_rounded, color: kSnakeGold, size: 20), const SizedBox(width: 4)],
-            Text(v, style: TextStyle(color: vc, fontSize: 26, fontWeight: FontWeight.w900)),
+            Text(v, maxLines: 1, softWrap: false, style: TextStyle(color: vc, fontSize: 26, fontWeight: FontWeight.w900)),
           ]),
         ]),
       );
