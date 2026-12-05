@@ -29,14 +29,12 @@ Future<void> loadRenderFonts() async {
     'assets/fonts/Inter-ExtraBold.ttf',
     'assets/fonts/Inter-Black.ttf',
   ]);
-  // google_fonts names each face after its weight ("Inter_regular",
-  // "Inter_500", ...). Those names are what the app's text styles actually
-  // carry, so they have to resolve too - an unresolvable primary family makes
-  // the engine ignore the fallback list and paint notdef.
-  await _load('Inter_regular', const ['assets/fonts/Inter-Regular.ttf']);
-  await _load('Inter_500', const ['assets/fonts/Inter-Medium.ttf']);
-  await _load('Inter_600', const ['assets/fonts/Inter-SemiBold.ttf']);
-  await _load('Inter_700', const ['assets/fonts/Inter-Bold.ttf']);
+  // NOTE: do NOT register the google_fonts weight-family names
+  // ("Inter_regular", "Inter_500", ...) here. They were tried on 2026-12-05:
+  // they did not clear the notdef boxes in the poster card's meta line, and
+  // they broke body-weight text that had been rendering (match3's labels and
+  // numbers turned to boxes). One family with every weight in it is what the
+  // app itself uses.
   await _load('Cinzel', const [
     'assets/fonts/Cinzel-Regular.ttf',
     'assets/fonts/Cinzel-Bold.ttf',

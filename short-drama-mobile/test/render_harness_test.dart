@@ -104,6 +104,16 @@ Widget _app(Widget child, {required Alignment align, Widget? background}) {
 /// environment does not have: without this the zh frames draw every Chinese
 /// character as a box. The family registered in support/render_fonts.dart is
 /// named here as the fallback, the same way a phone supplies one.
+/// NOTE (2026-12-05): the committed baselines for snake, match3, level and
+/// trial were re-baselined before anyone established whether the previous
+/// ones held a regression, so their earlier history is gone. They are also
+/// not trustworthy yet: in this environment body-weight text paints as notdef
+/// boxes (see match3's "Goal", "0/60", "Best 0", "Today 0 / 120" and the
+/// instruction lines) while the same baseline has real letters, and a fresh
+/// render of the commit that produced that baseline reproduces the boxes, not
+/// the letters. Two consecutive captures are byte-identical, so the capture
+/// itself is deterministic - what changed is glyph resolution. Do not read
+/// those four screens' baselines as evidence that anything is clean.
 ThemeData _theme() {
   final t = AppTheme.darkTheme;
   // The app leaves its body text to the platform's default face, and a test
@@ -332,6 +342,19 @@ void main() {
           ),
         ),
       ));
+      for (final e in find.byType(Text).evaluate()) {
+        final tw = e.widget as Text;
+        final dflt = DefaultTextStyle.of(e).style;
+        final merged = dflt.merge(tw.style);
+        final r = t.getRect(find.byElementPredicate((x) => x == e));
+        // ignore: avoid_print
+        print('HARNESS$px "${tw.data}" '
+            'own=${tw.style?.fontFamily}/${tw.style?.fontSize}/${tw.style?.fontWeight} '
+            'default=${dflt.fontFamily}/${dflt.fontSize} '
+            'merged=${merged.fontFamily}/${merged.fontSize} '
+            'rect=${r.left.toStringAsFixed(0)},${r.top.toStringAsFixed(0)} '
+            '${r.width.toStringAsFixed(0)}x${r.height.toStringAsFixed(0)}');
+      }
       await _shot(t, 'poster200_$px');
     });
   }
