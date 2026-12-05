@@ -2862,6 +2862,13 @@
   "@playerBingeModeSubtitle": {
     "description": "Added in F18 (UI l10n wiring)"
   },
+  "playerCaptionBackground": "Background",
+  "@playerCaptionBackground": {
+    "description": "Title of the caption background row in the caption sheet. Three steps: none, light, dark."
+  },
+  "captionBgNone": "None",
+  "captionBgLight": "Light",
+  "captionBgDark": "Dark",
   "playerCaptionSize": "Caption size",
   "@playerCaptionSize": {
     "description": "Added in F18 (UI l10n wiring)"

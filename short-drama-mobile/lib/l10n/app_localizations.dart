@@ -3903,6 +3903,30 @@ abstract class AppLocalizations {
   /// **'Play the next episode immediately'**
   String get playerBingeModeSubtitle;
 
+  /// Title of the caption background row in the caption sheet. Three steps: none, light, dark.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get playerCaptionBackground;
+
+  /// No description provided for @captionBgNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get captionBgNone;
+
+  /// No description provided for @captionBgLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get captionBgLight;
+
+  /// No description provided for @captionBgDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get captionBgDark;
+
   /// Added in F18 (UI l10n wiring)
   ///
   /// In en, this message translates to:
