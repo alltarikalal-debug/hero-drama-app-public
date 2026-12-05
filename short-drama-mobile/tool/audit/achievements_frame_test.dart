@@ -120,11 +120,48 @@ Future<void> _shot(WidgetTester tester, Size size, Locale locale, String tag) as
   await tester.pump(const Duration(seconds: 1));
 }
 
+Future<void> _shotEarned(WidgetTester tester, Size size, Locale locale, String tag) async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  // A viewer a few episodes in: 12 episodes, 6 favourites, 3 series, 75 minutes.
+  await tester.pumpWidget(_app(
+      const Padding(
+        padding: EdgeInsets.all(16),
+        child: ViewerBadgeArea(
+            eps: 12, favs: 6, series: 3, mins: 75, foreground: Colors.white),
+      ),
+      locale));
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  print('ACH $tag exception=${tester.takeException()}');
+  print('ACH $tag lockIcons=${find.byIcon(Icons.lock_outline_rounded).evaluate().length}');
+  print('ACH $tag expanders=${find.byKey(const Key('badges_expand')).evaluate().length}');
+  for (final e in find.byType(Text).evaluate()) {
+    final w = e.widget as Text;
+    final b = e.renderObject as RenderBox?;
+    if (b == null || !b.hasSize) continue;
+    final o = b.localToGlobal(Offset.zero);
+    print('ACH $tag "${w.data}" ${b.size.width.toStringAsFixed(1)}x'
+        '${b.size.height.toStringAsFixed(1)} x=${o.dx.toStringAsFixed(1)}..'
+        '${(o.dx + b.size.width).toStringAsFixed(1)} y=${o.dy.toStringAsFixed(1)}');
+  }
+  await writeAuditFrame(tester, '/tmp/audit/ach_$tag.png');
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump(const Duration(seconds: 1));
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     await _loadFonts();
   });
+
+  testWidgets('earn_320_en', (tester) async {
+    await _shotEarned(tester, const Size(320, 568), const Locale('en'), 'earn_320_en');
+  }, timeout: const Timeout(Duration(seconds: 90)));
 
   testWidgets('ach_320_en', (tester) async {
     await _shot(tester, const Size(320, 568), const Locale('en'), '320_en');

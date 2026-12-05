@@ -245,7 +245,11 @@ class _ViewerBadgeAreaState extends State<ViewerBadgeArea> {
     final gold = const Color(0xFFFFC247);
     return Stack(clipBehavior: Clip.none, children: [
       Container(
-        padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.7.h),
+        // An earned badge carries the seal over its right end, so it keeps
+        // room for it: without that the stamp sat on the last letter of the
+        // label ("First episod|e").
+        padding: EdgeInsets.only(
+            left: 2.5.w, right: earned ? 2.5.w + 13 : 2.5.w, top: 0.7.h, bottom: 0.7.h),
         decoration: BoxDecoration(
           color: earned
               ? const Color(0x33FFC247)
