@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:drama_now/presentation/drama/widgets/player_tutorial_overlay.dart';
+import 'package:drama_now/theme/app_theme.dart';
 
 import 'support/render_fonts.dart';
 
@@ -19,10 +20,10 @@ Future<void> _shot(WidgetTester t, GlobalKey k, String path) async {
 Widget _harness(Size size, double scale, GlobalKey key) => RepaintBoundary(
       key: key,
       child: MaterialApp(
-        theme: ThemeData.dark(useMaterial3: true).copyWith(
-            textTheme: ThemeData.dark(useMaterial3: true)
-                .textTheme
-                .apply(fontFamily: 'Inter')),
+        // The app's own theme, not a bare dark one: a bare theme paints
+        // Material's default purple button, which is not the app's button and
+        // made a frame that misreported the screen.
+        theme: AppTheme.darkTheme,
         home: MediaQuery(
           data: MediaQueryData(
               size: size,
