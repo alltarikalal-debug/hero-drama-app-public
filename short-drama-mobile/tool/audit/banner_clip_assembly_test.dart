@@ -14,6 +14,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
+import 'package:drama_now/core/hero_config.dart';
+import 'package:drama_now/core/zt.dart';
 import 'package:drama_now/l10n/app_localizations.dart';
 import 'package:drama_now/presentation/character/widgets/character_companion.dart';
 import 'package:drama_now/presentation/character/widgets/pack_character.dart';
@@ -211,7 +213,17 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     _requireGlyphs('立即播放');
+    // The card as it reads in a Chinese build: the chip and the strings follow
+    // ZT, which the app sets once from the locale.
+    ZT.code = 'zh';
     PackCharacters.qaOverride = 'blaze';
+    // The pack is on, and the greeting moment draws the character: this pass
+    // exists only to measure the box the clip has to fill.
+    HeroConfig.apply({
+      'characters': {
+        'pack': {'enabled': true}
+      }
+    });
     final clip = await _decodeClip(
         tester, 'assets/characters/pack/blaze/idle.webp');
 
@@ -223,7 +235,17 @@ void main() {
         'figure=${fig.width.toStringAsFixed(1)}x${fig.height.toStringAsFixed(1)} '
         'at ${fig.left.toStringAsFixed(1)},${fig.top.toStringAsFixed(1)}');
 
-    // Phase two: the same card with each decoded frame painted into that box.
+    // Phase two: the greeting moment switched off, which the pack already
+    // supports and which draws no character while keeping the card's layout,
+    // so the frames paint into an empty column instead of over the still.
+    HeroConfig.apply({
+      'characters': {
+        'pack': {
+          'enabled': true,
+          'moments': {'greeting': false}
+        }
+      }
+    });
     final sink = BytesBuilder(copy: false);
     for (var loop = 0; loop < kLoops; loop++) {
       for (var i = 0; i < clip.length; i++) {
