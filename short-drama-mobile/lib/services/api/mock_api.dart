@@ -940,7 +940,16 @@ class MockApi {
         final paid = _credit(c, 'daily_checkin');
         _save();
         streakFeed.value = _ciStreak;
-        return ok({'coins': paid, 'balance': _balance, 'streak': _ciStreak});
+        // The other claim routes answer with "success": true; this one used to
+        // omit it, so DramaService.claimDailyCheckin read a paid check-in as
+        // "nothing paid". The refused branch below stays without the key on
+        // purpose: a second tap must not look like a payment.
+        return ok({
+          'success': true,
+          'coins': paid,
+          'balance': _balance,
+          'streak': _ciStreak
+        });
       }
       final sm =
           RegExp(r'^/series/([^/]+)/(favorite|like|follow|rate|comments)$')
