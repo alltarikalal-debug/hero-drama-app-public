@@ -171,11 +171,22 @@ class _DailyHubCardState extends State<DailyHubCard> {
                   'Today\'s pick  ${_series!.title}  >')),
             ),
         ],
-        TextButton(
+        // Bare gold text did not read as tappable (audit 12): it sat in a column
+        // of headings and looked like one more line of copy. The outline and the
+        // sparkle glyph make the affordance visible without shouting over the
+        // section titles above it.
+        OutlinedButton.icon(
           key: const Key('char_rec_open'),
-          style: TextButton.styleFrom(foregroundColor: const Color(0xFFF5D98A)),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFFF5D98A),
+            side: const BorderSide(color: Color(0x80F5D98A)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          ),
+          icon: const Icon(Icons.auto_awesome, size: 18),
           onPressed: () => showCharacterRecommendation(context),
-          child: Text(
+          label: Text(
             zt('角色推荐  Pick for me', 'Pick for me'),
             textAlign: TextAlign.center,
             softWrap: true,

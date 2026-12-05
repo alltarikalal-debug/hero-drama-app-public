@@ -88,12 +88,13 @@ class DiscoverContent extends ConsumerWidget {
               Icon(Icons.search_rounded, color: textColor, size: 20),
               SizedBox(width: 2.w),
               // It is a button that opens the search screen, so it is styled as
-              // one: action wording and a chevron, no placeholder ellipsis.
+              // one: action wording, no placeholder ellipsis. The chevron that
+              // used to sit here read as a submit arrow inside a text field
+              // (audit 11), and it was redundant beside the search glyph.
               Expanded(
                 child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).discoverSearchHint,
                     style: TextStyle(color: textColor, fontSize: 11.sp)),
               ),
-              Icon(Icons.chevron_right_rounded, color: textColor, size: 20),
             ],
           ),
         ),
