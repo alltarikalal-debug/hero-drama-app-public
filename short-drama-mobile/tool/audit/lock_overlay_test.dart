@@ -33,7 +33,7 @@ import 'package:drama_now/services/episode_social.dart';
 import 'package:drama_now/theme/app_theme.dart';
 import 'package:drama_now/core/zt.dart';
 
-import 'fake_video_platform.dart';
+import '../../test/fake_video_platform.dart';
 import '../../test/support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
