@@ -1532,7 +1532,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get match3HowToPlay =>
-      'Tap two tiles to swap · 4 in a row = rocket · corner = bomb · 5 = firecracker · swap a special to fire it';
+      'Tap two tiles to swap · 4 in a row = rocket · corner = bomb · 5 = firecracker · swap a special to fire it';
 
   @override
   String get thiefOneMin => '1 min';

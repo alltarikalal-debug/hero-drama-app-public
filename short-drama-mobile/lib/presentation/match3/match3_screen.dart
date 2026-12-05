@@ -512,6 +512,9 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
             textAlign: TextAlign.center,
             // Three lines, no ellipsis: the rules are the only explanation of
             // the game and the last one was cut to "swap a special to fi...".
+            // Each rule is glued with non-breaking spaces in the ARB, so a
+            // line can only break at a " · " separator and never inside a
+            // rule (the bomb rule used to break as "corner =" / "bomb").
             maxLines: 3,
             style: const TextStyle(color: Colors.white38, fontSize: 11, height: 1.25),
           ),

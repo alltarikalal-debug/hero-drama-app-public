@@ -1479,7 +1479,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get match3HowToPlay =>
-      '点两个方块交换 · 4 连 = 火箭 · 角落 = 炸弹 · 5 连 = 爆竹 · 交换特殊方块触发';
+      '点两个方块交换 · 4 连 = 火箭 · 角落 = 炸弹 · 5 连 = 爆竹 · 交换特殊方块触发';
 
   @override
   String get thiefOneMin => '1 分钟';

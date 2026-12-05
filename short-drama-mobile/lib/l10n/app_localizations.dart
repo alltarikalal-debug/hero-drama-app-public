@@ -2772,7 +2772,7 @@ abstract class AppLocalizations {
   /// Added in F18 (UI l10n wiring)
   ///
   /// In en, this message translates to:
-  /// **'Tap two tiles to swap · 4 in a row = rocket · corner = bomb · 5 = firecracker · swap a special to fire it'**
+  /// **'Tap two tiles to swap · 4 in a row = rocket · corner = bomb · 5 = firecracker · swap a special to fire it'**
   String get match3HowToPlay;
 
   /// Added in F18 (UI l10n wiring)
