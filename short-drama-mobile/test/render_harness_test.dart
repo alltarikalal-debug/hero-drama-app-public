@@ -550,6 +550,38 @@ void main() {
       ));
       await _shot(t, 'poster_cell_$px');
     });
+
+    testWidgets('poster cell $px at 200%', (t) async {
+      await _size(t, w);
+      await t.pumpWidget(ProviderScope(
+        child: Sizer(
+          builder: (_, __, ___) => MaterialApp(
+            theme: _theme(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2.0)),
+              child: child!,
+            ),
+            home: Scaffold(
+              backgroundColor: const Color(0xFF000000),
+              body: Center(
+                child: SizedBox(
+                  width: 30.0.w,
+                  child: const SeriesPosterCard(
+                      series: SeriesModel(
+                          id: 'p1',
+                          slug: 'p1',
+                          title:
+                              "The CEO's Revenge Is a Very Long Series Title Indeed",
+                          coverImageUrl: 'asset:assets/posters/p0012.jpg')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await _shot(t, 'poster_cell200_$px');
+    });
   }
 
   for (final w in const [320.0, 800.0]) {

@@ -138,17 +138,25 @@ class SeriesPosterCard extends StatelessWidget {
               // keeps the characters per line constant at every width, and the
               // clamp still bounds it.
               LayoutBuilder(
-                builder: (context, box) => Text(
-                  series.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: (box.maxWidth * 0.109).clamp(11.5, 16.0),
-                    fontWeight: FontWeight.w600,
-                    height: 1.2,
-                  ),
-                ),
+                builder: (context, box) {
+                  // When the reader has turned text up, the card grows a line
+                  // rather than dropping a word. At 200% on a narrow card two
+                  // lines gave "The / CEO's ..." where 100% gave "The CEO's /
+                  // Revenge Is..." - the setting asks for bigger text, not for
+                  // less of the title.
+                  final scale = MediaQuery.textScalerOf(context).scale(1.0);
+                  return Text(
+                    series.title,
+                    maxLines: scale >= 1.75 ? 3 : 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: (box.maxWidth * 0.078).clamp(11.5, 16.0),
+                      fontWeight: FontWeight.w600,
+                      height: 1.2,
+                    ),
+                  );
+                },
               ),
               if (showMeta) ...[
                 const SizedBox(height: 4),
@@ -160,7 +168,7 @@ class SeriesPosterCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: textColor.withValues(alpha: 0.55),
-                    fontSize: (9.sp).clamp(7.5, 11.5),
+                    fontSize: (9.sp).clamp(7.5, 10.0),
                   ),
                 ),
               ],
