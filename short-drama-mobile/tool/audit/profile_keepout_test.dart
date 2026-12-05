@@ -1,3 +1,4 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 // Profile keep-out (audit item 8, the Profile half).
 //
 // The audit's frame showed a poster bubble resting on the first three

@@ -1,3 +1,4 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 // Settings toggle rows: is the whole row the control, and does a screen
 // reader get the label with its state? (audit item 50)
 //

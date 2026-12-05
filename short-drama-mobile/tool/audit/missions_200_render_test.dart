@@ -1,3 +1,4 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 // Missions at 1.0 and 2.0: the descriptions were ellipsised to one line.
 import 'dart:io';
 

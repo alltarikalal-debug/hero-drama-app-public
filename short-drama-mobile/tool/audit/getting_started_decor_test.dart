@@ -1,3 +1,4 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 // Getting Started's decorations (audit item 25b, taste): three crosses, two
 // outlined circles and two dashes. This mounts the real screen at 320, prints
 // each mark's rect, and renders the frame.

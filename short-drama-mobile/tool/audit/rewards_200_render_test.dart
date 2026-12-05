@@ -1,3 +1,4 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 // Rewards at 200% text: the draw pill and the check-in calendar.
 import 'dart:io';
 

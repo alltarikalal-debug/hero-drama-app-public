@@ -1,3 +1,4 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 // Home's bubble slot against the banner's own text (audit item 8, Home half).
 //
 // The slot used to be the whole banner, so a bubble centred in it covered the

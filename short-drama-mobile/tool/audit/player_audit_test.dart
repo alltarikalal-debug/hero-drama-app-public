@@ -1,3 +1,4 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 // Player audit harness (register item 34; player findings 36 onward).
 //
 // Mounts the app's own EpisodePlayerScreen with the bundled mock, the app's
