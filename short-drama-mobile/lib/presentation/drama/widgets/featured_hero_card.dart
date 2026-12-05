@@ -155,7 +155,10 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
                   // keeps 4.5dp of margin at the sides and 2.2dp top and
                   // bottom, more than the 2.5dp the drift asks for, so no
                   // card background can show at an edge mid-cycle.
-                  final breath = 1.03 + 0.008 * (0.5 - 0.5 * math.cos(t));
+                  // At rest (t = 0) this is exactly 1.0, so the card settles
+                  // to the framing it had before it ever moved; mid-cycle it
+                  // grows to 1.04, which is the margin the drift needs.
+                  final breath = 1.0 + 0.04 * (0.5 - 0.5 * math.cos(t));
                   return Transform.translate(
                     offset: Offset(dx, dy),
                     child: Transform.scale(
@@ -184,7 +187,10 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
                 child: AnimatedBuilder(
                   animation: _c,
                   builder: (_, __) => CustomPaint(
-                    painter: _HeroMotes(t: (_c.value * 2) % 1.0, back: true),
+                    painter: _HeroMotes(
+                      t: (_c.value * 2) % 1.0,
+                      fade: math.min(1.0, _c.value * 6),
+                      back: true),
                   ),
                 ),
               ),
@@ -235,7 +241,10 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
                 child: AnimatedBuilder(
                   animation: _c,
                   builder: (_, __) => CustomPaint(
-                    painter: _HeroMotes(t: (_c.value * 2) % 1.0, back: false),
+                    painter: _HeroMotes(
+                      t: (_c.value * 2) % 1.0,
+                      fade: math.min(1.0, _c.value * 6),
+                      back: false),
                   ),
                 ),
               ),
@@ -335,16 +344,22 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
 /// one pass. [back] puts them behind the figure's light at a lower opacity, so
 /// the dust reads as sitting in the depth of the frame rather than on it.
 class _HeroMotes extends CustomPainter {
-  _HeroMotes({required this.t, required this.back});
+  _HeroMotes({required this.t, required this.fade, required this.back});
 
   final double t;
+
+  /// 0 at rest, 1 once the card is properly moving: the dust belongs to the
+  /// motion, so a resting card is the card it was before it ever moved and
+  /// nothing needs re-pinning to account for it.
+  final double fade;
   final bool back;
 
   @override
   void paint(Canvas canvas, Size size) {
     const count = 7;
     final paint = Paint()
-      ..color = Colors.white.withValues(alpha: back ? 0.05 : 0.09);
+      ..color = Colors.white
+          .withValues(alpha: (back ? 0.05 : 0.09) * fade);
     for (var i = 0; i < count; i++) {
       final seed = i * 0.37;
       final phase = (t + seed) % 1.0;
@@ -357,5 +372,5 @@ class _HeroMotes extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _HeroMotes old) =>
-      old.t != t || old.back != back;
+      old.t != t || old.back != back || old.fade != fade;
 }
