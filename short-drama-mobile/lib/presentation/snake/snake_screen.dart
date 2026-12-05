@@ -24,18 +24,36 @@ import 'snake_sfx.dart';
 /// Height taken by everything on the screen except the board while the ready
 /// bar is showing (measured, see test 'snake grid fits the box').
 const double kSnakeChrome = 327;
+
+/// Chrome height in compact mode (text scale above [kSnakeCompactScale]).
+const double kSnakeChromeCompact = 324;
+
+/// Above this text scale the game chrome goes compact: one-line title, three
+/// stats in one row, one-line ready card. The chrome text is held at
+/// [kSnakeChromeScaleCap] so the board, not the labels, gets the height.
+const double kSnakeCompactScale = 1.3;
+const double kSnakeChromeScaleCap = 1.4;
 const int kSnakeMinRows = 12;
 const int kSnakeMaxRows = 23;
 
 /// Rows for the 17-column grid on a screen of this size: as many square cells
 /// of the width-bound size as fit the height, between [kSnakeMinRows] and
 /// [kSnakeMaxRows]. Below the minimum the cell shrinks instead.
-int snakeRowsFor(double screenW, double screenH, double safeTop) {
+int snakeRowsFor(double screenW, double screenH, double safeTop,
+    {bool compact = false}) {
   final w = (screenW - 26).clamp(0.0, 520.0);
-  final h = (screenH - safeTop - kSnakeChrome).clamp(0.0, 680.0);
+  final h = (screenH - safeTop - (compact ? kSnakeChromeCompact : kSnakeChrome)).clamp(0.0, 680.0);
   final cell = w / 17;
   if (cell <= 0) return kSnakeMaxRows;
   return (h / cell).floor().clamp(kSnakeMinRows, kSnakeMaxRows);
+}
+
+/// The one mapping from a screen-space vector (swipe or joystick lean) to a
+/// direction. Pixels, never grid units, so a non-square grid cannot move the
+/// 45 degree boundary; a tie goes vertical.
+SnakeDir snakeDirFor(Offset v) {
+  if (v.dx.abs() > v.dy.abs()) return v.dx > 0 ? SnakeDir.right : SnakeDir.left;
+  return v.dy > 0 ? SnakeDir.down : SnakeDir.up;
 }
 
 /// Tap target of the close and pause buttons (the drawn face stays 46 dp).
@@ -102,7 +120,8 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
       seed: widget.seed,
       rows: mq == null
           ? 23
-          : snakeRowsFor(mq.size.width, mq.size.height, mq.padding.top),
+          : snakeRowsFor(mq.size.width, mq.size.height, mq.padding.top,
+              compact: mq.textScaler.scale(14) / 14 > kSnakeCompactScale),
     );
     // A ticker that setStates every frame makes pumpAndSettle time out; tests
     // switch it off and drive the clock with pump(Duration).
@@ -276,15 +295,13 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
 
   void _pan(Offset delta) {
     if (delta.distance < 14) return;
-    if (delta.dx.abs() > delta.dy.abs()) {
-      _dir(delta.dx > 0 ? SnakeDir.right : SnakeDir.left);
-    } else {
-      _dir(delta.dy > 0 ? SnakeDir.down : SnakeDir.up);
-    }
+    _dir(snakeDirFor(delta));
   }
 
   @override
   Widget build(BuildContext context) {
+    final compact =
+        MediaQuery.textScalerOf(context).scale(14) / 14 > kSnakeCompactScale;
     final ppc = HeroConfig.gamePointsPerCoin;
     final cap = HeroConfig.gameDailyCapCoins;
     final coinsNow = HeroConfig.snakeCoinsFor(_e.score);
@@ -309,10 +326,11 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
               _roundBtn(Icons.close_rounded,
                   widget.onClose ?? () => Navigator.of(context).maybePop(), -5),
               Expanded(
-                child: Column(children: [
+                child: _chromeScale(Column(children: [
                   Text(zt('贪吃蛇', 'Snake'), style: TextStyle(color: kSnakeGold, fontSize: 20, fontWeight: FontWeight.w800)),
-                  Text(zt('龙年 · 福', 'FESTIVE') + ' · Lv ${_e.level}', style: TextStyle(color: Colors.white54, fontSize: 11, letterSpacing: 1.2)),
-                ]),
+                  if (!compact)
+                    Text(zt('龙年 · 福', 'FESTIVE') + ' · Lv ${_e.level}', style: TextStyle(color: Colors.white54, fontSize: 11, letterSpacing: 1.2)),
+                ])),
               ),
               _roundBtn(_phase == _Phase.paused ? Icons.play_arrow_rounded : Icons.pause_rounded, () {
                 if (_phase == _Phase.playing) setState(() => _phase = _Phase.paused);
@@ -329,6 +347,15 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
             // never wrap and the row does instead - three chips on one line
             // when they fit, stacked when they do not. Uneven widths are the
             // price and they are cheaper than a broken word.
+            if (compact)
+              _chromeScale(Row(children: [
+                Expanded(child: _stat(zt('得分', 'SCORE'), '${_e.score}', Colors.white, compact: true)),
+                const SizedBox(width: 6),
+                Expanded(child: _stat(zt('最高分', 'BEST'), '$_best', kSnakeGold, compact: true)),
+                const SizedBox(width: 6),
+                Expanded(child: _stat(zt('金币', 'COINS'), '$coinsNow', Colors.white, coin: true, compact: true)),
+              ]))
+            else
             Align(
               alignment: Alignment.centerLeft,
               child: Wrap(
@@ -341,10 +368,10 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                 ],
               ),
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: compact ? 6 : 10),
             if (_phase == _Phase.ready) ...[
-              _readyBar(),
-              const SizedBox(height: 8),
+              _readyBar(compact),
+              SizedBox(height: compact ? 4 : 8),
             ],
             Expanded(
               child: Align(
@@ -479,7 +506,17 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
   /// board is now unobstructed from the first frame; the instruction is one
   /// line, and the legend lives behind the help button where a player who wants
   /// it can find it and everyone else is not reading it over the board.
-  Widget _readyBar() {
+  /// Holds game-chrome text at [kSnakeChromeScaleCap] times its size.
+  Widget _chromeScale(Widget child) {
+    final mq = MediaQuery.of(context);
+    return MediaQuery(
+        data: mq.copyWith(
+            textScaler: mq.textScaler.clamp(
+                maxScaleFactor: kSnakeChromeScaleCap)),
+        child: child);
+  }
+
+  Widget _readyBar(bool compact) {
     final l10n = AppLocalizations.of(context) ??
         lookupAppLocalizations(const Locale('en'));
     return Container(
@@ -490,14 +527,18 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
         ),
         child: Row(children: [
           Expanded(
-            child: Text(
-              zt('滑动或用摇杆开始', 'Swipe or use the joystick to start'),
+            child: _chromeScale(Text(
+              compact
+                  ? zt('滑动开始', 'Swipe to start')
+                  : zt('滑动或用摇杆开始', 'Swipe or use the joystick to start'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: const TextStyle(
                   color: Colors.white,
                   fontSize: 13,
                   fontWeight: FontWeight.w700),
-            ),
+            )),
           ),
           _helpButton(l10n),
         ]),
@@ -700,8 +741,12 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
         ),
       );
 
-  Widget _stat(String l, String v, Color vc, {bool coin = false}) => Container(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+  Widget _stat(String l, String v, Color vc,
+          {bool coin = false, bool compact = false}) =>
+      Container(
+        padding: compact
+            ? const EdgeInsets.fromLTRB(8, 4, 8, 4)
+            : const EdgeInsets.fromLTRB(12, 8, 12, 8),
         decoration: BoxDecoration(
           color: _panel(const Color(0xFF21090D), 0.88),
           borderRadius: BorderRadius.circular(14),
@@ -717,10 +762,10 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                   color: coin ? kSnakeGold : Colors.white60,
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700)),
-          const SizedBox(height: 2),
+          SizedBox(height: compact ? 0 : 2),
           Row(mainAxisSize: MainAxisSize.min, children: [
             if (coin) ...[const Icon(Icons.monetization_on_rounded, color: kSnakeGold, size: 20), const SizedBox(width: 4)],
-            Text(v, maxLines: 1, softWrap: false, style: TextStyle(color: vc, fontSize: 26, fontWeight: FontWeight.w900)),
+            Text(v, maxLines: 1, softWrap: false, style: TextStyle(color: vc, fontSize: compact ? 20 : 26, fontWeight: FontWeight.w900)),
           ]),
         ]),
       );
@@ -750,11 +795,7 @@ class _JoystickState extends State<_Joystick> {
     final c = len > _travel ? v / len * _travel : v;
     setState(() => _k = c);
     if (len > _travel * 0.4) {
-      if (v.dx.abs() > v.dy.abs()) {
-        widget.onDir(v.dx > 0 ? SnakeDir.right : SnakeDir.left);
-      } else {
-        widget.onDir(v.dy > 0 ? SnakeDir.down : SnakeDir.up);
-      }
+      widget.onDir(snakeDirFor(v));
     }
   }
 
