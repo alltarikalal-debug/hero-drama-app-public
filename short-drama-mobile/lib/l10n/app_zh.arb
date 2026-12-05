@@ -357,7 +357,7 @@
   "updateNow": "立即更新",
   "maybeLater": "以后再说",
   "subtitleOnlySaved": "{languageName} 已保存为字幕和配音语言。界面语言不变。",
-  "languageSheetHint": "应用界面提供英文、中文和阿拉伯文。其他语言将保存为字幕和配音语言。",
+  "languageSheetHint": "应用界面提供英文和中文。其他语言将保存为字幕和配音语言。",
   "gettingStartedHeadline": "短剧，\n随心畅看",
   "loginWelcomeBack": "欢迎回来",
   "loginCreateAccount": "创建你的账号",

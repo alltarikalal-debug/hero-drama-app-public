@@ -1195,7 +1195,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get languageSheetHint => '应用界面提供英文、中文和阿拉伯文。其他语言将保存为字幕和配音语言。';
+  String get languageSheetHint => '应用界面提供英文和中文。其他语言将保存为字幕和配音语言。';
 
   @override
   String get gettingStartedHeadline => '短剧，\n随心畅看';

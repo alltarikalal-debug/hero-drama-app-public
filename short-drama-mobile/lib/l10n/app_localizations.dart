@@ -2261,7 +2261,7 @@ abstract class AppLocalizations {
   /// Hint under the language picker title
   ///
   /// In en, this message translates to:
-  /// **'The app text is in English, 中文 and العربية. Other languages are saved for subtitles and dubbing.'**
+  /// **'The app text is in English and 中文. Other languages are saved for subtitles and dubbing.'**
   String get languageSheetHint;
 
   /// Headline on the Getting Started (first onboarding) screen

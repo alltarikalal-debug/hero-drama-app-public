@@ -1241,7 +1241,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get languageSheetHint =>
-      'The app text is in English, 中文 and العربية. Other languages are saved for subtitles and dubbing.';
+      'The app text is in English and 中文. Other languages are saved for subtitles and dubbing.';
 
   @override
   String get gettingStartedHeadline => 'Short dramas,\nwatched your way';
