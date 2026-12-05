@@ -2347,8 +2347,11 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
               if (_hudVisible && _hudKind != null)
                 EdgeHud(kind: _hudKind!, value: _hudValue),
 
-              // Captions
-              if (caption != null)
+              // Captions. Hidden while the coach marks are up: a caption reads
+              // straight through a translucent overlay and collided with the
+              // hints. Raising the scrim is not the fix for that - the caption
+              // should not be on this screen at all.
+              if (caption != null && !_showTutorial)
                 ListenableBuilder(
                     listenable: NightModeService.instance..load(),
                     builder: (_, __) => CaptionOverlay(

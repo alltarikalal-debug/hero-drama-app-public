@@ -5,6 +5,13 @@ import 'package:flutter/material.dart';
 /// (CODE_READINESS item 8 / Critic-1 suspect S7). Shown on the first player
 /// open and again when replayed from Settings. Simple stacked hints — no
 /// external packages, dismiss via "Got it".
+///
+/// Layout rule, learned at 320dp with the text at 2.0: the hints are the only
+/// part that can be longer than the screen, so they scroll, and "Got it" sits
+/// outside the scroll pinned to the bottom. A viewer who cannot see how to
+/// close the tutorial is the one failure this screen must never have. The
+/// title clamps at 1.3 like the other display type; the hints and the button
+/// label stay at 2.0 and reflow.
 class PlayerTutorialOverlay extends StatelessWidget {
   final VoidCallback onDismiss;
 
@@ -40,79 +47,96 @@ class PlayerTutorialOverlay extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onDismiss,
         child: Material(
-        color: Colors.black.withValues(alpha: 0.78),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  zt('播放手势', 'Player gestures'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  zt('几个小技巧，让观看更顺手：', 'A few tips to make watching easier:'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70, fontSize: 14),
-                ),
-                const SizedBox(height: 28),
-                for (final (icon, title, subtitle) in hints) ...[
-                  Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(icon, color: Colors.white, size: 24),
+          // 0.92, not 0.78: at 0.78 the player's own captions read through the
+          // overlay and collided with the hints. What is behind this screen is
+          // background, not text.
+          color: Colors.black.withValues(alpha: 0.92),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.3,
+                    child: Text(
+                      zt('播放手势', 'Player gestures'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    zt('几个小技巧，让观看更顺手：', 'A few tips to make watching easier:'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70, fontSize: 14),
+                  ),
+                  const SizedBox(height: 20),
+                  Expanded(
+                    child: Center(
+                      child: SingleChildScrollView(
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              title,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
+                            for (final (icon, title, subtitle) in hints) ...[
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 48,
+                                    height: 48,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.12),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(icon, color: Colors.white, size: 24),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          title,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        Text(
+                                          subtitle,
+                                          style: const TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                            Text(
-                              subtitle,
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 13,
-                              ),
-                            ),
+                              const SizedBox(height: 20),
+                            ],
                           ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: onDismiss,
+                    child: Text(zt('知道了', 'Got it')),
+                  ),
                 ],
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: onDismiss,
-                  child: Text(zt('知道了', 'Got it')),
-                ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }
