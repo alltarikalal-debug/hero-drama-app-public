@@ -444,7 +444,19 @@ class _ArenaScreenState extends State<ArenaScreen>
         ? l10n.arenaRankedByPointsWeek
         : l10n.arenaRankedByLevelBond;
     return Stack(children: [
-      ListView(
+      ShaderMask(
+        shaderCallback: (r) => LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: const [
+            Color(0x00000000),
+            Color(0xFF000000),
+            Color(0xFF000000)
+          ],
+          stops: [0.0, (28 / r.size.height).clamp(0.0, 0.25), 1.0],
+        ).createShader(Offset.zero & r.size),
+        blendMode: BlendMode.dstIn,
+        child: ListView(
         key: ValueKey('arena-list-$sk'),
         // The sticky My Rank card sits over the end of the list: the last rows
         // came out from under it with no fade (pixel pass, 1.1.9g).
@@ -515,6 +527,7 @@ class _ArenaScreenState extends State<ArenaScreen>
                 padding: const EdgeInsets.only(top: 12, bottom: 20),
                 child: _myRank(s, pad)),
         ],
+      ),
       ),
       // Above 1.3 the rank card scrolls with the list instead of being
       // pinned: a pinned card covers whatever stacked card is under it.
