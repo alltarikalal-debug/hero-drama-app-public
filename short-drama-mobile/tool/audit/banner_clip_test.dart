@@ -111,7 +111,9 @@ Widget _app(Widget Function() child, Locale locale, {bool still = false}) {
             data: MediaQuery.of(context).copyWith(disableAnimations: still),
             child: app!,
           ),
-          home: Scaffold(backgroundColor: const Color(0xFF0E1016), body: child()),
+          home: Scaffold(
+              backgroundColor: const Color(0xFF0E1016),
+              body: RepaintBoundary(key: kBoundary, child: child())),
         ),
       ),
     ),
@@ -163,11 +165,17 @@ Widget _page(BuildContext context) {
 /// 320x568 frame per capture is what put this harness over its time budget.
 const Rect kCapture = Rect.fromLTWH(0, 0, 320, 236);
 
+/// The card's own boundary. Capturing the view's layer stalls once an animated
+/// WebP is running (the first capture lands, every later one never completes),
+/// so the frame is taken from a RepaintBoundary instead, which is the path the
+/// golden tests use.
+final GlobalKey kBoundary = GlobalKey();
+
 Future<Uint8List> _raw(WidgetTester tester) async {
-  final view = tester.binding.renderViews.first;
-  final layer = view.debugLayer! as OffsetLayer;
+  final boundary =
+      kBoundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   final out = await tester.runAsync(() async {
-    final image = await layer.toImage(kCapture, pixelRatio: 1);
+    final image = await boundary.toImage(pixelRatio: 1);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     image.dispose();
     return bytes!.buffer.asUint8List();
