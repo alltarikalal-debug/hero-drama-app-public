@@ -26,10 +26,6 @@ class ViewerBadgesCard extends StatefulWidget {
 }
 
 class _ViewerBadgesCardState extends State<ViewerBadgesCard> {
-  /// False until the quiet "+n" line is tapped. The card shows what was earned
-  /// and what comes next; the full list is one tap away, not a wall of locks on
-  /// the first screen of a new account.
-  bool _all = false;
 
   Future<({int eps, int favs, int series, int mins})> _load() async {
     // Badges are decoration computed from whatever is available: a failed
@@ -62,6 +58,86 @@ class _ViewerBadgesCardState extends State<ViewerBadgesCard> {
         final d = snap.data ?? (eps: 0, favs: 0, series: 0, mins: 0);
         final level = 1 + d.eps ~/ 5;
         final into = d.eps % 5;
+        return Container(
+          key: const Key('viewer_badges_card'),
+          margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+          padding: EdgeInsets.all(4.w),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1B1E26) : const Color(0xFFF4F4F7),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ViewerLevelRow(
+                levelLabel: l10n.badgesLevel(level),
+                statsLabel: l10n.badgesStats(d.eps, d.series, d.mins),
+                foreground: fg,
+              ),
+              SizedBox(height: 1.h),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: into / 5,
+                  minHeight: 8,
+                  color: WorldTheme.accent ?? const Color(0xFFE63A6E),
+                  backgroundColor: fg.withValues(alpha: 0.1),
+                ),
+              ),
+              SizedBox(height: 0.6.h),
+              Text(l10n.badgesMoreToLevel(5 - into, level + 1),
+                  style: TextStyle(
+                      color: fg.withValues(alpha: 0.55), fontSize: 8.5.sp)),
+              SizedBox(height: 1.4.h),
+              ViewerBadgeArea(
+                  eps: d.eps,
+                  favs: d.favs,
+                  series: d.series,
+                  mins: d.mins,
+                  foreground: fg),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+}
+
+/// The badge area: what was earned, what comes next, and one quiet line for the
+/// rest. Takes its numbers instead of loading them, so it can be drawn for any
+/// account - a fresh one, or one with a few achievements - without the watch
+/// history load behind it.
+class ViewerBadgeArea extends StatefulWidget {
+  const ViewerBadgeArea({
+    super.key,
+    required this.eps,
+    required this.favs,
+    required this.series,
+    required this.mins,
+    required this.foreground,
+  });
+
+  final int eps;
+  final int favs;
+  final int series;
+  final int mins;
+  final Color foreground;
+
+  @override
+  State<ViewerBadgeArea> createState() => _ViewerBadgeAreaState();
+}
+
+class _ViewerBadgeAreaState extends State<ViewerBadgeArea> {
+  /// False until the quiet "+n" line is tapped: the card shows what was earned
+  /// and what comes next, and keeps the rest one tap away.
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = widget.foreground;
+    final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    final d = (eps: widget.eps, favs: widget.favs, series: widget.series, mins: widget.mins);
         // Each badge carries how far along it is, so the card can lead with the
         // nearest one instead of listing everything in a fixed order.
         final badges = <({String emoji, String title, bool earned, double progress})>[
@@ -119,37 +195,7 @@ class _ViewerBadgesCardState extends State<ViewerBadgesCard> {
             ? locked.skip(2).toList()
             : locked.skip(1).toList();
         final visible = _all ? [...lead, ...rest] : lead;
-        return Container(
-          key: const Key('viewer_badges_card'),
-          margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-          padding: EdgeInsets.all(4.w),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1B1E26) : const Color(0xFFF4F4F7),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ViewerLevelRow(
-                levelLabel: l10n.badgesLevel(level),
-                statsLabel: l10n.badgesStats(d.eps, d.series, d.mins),
-                foreground: fg,
-              ),
-              SizedBox(height: 1.h),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: into / 5,
-                  minHeight: 8,
-                  color: WorldTheme.accent ?? const Color(0xFFE63A6E),
-                  backgroundColor: fg.withValues(alpha: 0.1),
-                ),
-              ),
-              SizedBox(height: 0.6.h),
-              Text(l10n.badgesMoreToLevel(5 - into, level + 1),
-                  style: TextStyle(
-                      color: fg.withValues(alpha: 0.55), fontSize: 8.5.sp)),
-              SizedBox(height: 1.4.h),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Wrap(spacing: 2.w, runSpacing: 1.h, children: [
                 for (final b in visible)
                   _badgePill(b, fg, l10n,
@@ -182,11 +228,7 @@ class _ViewerBadgesCardState extends State<ViewerBadgesCard> {
                   ),
                 ),
               ],
-            ],
-          ),
-        );
-      },
-    );
+    ]);
   }
 
   /// One badge. Three states, all in the card's existing language: earned (gold
