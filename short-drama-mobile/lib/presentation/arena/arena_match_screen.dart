@@ -540,14 +540,14 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                                       fontFamily: 'Cinzel',
                                       fontSize: 19,
                                       fontWeight: FontWeight.w700))),
-                              Text(
+                              _clamp(Text(
                                   _over
                                       ? zt('回合结束', 'Round over')
                                       : zt('剩余 $_clock · 每轮 ${HeroConfig.arenaRoundMinutes} 分钟',
                                           '$_clock left · ${HeroConfig.arenaRoundMinutes} minutes a round'),
                                   key: const ValueKey('arena-round-clock'),
                                   style: const TextStyle(
-                                      color: _dim, fontSize: 11.5)),
+                                      color: _dim, fontSize: 11.5))),
                             ]),
                       ),
                     ]),
@@ -800,7 +800,11 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
               bottom: 8,
               width: 150,
               child: Text('${me.name} · ${zt('我', 'You')}',
-                  maxLines: 1,
+                  // A name is never ellipsised: at large text it takes a
+                  // second line instead of being cut.
+                  maxLines: MediaQuery.textScalerOf(context).scale(1.0) > 1.3
+                      ? 2
+                      : 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                       color: _text,
@@ -812,7 +816,9 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
               bottom: 8,
               width: 120,
               child: Text(widget.opponentName,
-                  maxLines: 1,
+                  maxLines: MediaQuery.textScalerOf(context).scale(1.0) > 1.3
+                      ? 2
+                      : 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.right,
                   style: const TextStyle(

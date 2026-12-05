@@ -183,11 +183,11 @@ class _ArenaScreenState extends State<ArenaScreen>
                           onPressed: () => DramaNav.pushOnce(context,
                               key: 'arena-social',
                               builder: (_) => const ArenaSocialScreen()),
-                          child: Text(
+                          child: _clamp(Text(
                               zt('好友 · 擂台', 'Friends · Arena'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: _ink, fontSize: 12.5)),
+                              style: TextStyle(color: _ink, fontSize: 12.5))),
                         ),
                       ),
                     ),
@@ -230,6 +230,9 @@ class _ArenaScreenState extends State<ArenaScreen>
             // Equal fixed height, label on one line: the underline sits at
             // the row bottom for all three tabs, even at 360 dp.
             height: 44,
+            // A real gap: scaleDown shrank the labels until they ran
+            // together as "WEEKLYOVERALLBY CHARACTER".
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             alignment: Alignment.center,
             decoration: BoxDecoration(
                 border: Border(
@@ -238,7 +241,7 @@ class _ArenaScreenState extends State<ArenaScreen>
                         width: on ? 2.5 : 1))),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(label,
+              child: _clamp(Text(label,
                   maxLines: 1,
                   softWrap: false,
                   textAlign: TextAlign.center,
@@ -246,7 +249,7 @@ class _ArenaScreenState extends State<ArenaScreen>
                       fontFamily: 'Cinzel',
                       fontSize: 15,
                       color: on ? _ink : const Color(0xFF8C7660),
-                      fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
+                      fontWeight: on ? FontWeight.w700 : FontWeight.w400))),
             ),
           ),
         ),
@@ -302,6 +305,18 @@ class _ArenaScreenState extends State<ArenaScreen>
         : l10n.arenaBondValue(p.bond);
   }
 
+  /// Display and control type clamps at 1.3: wordmark, tab strip, chips and
+  /// the bar label stop growing there. Content text keeps scaling to 2.0.
+  Widget _clamp(Widget child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(
+                MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.3))),
+        child: child,
+      );
+
+  // No flag glyph anywhere in the Arena: Android ships no country flags
+  // (Noto Color Emoji has none), so a regional-indicator pair paints as two
+  // letter boxes on every Android phone, not only in a test render.
   Widget _header(double pad) {
     final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -316,20 +331,20 @@ class _ArenaScreenState extends State<ArenaScreen>
                       crossAxisAlignment: WrapCrossAlignment.end,
                       spacing: 8,
                       children: [
-                      Text(l10n.arenaTitle,
+                      _clamp(Text(l10n.arenaTitle,
                           style: TextStyle(
                               fontFamily: 'Cinzel',
                               fontSize: 34,
                               color: _ink,
-                              fontWeight: FontWeight.w700)),
+                              fontWeight: FontWeight.w700))),
                       Container(
                         margin: const EdgeInsets.only(bottom: 6),
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                             color: _cw(AppTheme.crimson, AppTheme.accentBlueDark),
                             borderRadius: BorderRadius.circular(4)),
-                        child: Text(zt('竞技', 'Compete'),
-                            style: TextStyle(color: Colors.white, fontSize: 11)),
+                        child: _clamp(Text(zt('竞技', 'Compete'),
+                            style: TextStyle(color: Colors.white, fontSize: 11))),
                       ),
                     ]),
                   ),
@@ -554,7 +569,7 @@ class _ArenaScreenState extends State<ArenaScreen>
               style: const TextStyle(
                   color: _gold, fontSize: 12.5, fontWeight: FontWeight.w800)),
           Text(_m2(p), style: const TextStyle(color: _dim, fontSize: 11)),
-          Text('${p.flag} ${p.countryName}',
+          Text(p.countryName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: _ink, fontSize: 11)),
@@ -581,7 +596,7 @@ class _ArenaScreenState extends State<ArenaScreen>
                 Text(p.name,
                     style: const TextStyle(
                         color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
-                Text('${p.flag} ${p.countryName}',
+                Text(p.countryName,
                     style: const TextStyle(color: _dim, fontSize: 11)),
               ]),
             ),
@@ -639,7 +654,7 @@ class _ArenaScreenState extends State<ArenaScreen>
                         color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
                 // The country line is one item: it may take two lines at large
                 // text, it may not become one letter per line.
-                Text('${me.flag} ${me.countryName}',
+                Text(me.countryName,
                     style: const TextStyle(color: _dim, fontSize: 11)),
               ]);
           final statsCol = Column(
@@ -710,7 +725,7 @@ class _ArenaScreenState extends State<ArenaScreen>
                   fontFamily: 'Cinzel', fontSize: 24, color: _ink, fontWeight: FontWeight.w700)),
           Text(p.title, style: TextStyle(color: AppTheme.bronzeDim)),
           const SizedBox(height: 10),
-          Text('${p.flag} ${p.countryName}', style: const TextStyle(color: _ink)),
+          Text(p.countryName, style: const TextStyle(color: _ink)),
           const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             _stat(l10n.arenaStatRank, '$rank'),
