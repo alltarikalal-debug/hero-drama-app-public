@@ -320,7 +320,13 @@ void main() {
       ));
       expect(find.text('Married to the CEO'), findsOneWidget);
       expect(find.text('The Reveal · Episode 3'), findsOneWidget);
-      expect(find.text('42'), findsOneWidget);
+      // Assert the label the card actually renders, not a copy of it. The card
+      // renders l10n.shortsLikeCount(likeCount) ("42 likes"), and this test
+      // kept asserting a bare '42' after that change, which is why round 4
+      // reported ShortFeedCard as broken. Asking the localizations for the
+      // string means the next copy change cannot break the test again.
+      final en = lookupAppLocalizations(const Locale('en'));
+      expect(find.text(en.shortsLikeCount(42)), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('short-like')));
       await tester.tap(find.byKey(const ValueKey('short-mute')));
       await tester.tap(find.byKey(const ValueKey('short-watch-full')));
