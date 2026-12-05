@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
@@ -112,7 +114,11 @@ class _BonusCoinsButtonState extends State<_BonusCoinsButton> {
           duration: const Duration(milliseconds: 120),
           child: Container(
             width: double.infinity,
-            padding: EdgeInsets.symmetric(vertical: 1.4.h),
+            // A 48dp floor with fixed padding: the height used to follow the
+            // viewport (34.9dp at 320, 44.4dp at 412), under the touch minimum
+            // on the small phone and on the control that earns coins.
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(vertical: 12),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [Color(0xFFFFD54F), Color(0xFFFFB300)],
@@ -191,7 +197,9 @@ class _DayTile extends StatelessWidget {
             '+${day.coins}',
             style: TextStyle(
               color: highlight ? Colors.black87 : textColor,
-              fontSize: 8.5.sp,
+              // 8.5.sp is 9.07 at 320: the amounts are the reason the row
+              // exists, so they hold a 10.5 floor.
+              fontSize: math.max(10.5, 8.5.sp),
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -202,7 +210,8 @@ class _DayTile extends StatelessWidget {
               color: highlight
                   ? Colors.black.withValues(alpha: 0.6)
                   : textColor.withValues(alpha: 0.5),
-              fontSize: 7.sp,
+              // 7.sp is 7.47 at 320, the smallest type in the app.
+              fontSize: math.max(10.0, 7.sp),
             ),
           ),
           if (day.claimed && !highlight)
