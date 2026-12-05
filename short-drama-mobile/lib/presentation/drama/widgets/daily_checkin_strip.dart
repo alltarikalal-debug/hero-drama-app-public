@@ -51,12 +51,33 @@ class DailyCheckinStrip extends StatelessWidget {
             ),
           ),
           SizedBox(height: 1.5.h),
-          Row(
-            children: [
-              for (final d in days)
-                Expanded(child: _DayTile(day: d, textColor: textColor)),
-            ],
-          ),
+          // The calendar keeps seven across while a tile can hold its widest
+          // amount. At large text it wraps to as many per row as fit instead
+          // of clipping the amount's leading digit, which is what the row did
+          // at 200%.
+          LayoutBuilder(builder: (context, c) {
+            const gap = 6.0;
+            final need = 3.4 * MediaQuery.textScalerOf(context).scale(10.5);
+            final cols = ((c.maxWidth + gap) / (need + gap)).floor().clamp(3, 7);
+            if (cols >= 7) {
+              return Row(
+                children: [
+                  for (final d in days)
+                    Expanded(child: _DayTile(day: d, textColor: textColor)),
+                ],
+              );
+            }
+            final w = (c.maxWidth - gap * (cols - 1)) / cols;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final d in days)
+                  SizedBox(
+                      width: w, child: _DayTile(day: d, textColor: textColor)),
+              ],
+            );
+          }),
           SizedBox(height: 1.8.h),
           _BonusCoinsButton(coins: bonusCoins, onPressed: onBonus),
         ],
