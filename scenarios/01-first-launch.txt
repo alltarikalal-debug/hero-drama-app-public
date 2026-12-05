@@ -1,0 +1,44 @@
+# Acceptance scenario 1 - a fresh install, first launch.
+# Items: 1 (consent chain before Home), 10 (session exists before Home), 12 (unused permissions).
+# Run against a build with no app data. Every expect is an acceptance criterion,
+# not a description of current behaviour.
+
+note fresh install: no data, no session, no consent record
+clear
+kill
+launch
+settle Get Started 90
+surface
+
+# Item 1. The onboarding entry must be the first screen, and the Remote Config
+# kill-switch path that dropped a first-time user straight onto Home must be gone.
+expect Get Started
+expect_absent Playlist
+shot 01-getting-started
+
+tap Get Started
+settle Accept All and Continue 45
+
+# Item 1. The privacy consent screen must actually be shown before the app shell.
+expect Accept All and Continue
+expect Refuse
+shot 02-privacy-consent
+
+tap Accept All and Continue
+settle Home|Playlist|Search 90
+expect Home|Playlist|Search
+shot 03-home
+
+# Item 1. The consent record must be written, with its version and timestamp.
+prefs_has privacy_accepted
+prefs_has consent_version
+prefs_has consent_timestamp
+
+# Item 10. Home must not mount without a session.
+prefs_has api_refresh_token
+
+# Item 12. Permissions nothing in the app uses must be gone from the manifest.
+perm_absent READ_MEDIA_AUDIO
+perm_absent RECEIVE_BOOT_COMPLETED
+perm_absent com.sec.android.provider.badge
+perm_absent com.htc.launcher.permission

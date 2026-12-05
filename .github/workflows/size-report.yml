@@ -1,0 +1,115 @@
+name: Size report
+# Measures only: builds the release artifacts and prints their byte sizes and a
+# breakdown into the step summary. It uploads nothing, so it cannot deliver a
+# build; the APK gate stays closed.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  size:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Deps
+        working-directory: short-drama-mobile
+        run: flutter pub get
+
+      - name: Universal APK, current default ABI set (arm64 only)
+        working-directory: short-drama-mobile
+        env: { HD_ABIS: arm64-v8a }
+        run: |
+          set -euo pipefail
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk-arm64.apk
+          stat -c '%s %n' /tmp/apk-arm64.apk
+
+      - name: Universal APK, all three ABIs
+        working-directory: short-drama-mobile
+        env: { HD_ABIS: 'arm64-v8a,armeabi-v7a,x86_64' }
+        run: |
+          set -euo pipefail
+          flutter build apk --release --target-platform android-arm,android-arm64,android-x64
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk-universal.apk
+          stat -c '%s %n' /tmp/apk-universal.apk
+
+      - name: Split APKs per ABI
+        working-directory: short-drama-mobile
+        env: { HD_ABIS: 'arm64-v8a,armeabi-v7a,x86_64', HD_SPLIT: '1' }
+        run: |
+          set -euo pipefail
+          flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64,android-x64
+          ls -l build/app/outputs/flutter-apk/*.apk
+          mkdir -p /tmp/splits && cp build/app/outputs/flutter-apk/*.apk /tmp/splits/ || true
+          ls -l /tmp/splits
+
+      - name: Release AAB
+        working-directory: short-drama-mobile
+        env: { HD_ABIS: 'arm64-v8a,armeabi-v7a,x86_64' }
+        run: |
+          set -euo pipefail
+          flutter build appbundle --release --target-platform android-arm,android-arm64,android-x64
+          ls -l build/app/outputs/bundle/release/
+          cp build/app/outputs/bundle/release/app-release.aab /tmp/app-release.aab
+          stat -c '%s %n' /tmp/app-release.aab
+
+      - name: Per-library breakdown (analyze-size)
+        working-directory: short-drama-mobile
+        env: { HD_ABIS: arm64-v8a }
+        run: |
+          set -euo pipefail
+          flutter build apk --release --analyze-size --target-platform android-arm64 || true
+          find . -name "*-size.json" -o -name "*size*.json" | head
+          cp "$HOME/.flutter-devtools/"*size*.json /tmp/ 2>/dev/null || true
+          ls -l /tmp/*.json || true
+
+      - name: bundletool splits and totals
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          java -jar /tmp/bundletool.jar build-apks --bundle=/tmp/app-release.aab --output=/tmp/app.apks --mode=default --overwrite
+          echo "== per-split sizes =="
+          mkdir -p /tmp/apksplit
+          unzip -o -q /tmp/app.apks -d /tmp/apksplit || true
+          find /tmp/apksplit -type f -name "*.apk" -printf '%s %f\n' | sort -k2
+          echo "== bundletool totals =="
+          java -jar /tmp/bundletool.jar get-size total --apks=/tmp/app.apks --dimensions=ABI,SCREEN_DENSITY
+
+      - name: Summarize
+        run: |
+          set -euo pipefail
+          {
+            echo "## Sizes (bytes)"
+            echo ""
+            echo "| artifact | bytes | MB |"
+            echo "|---|---|---|"
+            for f in /tmp/apk-arm64.apk /tmp/apk-universal.apk /tmp/app-release.aab; do
+              [ -f "$f" ] && echo "| $(basename "$f") | $(stat -c %s "$f") | $(awk -v b=$(stat -c %s "$f") 'BEGIN{printf "%.1f", b/1048576}') |"
+            done
+            for f in /tmp/splits/*.apk; do
+              [ -f "$f" ] && echo "| $(basename "$f") | $(stat -c %s "$f") | $(awk -v b=$(stat -c %s "$f") 'BEGIN{printf "%.1f", b/1048576}') |"
+            done
+            echo ""
+            echo "## What is inside the universal APK, by top-level path"
+            echo ""
+            echo '```'
+            unzip -l /tmp/apk-universal.apk | awk 'NR>3 && $1 ~ /^[0-9]+$/ {n=$4; sub(/\/.*/,"",n); s[n]+=$1; t+=$1} END {for (k in s) printf "%12d  %s\n", s[k], k; printf "%12d  TOTAL\n", t}' | sort -rn
+            echo '```'
+            echo ""
+            echo "## Per-library breakdown (analyze-size)"
+            echo ""
+            echo '```'
+            for j in /tmp/*size*.json; do [ -f "$j" ] && python3 scripts/size_report.py "$j" 30; done
+            echo '```'
+            echo ""
+            echo "## Bundletool split listing"
+            echo ""
+            echo '```'
+            find /tmp/apksplit -type f -name "*.apk" -printf '%s %f\n' 2>/dev/null | sort -k2 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
