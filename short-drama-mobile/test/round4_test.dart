@@ -304,20 +304,35 @@ void main() {
         title: 'The Reveal',
         likeCount: 42,
       );
-      await tester.pumpWidget(MaterialApp(
-        home: Scaffold(
-          backgroundColor: Colors.black,
-          body: ShortFeedCard(
-            item: item,
-            liked: false,
-            likeCount: 42,
-            muted: false,
-            onLike: () => likes++,
-            onToggleMute: () => mutes++,
-            onWatchFull: () => fulls++,
+      // The card sizes itself with .sp and .w, which read Sizer's screen
+      // width. Without a Sizer above it those extensions throw
+      // LateInitializationError on 'width' before anything is laid out, so the
+      // widget never built and every assertion below ran against an empty tree.
+      await tester.pumpWidget(Sizer(
+        builder: (context, orientation, screenType) => MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            backgroundColor: Colors.black,
+            body: ShortFeedCard(
+              item: item,
+              liked: false,
+              likeCount: 42,
+              muted: false,
+              onLike: () => likes++,
+              onToggleMute: () => mutes++,
+              onWatchFull: () => fulls++,
+            ),
           ),
         ),
       ));
+      // Proof the widget actually built: without this, a setup failure that
+      // produced an empty tree would make every assertion below vacuous.
+      expect(find.byType(ShortFeedCard), findsOneWidget);
       expect(find.text('Married to the CEO'), findsOneWidget);
       expect(find.text('The Reveal · Episode 3'), findsOneWidget);
       // Assert the label the card actually renders, not a copy of it. The card
