@@ -109,7 +109,7 @@ class MainTabBar extends StatelessWidget {
                         ),
                         SizedBox(height: 0.4.h),
                         Text(
-                          labels[index].toUpperCase(),
+                          labels[index],
                           // Six tabs on a 360 dp phone leave each label about
                           // 60 px; DISCOVER, REWARDS, MY LIST and PROFILE are
                           // wider than that and used to wrap to two lines,
@@ -124,7 +124,12 @@ class MainTabBar extends StatelessWidget {
                             // 7.sp is 7.5 px there, unreadable at arm's
                             // length; the floor keeps the label legible and
                             // the ellipsis above keeps it to one line.
-                            fontSize: (7.sp).clamp(10.0, 12.0),
+                            // 12 at 320, not 10: six tabs leave about 53 dp
+                            // each and "Discover" fits that at 12 with room
+                            // to spare. Mixed case, not uppercase - uppercase
+                            // costs width and reads worse at this size, which
+                            // is what the audit measured as unreadable.
+                            fontSize: (7.sp).clamp(12.0, 13.0),
                             fontWeight:
                                 selected ? FontWeight.w700 : FontWeight.w500,
                             letterSpacing: 0.1,

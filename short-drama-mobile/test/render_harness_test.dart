@@ -633,7 +633,7 @@ void main() {
     });
   }
 
-  for (final w in const [320.0, 800.0]) {
+  for (final w in const [320.0, 412.0, 800.0]) {
     final px = w.toInt();
 
     testWidgets('tab bar $px', (t) async {
