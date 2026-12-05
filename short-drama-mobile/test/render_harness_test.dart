@@ -104,16 +104,16 @@ Widget _app(Widget child, {required Alignment align, Widget? background}) {
 /// environment does not have: without this the zh frames draw every Chinese
 /// character as a box. The family registered in support/render_fonts.dart is
 /// named here as the fallback, the same way a phone supplies one.
-/// NOTE (2026-12-05): the committed baselines for snake, match3, level and
-/// trial were re-baselined before anyone established whether the previous
-/// ones held a regression, so their earlier history is gone. They are also
-/// not trustworthy yet: in this environment body-weight text paints as notdef
-/// boxes (see match3's "Goal", "0/60", "Best 0", "Today 0 / 120" and the
-/// instruction lines) while the same baseline has real letters, and a fresh
-/// render of the commit that produced that baseline reproduces the boxes, not
-/// the letters. Two consecutive captures are byte-identical, so the capture
-/// itself is deterministic - what changed is glyph resolution. Do not read
-/// those four screens' baselines as evidence that anything is clean.
+/// NOTE (2026-12-05): the baselines for snake, match3, level and trial were
+/// re-baselined in 07f1565 before the cause was known, and that was the right
+/// call even though the history is not recoverable: the old baselines for
+/// those screens were themselves painted in notdef boxes. 24d5476 had put the
+/// CJK stand-in face first inside the Inter family, where it claimed
+/// regular-weight Latin, so every body-weight string boxed while w600/w700
+/// stayed legible; snake's own baseline was a wall of boxes. Taking the face
+/// out of Inter (it now loads under its own family, which the app's fallback
+/// list already names first) is what makes these screens readable. Do not
+/// restore the older images: they show the bug, not the app.
 ThemeData _theme() {
   final t = AppTheme.darkTheme;
   // The app leaves its body text to the platform's default face, and a test
