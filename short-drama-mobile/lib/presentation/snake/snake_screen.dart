@@ -421,66 +421,88 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
   /// hidden behind it. This is a compact strip pinned to the bottom edge over a
   /// light scrim: the top of the board, the outer ring and the snake itself stay
   /// visible, and the legend still reads.
+  /// The ready state: one line above the board and a help button beside it.
+  ///
+  /// The start panel used to sit over the playfield, first as a tall opaque
+  /// block and then as a card across the middle of the grid. Both hid the thing
+  /// the player is meant to look at, and at 200% the card clipped its own
+  /// contents off the bottom of the screen (register items 26 and 29). The
+  /// board is now unobstructed from the first frame; the instruction is one
+  /// line, and the legend lives behind the help button where a player who wants
+  /// it can find it and everyone else is not reading it over the board.
   Widget _readyOverlay() {
-    final l10n = AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'));
-    return Positioned.fill(
+    final l10n = AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
       child: Container(
-        color: Colors.black.withValues(alpha: 0.26),
-        child: LayoutBuilder(
-          builder: (context, box) => Align(
-          alignment: Alignment.bottomCenter,
-          child: ConstrainedBox(
-            // Never taller than two thirds of the board, and scrolls inside
-            // itself if the legend needs more: the strip must not push the
-            // board out of its own frame on a short phone.
-            constraints: BoxConstraints(maxHeight: box.maxHeight * 0.66),
-            child: Container(
-            margin: const EdgeInsets.all(8),
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-            decoration: BoxDecoration(
-              color: const Color(0xE80B0205),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: kSnakeGoldDeep.withValues(alpha: 0.55)),
-            ),
-            child: SingleChildScrollView(
-              // Start, not center: a bulleted legend has to share one left
-              // edge, or every line starts somewhere else and the list reads
-              // as text dropped on the board (audit item 28). The title keeps
-              // its own centre by filling the width and centring inside it.
-              child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-              SizedBox(
-                width: double.infinity,
-                child: Text(zt('滑动或用摇杆开始', 'Swipe or use the joystick to start'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
-              ),
-              const SizedBox(height: 5),
-              _legendRow(kSnakePowerColor, zt('金灯笼: 超级龙 10秒, 分数x2, 撞碎石柱', 'Gold: giant dragon 10s, x2 points, smash pillars')),
-              _legendRow(kSnakeSlowColor, zt('冰灯笼: 减速', 'Ice: slows the dragon')),
-              _legendRow(kSnakeTrapColor, zt('紫灯笼: 陷阱, 更快且方向反转', 'Purple: trap, faster and reversed')),
-              const SizedBox(height: 5),
-              // Indented by the bullet + gap so it shares the legend's text
-              // edge instead of hanging 15dp to the left of it.
-              Padding(
-                padding: const EdgeInsets.only(left: 15),
-                child: Text(
-                    l10n.snakeCoinRateLine(HeroConfig.gamePointsPerCoin,
-                        HeroConfig.gameDailyCapCoins),
-                    style:
-                        const TextStyle(color: Colors.white60, fontSize: 11.5)),
-              ),
-              ]),
-            ),
-            ),
-          ),
-          ),
+        padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+        decoration: BoxDecoration(
+          color: const Color(0x990B0205),
+          borderRadius: BorderRadius.circular(12),
         ),
+        child: Row(children: [
+          Expanded(
+            child: Text(
+              zt('滑动或用摇杆开始', 'Swipe or use the joystick to start'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700),
+            ),
+          ),
+          _helpButton(l10n),
+        ]),
       ),
     );
   }
+
+  /// The rules, behind a button. Nothing here is needed to make the first move,
+  /// which is why it is not on the board.
+  Widget _helpButton(AppLocalizations l10n) => SizedBox(
+        width: 44,
+        height: 44,
+        child: IconButton(
+          padding: EdgeInsets.zero,
+          iconSize: 20,
+          tooltip: zt('玩法', 'How to play'),
+          icon: const Icon(Icons.help_outline, color: Colors.white70),
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (context) => AlertDialog(
+              backgroundColor: const Color(0xF20B0205),
+              title: Text(zt('玩法', 'How to play'),
+                  style: const TextStyle(color: Colors.white, fontSize: 16)),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _legendRow(kSnakePowerColor,
+                      zt('金灯笼: 超级龙 10秒, 分数x2, 撞碎石柱', 'Gold: giant dragon 10s, x2 points, smash pillars')),
+                  _legendRow(kSnakeSlowColor, zt('冰灯笼: 减速', 'Ice: slows the dragon')),
+                  _legendRow(kSnakeTrapColor,
+                      zt('紫灯笼: 陷阱, 更快且方向反转', 'Purple: trap, faster and reversed')),
+                  const SizedBox(height: 6),
+                  Text(
+                      l10n.snakeCoinRateLine(HeroConfig.gamePointsPerCoin,
+                          HeroConfig.gameDailyCapCoins),
+                      style:
+                          const TextStyle(color: Colors.white60, fontSize: 11.5)),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(zt('知道了', 'Got it')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 
   Widget _overlay(String en, String zh, {bool legend = false}) => Positioned.fill(
         child: Container(
