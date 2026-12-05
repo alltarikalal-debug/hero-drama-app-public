@@ -45,6 +45,39 @@ class _CaptionSheetState extends State<CaptionSheet> {
   late String _size = widget.selectedSize;
   late String _bg = widget.selectedBg;
 
+
+  /// One chip. Everything in this panel scales with the screen, and the chips
+  /// were the one thing that did not: 74 dp wide at 320 and 74 at 800, in a
+  /// sheet whose labels went from 9 dp to 22. They follow the labels now, and
+  /// the selected state is a real fill rather than a hue shift at the same
+  /// lightness, so the check mark is confirmation rather than the only signal.
+  Widget _chip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return ChoiceChip(
+      // The style goes on the Text, not on labelStyle: the app's chip theme
+      // sets labelLarge at a fixed 12 and that is what the label rendered at,
+      // whatever the widget asked for.
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11.sp,
+          fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+          color: selected ? Colors.white : Colors.white70,
+        ),
+      ),
+      selected: selected,
+      onSelected: (_) => onTap(),
+      selectedColor: AppTheme.accentBlue.withValues(alpha: 0.92),
+      backgroundColor: Colors.white.withValues(alpha: 0.06),
+      side: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+      checkmarkColor: Colors.white,
+      padding: EdgeInsets.symmetric(horizontal: 2.2.w, vertical: 0.5.h),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n =
@@ -103,18 +136,18 @@ class _CaptionSheetState extends State<CaptionSheet> {
                 runSpacing: 1.h,
                 children: [
                   for (final size in const ['small', 'medium', 'large'])
-                    ChoiceChip(
-                        label: Text(size == 'small'
-                            ? l10n.topUpTierSmall
-                            : size == 'medium'
-                                ? l10n.topUpTierMedium
-                                : l10n.topUpTierLarge),
-                        selected: _size == size,
-                        onSelected: (_) {
-                          setState(() => _size = size);
-                          widget.onSize(size);
-                        },
-                      ),
+                    _chip(
+                      label: size == 'small'
+                          ? l10n.topUpTierSmall
+                          : size == 'medium'
+                              ? l10n.topUpTierMedium
+                              : l10n.topUpTierLarge,
+                      selected: _size == size,
+                      onTap: () {
+                        setState(() => _size = size);
+                        widget.onSize(size);
+                      },
+                    ),
                 ],
               ),
               SizedBox(height: 1.h),
@@ -129,18 +162,18 @@ class _CaptionSheetState extends State<CaptionSheet> {
                 runSpacing: 1.h,
                 children: [
                   for (final bg in const ['none', 'light', 'dark'])
-                    ChoiceChip(
-                        label: Text(bg == 'none'
-                            ? l10n.captionBgNone
-                            : bg == 'light'
-                                ? l10n.captionBgLight
-                                : l10n.captionBgDark),
-                        selected: _bg == bg,
-                        onSelected: (_) {
-                          setState(() => _bg = bg);
-                          widget.onBg(bg);
-                        },
-                      ),
+                    _chip(
+                      label: bg == 'none'
+                          ? l10n.captionBgNone
+                          : bg == 'light'
+                              ? l10n.captionBgLight
+                              : l10n.captionBgDark,
+                      selected: _bg == bg,
+                      onTap: () {
+                        setState(() => _bg = bg);
+                        widget.onBg(bg);
+                      },
+                    ),
                 ],
               ),
               SizedBox(height: 1.h),

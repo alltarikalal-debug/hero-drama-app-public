@@ -710,7 +710,11 @@ void main() {
   // the owner asked about, not just the pill it produces.
   for (final w in const [320.0, 800.0])
     testWidgets('caption sheet ${w.toInt()}', (t) async {
-      t.view.physicalSize = Size(w, w >= 800 ? 900 : 640);
+      // 800 is a tablet: 800x1280, not 800x900. Sizer scales by the smaller
+      // of width and height against its design size, so a short viewport made
+      // every .sp unit in the panel shrink and read as controls that do not
+      // scale.
+      t.view.physicalSize = Size(w, w >= 800 ? 1280 : 640);
       t.view.devicePixelRatio = 1.0;
       addTearDown(t.view.resetPhysicalSize);
       addTearDown(t.view.resetDevicePixelRatio);
@@ -745,12 +749,26 @@ void main() {
         ),
       ));
       await t.pump(const Duration(milliseconds: 200));
+      // ignore: avoid_print
+      print('SCALE ${w.toInt()} 11sp=${(11.sp).toStringAsFixed(2)} '
+          '13sp=${(13.sp).toStringAsFixed(2)} 2w=${(2.2.w).toStringAsFixed(2)}');
       for (final e in t.allRenderObjects.whereType<RenderParagraph>()) {
         final txt = e.text.toPlainText();
         if (txt.isEmpty) continue;
         // ignore: avoid_print
         print('SHEET ${w.toInt()} "$txt" w=${e.size.width.toStringAsFixed(1)} '
-            'h=${e.size.height.toStringAsFixed(1)}');
+            'h=${e.size.height.toStringAsFixed(1)} '
+            'fs=${e.text.style?.fontSize?.toStringAsFixed(2)}');
+      }
+      for (final e in find.byType(ChoiceChip).evaluate()) {
+        final rb = e.renderObject! as RenderBox;
+        final chip = e.widget as ChoiceChip;
+        final lbl = (chip.label as Text).data;
+        // ignore: avoid_print
+        print('CHIP ${w.toInt()} $lbl '
+            'w=${rb.size.width.toStringAsFixed(1)} '
+            'h=${rb.size.height.toStringAsFixed(1)} '
+            'sel=${chip.selected}');
       }
       await _shot(t, 'caption_sheet_${w.toInt()}');
     });
