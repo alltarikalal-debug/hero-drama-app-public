@@ -225,7 +225,6 @@ class _AppLockScreenState extends State<AppLockScreen> {
                   style: const TextStyle(
                       color: Color(0xFFFF6B81), fontSize: 12.5)),
         ),
-        const Spacer(),
         _pad(),
         const SizedBox(height: 8),
         Row(
@@ -246,7 +245,11 @@ class _AppLockScreenState extends State<AppLockScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        // One spacer above the group and one below it. The spacer that used to
+        // sit between the dots and the keypad is what kept the pad and these
+        // buttons out of the group: equal flex moved the top block up and left
+        // the keypad pinned at the bottom.
+        const Spacer(),
       ],
     );
   }
