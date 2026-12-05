@@ -72,7 +72,11 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
     return AlertDialog(
       icon: const Icon(Icons.warning_amber_rounded, color: Color(0xFFE53935)),
       title: Text(l10n.deleteAccountDialogTitle),
-      content: Column(
+      // The body scrolls: at large text the warning, the type-to-confirm field
+      // and the optional password field do not fit the dialog's height, and a
+      // plain Column overflows instead of letting the user reach them.
+      content: SingleChildScrollView(
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -102,6 +106,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
             ),
           ],
         ],
+      ),
       ),
       actions: [
         TextButton(
