@@ -29,20 +29,28 @@ const List<Shadow> _overlayShadow = [
 
 /// The scrim that keeps the Shorts overlay legible over any poster.
 ///
-/// Two stops were not enough: the episode line sits about 80% down the frame,
-/// where a transparent-to-black54 ramp is only about 0.3 opaque, so on a
-/// bright poster the line measured 3.0:1 against the 4.5:1 AA needs (audit
-/// 15b). The third stop takes the bottom of the frame to 0.88 black, which
-/// puts the episode line at about 0.63 opaque - 5.8:1 even over a white
-/// poster - and the button at about 14:1. The upper half of the poster is
-/// untouched. `test/shorts_contrast_test.dart` measures this from pixels.
+/// The hard case is a mid-grey poster, not a white one: the brightest bundled
+/// poster (p0007) has a bottom third at luminance 0.48, and mid-grey is where
+/// white text loses contrast fastest. A transparent-to-black54 ramp put the
+/// episode line at 0.32 opacity there and it measured 3.0:1 against the 4.5:1
+/// AA needs (audit 15b); the first repair reached 4.13:1 at 320, still short.
+///
+/// This ramp reaches 0.80 black at the episode line and 0.94 at the bottom,
+/// and starts climbing earlier, because the band immediately above the line -
+/// the series title - measured worse than the line itself. The upper half of
+/// the poster stays clear, so the artwork is only dimmed where text sits.
 const Widget shortsOverlayScrim = DecoratedBox(
   decoration: BoxDecoration(
     gradient: LinearGradient(
       begin: Alignment.center,
       end: Alignment.bottomCenter,
-      stops: [0.0, 0.45, 1.0],
-      colors: [Colors.transparent, Colors.black54, Color(0xE0000000)],
+      stops: [0.0, 0.35, 0.62, 1.0],
+      colors: [
+        Colors.transparent,
+        Color(0x59000000),
+        Color(0xCC000000),
+        Color(0xF0000000),
+      ],
     ),
   ),
 );

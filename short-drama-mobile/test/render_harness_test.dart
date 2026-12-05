@@ -365,6 +365,39 @@ void main() {
       await _shot(t, 'shorts_$px');
     });
 
+    // Audit 15b, the poster that actually matters: p0007 is the brightest in
+    // the bundled catalogue, and mid-grey is the worst case for white text.
+    if (w != 800)
+      testWidgets('shorts scrim p0007 $px', (t) async {
+        await _size(t, w);
+        await t.pumpWidget(ProviderScope(
+          child: Sizer(
+            builder: (_, __, ___) => MaterialApp(
+              theme: _theme(),
+              home: Scaffold(
+                body: Stack(fit: StackFit.expand, children: [
+                  Image.asset('assets/posters/p0007.jpg', fit: BoxFit.cover),
+                  shortsOverlayScrim,
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: ShortFeedCard(
+                      item: _short,
+                      liked: false,
+                      likeCount: 0,
+                      muted: false,
+                      onLike: () {},
+                      onToggleMute: () {},
+                      onWatchFull: () {},
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ));
+        await _shot(t, 'shorts_scrim_p0007_$px');
+      });
+
     // Audit 15b: the episode line over a bright poster. The card alone (the
     // frame above) carries no scrim, because the scrim lives in the page
     // stack, so this frame is the card composited the way a phone shows it.
