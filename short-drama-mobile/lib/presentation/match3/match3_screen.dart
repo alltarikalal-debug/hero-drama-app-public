@@ -394,8 +394,6 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
         // with its pulse ring: start below it so it never covers the MOVES card.
         padding: EdgeInsets.fromLTRB(14, 6 + 40 + MediaQuery.paddingOf(context).top, 14, 8),
         child: Column(children: [
-          Text(zt('消消乐', 'Match-3'), style: const TextStyle(color: kSnakeGold, fontSize: 20, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
           Row(children: [
             Expanded(child: _chip(zt('得分', 'SCORE'), '${_e.score}', Colors.white, compact: _compactChips)),
             const SizedBox(width: 8),
@@ -519,6 +517,22 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
           ),
         ]),
       ),
+      // The title lives in the 46 dp band the music button already reserves,
+      // to its left, so the board gets the 32 dp the title row used to take
+      // (audit 28). FittedBox keeps it inside the 98 dp left of the button.
+      Positioned(
+        left: 14,
+        top: MediaQuery.paddingOf(context).top + 6,
+        width: 98,
+        height: 40,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(zt('消消乐', 'Match-3'), style: const TextStyle(color: kSnakeGold, fontSize: 20, fontWeight: FontWeight.w800)),
+          ),
+        ),
+      ),
       ]),
     );
   }
@@ -596,14 +610,24 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
   /// the row and the height, drops the coin glyph (the gold label carries it),
   /// and spends the space on a bigger label and number instead of a smaller
   /// font - all four numbers stay.
-  Widget _chip(String l, String v, Color vc, {bool coin = false, bool compact = false}) => Container(
+  /// The four stat cards hold their text at 1.3x: at 200% the labels clipped to
+  /// "SC / MO / LEV" in a card about 70 dp wide, and a card cannot say SC.
+  Widget _chip(String l, String v, Color vc, {bool coin = false, bool compact = false}) {
+    final mq = MediaQuery.of(context);
+    return MediaQuery(
+      data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3)),
+      child: _chipBody(l, v, vc, coin: coin, compact: compact),
+    );
+  }
+
+  Widget _chipBody(String l, String v, Color vc, {bool coin = false, bool compact = false}) => Container(
         padding: EdgeInsets.fromLTRB(compact ? 7 : 10, 6, compact ? 7 : 10, 6),
         decoration: BoxDecoration(color: const Color(0xFF21090D), borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.white20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(l,
               maxLines: 1,
               overflow: TextOverflow.clip,
-              style: TextStyle(color: coin ? kSnakeGold : Colors.white60, fontSize: compact ? 10.5 : 10, fontWeight: FontWeight.w700, letterSpacing: compact ? 0.2 : 0.6)),
+              style: TextStyle(color: coin ? kSnakeGold : Colors.white60, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: compact ? 0.2 : 0.6)),
           Row(children: [
             if (coin && !compact) ...[const Icon(Icons.monetization_on_rounded, color: kSnakeGold, size: 16), const SizedBox(width: 3)],
             Flexible(child: Text(v, maxLines: 1, overflow: TextOverflow.clip, style: TextStyle(color: vc, fontSize: compact ? 18 : 17, fontWeight: FontWeight.w900))),
