@@ -409,8 +409,18 @@ void main() {
 
       // Accept All completes the chain; with no session in the test env
       // the session-aware exit lands on /login.
+      //
+      // The exit is now asynchronous in the test env: AuthService binds
+      // FirebaseAuth lazily, so the probe no longer throws up front and the
+      // mock-mode offline sign-in (signInOffline) really runs. It fails here
+      // (flutter_secure_storage has no plugin in the VM, nothing is stored),
+      // and only then does the exit fall through to /login. Give that real
+      // async work time to finish before asserting.
       await tester.tap(find.text('Accept All and Continue'));
       await pumpFrames(tester);
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 500)));
+      await pumpFrames(tester, 3);
       expect(find.text('LOGIN_MARKER'), findsOneWidget);
 
       // And the decision was recorded (returning launches skip the chain).

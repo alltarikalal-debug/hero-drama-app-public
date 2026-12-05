@@ -1,7 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../../../services/api/token_store.dart';
 import '../../../services/firebase/remote_config_service.dart';
 import '../../../services/auth/auth_service.dart';
 import '../../../services/marketing/marketing_analytics_service.dart';
@@ -29,17 +28,11 @@ void navigateOnboardingExit(
 }) {
   var hasSession = false;
   try {
+    // AuthService binds FirebaseAuth lazily, so this read only touches
+    // TokenStore and works before (or without) Firebase initialisation.
     hasSession = AuthService.instance.hasStoredSession;
   } catch (_) {
-    // AuthService construction touches FirebaseAuth.instance; if Firebase
-    // is not ready, fall back to the raw TokenStore check (which is exactly
-    // what hasStoredSession reads).
-    try {
-      final refresh = TokenStore.instance.refreshToken;
-      hasSession = refresh != null && refresh.isNotEmpty;
-    } catch (_) {
-      hasSession = false;
-    }
+    hasSession = false;
   }
   if (!hasSession) {
     try {

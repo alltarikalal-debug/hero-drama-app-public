@@ -56,9 +56,14 @@ jobs:
       - name: Set server secrets
         run: |
           set -euo pipefail
-          # The app signing key and the admin token are derived from the Cloudflare
-          # token with HMAC-SHA256, so repeat deploys keep the same values instead of
-          # logging every user out. They cannot be reversed into the Cloudflare token.
+          # KNOWN DEFECT, not the design (A1). JWT_SECRET and ADMIN_TOKEN are
+          # derived here from CLOUDFLARE_API_TOKEN with HMAC-SHA256 so repeat deploys
+          # keep the same values instead of logging every user out. That ties both to
+          # the deploy credential: neither can be revoked or rotated on its own, and
+          # anyone holding the Cloudflare token can re-derive the admin credential
+          # offline. A1 must replace this with two independently stored Worker
+          # secrets, set once and kept in the secret store, never re-derived. Until
+          # then ADMIN_TOKEN is not a separately revocable credential.
           JWT_SECRET=$(printf '%s' 'hero-drama/jwt/v1' | openssl dgst -sha256 -hmac "$CLOUDFLARE_API_TOKEN" -r | awk '{print $1}')
           ADMIN_TOKEN=$(printf '%s' 'hero-drama/admin/v1' | openssl dgst -sha256 -hmac "$CLOUDFLARE_API_TOKEN" -r | awk '{print $1}')
           printf '%s' "$JWT_SECRET" | npx wrangler secret put JWT_SECRET

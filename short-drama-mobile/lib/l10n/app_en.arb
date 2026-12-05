@@ -711,10 +711,6 @@
   "@andAcknowledgeReceiptOfOur": {
     "description": "Terms acceptance text middle"
   },
-  "welcomeToAiMusicMaker": "Welcome to HERO DRAMA!",
-  "@welcomeToAiMusicMaker": {
-    "description": "Privacy consent screen welcome message"
-  },
   "customizeYourExperience": "Customize your experience",
   "@customizeYourExperience": {
     "description": "Privacy consent screen title"

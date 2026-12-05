@@ -750,11 +750,17 @@ class MockApi {
     var out = rows.toList();
     final q = '${query['q'] ?? ''}'.toLowerCase().trim();
     if (q.isNotEmpty) {
+      // Same field list as the /search route above: a query that matched a
+      // genre or a word from the synopsis must survive this pass, or the
+      // offline build answers "no results" for a series it is holding.
       out = out
           .where((s) =>
               '${s['title']}'.toLowerCase().contains(q) ||
               '${s['titleAr'] ?? ''}'.toLowerCase().contains(q) ||
-              '${s['titleEn'] ?? ''}'.toLowerCase().contains(q))
+              '${s['titleEn'] ?? ''}'.toLowerCase().contains(q) ||
+              '${s['titleZh'] ?? ''}'.toLowerCase().contains(q) ||
+              '${s['genreName'] ?? ''}'.toLowerCase().contains(q) ||
+              '${s['synopsis']}'.toLowerCase().contains(q))
           .toList();
     }
     final country = '${query['country'] ?? ''}'.toLowerCase().trim();
@@ -934,7 +940,16 @@ class MockApi {
         final paid = _credit(c, 'daily_checkin');
         _save();
         streakFeed.value = _ciStreak;
-        return ok({'coins': paid, 'balance': _balance, 'streak': _ciStreak});
+        // The other claim routes answer with "success": true; this one used to
+        // omit it, so DramaService.claimDailyCheckin read a paid check-in as
+        // "nothing paid". The refused branch below stays without the key on
+        // purpose: a second tap must not look like a payment.
+        return ok({
+          'success': true,
+          'coins': paid,
+          'balance': _balance,
+          'streak': _ciStreak
+        });
       }
       final sm =
           RegExp(r'^/series/([^/]+)/(favorite|like|follow|rate|comments)$')
