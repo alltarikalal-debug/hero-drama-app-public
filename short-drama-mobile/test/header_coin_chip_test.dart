@@ -8,12 +8,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import 'package:drama_now/presentation/account/coin_history_screen.dart';
-import 'package:drama_now/providers/app/user_provider.dart';
 import 'package:drama_now/services/api/mock_api.dart';
 import 'package:drama_now/widgets/app_header.dart';
 

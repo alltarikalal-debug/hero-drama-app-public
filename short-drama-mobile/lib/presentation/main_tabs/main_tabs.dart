@@ -589,10 +589,12 @@ class _CollapsingHeaderState extends State<_CollapsingHeader> {
                   height: height,
                   child: Opacity(
                     opacity: (1 - t).clamp(0.0, 1.0),
-                    child: _SlimSmartBar(
+                    child: SlimSmartBar(
                       title: widget.title,
                       progress: widget.progress,
                       isDark: isDark,
+                      balance:
+                          context.watch<UserProvider>().user?.coinBalance ?? 0,
                     ),
                   ),
                 ),
@@ -607,16 +609,20 @@ class _CollapsingHeaderState extends State<_CollapsingHeader> {
 
 /// The collapsed form of the smart header: frosted slim bar with the
 /// current section title and an optional watch-progress hairline.
-class _SlimSmartBar extends StatelessWidget {
-  const _SlimSmartBar({
+class SlimSmartBar extends StatelessWidget {
+  const SlimSmartBar({
     required this.title,
     required this.progress,
     required this.isDark,
+    required this.balance,
   });
 
   final String title;
   final double? progress;
   final bool isDark;
+
+  /// The profile balance, used until the live feed has a value.
+  final int balance;
 
   @override
   Widget build(BuildContext context) {
@@ -653,8 +659,7 @@ class _SlimSmartBar extends StatelessWidget {
                       HeaderCoinChip(
                         isDark: isDark,
                         badgeHeight: 26,
-                        fallbackBalance:
-                            context.read<UserProvider>().user?.coinBalance ?? 0,
+                        fallbackBalance: balance,
                         showLabel: true,
                       ),
                     ],
