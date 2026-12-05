@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../core/app_export.dart';
 import '../../../core/genre_names.dart';
+import '../../../theme/typography.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/drama/drama_providers.dart';
 
@@ -27,11 +28,16 @@ class GenreFilterChips extends ConsumerWidget {
       color: isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight,
       fontSize: 11.sp,
       fontWeight: FontWeight.w600,
+      // The label is Chinese under the zh locale and this style is built from
+      // scratch, so it has to name the CJK faces itself: a bare TextStyle here
+      // lost them and painted 全部 as two bars.
+      fontFamilyFallback: AppType.fallback,
     );
     final chipLabelSelected = TextStyle(
       color: isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight,
       fontSize: 11.sp,
       fontWeight: FontWeight.w800,
+      fontFamilyFallback: AppType.fallback,
     );
     // The row used to be a fixed SizedBox(height: 5.h) around a ListView, which
     // is 32dp on a 640-tall screen and 45.8dp at 915: shorter than the 48dp

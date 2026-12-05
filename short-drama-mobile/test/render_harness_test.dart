@@ -14,6 +14,7 @@
 //
 // Run with: flutter test test/render_harness_test.dart --update-goldens
 
+import 'package:drama_now/core/zt.dart';
 import 'package:drama_now/models/drama/genre_model.dart';
 import 'package:drama_now/models/drama/series_model.dart';
 import 'package:drama_now/models/drama/short_item.dart';
@@ -45,7 +46,7 @@ const _genres = [
   GenreModel(id: 'g1', slug: 'romance', name: 'Romance'),
   GenreModel(id: 'g2', slug: 'revenge', name: 'Revenge'),
   GenreModel(id: 'g3', slug: 'kids', name: 'Kids / Family'),
-  GenreModel(id: 'g4', slug: 'ceo', name: 'CEO'),
+  GenreModel(id: 'g4', slug: 'ceo', name: 'CEO / Billionaire'),
   GenreModel(id: 'g5', slug: 'werewolf', name: 'Werewolf'),
 ];
 
@@ -186,6 +187,11 @@ Widget _screen(Widget child) => Sizer(
     );
 
 Future<void> _size(WidgetTester t, double w) async {
+  // ZT.code is a process-wide static that the app sets from its locale. A zh
+  // test that sets it leaks into every later test in the same run, which is
+  // how a snake frame came to render Chinese legend text in an English suite.
+  // Every frame starts in English; the zh tests set it again themselves.
+  ZT.code = 'en';
   t.view.physicalSize = Size(w, w * 1.7);
   t.view.devicePixelRatio = 1.0;
   addTearDown(t.view.resetPhysicalSize);
@@ -365,6 +371,13 @@ void main() {
           locale: const Locale('zh'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          // The app sets ZT.code from the locale in its own MaterialApp
+          // builder; without the same call here zt() answers in English and a
+          // "zh" frame is not a zh frame.
+          builder: (context, child) {
+            ZT.sync(context);
+            return child!;
+          },
           home: const Scaffold(
             body: Align(
                 alignment: Alignment.topCenter, child: GenreFilterChips()),
