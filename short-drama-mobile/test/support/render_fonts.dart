@@ -16,6 +16,19 @@ import 'package:google_fonts/google_fonts.dart';
 /// Turning runtime fetching off makes google_fonts use the family name it was
 /// configured with, which is the family loaded below, and makes a missing face
 /// fail loudly instead of racing.
+/// Two things this file exists to stop, both learned the expensive way:
+///
+/// 1. A frame rendered before google_fonts resolves is not evidence about the
+///    screen. It paints one notdef box per glyph, and notdef boxes are wider
+///    than real glyphs, so the layout it shows is not the layout the user gets.
+///    On 2026-12-05 a "74px overflow" on the character chooser at 100% was
+///    entirely this: the same tree, warmed up first, has no overflow at all.
+///    Burn one throwaway render before measuring anything.
+/// 2. Android ships no country-flag glyphs (Noto Color Emoji has none), so a
+///    regional-indicator pair paints as two letter boxes on every Android
+///    phone. A flag in a test frame is therefore not a harness gap: the
+///    harness is showing what the device shows. The Arena interpolated a flag
+///    into four strings until 2026-12-05; it now shows the country name alone.
 Future<void> loadRenderFonts() async {
   GoogleFonts.config.allowRuntimeFetching = false;
   await _load('Inter', const [
