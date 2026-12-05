@@ -1,0 +1,730 @@
+import '../../core/zt.dart';
+import '../../services/festivals.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import '../../services/media/audio_service.dart';
+import 'package:flutter/services.dart';
+import 'package:sizer/sizer.dart';
+import 'package:video_player/video_player.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/app_export.dart';
+import '../../theme/typography.dart';
+import '../../bootstrap.dart';
+import '../../services/marketing/marketing_analytics_service.dart';
+import '../../services/marketing/marketing_event_names.dart'
+    show PaywallTrigger;
+import '../../services/marketing/marketing_funnel_events.dart';
+import '../../services/firebase/remote_config_service.dart';
+import '../../services/app_config_service.dart';
+import '../../services/notification_deep_link.dart';
+import '../../services/auth/auth_service.dart';
+import '../../services/consent_gate.dart';
+import '../../services/onboarding_service.dart';
+import '../onboarding/getting_started_screen.dart';
+import '../../services/paywall_frequency.dart';
+import '../../services/paywall_preload_service.dart';
+import '../../providers/app/user_provider.dart';
+import '../../services/drama/drama_service.dart';
+import '../../services/revenuecat_service.dart';
+import '../../services/admob_service.dart';
+import '../../services/system/force_update_service.dart';
+import '../../widgets/force_update_dialog.dart';
+import '../../widgets/top_toast.dart';
+import '../../l10n/app_localizations.dart';
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen>
+    with TickerProviderStateMixin {
+  late DateTime _splashStartTime;
+  late AnimationController _logoAnimationController;
+  late Animation<double> _logoScaleAnimation;
+  late Animation<double> _logoFadeAnimation;
+
+  double _initializationProgress = 0.0;
+
+  /// TEST: Minimum splash display time (seconds) - set to 0 for production
+  static const int _minSplashDisplaySeconds = 0;
+
+  // Debug: Tap counter for resetting onboarding
+  int _logoTapCount = 0;
+  DateTime? _lastTapTime;
+
+  VideoPlayerController? _intro;
+  final Completer<void> _introDone = Completer<void>();
+
+  /// R6-H1 (F11): set when the user taps to skip the intro video; the
+  /// build then falls back to the static logo splash while init finishes.
+  bool _introSkipped = false;
+
+  /// Tap-to-skip for the intro video: it must never hold the user for its
+  /// full ~9 s with no way out. Skipping ends the intro exactly like
+  /// natural completion (splash music release + [_introDone]).
+  void _skipIntro() {
+    if (!mounted || _introSkipped || _introDone.isCompleted) return;
+    _intro?.pause();
+    setState(() => _introSkipped = true);
+    _finishIntro();
+  }
+
+  void _finishIntro() {
+    // Music starts only once the intro video has finished.
+    if (!_introDone.isCompleted) AudioService.instance?.releaseSplash();
+    if (!_introDone.isCompleted) _introDone.complete();
+  }
+
+  /// Plays the Hero Drama intro video as the splash. Any failure (or a
+  /// missing codec) just falls back to the static logo splash.
+  Future<void> _startIntro() async {
+    try {
+      final c = VideoPlayerController.asset('assets/splash/hero_intro.mp4');
+      _intro = c;
+      await c.initialize();
+      if (!mounted) return;
+      c.addListener(() {
+        final v = c.value;
+        if (v.hasError ||
+            (v.isInitialized &&
+                v.duration > Duration.zero &&
+                v.position >= v.duration)) {
+          _finishIntro();
+        }
+      });
+      setState(() {});
+      await c.play();
+      Timer(const Duration(seconds: 9), _finishIntro);
+    } catch (_) {
+      _finishIntro();
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _splashStartTime = DateTime.now();
+    _startIntro();
+    _setupAnimations();
+    _initializeApp();
+  }
+
+  void _setupAnimations() {
+    // Logo animation controller
+    _logoAnimationController = AnimationController(
+      duration: const Duration(milliseconds: 1500),
+      vsync: this,
+    );
+
+    // Logo scale animation
+    _logoScaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _logoAnimationController,
+        curve: Curves.elasticOut,
+      ),
+    );
+
+    // Logo fade animation
+    _logoFadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _logoAnimationController,
+        curve: const Interval(0.0, 0.6, curve: Curves.easeIn),
+      ),
+    );
+
+    // Start logo animation
+    _logoAnimationController.forward();
+  }
+
+  Future<void> _initializeApp() async {
+    try {
+      // Hide system UI for immersive experience
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+
+      await _updateProgress(0.10);
+      // Heavy core init (Firebase, Remote Config, Auth, push) runs
+      // here — after the first frame — so the native splash was already
+      // dismissed and the user sees this custom splash with its progress bar.
+      await AppBootstrap.ensureInitialized();
+
+      await _updateProgress(0.20);
+      try {
+        await RevenueCatService.initialize();
+        debugPrint('✅ RevenueCat initialized successfully');
+      } catch (e) {
+        debugPrint('❌ RevenueCat initialization failed: $e');
+      }
+
+      // Preload paywall offerings + user pro status in parallel (non-blocking for UI)
+      if (mounted) {
+        final userProvider = Provider.of<UserProvider>(context, listen: false);
+        unawaited(PaywallPreloadService.instance.preload());
+        unawaited(userProvider.refreshUserInBackground(syncProStatus: true));
+        // Auto-claim today's daily check-in in the background (no manual claim).
+        // The RPC is a no-op if already claimed or not yet authenticated.
+        unawaited(
+          DramaService.instance.claimDailyCheckin().then((res) {
+            // A successful grant refreshes the balance; a refused claim
+            // (null) and a failed call both leave it as it is.
+            if (res.valueOrNull != null) {
+              userProvider.refreshUserInBackground();
+            }
+          }),
+        );
+      }
+
+      await _updateProgress(0.25);
+      try {
+        await ForceUpdateService.instance.initialize();
+        final updateStatus = await ForceUpdateService.instance.checkForUpdate();
+        if (updateStatus.needsUpdate && mounted) {
+          await ForceUpdateDialog.show(context, updateStatus);
+          if (updateStatus.isMandatory) return;
+        }
+      } catch (e) {
+        debugPrint('❌ Force update check failed: $e');
+      }
+
+      await _updateProgress(0.30);
+      try {
+        await AdmobService.instance.initialize();
+        debugPrint('✅ AdMob initialized successfully');
+      } catch (e) {
+        debugPrint('❌ AdMob initialization failed: $e');
+      }
+
+      await _updateProgress(0.40);
+      await OnboardingService.instance.initialize();
+
+      await _updateProgress(0.55);
+
+      await _updateProgress(0.75);
+
+      // Preload onboarding hero images on first launch
+      final isOnboardingCompleted =
+          await OnboardingService.instance.isOnboardingCompleted();
+      if (!isOnboardingCompleted && mounted) {
+        await _preloadOnboardingImages(context);
+      }
+
+      await _updateProgress(1.0);
+
+      // TEST: Ensure minimum splash display time for visibility
+      if (_minSplashDisplaySeconds > 0) {
+        final elapsed = DateTime.now().difference(_splashStartTime).inSeconds;
+        final remaining = _minSplashDisplaySeconds - elapsed;
+        if (remaining > 0) {
+          await Future.delayed(Duration(seconds: remaining));
+        }
+      }
+
+      // Let the intro video finish before leaving the splash.
+      await _introDone.future;
+      if (!mounted) return;
+
+      // Returning users may route to /pricing — warm caches during splash.
+      if (isOnboardingCompleted) {
+        await PaywallPreloadService.instance.preload();
+      }
+
+      // Navigate based on onboarding status
+      await _navigateToNextScreen();
+    } catch (e) {
+      // Handle initialization errors gracefully
+      await _handleInitializationError();
+    }
+  }
+
+  static const _onboardingImages = [
+    'assets/images/onboarding/onboarding_welcome.webp',
+    'assets/images/onboarding/onboarding_ai_covers.webp',
+  ];
+
+  Future<void> _preloadOnboardingImages(BuildContext context) async {
+    for (final asset in _onboardingImages) {
+      try {
+        await precacheImage(AssetImage(asset), context);
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _updateProgress(double progress) async {
+    if (mounted) {
+      setState(() {
+        _initializationProgress = progress;
+      });
+    }
+  }
+
+  /// Syncs the marketing SDKs' collection state with the stored consent
+  /// record. Only an explicit stored Accept enables collection: a stored
+  /// Refuse keeps it OFF, and no record at all also means OFF — nothing
+  /// on the launch path can turn collection on without a real consent
+  /// decision by the user (consent repair, C1/F11).
+  Future<void> _applyStoredConsentToCollection() async {
+    final record = await OnboardingService.instance.consentRecord();
+    await MarketingAnalyticsService.instance
+        .setCollectionEnabled(record?.analyticsEnabled ?? false);
+  }
+
+  Future<void> _navigateToNextScreen() async {
+    // Restore system UI before navigation
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+
+    if (!mounted) return;
+
+    // Round 4 — maintenance gate: /config is exempt from the backend's
+    // maintenance gate precisely so this check can run. Bootstrap loads
+    // the config fire-and-forget, so await a load here when it has not
+    // landed yet. When maintenance is on, the MaintenanceScreen takes
+    // over; its Retry restarts the flow from splash once the flag clears.
+    if (!AppConfigService.instance.isLoaded) {
+      await AppConfigService.instance.load();
+    }
+    if (!mounted) return;
+    if (AppConfigService.instance.maintenanceMode) {
+      Navigator.pushReplacementNamed(context, '/maintenance');
+      return;
+    }
+
+    // Check if onboarding is completed
+    final isOnboardingCompleted =
+        await OnboardingService.instance.isOnboardingCompleted();
+
+    // Remote kill-switch: when onboarding is disabled, the first launch goes
+    // straight to Home (no onboarding, no paywall). It's marked complete so the
+    // NEXT launch follows the normal returning-user flow (paywall → home).
+    final onboardingEnabled = RemoteConfigService.instance.showReadyToStart;
+    if (!isOnboardingCompleted && !onboardingEnabled) {
+      await OnboardingService.instance.setOnboardingCompleted();
+      // Consent repair (C1/F11): the kill-switch must not fabricate
+      // consent — this user may have NO consent record at all. Collection
+      // follows the stored record only; no record means collection OFF.
+      await _applyStoredConsentToCollection();
+      Navigator.pushReplacementNamed(context, '/home');
+      return;
+    }
+
+    if (isOnboardingCompleted) {
+      // Consent repair (C1/F11): a stored Refuse is sticky. Re-apply the
+      // STORED decision on every launch — never a hardcoded `true`,
+      // which silently re-enabled collection (and, on iOS, the ATT
+      // prompt path) for every returning user, Refusers included.
+      await _applyStoredConsentToCollection();
+    }
+
+    if (!isOnboardingCompleted) {
+      // Round 4 — consent chain gate: on FIRST launch only (no stored
+      // consent record and no session), the explicit chain runs first:
+      // GettingStarted → PrivacyConsent → (PrivacySettings) → Login (the
+      // consent screens exit through navigateOnboardingExit, which lands
+      // session-less users on '/login'). Every completion path stamps a
+      // consent record, so this can never re-fire for the same user;
+      // returning users skip it entirely via the checks below.
+      final hasConsentRecord =
+          await OnboardingService.instance.hasConsentRecord();
+      var hasSession = false;
+      try {
+        hasSession = AuthService.instance.hasStoredSession ||
+            AuthService.instance.currentUser != null;
+      } catch (_) {
+        hasSession = false;
+      }
+      if (!mounted) return;
+      if (ConsentGate.shouldShowChain(
+        onboardingCompleted: isOnboardingCompleted,
+        hasConsentRecord: hasConsentRecord,
+        hasSession: hasSession,
+      )) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const GettingStartedScreen()),
+        );
+        return;
+      }
+      // First time — onboarding only; paywall is shown on later app opens.
+      // NOTE (login gate): onboarding completion itself navigates straight
+      // to '/home' (OnboardingFlowController.completeOnboarding) without
+      // creating a session — bootstrap no longer creates a guest session
+      // on fresh installs. That first post-onboarding Home visit is
+      // therefore session-less by design for now; the login gate below
+      // applies from the NEXT launch onwards. Restructuring onboarding's
+      // completion navigation is out of scope for the auth change.
+      Navigator.pushReplacementNamed(context, '/ready-to-start');
+    } else {
+      // Login gate (returning users): a stored session must restore
+      // before any paywall/home routing. No stored session — or a dead
+      // one — goes to '/login' and stops here.
+      final restored = await AuthService.instance.restoreSession();
+      if (!mounted) return;
+      if (!restored) {
+        // Offline library mode: no server, no login wall. Create the local
+        // session and open the catalogue; the login screen stays reachable
+        // from Profile. Real builds keep the '/login' gate below.
+        if (RemoteConfigService.instance.isMockMode) {
+          var offline = false;
+          try {
+            offline = await AuthService.instance.signInOffline();
+          } catch (_) {}
+          if (!mounted) return;
+          if (offline) {
+            Navigator.pushReplacementNamed(context, '/home');
+            return;
+          }
+        }
+        Navigator.pushReplacementNamed(context, '/login');
+        return;
+      }
+
+      // Returning user — show paywall each launch until subscribed.
+      try {
+        final userProvider = Provider.of<UserProvider>(context, listen: false);
+        await userProvider.waitForBackgroundRefresh();
+        final isPro = userProvider.isPro;
+
+        if (!isPro) {
+          // Not pro - show paywall (offerings already preloaded during splash),
+          // subject to the launch frequency cap (round 2 wiring): round 1
+          // implemented the cap inside a PaywallGate widget that is mounted
+          // NOWHERE, so the real launch path never consulted it. With the
+          // server flag paywall_daily_cap ON (default), the paywall shows at
+          // most once per 24h; capped launches go straight home.
+          if (await PaywallFrequency.shouldShowLaunchPaywall()) {
+            await PaywallFrequency.markShown();
+            await MarketingFunnelEvents.trackViewPaywall(
+              trigger: PaywallTrigger.splashReturning,
+            );
+            if (!mounted) return;
+            // Fail open: a paywall that cannot load packages (server parked,
+            // offline, store not ready) must never hold the app.
+            final hasContent = await _paywallHasPackages();
+            if (!mounted) return;
+            Navigator.pushReplacementNamed(
+                context, hasContent ? '/pricing' : '/home');
+          } else {
+            Navigator.pushReplacementNamed(context, '/home');
+          }
+        } else {
+          // Pro user - go to home
+          Navigator.pushReplacementNamed(context, '/home');
+        }
+      } catch (e) {
+        // If check fails, show paywall anyway
+        debugPrint('⚠️ Error checking pro status: $e');
+        // Fail open: an error here is no reason to hold the user on a paywall.
+        if (mounted) Navigator.pushReplacementNamed(context, '/home');
+      }
+    }
+  }
+
+  /// True only when the paywall has real packages to show. Any failure, an
+  /// empty offering or a slow store answers false, and the launch continues
+  /// into the app.
+  Future<bool> _paywallHasPackages() async {
+    try {
+      await PaywallPreloadService.instance
+          .preload()
+          .timeout(const Duration(seconds: 5));
+      final o = PaywallPreloadService.instance.cachedOffering;
+      return o != null && o.availablePackages.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Debug: Handle logo tap to reset onboarding (tap 5 times within 2 seconds)
+  Future<void> _handleLogoTap() async {
+    final now = DateTime.now();
+
+    // Reset counter if more than 2 seconds have passed since last tap
+    if (_lastTapTime != null && now.difference(_lastTapTime!).inSeconds > 2) {
+      _logoTapCount = 0;
+    }
+
+    _logoTapCount++;
+    _lastTapTime = now;
+
+    if (_logoTapCount >= 5) {
+      // Reset onboarding
+      await OnboardingService.instance.reset();
+      _logoTapCount = 0;
+
+      if (mounted) {
+        showTopToastSuccess(
+            context,
+            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).splashOnboardingResetToast);
+      }
+    }
+  }
+
+  Future<void> _handleInitializationError() async {
+    if (mounted) {
+      setState(() {});
+
+      // Show error dialog after a delay
+      await Future.delayed(const Duration(seconds: 1));
+
+      if (mounted) {
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) {
+            final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+            return AlertDialog(
+              backgroundColor: AppTheme.darkTheme.colorScheme.surface,
+              title: Text(
+                l10n.splashInitErrorTitle,
+                style: AppTheme.darkTheme.textTheme.titleLarge?.copyWith(
+                  color: AppTheme.error,
+                ),
+              ),
+              content: Text(
+                l10n.splashInitErrorMessage,
+                style: AppTheme.darkTheme.textTheme.bodyMedium,
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    _initializeApp(); // Retry initialization
+                  },
+                  child: Text(
+                    l10n.retry,
+                    style: TextStyle(color: AppTheme.primary),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _logoAnimationController.dispose();
+    _intro?.dispose();
+    AudioService.instance?.releaseSplash();
+    // The splash leaving the stack is the moment its routing has settled:
+    // release any deep link that arrived during the cold start, so it
+    // pushes over the landed route instead of being destroyed by the
+    // splash's finishing pushReplacementNamed.
+    NotificationDeepLink.markSplashSettled();
+    super.dispose();
+  }
+
+  Widget _introSplash(VideoPlayerController c) {
+    return Scaffold(
+      key: const Key('splash_intro_video'),
+      backgroundColor: Colors.black,
+      // R6-H1 (F11): a tap anywhere skips the intro video.
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _skipIntro,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: c.value.size.width,
+                height: c.value.size.height,
+                child: VideoPlayer(c),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 9.h,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).splashTagline,
+                    style: AppTheme.darkTheme.textTheme.bodyMedium?.copyWith(
+                      color: Colors.white70,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  _buildLoadingSection(),
+                ],
+              ),
+            ),
+            Positioned(
+              right: 4.w,
+              bottom: 3.h,
+              child: Text(
+                zt('点按跳过', 'Tap to skip'),
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.55),
+                  fontSize: 11,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final intro = _intro;
+    if (intro != null &&
+        intro.value.isInitialized &&
+        !intro.value.hasError &&
+        !_introSkipped) {
+      return _introSplash(intro);
+    }
+    return Scaffold(
+      backgroundColor: AppTheme.backgroundDark,
+      body: SafeArea(
+        child: SizedBox(
+          width: double.infinity,
+          height: double.infinity,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Spacer(flex: 2),
+
+              // App Logo with Animation
+              AnimatedBuilder(
+                animation: _logoAnimationController,
+                builder: (context, child) {
+                  return FadeTransition(
+                    opacity: _logoFadeAnimation,
+                    child: ScaleTransition(
+                      scale: _logoScaleAnimation,
+                      child: GestureDetector(
+                        onTap: _handleLogoTap,
+                        child: _buildAppLogo(),
+                      ),
+                    ),
+                  );
+                },
+              ),
+
+              SizedBox(height: 8.h),
+
+              // App Name
+              FadeTransition(
+                opacity: _logoFadeAnimation,
+                child: Text(
+                  (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).appTitle,
+                  // The wordmark is Cinzel (see AppType): the one place the
+                  // brand face is used on a splash.
+                  style: AppType.display(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textPrimary,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ),
+
+              SizedBox(height: 2.h),
+
+              // Tagline
+              FadeTransition(
+                opacity: _logoFadeAnimation,
+                child: Text(
+                  (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).splashTagline,
+                  style: AppTheme.darkTheme.textTheme.bodyMedium?.copyWith(
+                    color: AppTheme.textSecondary,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+
+              const Spacer(flex: 2),
+
+              // Loading Section
+              _buildLoadingSection(),
+
+              SizedBox(height: 8.h),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAppLogo() {
+    return Image.asset(
+      'assets/images/hero_logo.png',
+      width: 25.w,
+      height: 25.w,
+      fit: BoxFit.contain,
+    );
+  }
+
+  Widget _buildLoadingSection() {
+    return Column(
+      children: [
+        // Progress Bar with inset/depth background
+        Container(
+          width: 60.w,
+          height: 0.6.h,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.12),
+              width: 0.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.3),
+                blurRadius: 4,
+                offset: const Offset(0, 1),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: _initializationProgress,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+          ),
+        ),
+        SizedBox(height: 10),
+        if (festivalFor(DateTime.now()) != null)
+          Padding(
+            padding: EdgeInsets.only(bottom: 4),
+            child: Text(festivalFor(DateTime.now())!.greeting,
+                key: Key('splash_festival'),
+                style: TextStyle(color: Color(0xFFE8C65A), fontSize: 16, fontWeight: FontWeight.w700)),
+          ),
+        Text(loadingProverb(DateTime.now()),
+            key: Key('splash_proverb'),
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
+      ],
+    );
+  }
+}
+
+final kLoadingProverbs = [
+  zt('千里之行，始于足下', 'A journey of a thousand miles begins with a single step'),
+  zt('慢工出细活', 'Good things take time'),
+  zt('好戏在后头', 'The best is yet to come'),
+  zt('一寸光阴一寸金', 'Time is gold'),
+  zt('山重水复疑无路，柳暗花明又一村', 'When the road seems to end, a new view appears'),
+  zt('读万卷书，行万里路', 'Read ten thousand books, walk ten thousand miles'),
+];
+
+/// One proverb per day, in simplified Chinese.
+String loadingProverb(DateTime d) => kLoadingProverbs[(d.year * 372 + d.month * 31 + d.day) % kLoadingProverbs.length];
