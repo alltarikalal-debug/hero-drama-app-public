@@ -192,22 +192,38 @@ class _AppLockScreenState extends State<AppLockScreen> {
     // With a 2:1 spacer split the icon sat low with half the screen empty above
     // it on a tablet and "Forgot PIN?" hung off the bottom edge; equal spacers
     // put the whole group in the middle of whatever height there is.
+    return LayoutBuilder(builder: (context, box) {
+      final k = lockScale(box.maxWidth, box.maxHeight);
+      // Centred when the group fits, scrollable when it does not (large text
+      // on a short screen), so nothing is ever clipped or overflowing.
+      return SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: Center(child: _pinGroup(l10n, k)),
+        ),
+      );
+    });
+  }
+
+  Widget _pinGroup(AppLocalizations l10n, double k) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        const Spacer(),
-        const Icon(Icons.lock_rounded, color: Colors.white, size: 44),
-        const SizedBox(height: 14),
+        Icon(Icons.lock_rounded, color: Colors.white, size: 44 * k),
+        SizedBox(height: 14 * k),
         Text(
           l10n.appLockLockedTitle,
-          style: const TextStyle(
-              color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+              color: Colors.white, fontSize: 17 * k, fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: 6),
+        SizedBox(height: 6 * k),
         Text(
           l10n.appLockEnterPin,
-          style: const TextStyle(color: Colors.white54, fontSize: 13),
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.white54, fontSize: 13 * k),
         ),
-        const SizedBox(height: 22),
+        SizedBox(height: 22 * k),
         // PIN dots (buffer length only — never the digits). One dot per digit
         // entered: the gate accepts 4 to 6, so six fixed dots showed a finished
         // 4-digit PIN as two short. Four faint slots mark the field before the
@@ -218,30 +234,30 @@ class _AppLockScreenState extends State<AppLockScreen> {
           emptyColor: Colors.white.withValues(alpha: 0.22),
         ),
         SizedBox(
-          height: 20,
+          height: 20 * k,
           child: _error == null
               ? null
               : Text(_error!,
-                  style: const TextStyle(
-                      color: Color(0xFFFF6B81), fontSize: 12.5)),
+                  style: TextStyle(
+                      color: const Color(0xFFFF6B81), fontSize: 12.5 * k)),
         ),
-        _pad(),
-        const SizedBox(height: 8),
+        _pad(k),
+        SizedBox(height: 8 * k),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (_biometricAvailable)
               TextButton.icon(
                 onPressed: _tryBiometric,
-                icon: const Icon(Icons.fingerprint_rounded,
-                    color: Colors.white70, size: 20),
+                icon: Icon(Icons.fingerprint_rounded,
+                    color: Colors.white70, size: 20 * k),
                 label: Text(l10n.appLockUseBiometrics,
-                    style: const TextStyle(color: Colors.white70)),
+                    style: TextStyle(color: Colors.white70, fontSize: 14 * k)),
               ),
             TextButton(
               onPressed: () => setState(() => _confirmingForgot = true),
               child: Text(l10n.appLockForgotPin,
-                  style: const TextStyle(color: Colors.white54)),
+                  style: TextStyle(color: Colors.white54, fontSize: 14 * k)),
             ),
           ],
         ),
@@ -249,17 +265,16 @@ class _AppLockScreenState extends State<AppLockScreen> {
         // sit between the dots and the keypad is what kept the pad and these
         // buttons out of the group: equal flex moved the top block up and left
         // the keypad pinned at the bottom.
-        const Spacer(),
       ],
     );
   }
 
-  Widget _pad() {
+  Widget _pad(double k) {
     Widget key(String label, VoidCallback? onTap,
         {Widget? child, Color? color}) {
       return SizedBox(
-        width: 76,
-        height: 62,
+        width: 76 * k,
+        height: 62 * k,
         child: TextButton(
           onPressed: onTap,
           style: TextButton.styleFrom(
@@ -268,8 +283,8 @@ class _AppLockScreenState extends State<AppLockScreen> {
           ),
           child: child ??
               Text(label,
-                  style: const TextStyle(
-                      fontSize: 24, fontWeight: FontWeight.w500)),
+                  style: TextStyle(
+                      fontSize: 24 * k, fontWeight: FontWeight.w500)),
         ),
       );
     }
@@ -291,15 +306,15 @@ class _AppLockScreenState extends State<AppLockScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             key('', _pin.isEmpty ? null : _onBackspace,
-                child: const Icon(Icons.backspace_outlined,
-                    color: Colors.white, size: 22)),
+                child: Icon(Icons.backspace_outlined,
+                    color: Colors.white, size: 22 * k)),
             key('0', () => _onDigit('0')),
             key('', _pin.length >= 4 ? _onConfirm : null,
                 child: Icon(Icons.check_rounded,
                     color: _pin.length >= 4
                         ? const Color(0xFF4ADE80)
                         : Colors.white24,
-                    size: 26)),
+                    size: 26 * k)),
           ],
         ),
       ],
@@ -391,4 +406,19 @@ class _AppLockScreenState extends State<AppLockScreen> {
       ),
     );
   }
+}
+
+/// How much the PIN group is scaled up: 1.0 on a phone, growing with the space
+/// the screen gives it, never past 1.8.
+///
+/// Basis: the layout constraints this screen is actually given (dp, not .w/.h/
+/// .sp), so it does not depend on the Sizer basis or on any cap on it. The
+/// group is designed for a 640 dp tall, 380 dp wide area; k is the smaller of
+/// the height and width ratios, clamped to 1.0..1.8. At 320x544 both ratios are
+/// under 1, so k = 1.0 and the phone frame is unchanged.
+double lockScale(double width, double height) {
+  final byHeight = height / 640;
+  final byWidth = width / 380;
+  final k = byHeight < byWidth ? byHeight : byWidth;
+  return k.clamp(1.0, 1.8);
 }

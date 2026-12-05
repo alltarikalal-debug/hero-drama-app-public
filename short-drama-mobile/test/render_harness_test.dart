@@ -360,6 +360,43 @@ void main() {
       await t.pumpWidget(ProviderScope(child: _screen(const AppLockScreen())));
       await _shot(t, 'lock_$px');
     });
+
+    testWidgets('app lock $px at 200%', (t) async {
+      await _size(t, w);
+      await t.pumpWidget(ProviderScope(
+        child: Sizer(
+          builder: (_, __, ___) => MaterialApp(
+            theme: _theme(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2.0)),
+              child: child!,
+            ),
+            home: const Scaffold(body: AppLockScreen()),
+          ),
+        ),
+      ));
+      await _shot(t, 'lock200_$px');
+      // Nothing may overflow at large text: the group scrolls instead.
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('app lock fills its screen $px', (t) async {
+      await _size(t, w);
+      await t.pumpWidget(ProviderScope(child: _screen(const AppLockScreen())));
+      await t.pump(const Duration(milliseconds: 300));
+      final icon = t.getRect(find.byIcon(Icons.lock_rounded));
+      final forgot = t.getRect(find.byType(TextButton).last);
+      final h = w * 1.7;
+      final share = (forgot.bottom - icon.top) / h;
+      // ignore: avoid_print
+      print('LOCKSHARE $px group=${icon.top.toStringAsFixed(0)}..${forgot.bottom.toStringAsFixed(0)} of ${h.toStringAsFixed(0)} share=${share.toStringAsFixed(2)} k=${lockScale(w, h).toStringAsFixed(2)}');
+      // A phone is unchanged (k = 1); a tablet's group takes at least 40% of
+      // the height instead of ~33%, and the void above and below is equal.
+      if (w >= 800) expect(share >= 0.40, isTrue, reason: 'group share $share');
+      expect(((icon.top) - (h - forgot.bottom)).abs() < 12, isTrue,
+          reason: 'group is centred');
+    });
   }
 
   for (final w in const [320.0, 800.0]) {
