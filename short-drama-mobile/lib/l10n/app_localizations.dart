@@ -1559,7 +1559,7 @@ abstract class AppLocalizations {
   /// No description provided for @paywallPurchaseFailed.
   ///
   /// In en, this message translates to:
-  /// **'Purchase failed'**
+  /// **'Purchase didn\'t complete. Please try again.'**
   String get paywallPurchaseFailed;
 
   /// No description provided for @paywallRestoreSuccess.
@@ -1577,7 +1577,7 @@ abstract class AppLocalizations {
   /// No description provided for @paywallRestoreFailed.
   ///
   /// In en, this message translates to:
-  /// **'Restore failed'**
+  /// **'Restore didn\'t complete. Please try again.'**
   String get paywallRestoreFailed;
 
   /// No description provided for @paywallClose.

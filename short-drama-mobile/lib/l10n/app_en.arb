@@ -1038,10 +1038,10 @@
   "paywallNoPackages": "No subscription packages available.",
   "paywallEmptyTitle": "No plans available right now",
   "paywallEmptyBody": "Nothing is for sale at the moment.",
-  "paywallPurchaseFailed": "Purchase failed",
+  "paywallPurchaseFailed": "Purchase didn't complete. Please try again.",
   "paywallRestoreSuccess": "Purchases restored. Pro is active.",
   "paywallRestoreNone": "No active subscription found to restore.",
-  "paywallRestoreFailed": "Restore failed",
+  "paywallRestoreFailed": "Restore didn't complete. Please try again.",
   "paywallClose": "Close",
   "topUpBuy": "Buy",
   "@topUpBuy": {

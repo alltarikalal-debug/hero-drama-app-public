@@ -807,7 +807,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get paywallEmptyBody => '目前没有可购买的套餐。';
 
   @override
-  String get paywallPurchaseFailed => '购买失败';
+  String get paywallPurchaseFailed => '购买未完成，请重试。';
 
   @override
   String get paywallRestoreSuccess => '购买已恢复。Pro 已生效。';
@@ -816,7 +816,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get paywallRestoreNone => '未找到可恢复的有效订阅。';
 
   @override
-  String get paywallRestoreFailed => '恢复失败';
+  String get paywallRestoreFailed => '恢复购买未完成，请重试。';
 
   @override
   String get paywallClose => '关闭';

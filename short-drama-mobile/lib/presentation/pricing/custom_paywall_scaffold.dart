@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import '../../services/paywall_frequency.dart';
@@ -20,6 +21,10 @@ import '../../providers/app/user_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/top_toast.dart';
 import 'widgets/animated_paywall_collage.dart';
+
+/// Every control on the paywall clears the 48dp floor, even the ones whose
+/// painted chrome is smaller than that.
+const double _kTap = 48;
 
 /// Custom subscription paywall with bento hero collage.
 class CustomPaywallScaffold extends StatefulWidget {
@@ -259,13 +264,15 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
       if (code == PurchasesErrorCode.purchaseCancelledError) return;
       MarketingFunnelEvents.trackError('purchase_failed',
           extra: {'code': code.name});
-      showTopToastError(
-          context, '${l10n.paywallPurchaseFailed}: ${e.message ?? code}');
+      // The player gets the sentence; the platform's message goes to the log.
+      debugPrint('[paywall] purchase failed ${code.name}: ${e.message ?? ''}');
+      showTopToastError(context, l10n.paywallPurchaseFailed);
     } catch (e) {
       if (!mounted) return;
       MarketingFunnelEvents.trackError('purchase_failed',
           extra: {'message': e.toString()});
-      showTopToastError(context, '${l10n.paywallPurchaseFailed}: $e');
+      debugPrint('[paywall] purchase failed: $e');
+      showTopToastError(context, l10n.paywallPurchaseFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -291,7 +298,8 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
       if (entitled) widget.onProUnlocked?.call();
     } catch (e) {
       if (!mounted) return;
-      showTopToastError(context, '${l10n.paywallRestoreFailed}: $e');
+      debugPrint('[paywall] restore failed: $e');
+      showTopToastError(context, l10n.paywallRestoreFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -452,21 +460,30 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
     );
   }
 
+  /// The painted circle is [size]; the tap target is a 48 box around it, so
+  /// the only way out of the paywall clears the 48 floor without the chrome
+  /// growing.
   Widget _flatIconButton({
     required IconData icon,
     required VoidCallback onTap,
     double size = 38,
   }) {
-    return Material(
-      color: _chromeButtonBg,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
+    return SizedBox(
+      width: _kTap,
+      height: _kTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: Icon(icon, color: Colors.white, size: size * 0.47),
+        child: Center(
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: _chromeButtonBg,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: Colors.white, size: size * 0.47),
+          ),
         ),
       ),
     );
@@ -482,14 +499,22 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
       child: InkWell(
         borderRadius: BorderRadius.circular(999),
         onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-          child: Text(
-            label,
-            style: GoogleFonts.inter(
-              fontSize: 10.sp,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
+        child: ConstrainedBox(
+          key: const Key('paywall_help'),
+          constraints: const BoxConstraints(minHeight: _kTap, minWidth: _kTap),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4.w),
+              child: Text(
+                label,
+                style: GoogleFonts.inter(
+                  fontSize: 10.sp,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
             ),
           ),
         ),
@@ -583,8 +608,9 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
                           child: Row(
                             children: [
                               SizedBox(
-                                width: 38,
-                                height: 38,
+                                key: const Key('paywall_close'),
+                                width: _kTap,
+                                height: _kTap,
                                 child: AnimatedOpacity(
                                   opacity: _closeButtonVisible ? 1 : 0,
                                   duration: const Duration(milliseconds: 280),
@@ -607,17 +633,33 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
                           ),
                         ),
                         Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.only(
-                              left: 5.w,
-                              right: 5.w,
-                              bottom:
-                                  1.h + MediaQuery.paddingOf(context).bottom,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                const Spacer(),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final bodyPadding = EdgeInsets.only(
+                                left: 5.w,
+                                right: 5.w,
+                                bottom: 1.h +
+                                    MediaQuery.paddingOf(context).bottom,
+                              );
+                              // Scrollable, and bottom-aligned while it fits.
+                              // A 568 tall viewport used to clip Continue and
+                              // the legal links off the bottom of a fixed
+                              // Column; at 640 nothing moves.
+                              return SingleChildScrollView(
+                                padding: bodyPadding,
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    minHeight: constraints.maxHeight -
+                                        bodyPadding.vertical,
+                                  ),
+                                  // No Spacer: a scroll child gets unbounded
+                                  // height. End alignment is what the Spacer
+                                  // did whenever the content fits.
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
                                 Text(
                                   l10n.paywallHeadline(appName),
                                   textAlign: TextAlign.left,
@@ -725,10 +767,13 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
                                 ),
                                 SizedBox(height: 2.h),
                                 _continueButton(l10n),
-                                SizedBox(height: 2.h),
+                                SizedBox(height: 0.8.h),
                                 _footerLinks(l10n),
-                              ],
-                            ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ],
@@ -1105,8 +1150,9 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
     );
 
     final child = SizedBox(
+      key: const Key('paywall_continue'),
       width: double.infinity,
-      height: 6.4.h,
+      height: math.max(_kTap, 6.4.h),
       child: Center(
         child: _busy
             ? const SizedBox(
@@ -1177,13 +1223,21 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
       color: AppTheme.textSecondaryDark.withValues(alpha: 0.8),
     );
 
-    Widget tap(String label, VoidCallback onTap) {
+    Widget tap(String label, VoidCallback onTap, Key key) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _busy ? null : onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 1.w, vertical: 0.4.h),
-          child: Text(label, style: linkStyle),
+        child: ConstrainedBox(
+          key: key,
+          constraints: const BoxConstraints(minHeight: _kTap, minWidth: _kTap),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 1.w),
+              child: Text(label, style: linkStyle),
+            ),
+          ),
         ),
       );
     }
@@ -1192,11 +1246,14 @@ class _CustomPaywallScaffoldState extends State<CustomPaywallScaffold>
       alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        tap(l10n.paywallTerms, () => LegalUrlLauncher.openTerms(context)),
+        tap(l10n.paywallTerms, () => LegalUrlLauncher.openTerms(context),
+            const Key('paywall_terms')),
         Text(' · ', style: separatorStyle),
-        tap(l10n.paywallPrivacy, () => LegalUrlLauncher.openPrivacy(context)),
+        tap(l10n.paywallPrivacy, () => LegalUrlLauncher.openPrivacy(context),
+            const Key('paywall_privacy')),
         Text(' · ', style: separatorStyle),
-        tap(l10n.paywallRestore, () => _restore(l10n)),
+        tap(l10n.paywallRestore, () => _restore(l10n),
+            const Key('paywall_restore')),
       ],
     );
   }

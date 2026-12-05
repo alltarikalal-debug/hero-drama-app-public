@@ -828,7 +828,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get paywallEmptyBody => 'Nothing is for sale at the moment.';
 
   @override
-  String get paywallPurchaseFailed => 'Purchase failed';
+  String get paywallPurchaseFailed =>
+      'Purchase didn\'t complete. Please try again.';
 
   @override
   String get paywallRestoreSuccess => 'Purchases restored. Pro is active.';
@@ -837,7 +838,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get paywallRestoreNone => 'No active subscription found to restore.';
 
   @override
-  String get paywallRestoreFailed => 'Restore failed';
+  String get paywallRestoreFailed =>
+      'Restore didn\'t complete. Please try again.';
 
   @override
   String get paywallClose => 'Close';
