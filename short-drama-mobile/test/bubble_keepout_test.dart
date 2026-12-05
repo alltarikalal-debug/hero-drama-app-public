@@ -10,6 +10,8 @@ SeriesModel _s(String id) => SeriesModel(
 void main() {
   setUp(() {
     BubbleKeepOut.clear();
+    BubbleLayer.refusedNoSpot = 0;
+    BubbleLayer.lastRefusalReason = '';
     BubbleLayer.catalogueOverride = () async => [_s('s1')];
     BubbleLayer.claimOverride = () async => (coins: 0, balance: 0);
   });
@@ -48,6 +50,9 @@ void main() {
     await t.pump();
     expect(started, false, reason: 'nowhere clean to land, so it waits');
     expect(find.byKey(const ValueKey('bubble-s1')), findsNothing);
+    // The refusal is silent in the UI, so it is counted and named here.
+    expect(BubbleLayer.refusedNoSpot, 1);
+    expect(BubbleLayer.lastRefusalReason, 'skip_no_free_spot');
     await t.pumpWidget(const SizedBox());
   });
 
@@ -92,6 +97,8 @@ void main() {
     await t.pump(const Duration(milliseconds: 1200));
     expect(started, true);
     expect(find.byKey(const ValueKey('bubble-s1')), findsOneWidget);
+    // A reserved home must never be refused for want of a spot.
+    expect(BubbleLayer.refusedNoSpot, 0);
     await t.pumpWidget(const SizedBox());
   });
 }

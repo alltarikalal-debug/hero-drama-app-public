@@ -77,6 +77,19 @@ class BubbleLayer extends StatefulWidget {
   /// drifts.
   static const double kSway = 8;
 
+  /// Spawn attempts refused because no clean spot was found, since start.
+  ///
+  /// A refusal is legitimate - the screen really may have no room - so this is
+  /// a counter and not an assert, which would fire on normal use. But a refusal
+  /// is also silent in the UI: a landing slot one dp too short stops every
+  /// bubble with nothing but a log line, which is exactly how a banner 4 dp
+  /// short of the bubble would have shipped as "bubbles stopped appearing".
+  /// Tests assert this stays zero on the screens where a bubble is due.
+  static int refusedNoSpot = 0;
+
+  /// The reason the last non-routine spawn attempt was refused, or ''.
+  static String lastRefusalReason = '';
+
   @override
   State<BubbleLayer> createState() => _BubbleLayerState();
 }
@@ -176,6 +189,12 @@ class _BubbleLayerState extends State<BubbleLayer>
   /// Every spawn attempt logs one line, so a QA run can answer "why is there
   /// no bubble" from the log instead of from pixels.
   void _logSpawn(String reason) {
+    // The dice saying no is routine and happens on most attempts; everything
+    // else that is not a spawn is a refusal worth counting.
+    if (!reason.startsWith('ok') && !reason.startsWith('skip_roll')) {
+      if (reason == 'skip_no_free_spot') BubbleLayer.refusedNoSpot++;
+      BubbleLayer.lastRefusalReason = reason;
+    }
     debugPrint('BUBBLE_SPAWN $reason active=${_bubbles.length}');
   }
 
