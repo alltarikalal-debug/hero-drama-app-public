@@ -146,6 +146,37 @@ Future<_Swing> _measure(WidgetTester t, Size size, String tag) async {
   return sw;
 }
 
+
+Future<void> _pumpForFrame(WidgetTester t, Size size) async {
+  t.view.physicalSize = size;
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  final e = _Env();
+  final s = e.make();
+  await t.runAsync(() async => s.init());
+  BubbleKeepOut.clear();
+  await t.pumpWidget(MaterialApp(
+    theme: AppTheme.darkTheme,
+    home: Material(
+      color: const Color(0xFF101014),
+      child: RepaintBoundary(
+        key: _key,
+        child: Stack(children: [
+          CoinBubbleLayer(service: s, checkEvery: const Duration(hours: 1)),
+        ]),
+      ),
+    ),
+  ));
+  await t.pump();
+  await t.runAsync(() async {
+    e.now = e.now
+        .add(const Duration(seconds: CoinBubbleConfig.firstDropDelaySeconds + 1));
+    await s.tick();
+  });
+  await t.pump();
+  await t.pump(const Duration(seconds: 3));
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadRenderFonts);
@@ -174,4 +205,11 @@ void main() {
           reason: 'band does not cover the pill at the bottom');
     });
   }
+  for (final px in const [320.0, 412.0])
+    testWidgets('coin bubble gloss $px', (t) async {
+      await _pumpForFrame(t, Size(px, px * 1.7));
+      await expectLater(find.byKey(_key),
+          matchesGoldenFile('goldens/visual/coin_gloss_${px.toInt()}.png'));
+    });
+
 }

@@ -336,15 +336,28 @@ class _BubbleBody extends StatelessWidget {
         ],
       ),
       child: Stack(alignment: Alignment.center, children: [
+        // The gloss reads as light, not as a white shape: a radial gradient
+        // that fades to nothing at its own edge, so there is no outline to
+        // mistake for a stray rectangle on the ball. A gradient costs one
+        // paint pass; a blur would cost a saveLayer.
         Positioned(
-          top: size * 0.12,
-          left: size * 0.2,
+          top: size * 0.10,
+          left: size * 0.18,
           child: Container(
-            width: size * 0.26,
-            height: size * 0.14,
+            width: size * 0.32,
+            height: size * 0.20,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(size),
-              color: Colors.white.withOpacity(0.7),
+              gradient: RadialGradient(
+                center: const Alignment(-0.25, -0.35),
+                radius: 0.9,
+                colors: [
+                  Colors.white.withOpacity(0.62),
+                  Colors.white.withOpacity(0.20),
+                  Colors.white.withOpacity(0.0),
+                ],
+                stops: const [0.0, 0.55, 1.0],
+              ),
             ),
           ),
         ),
