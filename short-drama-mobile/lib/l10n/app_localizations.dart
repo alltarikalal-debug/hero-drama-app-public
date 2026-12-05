@@ -4224,7 +4224,7 @@ abstract class AppLocalizations {
   /// Added in F18 (UI l10n wiring)
   ///
   /// In en, this message translates to:
-  /// **'Subtitles'**
+  /// **'CC'**
   String get playerSubtitlesRail;
 
   /// Added in F18 (UI l10n wiring)

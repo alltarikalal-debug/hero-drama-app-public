@@ -2402,7 +2402,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get playerStay => 'Stay';
 
   @override
-  String get playerSubtitlesRail => 'Subtitles';
+  String get playerSubtitlesRail => 'CC';
 
   @override
   String playerTotalEpisodes(int total) {

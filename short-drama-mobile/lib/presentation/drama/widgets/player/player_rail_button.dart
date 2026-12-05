@@ -68,8 +68,13 @@ class PlayerRailButton extends StatelessWidget {
               softWrap: false,
               overflow: TextOverflow.ellipsis,
               // 9 px was fixed and unreadable on a 412 phone as well as a 320
-              // one. It scales with the screen now and never drops under 10.
-              style: TextStyle(color: color, fontSize: (9.sp).clamp(10.0, 12.0)),
+              // one. Two steps, 11 at 320 and 12 from 412 up: the label sits in
+              // a vertical stack, so a word wider than its target overhangs
+              // into empty space rather than into a neighbour.
+              style: TextStyle(
+                color: color,
+                fontSize: MediaQuery.sizeOf(context).width >= 412 ? 12.0 : 11.0,
+              ),
             ),
           ],
         ),

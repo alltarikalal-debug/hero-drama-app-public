@@ -2886,11 +2886,13 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                 ),
                 SizedBox(height: 1.1.h),
                 if (_cfg.captionsEnabled) ...[
+                  // The label names the control, not the chosen language. It
+                  // used to read the caption code, so captions on showed "EN"
+                  // and the button read as a dub control; the code lives in the
+                  // sheet, which marks the selected row.
                   PlayerRailButton(
                     icon: Icons.closed_caption_rounded,
-                    label: _captionLang == 'off'
-                        ? l10n.playerSubtitlesRail
-                        : _captionLang.toUpperCase(),
+                    label: l10n.playerSubtitlesRail,
                     onTap: _showCaptionSheet,
                   ),
                   SizedBox(height: 1.1.h),

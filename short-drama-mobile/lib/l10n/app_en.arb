@@ -3123,8 +3123,9 @@
   "@playerStay": {
     "description": "Added in F18 (UI l10n wiring)"
   },
-  "playerSubtitlesRail": "Subtitles",
+  "playerSubtitlesRail": "CC",
   "@playerSubtitlesRail": {
+    "description": "Label of the player rail button that opens the caption sheet. It names the control, not the chosen language: the code read EN when captions were on, which reads as a dub button.",
     "description": "Added in F18 (UI l10n wiring)"
   },
   "playerTotalEpisodes": "Total {total} Episodes",
