@@ -72,28 +72,11 @@ class ViewerBadgesCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: [
-                Text(l10n.badgesLevel(level),
-                    style: TextStyle(
-                        color: fg,
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w800)),
-                // No Spacer here: a Spacer and a Flexible split the
-                // leftover width EQUALLY, so the stats line was starved
-                // into ellipsizing even the short "0 episodes · 0 series ·
-                // 0 min" (V2 audit D8). The Flexible alone takes all the
-                // room the level label leaves, and its end alignment keeps
-                // the stats right-aligned exactly as before.
-                Flexible(
-                  child: Text(
-                      l10n.badgesStats(d.eps, d.series, d.mins),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                          color: fg.withValues(alpha: 0.6), fontSize: 9.sp)),
-                ),
-              ]),
+              ViewerLevelRow(
+                levelLabel: l10n.badgesLevel(level),
+                statsLabel: l10n.badgesStats(d.eps, d.series, d.mins),
+                foreground: fg,
+              ),
               SizedBox(height: 1.h),
               ClipRRect(
                 borderRadius: BorderRadius.circular(6),
@@ -194,5 +177,44 @@ class RedSeal extends StatelessWidget {
                 fontWeight: FontWeight.w900)),
       ),
     );
+  }
+}
+
+/// The card's level line: the level label and the watch stats, on one row.
+///
+/// Public so the space between the two is testable at any width and with any
+/// digit count, without standing up the watch-history load behind the card.
+class ViewerLevelRow extends StatelessWidget {
+  const ViewerLevelRow({
+    super.key,
+    required this.levelLabel,
+    required this.statsLabel,
+    required this.foreground,
+  });
+
+  final String levelLabel;
+  final String statsLabel;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    // No Spacer here: a Spacer and a Flexible split the leftover width
+    // EQUALLY, so the stats line was starved into ellipsizing even the short
+    // "0 episodes · 0 series · 0 min" (V2 audit D8). The Flexible alone takes
+    // all the room the level label leaves, and its end alignment keeps the
+    // stats right-aligned exactly as before.
+    return Row(children: [
+      Text(levelLabel,
+          style: TextStyle(
+              color: foreground, fontSize: 14.sp, fontWeight: FontWeight.w800)),
+      Flexible(
+        child: Text(statsLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+                color: foreground.withValues(alpha: 0.6), fontSize: 9.sp)),
+      ),
+    ]);
   }
 }
