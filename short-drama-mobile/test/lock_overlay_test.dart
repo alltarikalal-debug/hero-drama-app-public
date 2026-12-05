@@ -311,6 +311,16 @@ Future<void> _run(
   for (final t in texts.take(26)) {
     print('PLAYER $tag T $t');
   }
+  if (scale > 1.0 && !locked) {
+    // The chrome hides itself; one touch brings the rail back.
+    await tester.tapAt(Offset(w / 2, h * 0.45));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final settings = find.text('Settings');
+    print('PLAYER $tag settings=${settings.evaluate().length} '
+        'rect=${settings.evaluate().isEmpty ? 'none' : _r(tester.getRect(settings.first))}');
+  }
   if (openEpisodes) {
     // The chrome hides itself: one touch brings the rail back.
     await tester.tapAt(Offset(w / 2, h * 0.45));
@@ -383,6 +393,10 @@ void main() {
 
   testWidgets('p320', (tester) async {
     await _run(tester, '320', 320, 640);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
+  testWidgets('p320_200', (tester) async {
+    await _run(tester, '320_200', 320, 568, scale: 2.0);
   }, timeout: const Timeout(Duration(seconds: 120)));
 
   testWidgets('p412', (tester) async {

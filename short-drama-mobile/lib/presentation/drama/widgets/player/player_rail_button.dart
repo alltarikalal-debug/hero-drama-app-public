@@ -62,11 +62,17 @@ class PlayerRailButton extends StatelessWidget {
               child: Icon(icon, color: color, size: iconSize),
             ),
             SizedBox(height: 0.5.h),
-            Text(
+            // Two lines inside a bounded width instead of one clipped line:
+            // at 200% "Settings" lost its first letter to the ellipsis and
+            // "Episodes" ran past its chip.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 76),
+              child: Text(
               label,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              softWrap: true,
+              overflow: TextOverflow.visible,
               // 9 px was fixed and unreadable on a 412 phone as well as a 320
               // one. Two steps, 11 at 320 and 12 from 412 up: the label sits in
               // a vertical stack, so a word wider than its target overhangs
@@ -74,6 +80,7 @@ class PlayerRailButton extends StatelessWidget {
               style: TextStyle(
                 color: color,
                 fontSize: MediaQuery.sizeOf(context).width >= 412 ? 12.0 : 11.0,
+              ),
               ),
             ),
           ],
