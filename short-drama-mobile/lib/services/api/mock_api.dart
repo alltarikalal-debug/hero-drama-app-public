@@ -1620,7 +1620,12 @@ class MockApi {
         'qualities': [
           {'label': '720p', 'url': local}
         ],
-        'captionLanguages': ['ar', 'en'],
+        // en only: the trial episodes carry assets/mock/subs/<ep>_en.vtt and
+        // _ar.vtt and no Chinese cue file, and an offered track with no cues
+        // is worse than no track. The player filters this list against the
+        // app's supported locales anyway, so an ar track would not have been
+        // offered either way.
+        'captionLanguages': ['en'],
         // No demo blur segments: a blurred square at the start looked like
         // a bug. The dashboard's blurSegments feature still works for real data.
       });

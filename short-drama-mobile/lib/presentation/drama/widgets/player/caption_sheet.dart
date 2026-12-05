@@ -4,6 +4,23 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/app_export.dart';
 import '../../../../l10n/app_localizations.dart';
 
+/// Caption tracks this build can actually show.
+///
+/// A series can arrive with a track in a language the app has no UI for, and
+/// listing it offers the viewer a language the app does not support. The list is
+/// intersected with the app's own supported locales here, where it is built,
+/// rather than in the sheet, so no other caller can put an unsupported language
+/// in front of the viewer. 'orig' is always kept: it is the episode's own audio
+/// language, not a UI locale.
+List<String> supportedCaptionLangs(List<String> langs) {
+  final supported =
+      AppLocalizations.supportedLocales.map((l) => l.languageCode).toSet();
+  return [
+    for (final l in langs)
+      if (l == 'orig' || supported.contains(l)) l
+  ];
+}
+
 /// The player's caption sheet: the language list, the caption size, and the
 /// background behind a cue.
 ///

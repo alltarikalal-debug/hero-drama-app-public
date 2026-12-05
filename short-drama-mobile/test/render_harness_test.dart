@@ -734,7 +734,9 @@ void main() {
                       BorderRadius.vertical(top: Radius.circular(20)),
                 ),
                 child: CaptionSheet(
-                  langs: const ['orig', 'ar', 'en'],
+                  // What the player actually offers after the supported-locale
+                  // filter: the mock ships en, and ar is dropped.
+                  langs: const ['orig', 'en'],
                   selectedLang: 'en',
                   selectedSize: 'medium',
                   selectedBg: 'dark',

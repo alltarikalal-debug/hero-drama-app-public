@@ -711,7 +711,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
     // Auto-apply a stored caption language when this episode offers it.
     if (_cfg.captionsEnabled &&
         _captionLang != 'off' &&
-        (playback?.captionLanguages.contains(_captionLang) ?? false)) {
+        (supportedCaptionLangs(playback?.captionLanguages ?? const [])
+            .contains(_captionLang))) {
       unawaited(_applyCaptionLang(_captionLang, persist: false));
     } else {
       _captionCues = const [];
@@ -3150,6 +3151,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         return 'العربية';
       case 'en':
         return 'English';
+      case 'zh':
+        return '中文';
       case 'es':
         return 'Español';
       case 'pt':
@@ -3160,7 +3163,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   }
 
   void _showCaptionSheet() {
-    final langs = _playback?.captionLanguages ?? const <String>[];
+    final langs =
+        supportedCaptionLangs(_playback?.captionLanguages ?? const <String>[]);
     // Order: orig, ar, en first (when present), then the rest as offered.
     // Only languages that were uploaded for this episode are listed.
     final ordered = <String>[];
