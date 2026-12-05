@@ -620,42 +620,80 @@ class _ArenaScreenState extends State<ArenaScreen>
         ]),
       );
 
-  Widget _row(ArenaPlayer p, int rank) => GestureDetector(
+  Widget _row(ArenaPlayer p, int rank) {
+    // Above 1.3 the four columns cannot hold a name, a role and two figures:
+    // the row squeezed the name to one letter per line and painted outside
+    // its own box. Stacked, nothing is in a column that cannot hold it.
+    final big = MediaQuery.textScalerOf(context).scale(1.0) > 1.3;
+    final numeral = SizedBox(
+        width: 36,
+        child: _clamp(Text(
+            '$rank',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+                fontFamily: 'Cinzel', fontSize: 20, color: _ink))));
+    final avatar = _avatar(p, 46);
+    final name = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(p.name,
+              style: const TextStyle(
+                  color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
+          Text(p.countryName,
+              style: const TextStyle(color: _dim, fontSize: 11)),
+        ]);
+    final figures = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _clamp(Text(_m1(p),
+              style: const TextStyle(
+                  color: _ink, fontWeight: FontWeight.w700, fontSize: 13))),
+          _clamp(Text(_m2(p),
+              style: const TextStyle(color: _gold, fontSize: 10.5))),
+        ]);
+    final role = Text(p.title,
+        style: const TextStyle(color: _dim, fontSize: 11));
+    return GestureDetector(
         onTap: () => _profile(p, rank),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: _line))),
-          child: Row(children: [
-            SizedBox(
-                width: 36,
-                child: Text('$rank',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        fontFamily: 'Cinzel', fontSize: 20, color: _ink))),
-            _avatar(p, 46),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(p.name,
-                    style: const TextStyle(
-                        color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
-                Text(p.countryName,
-                    style: const TextStyle(color: _dim, fontSize: 11)),
-              ]),
-            ),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(p.title,
-                  style: const TextStyle(color: _dim, fontSize: 11)),
-              Text(_m1(p),
-                  style: const TextStyle(
-                      color: _ink, fontWeight: FontWeight.w700, fontSize: 13)),
-              Text(_m2(p),
-                  style: const TextStyle(color: _gold, fontSize: 10.5)),
-            ]),
-          ]),
+          child: big
+              ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    numeral,
+                    avatar,
+                    const SizedBox(width: 10),
+                    Expanded(child: name),
+                  ]),
+                  const SizedBox(height: 6),
+                  role,
+                  const SizedBox(height: 4),
+                  figures,
+                ])
+              : Row(children: [
+                  numeral,
+                  avatar,
+                  const SizedBox(width: 10),
+                  Expanded(child: name),
+                  Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        role,
+                        Text(_m1(p),
+                            style: const TextStyle(
+                                color: _ink, fontWeight: FontWeight.w700, fontSize: 13)),
+                        Text(_m2(p),
+                            style: const TextStyle(color: _gold, fontSize: 10.5)),
+                      ]),
+                ]),
         ),
       );
+  }
 
   Widget _myRank(ArenaStanding s, double pad) {
     final me = _withMyChar(s.me);
