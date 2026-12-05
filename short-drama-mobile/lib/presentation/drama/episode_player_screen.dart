@@ -55,6 +55,7 @@ import 'widgets/lang_flags.dart';
 import 'widgets/player/auto_next_overlay.dart';
 import 'widgets/player/caption_overlay.dart';
 import 'widgets/player/caption_sheet.dart';
+import 'widgets/player/comment_sheet.dart';
 import 'widgets/player/player_rail_button.dart';
 import 'widgets/player/chapter_progress_bar.dart';
 import 'widgets/player/edge_hud.dart';
@@ -1931,8 +1932,6 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   }
 
   void _showCommentSheet() {
-    final ctl = TextEditingController();
-    final episodeId = _current.id;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1940,52 +1939,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) {
-        Future<void> send() async {
-          final c = await EpisodeSocial.instance.addComment(episodeId, ctl.text);
-          if (c != null && ctx.mounted) Navigator.of(ctx).pop();
-        }
-
-        return Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-          child: SafeArea(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 2.h),
-              child: Row(children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('comment_field'),
-                    controller: ctl,
-                    autofocus: true,
-                    maxLength: EpisodeSocial.maxCommentLength,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => send(),
-                    style: const TextStyle(color: Colors.white),
-                    decoration: InputDecoration(
-                      hintText: (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).feedbackWriteComment,
-                      hintStyle: const TextStyle(color: Colors.white54),
-                      counterText: '',
-                      filled: true,
-                      fillColor: Colors.white12,
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide.none),
-                    ),
-                  ),
-                ),
-                SizedBox(width: 2.w),
-                IconButton(
-                  key: const Key('comment_send'),
-                  onPressed: send,
-                  icon: const Icon(Icons.send_rounded,
-                      color: Color(0xFFFFC247)),
-                ),
-              ]),
-            ),
-          ),
-        );
-      },
-    ).whenComplete(ctl.dispose);
+      builder: (ctx) => CommentSheet(episodeId: _current.id),
+    );
   }
 
   void _onDoubleTapDown(TapDownDetails d, Size size) {

@@ -31,6 +31,7 @@ import 'package:drama_now/services/accessory_service.dart';
 import 'package:drama_now/services/api/mock_api.dart';
 import 'package:drama_now/services/app_config_service.dart';
 import 'package:drama_now/services/drama/drama_service.dart';
+import 'package:drama_now/services/episode_social.dart';
 import 'package:drama_now/theme/app_theme.dart';
 import 'package:drama_now/core/zt.dart';
 
@@ -136,6 +137,8 @@ Future<void> _run(
   bool failCreate = false,
   bool hideControls = false,
   bool openSettings = false,
+  bool openComments = false,
+  int seedComments = 0,
 }) async {
   ZT.code = 'en';
   tester.view.physicalSize = Size(w, h);
@@ -162,6 +165,16 @@ Future<void> _run(
       ),
   ];
 
+  if (seedComments > 0) {
+    await tester.runAsync(() async {
+      await EpisodeSocial.instance.load();
+      for (var i = 1; i <= seedComments; i++) {
+        await EpisodeSocial.instance.addComment(
+            '${s.id}-e1', 'Comment number $i, written on this episode.');
+      }
+    });
+  }
+
   await tester.pumpWidget(
       _wrap(EpisodePlayerScreen(series: s, episodes: eps), const Locale('en'), 1.0));
   for (var pass = 0; pass < 3; pass++) {
@@ -176,6 +189,22 @@ Future<void> _run(
     await tester.tapAt(Offset(w / 2, h * 0.35));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 200));
+    }
+  }
+
+  if (openComments) {
+    await tester.tap(find.byKey(const Key('rail_comment')));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    for (final t in const [
+      'Comments',
+      'No comments yet. Be the first.',
+      'Write a comment',
+      'Comment number 1, written on this episode.',
+    ]) {
+      final f = find.text(t);
+      print('PLAYER $tag sheet "$t" n=${f.evaluate().length} ${_r(_rectOf(tester, f))}');
     }
   }
 
@@ -282,6 +311,15 @@ void main() {
   // Item 36: first run (tutorial not yet seen) AND the stream fails, which is
   // the pair of conditions that put the gestures tutorial on top of the
   // failure overlay.
+  testWidgets('comments_320', (tester) async {
+    await _run(tester, 'comments_320', 320, 640, openComments: true);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
+  testWidgets('comments_320_with', (tester) async {
+    await _run(tester, 'comments_320_with', 320, 640,
+        openComments: true, seedComments: 2);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
   testWidgets('settings_320', (tester) async {
     await _run(tester, 'settings_320', 320, 640, openSettings: true);
   }, timeout: const Timeout(Duration(seconds: 120)));
