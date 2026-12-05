@@ -393,6 +393,10 @@ void main() {
       print('LOCKSHARE $px group=${icon.top.toStringAsFixed(0)}..${forgot.bottom.toStringAsFixed(0)} of ${h.toStringAsFixed(0)} share=${share.toStringAsFixed(2)} k=${lockScale(w, h).toStringAsFixed(2)}');
       // A phone is unchanged (k = 1); a tablet's group takes at least 40% of
       // the height instead of ~33%, and the void above and below is equal.
+      // NOTE: the 33% is a MEASUREMENT of the before frame (group 449..900 of
+      // 1360), not a captured failure: this test calls lockScale, so it cannot
+      // compile against the old layout. Until someone has seen it fail, treat
+      // it as an assertion of the new behaviour, not a regression control.
       if (w >= 800) expect(share >= 0.40, isTrue, reason: 'group share $share');
       expect(((icon.top) - (h - forgot.bottom)).abs() < 12, isTrue,
           reason: 'group is centred');

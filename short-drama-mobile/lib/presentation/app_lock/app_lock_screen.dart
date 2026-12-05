@@ -58,6 +58,12 @@ class _AppLockScreenState extends State<AppLockScreen> {
   bool get _isGuest => AuthService.instance.isAnonymous;
 
   @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   void initState() {
     super.initState();
     _checkBiometrics();
@@ -186,6 +192,10 @@ class _AppLockScreenState extends State<AppLockScreen> {
     );
   }
 
+  // Always-visible thumb: when the group is taller than the screen (large text
+  // on a short phone) it shows there is more below; when it fits, no thumb.
+  final ScrollController _scroll = ScrollController();
+
   Widget _pinView() {
     final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     // One centred group: icon, title, dots, keypad and the two text buttons.
@@ -196,12 +206,16 @@ class _AppLockScreenState extends State<AppLockScreen> {
       final k = lockScale(box.maxWidth, box.maxHeight);
       // Centred when the group fits, scrollable when it does not (large text
       // on a short screen), so nothing is ever clipped or overflowing.
-      return SingleChildScrollView(
+      return Scrollbar(
+        controller: _scroll,
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+        controller: _scroll,
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: box.maxHeight),
           child: Center(child: _pinGroup(l10n, k)),
         ),
-      );
+      ));
     });
   }
 
@@ -231,6 +245,8 @@ class _AppLockScreenState extends State<AppLockScreen> {
         PinDots(
           count: _pin.length,
           minSlots: 4,
+          dotSize: 13 * k,
+          spacing: 5 * k,
           emptyColor: Colors.white.withValues(alpha: 0.22),
         ),
         SizedBox(
@@ -270,11 +286,18 @@ class _AppLockScreenState extends State<AppLockScreen> {
   }
 
   Widget _pad(double k) {
+    // Row height follows the text scale as well as k: a digit at large text
+    // fills a fixed 62 dp row and nearly touches the next one, which is a
+    // mis-tap waiting to happen. 1.2 is the line height, 24 dp the padding.
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final keyH = (62 * k) > (24 * k * textScale * 1.2 + 24)
+        ? 62 * k
+        : 24 * k * textScale * 1.2 + 24;
     Widget key(String label, VoidCallback? onTap,
         {Widget? child, Color? color}) {
       return SizedBox(
         width: 76 * k,
-        height: 62 * k,
+        height: keyH,
         child: TextButton(
           onPressed: onTap,
           style: TextButton.styleFrom(
