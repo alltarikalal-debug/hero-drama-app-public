@@ -29,6 +29,11 @@ import 'package:google_fonts/google_fonts.dart';
 ///    phone. A flag in a test frame is therefore not a harness gap: the
 ///    harness is showing what the device shows. The Arena interpolated a flag
 ///    into four strings until 2026-12-05; it now shows the country name alone.
+/// 3. A frame taken right after a drag can be an empty screen: the Arena's
+///    cards reveal on a stagger that runs about 1.5s, so a shot pumped 400ms
+///    after the scroll photographs them at opacity 0. Pump two seconds after
+///    a drag before you believe what the frame shows, and check that the
+///    scrolled file differs from the top one before sending either.
 Future<void> loadRenderFonts() async {
   GoogleFonts.config.allowRuntimeFetching = false;
   await _load('Inter', const [
