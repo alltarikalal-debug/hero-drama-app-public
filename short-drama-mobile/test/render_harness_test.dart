@@ -633,6 +633,42 @@ void main() {
     });
   }
 
+  // The tab bar in Chinese, beside the English frames: the nav labels are the
+  // tightest text in the app and the zh ones are not the same widths.
+  for (final zw in const [320.0, 412.0]) {
+    testWidgets('tab bar zh ${zw.toInt()}', (t) async {
+      await _size(t, zw);
+      ZT.code = 'zh';
+      await t.pumpWidget(ChangeNotifierProvider<LocaleProvider>(
+        create: (_) => LocaleProvider(),
+        child: Sizer(
+          builder: (_, __, ___) => MaterialApp(
+            theme: _theme(),
+            locale: const Locale('zh'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) {
+              ZT.sync(context);
+              return child!;
+            },
+            home: const Scaffold(
+              body: Align(
+                alignment: Alignment.bottomCenter,
+                child: MainTabBar(currentIndex: 0, onTap: _ignore, isDark: true),
+              ),
+            ),
+          ),
+        ),
+      ));
+      for (final e in find.descendant(of: find.byType(MainTabBar), matching: find.byType(RichText)).evaluate()) {
+        final rp = e.renderObject as RenderParagraph;
+        // ignore: avoid_print
+        print('TABLABEL zh ${rp.text.toPlainText()} w=${rp.size.width.toStringAsFixed(1)} h=${rp.size.height.toStringAsFixed(1)}');
+      }
+      await _shot(t, 'tabbar_zh_${zw.toInt()}');
+    });
+  }
+
   for (final w in const [320.0, 412.0, 800.0]) {
     final px = w.toInt();
 

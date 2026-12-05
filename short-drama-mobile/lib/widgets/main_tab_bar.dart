@@ -38,7 +38,7 @@ class MainTabBar extends StatelessWidget {
       builder: (context, _, __) {
         final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
         final labels = [
-          l10n.tabDiscover,
+          l10n.tabHome,
           l10n.tabShorts,
           l10n.tabRewards,
           l10n.tabMyList,
