@@ -331,6 +331,14 @@ void main() {
         print('GJOY ${r.left.toStringAsFixed(0)},${r.top.toStringAsFixed(0)} '
             '${r.width.toStringAsFixed(0)}x${r.height.toStringAsFixed(0)}');
       }
+      // Audit 26: the close and pause buttons are 56 dp tap targets.
+      for (final icon in [Icons.close_rounded, Icons.pause_rounded]) {
+        final hit = t.getRect(find.byKey(ValueKey('snake_btn_${icon.codePoint}')));
+        // ignore: avoid_print
+        print('SNAKEBTN ${icon.codePoint} ${hit.width}x${hit.height} at ${hit.left},${hit.top}');
+        expect(hit.width, greaterThanOrEqualTo(56));
+        expect(hit.height, greaterThanOrEqualTo(56));
+      }
       await _shot(t, 'snake_$px');
     });
 
@@ -478,9 +486,9 @@ void main() {
         final st = rp.text.style;
         // ignore: avoid_print
         print('TABLABEL ${rp.text.toPlainText()} fs=${st?.fontSize} h=${rp.size.height.toStringAsFixed(1)} w=${rp.size.width.toStringAsFixed(1)}');
-        // Audit 3: a label (not an icon glyph, which is 22) is never under 9.5.
+        // Audit 3: a label (not an icon glyph, which is 22) is never under 10.
         if (st?.fontSize != 22.0) {
-          expect(st!.fontSize!, greaterThanOrEqualTo(9.5));
+          expect(st!.fontSize!, greaterThanOrEqualTo(10.0));
           expect(rp.didExceedMaxLines, isFalse);
         }
       }

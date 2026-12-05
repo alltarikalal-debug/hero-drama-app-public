@@ -21,6 +21,9 @@ import 'snake_sfx.dart';
 ///
 /// v2: analog joystick, floating score text, levels with stone pillars,
 /// reward lanterns (power / slow / trap), synthesised sound and particle effects.
+/// Tap target of the close and pause buttons (the drawn face stays 46 dp).
+const double kSnakeBtnHit = 56;
+
 class SnakeScreen extends StatefulWidget {
   /// False in tests: the per-frame ticker is off and frames are pumped by hand.
   static bool animate = true;
@@ -268,7 +271,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(13, 7, 13, 8),
+          padding: const EdgeInsets.fromLTRB(8, 3, 8, 8),
           child: Column(children: [
             Row(children: [
               // With no host callback (pushed as a route rather than hosted
@@ -286,7 +289,10 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                 else if (_phase == _Phase.paused) setState(() => _phase = _Phase.playing);
               }),
             ]),
-            const SizedBox(height: 10),
+            // The 56 dp tap targets make the row 8 dp taller; the smaller top
+            // padding (-4) and this gap (-4) give it back, so the faces and
+            // everything below stay where they were.
+            const SizedBox(height: 6),
             // Wrap, not Row+Expanded: at 200% the labels broke mid-word
             // ("SCOR / E", "COIN / S"). A word that a user turned the text up
             // to read is not something to shrink or ellipsise, so the labels
@@ -634,13 +640,13 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
     );
   }
 
-  /// A 46 dp button face inside a 48 dp tap target. The extra 1 dp per side is
-  /// hit area only: the row padding gives it back, so the icon and the button
-  /// face stay exactly where they were (they measured 46x46, 2 dp under the
-  /// minimum).
+  /// A 46 dp button face inside a 56 dp tap target ([kSnakeBtnHit]). The
+  /// extra dp are hit area only, the face is not drawn bigger: this button is
+  /// pressed in a hurry, at the top corner of a phone held at an angle.
   Widget _roundBtn(IconData i, VoidCallback f) => SizedBox(
-        width: 48,
-        height: 48,
+        key: ValueKey('snake_btn_${i.codePoint}'),
+        width: kSnakeBtnHit,
+        height: kSnakeBtnHit,
         child: Material(
           color: Colors.transparent,
           child: InkWell(

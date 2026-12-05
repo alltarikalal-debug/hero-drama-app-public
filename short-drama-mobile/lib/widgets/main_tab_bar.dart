@@ -124,10 +124,10 @@ class MainTabBar extends StatelessWidget {
                             // 7.sp is 7.5 px there, unreadable at arm's
                             // length; the floor keeps the label legible and
                             // the ellipsis above keeps it to one line.
-                            fontSize: (7.sp).clamp(9.5, 12.0),
+                            fontSize: (7.sp).clamp(10.0, 12.0),
                             fontWeight:
                                 selected ? FontWeight.w700 : FontWeight.w500,
-                            letterSpacing: 0.2,
+                            letterSpacing: 0.1,
                           ),
                         ),
                       ],
