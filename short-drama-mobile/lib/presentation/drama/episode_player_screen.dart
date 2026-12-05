@@ -680,6 +680,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       setState(() {
         _initializing = false;
         _loadFailed = true;
+        _showTutorial = false;
       });
       return;
     }
@@ -906,6 +907,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         setState(() {
           _initializing = false;
           _loadFailed = true;
+          _showTutorial = false;
         });
       }
       return false;
@@ -2556,8 +2558,11 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                   ),
                 ),
 
-              // One-time gesture coach marks (item 8) — topmost layer.
-              if (_showTutorial)
+              // One-time gesture coach marks (item 8) — topmost layer, but
+              // never over a failure: a first open that cannot load showed the
+              // coach marks on top of the error card, which reads as the player
+              // telling the viewer to swipe a screen that has nothing on it.
+              if (_showTutorial && !_loadFailed && !_needsSignIn)
                 PlayerTutorialOverlay(onDismiss: _dismissTutorial),
             ],
           ),
