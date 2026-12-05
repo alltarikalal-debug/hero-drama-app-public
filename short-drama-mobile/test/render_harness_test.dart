@@ -14,6 +14,7 @@
 //
 // Run with: flutter test test/render_harness_test.dart --update-goldens
 
+import 'package:drama_now/core/genre_names.dart';
 import 'package:drama_now/core/zt.dart';
 import 'package:drama_now/models/drama/genre_model.dart';
 import 'package:drama_now/models/drama/series_model.dart';
@@ -608,6 +609,62 @@ void main() {
         print('META ${scale}x ${w.toInt()} "$word" box=${para.size.width.toStringAsFixed(1)}');
       }
     }
+  });
+
+  // The app's real status vocabulary, taken from the sources rather than typed:
+  // the model's own labels ("Completed" / "Ongoing") and every metaLine the
+  // genre table can produce (genreZh holds all eight catalogue genres).
+  testWidgets('poster meta: no word of any real label is cut', (t) async {
+    final labels = <SeriesModel>[
+      const SeriesModel(id: 'a', slug: 'a', title: 'T', isCompleted: true),
+      const SeriesModel(id: 'b', slug: 'b', title: 'T', isCompleted: false),
+      for (final g in genreZh.keys)
+        SeriesModel(
+            id: g, slug: g, title: 'T', genreName: g, totalEpisodes: 120),
+    ];
+    final failures = <String>[];
+    for (final scale in const [1.0, 2.0]) {
+      for (final w in const [320.0, 412.0, 800.0]) {
+        for (final series in labels) {
+          await _size(t, w);
+          await t.pumpWidget(ProviderScope(
+            child: Sizer(
+              builder: (_, __, ___) => MaterialApp(
+                theme: _theme(),
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(scale)),
+                  child: child!,
+                ),
+                home: Scaffold(
+                  body: Center(
+                    child: SizedBox(
+                        width: 30.0.w, child: SeriesPosterCard(series: series)),
+                  ),
+                ),
+              ),
+            ),
+          ));
+          final el = find.byKey(posterMetaKey).evaluate().first;
+          final para = el.renderObject! as RenderParagraph;
+          final text = (el.widget as Text).data!;
+          if (para.didExceedMaxLines) failures.add('"$text" cut @${w}dp ${scale}x');
+          var i = 0;
+          for (final word in text.split(' ')) {
+            if (word.isNotEmpty) {
+              final boxes = para.getBoxesForSelection(TextSelection(
+                  baseOffset: i, extentOffset: i + word.length));
+              // A word split across lines yields boxes at different tops.
+              if (boxes.map((b) => b.top.round()).toSet().length > 1) {
+                failures.add('"$word" of "$text" broken @${w}dp ${scale}x');
+              }
+            }
+            i += word.length + 1;
+          }
+        }
+      }
+    }
+    expect(failures, isEmpty, reason: failures.take(6).join('; '));
   });
 
   // The same invariant in the width the title actually gets in the app: the

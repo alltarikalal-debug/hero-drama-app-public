@@ -207,7 +207,9 @@ class SeriesPosterCard extends StatelessWidget {
                     return Text(
                       label,
                       key: posterMetaKey,
-                      maxLines: 2,
+                      // Like the title, the card grows a line or two at large
+                      // text rather than cutting the label.
+                      maxLines: scaler.scale(1.0) >= 1.75 ? 4 : 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: textColor.withValues(alpha: 0.55),
