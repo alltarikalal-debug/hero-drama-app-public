@@ -500,6 +500,13 @@ class _MissionTile extends StatelessWidget {
                 SizedBox(height: 0.2.h),
                 Text(
                   missionDescription(l10n, def),
+                  // One line, ellipsised. At 320 the two-worlds mission's
+                  // description wrapped and its card stood 95.1 tall among
+                  // neighbours at 82.9, so the list read as five cards of
+                  // uneven height. A cut line is a smaller fault than a
+                  // ragged column.
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: subColor, fontSize: 8.5.sp),
                 ),
                 SizedBox(height: 0.7.h),
