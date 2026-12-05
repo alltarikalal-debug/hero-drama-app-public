@@ -1,7 +1,6 @@
 // The check-in strip's reward calendar (audit items 58 and 59): the bonus
 // button's height and the smallest type in the app.
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
