@@ -1,0 +1,178 @@
+name: Acceptance
+# Asserts on the real app running on a hardware-accelerated emulator: installs
+# the APK built from this tree, drives it with adb, and checks the text and
+# bounds uiautomator reports at each step. Every assertion lands in
+# acceptance-report.txt, and the job fails on the first mismatch.
+#
+# The APK under test is built from this repository with the same dart-defines
+# as Build APK, with one deliberate difference: --target-platform android-x64
+# so it runs on the emulator. That difference is recorded in the report. Any
+# behaviour that depends on the ABI is not covered by this job.
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: 'Scenario file to run'
+        required: false
+        default: 'scenarios/01-first-launch.txt'
+      apk_run_id:
+        description: 'Reuse the x64 APK artifact of an earlier run (skips the build)'
+        required: false
+        default: ''
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    if: ${{ github.event.inputs.apk_run_id == '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: What this run is testing
+        run: |
+          echo "github.ref=${{ github.ref }}"
+          echo "github.sha=${{ github.sha }}"
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "::error::Dispatched against the default branch. workflow_dispatch resolves this file from the default branch, but the run has to target the branch under test - otherwise it builds the old snapshot tree and reports a green run against code nobody ships. Dispatch with ref set to the branch under test."
+            # NOTE for the reconciliation: this refusal is right only while the
+            # mirror's main is the old snapshot. The day main becomes the app line
+            # (see RELEASES.md), main is a legitimate target and this guard has to
+            # become "main is allowed once main is the app line" - not be deleted
+            # in a hurry by whoever hits this error first.
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: The checked-out tree is the commit this run claims
+        run: |
+          head=$(git rev-parse HEAD)
+          echo "checked out: $head"
+          echo "claimed:     $GITHUB_SHA"
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::Checked out $head but the run claims $GITHUB_SHA. The artefact would not be the tree under test."
+            exit 1
+          fi
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Build the acceptance APK (x86_64, same tree and defines as the shipping build)
+        working-directory: short-drama-mobile
+        env:
+          HD_ABIS: x86_64
+        run: |
+          set -x
+          flutter pub get
+          flutter build apk --release --target-platform android-x64 --dart-define=API_BASE_URL=
+          ls -la build/app/outputs/flutter-apk/
+      - name: Record what was built
+        working-directory: short-drama-mobile
+        run: |
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          {
+            echo "commit: $(git rev-parse HEAD)"
+            echo "branch: $(git rev-parse --abbrev-ref HEAD)"
+            echo "apk sha256: $(sha256sum "$APK" | cut -d' ' -f1)"
+            echo "abi: x86_64 (acceptance only; the shipping build in apk.yml is arm64)"
+          } | tee build-info.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: acceptance-apk
+          path: |
+            short-drama-mobile/build/app/outputs/flutter-apk/app-release.apk
+            short-drama-mobile/build-info.txt
+          retention-days: 3
+  accept:
+    needs: build
+    if: ${{ always() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: What this run is testing
+        run: |
+          echo "github.ref=${{ github.ref }}"
+          echo "github.sha=${{ github.sha }}"
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "::error::Dispatched against the default branch. workflow_dispatch resolves this file from the default branch, but the run has to target the branch under test - otherwise it builds the old snapshot tree and reports a green run against code nobody ships. Dispatch with ref set to the branch under test."
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: acceptance-apk
+          path: apk
+          run-id: ${{ github.event.inputs.apk_run_id || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify the APK is the one the build job recorded
+        run: |
+          APK=$(find apk -name app-release.apk | head -1)
+          INFO=$(find apk -name build-info.txt | head -1)
+          if [ -z "$APK" ] || [ ! -s "$APK" ]; then
+            echo "::error::No app-release.apk in the downloaded artefact. Refusing to boot an emulator with nothing to install."
+            exit 1
+          fi
+          ls -la "$APK"; cat "$INFO" || true
+          want=$(grep -m1 '^apk sha256:' "$INFO" | awk '{print $3}')
+          got=$(sha256sum "$APK" | cut -d' ' -f1)
+          echo "recorded sha256:   $want"
+          echo "downloaded sha256: $got"
+          if [ -z "$want" ] || [ "$want" != "$got" ]; then
+            echo "::error::The APK that would be installed is not the APK the build job recorded."
+            exit 1
+          fi
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+      - name: Probe hardware acceleration before anything else
+        run: |
+          echo "=== KVM probe ==="
+          if [ -e /dev/kvm ]; then
+            echo "/dev/kvm exists"
+            ls -l /dev/kvm
+            if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+              echo "::notice::/dev/kvm is readable and writable: hardware acceleration is available"
+            else
+              echo "::warning::/dev/kvm exists but is not rw for this user; the udev step below fixes that"
+            fi
+          else
+            echo "::error::No /dev/kvm on this runner. Without it the emulator falls back to software CPU emulation, which is far too slow for a tap-by-tap acceptance run. Do not report this run as coverage."
+            exit 1
+          fi
+          nproc; free -m | head -2
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the acceptance scenario
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        env:
+          APK: ${{ env.APK_PATH }}
+          SCENARIO: ${{ github.event.inputs.scenario || 'scenarios/01-first-launch.txt' }}
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/acceptance.sh
+      - name: Upload the report and every artifact the run produced
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: acceptance-run
+          path: |
+            acceptance-report.txt
+            ui_*.xml
+            shot_*.png
+            logcat.txt
+          retention-days: 7
+      - name: Fail the job when an assertion failed
+        if: always()
+        run: |
+          if [ -f acceptance-report.txt ] && grep -q "^  FAIL" acceptance-report.txt; then
+            echo "::error::Acceptance assertions failed. See acceptance-report.txt."
+            grep -n "^  FAIL" acceptance-report.txt
+            exit 1
+          fi
+          if [ ! -f acceptance-report.txt ]; then
+            echo "::error::No acceptance-report.txt was produced, so nothing was verified."
+            exit 1
+          fi
+          echo "Every assertion in the scenario held."
