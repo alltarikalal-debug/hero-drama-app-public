@@ -359,6 +359,9 @@ void main() {
     testWidgets('app lock $px', (t) async {
       await _size(t, w);
       await t.pumpWidget(ProviderScope(child: _screen(const AppLockScreen())));
+      // Settle async state (biometric probe, scrollbar fade) so the frame
+      // does not depend on which test ran before.
+      await t.pumpAndSettle(const Duration(seconds: 1));
       await _shot(t, 'lock_$px');
     });
 
@@ -373,6 +376,9 @@ void main() {
       final dots = find.descendant(
           of: find.byType(PinDots), matching: find.byType(Container));
       expect(dots, findsNWidgets(6));
+      // Settle async state (biometric probe, scrollbar fade) so the frame
+      // does not depend on which test ran before.
+      await t.pumpAndSettle(const Duration(seconds: 1));
       await _shot(t, 'lock_four_$px');
     });
 
@@ -391,6 +397,9 @@ void main() {
           ),
         ),
       ));
+      // Settle async state (biometric probe, scrollbar fade) so the frame
+      // does not depend on which test ran before.
+      await t.pumpAndSettle(const Duration(seconds: 1));
       await _shot(t, 'lock200_$px');
       // Nothing may overflow at large text: the group scrolls instead.
       expect(t.takeException(), isNull);
