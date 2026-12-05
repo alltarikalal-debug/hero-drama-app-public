@@ -26,6 +26,26 @@ const List<Shadow> _overlayShadow = [
   Shadow(color: Color(0xCC000000), blurRadius: 10),
 ];
 
+/// The scrim that keeps the Shorts overlay legible over any poster.
+///
+/// Two stops were not enough: the episode line sits about 80% down the frame,
+/// where a transparent-to-black54 ramp is only about 0.3 opaque, so on a
+/// bright poster the line measured 3.0:1 against the 4.5:1 AA needs (audit
+/// 15b). The third stop takes the bottom of the frame to 0.88 black, which
+/// puts the episode line at about 0.63 opaque - 5.8:1 even over a white
+/// poster - and the button at about 14:1. The upper half of the poster is
+/// untouched. `test/shorts_contrast_test.dart` measures this from pixels.
+const Widget shortsOverlayScrim = DecoratedBox(
+  decoration: BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.center,
+      end: Alignment.bottomCenter,
+      stops: [0.0, 0.45, 1.0],
+      colors: [Colors.transparent, Colors.black54, Color(0xE0000000)],
+    ),
+  ),
+);
+
 /// Worlds mode (a character is active): [world]. Classic: the fixed [classic]
 /// colour exactly as before. No new colour source: [world] is always an
 /// AppTheme accent token.
@@ -354,16 +374,7 @@ class _ShortPageState extends State<_ShortPage> {
             borderRadius: 0,
             fallbackIcon: Icons.movie_outlined,
           ),
-        // Legibility gradient for the overlay.
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.center,
-              end: Alignment.bottomCenter,
-              colors: [Colors.transparent, Colors.black54],
-            ),
-          ),
-        ),
+        shortsOverlayScrim,
         // Tap anywhere on the clip toggles play/pause.
         Positioned.fill(
           child: GestureDetector(

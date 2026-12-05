@@ -365,6 +365,41 @@ void main() {
       await _shot(t, 'shorts_$px');
     });
 
+    // Audit 15b: the episode line over a bright poster. The card alone (the
+    // frame above) carries no scrim, because the scrim lives in the page
+    // stack, so this frame is the card composited the way a phone shows it.
+    // 320 and 412 only: 800 is frozen.
+    if (w != 800)
+      testWidgets('shorts scrim $px', (t) async {
+        await _size(t, w);
+        await t.pumpWidget(ProviderScope(
+          child: Sizer(
+            builder: (_, __, ___) => MaterialApp(
+              theme: _theme(),
+              home: Scaffold(
+                body: Stack(fit: StackFit.expand, children: [
+                  _brightPoster,
+                  shortsOverlayScrim,
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: ShortFeedCard(
+                      item: _short,
+                      liked: false,
+                      likeCount: 0,
+                      muted: false,
+                      onLike: () {},
+                      onToggleMute: () {},
+                      onWatchFull: () {},
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ));
+        await _shot(t, 'shorts_scrim_$px');
+      });
+
     testWidgets('genre filter row $px', (t) async {
       await _size(t, w);
       await t.pumpWidget(ProviderScope(
