@@ -56,7 +56,7 @@ Future<void> _loadFonts() async {
   }
 }
 
-Widget _app(Widget child, Locale locale) {
+Widget _app(Widget child, Locale locale, {double scale = 1.0}) {
   final base = AppTheme.darkTheme;
   return ProviderScope(
     child: MultiProvider(
@@ -84,6 +84,11 @@ Widget _app(Widget child, Locale locale) {
             primaryTextTheme: base.primaryTextTheme.apply(
                 fontFamily: 'Inter', fontFamilyFallback: ['NotoSansSC', 'NotoColorEmoji']),
           ),
+          builder: (context, app) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
+            child: app!,
+          ),
           home: Scaffold(
             backgroundColor: const Color(0xFF0E1016),
             body: SingleChildScrollView(child: child),
@@ -94,12 +99,12 @@ Widget _app(Widget child, Locale locale) {
   );
 }
 
-Future<void> _shot(WidgetTester tester, Size size, Locale locale, String tag) async {
+Future<void> _shot(WidgetTester tester, Size size, Locale locale, String tag, {double scale = 1.0}) async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(_app(const ViewerBadgesCard(), locale));
+  await tester.pumpWidget(_app(const ViewerBadgesCard(), locale, scale: scale));
   for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
@@ -120,7 +125,7 @@ Future<void> _shot(WidgetTester tester, Size size, Locale locale, String tag) as
   await tester.pump(const Duration(seconds: 1));
 }
 
-Future<void> _shotEarned(WidgetTester tester, Size size, Locale locale, String tag) async {
+Future<void> _shotEarned(WidgetTester tester, Size size, Locale locale, String tag, {double scale = 1.0}) async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -132,7 +137,7 @@ Future<void> _shotEarned(WidgetTester tester, Size size, Locale locale, String t
         child: ViewerBadgeArea(
             eps: 12, favs: 6, series: 3, mins: 75, foreground: Colors.white),
       ),
-      locale));
+      locale, scale: scale));
   for (var i = 0; i < 8; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
@@ -181,6 +186,11 @@ void main() {
 
   testWidgets('earn_412_zh', (tester) async {
     await _shotEarned(tester, const Size(412, 732), const Locale('zh'), 'earn_412_zh');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('earn_320_zh_200', (tester) async {
+    await _shotEarned(tester, const Size(320, 568), const Locale('zh'),
+        'earn_320_zh_200', scale: 2.0);
   }, timeout: const Timeout(Duration(seconds: 90)));
 
   testWidgets('ach_412_zh', (tester) async {
