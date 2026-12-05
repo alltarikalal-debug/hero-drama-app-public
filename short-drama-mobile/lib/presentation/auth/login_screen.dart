@@ -520,6 +520,15 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  /// "Don't have an account? Create one" is a question and its answer. On a
+  /// narrow screen it did not fit one line and broke as "... Create / one";
+  /// breaking at the question mark gives two even lines instead.
+  String _balanced(String s, bool narrow) {
+    if (!narrow) return s;
+    final i = s.indexOf('? ');
+    return i < 0 ? s : '${s.substring(0, i + 1)}\n${s.substring(i + 2)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -529,41 +538,49 @@ class _LoginScreenState extends State<LoginScreen> {
     // Above it, the email/password fields and every provider button sat off
     // the first screen and the screen read as a dead end.
     final compact = MediaQuery.sizeOf(context).height < 720;
+    // Short phones (320x568 and 320x640): every gap tightens so the sign-in
+    // button, the providers and Continue as Guest come up the screen. Audit 24
+    // measured Continue as Guest 79 dp below a 544 dp screen.
+    final short = MediaQuery.sizeOf(context).height < 600;
+    final gap = short ? 8.0 : (compact ? 10.0 : 16.0);
     return Scaffold(
       backgroundColor: AppTheme.backgroundDark,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          padding: EdgeInsets.symmetric(horizontal: 24, vertical: short ? 4 : (compact ? 8 : 32)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(height: compact ? 12 : 24),
+              SizedBox(height: compact ? 4 : 24),
               Center(
                 child: Image.asset(
                   'assets/images/hero_logo.png',
-                  width: compact ? 72 : 88,
-                  height: compact ? 72 : 88,
+                  width: short ? 48 : (compact ? 56 : 88),
+                  height: short ? 48 : (compact ? 56 : 88),
                   fit: BoxFit.contain,
                   // Missing asset (e.g. widget tests) must not break
                   // the screen.
                   errorBuilder: (context, error, stackTrace) => Icon(
                     Icons.play_circle_fill,
-                    size: compact ? 72 : 88,
+                    size: short ? 48 : (compact ? 56 : 88),
                     color: AppTheme.primary,
                   ),
                 ),
               ),
-              SizedBox(height: compact ? 10 : 16),
+              SizedBox(height: compact ? 6 : 16),
               Text(
                 'HERO DRAMA',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.headlineMedium?.copyWith(
+                style: (compact
+                        ? theme.textTheme.titleLarge
+                        : theme.textTheme.headlineMedium)
+                    ?.copyWith(
                   color: AppTheme.textPrimary,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.2,
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: compact ? 2 : 8),
               Text(
                 _isRegister ? l10n.loginCreateAccount : l10n.loginWelcomeBack,
                 textAlign: TextAlign.center,
@@ -571,7 +588,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   color: AppTheme.textSecondary,
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: gap),
               if (!compact) ...[
                 const WorldPicker(),
                 const SizedBox(height: 20),
@@ -594,7 +611,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: gap),
               ],
               if (HeroConfig.loginEnabled('email')) ...[
                 if (_isRegister) ...[
@@ -609,7 +626,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     onChanged: (_) => setState(() {}),
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: gap),
                 ],
                 TextField(
                   key: const Key('auth_email_field'),
@@ -623,7 +640,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: gap),
                 TextField(
                   key: const Key('auth_password_field'),
                   controller: _passwordController,
@@ -709,7 +726,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ],
                   ),
                 ],
-                const SizedBox(height: 16),
+                SizedBox(height: gap),
                 ElevatedButton(
                   key: Key(
                     _isRegister
@@ -729,18 +746,26 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 8),
                 TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                    visualDensity: compact ? VisualDensity.compact : null,
+                  ),
                   onPressed: _busy
                       ? null
                       : () => _switchMode(
                             _isRegister ? _AuthMode.signIn : _AuthMode.register,
                           ),
                   child: Text(
-                    _isRegister ? l10n.loginHaveAccount : l10n.loginNoAccount,
+                    _balanced(
+                      _isRegister ? l10n.loginHaveAccount : l10n.loginNoAccount,
+                      MediaQuery.sizeOf(context).width < 360,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
                 ),
               ],
               if (_hasSocialOptions) ...[
-                const SizedBox(height: 16),
+                SizedBox(height: gap),
                 Row(
                   children: [
                     const Expanded(child: Divider()),
@@ -756,9 +781,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     const Expanded(child: Divider()),
                   ],
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: gap),
                 if (_cnProviders.isNotEmpty) _cnRow(),
-                if (_cnProviders.isNotEmpty) const SizedBox(height: 16),
+                if (_cnProviders.isNotEmpty) SizedBox(height: gap),
                 if (HeroConfig.loginEnabled('google')) ...[
                   _googleButton(),
                   const SizedBox(height: 12),
@@ -783,7 +808,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ],
-              const SizedBox(height: 32),
+              SizedBox(height: compact ? 16 : 32),
               // Narrow screens: two legal buttons in a plain Row overflowed
               // (they need ~530px at the default button padding), so they wrap.
               Wrap(

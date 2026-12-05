@@ -26,6 +26,7 @@ import 'package:drama_now/presentation/drama/widgets/series_poster_card.dart';
 import 'package:drama_now/presentation/drama/widgets/viewer_badges_card.dart';
 import 'package:drama_now/providers/drama/drama_providers.dart';
 import 'package:drama_now/presentation/app_lock/app_lock_screen.dart';
+import 'package:drama_now/presentation/auth/login_screen.dart';
 import 'package:drama_now/presentation/drama/widgets/featured_hero_card.dart';
 import 'package:drama_now/presentation/app_lock/widgets/pin_dots.dart';
 import 'package:drama_now/presentation/match3/match3_screen.dart';
@@ -239,6 +240,60 @@ Future<void> _shot(WidgetTester t, String name) async {
 
 void main() {
   setUpAll(loadRenderFonts);
+
+  // Audit 24: login at 320 and 412, 100% and 200%. Every frame is scrolled to
+  // the bottom as well, because "Continue as Guest" lives below the fold.
+  for (final w in const [320.0, 412.0])
+    for (final sc in const [1.0, 2.0]) {
+      final tag = '${w.toInt()}${sc == 2.0 ? '_200' : ''}';
+      testWidgets('login $tag', (t) async {
+        await _size(t, w);
+        await t.pumpWidget(ProviderScope(
+          child: Sizer(
+            builder: (_, __, ___) => MaterialApp(
+              theme: _theme(),
+              builder: (context, c) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(sc)),
+                child: c!,
+              ),
+              home: LoginScreen(actions: _FakeAuth()),
+            ),
+          ),
+        ));
+        await t.pump(const Duration(milliseconds: 300));
+        final screen = t.view.physicalSize;
+        for (final k in const ['auth_sign_in_button', 'auth_guest_button']) {
+          final f = find.byKey(Key(k));
+          if (f.evaluate().isEmpty) continue;
+          final r = t.getRect(f);
+          // ignore: avoid_print
+          print('LOGIN $tag $k ${r.left.toStringAsFixed(0)},${r.top.toStringAsFixed(0)} '
+              '${r.width.toStringAsFixed(0)}x${r.height.toStringAsFixed(0)} screen ${screen.width.toInt()}x${screen.height.toInt()}');
+        }
+        if (sc == 1.0) {
+          // Audit 24: at 100% the guest button is on the first screen, and the
+          // sign-up link is one line, not "Create / one".
+          final g0 = t.getRect(find.byKey(const Key('auth_guest_button')));
+          expect(g0.bottom, lessThanOrEqualTo(screen.height),
+              reason: 'Continue as Guest bottom ${g0.bottom} on ${screen.height}');
+          // The question and its answer break at the "?", never "Create / one".
+          final link = find.textContaining('Create one').evaluate().first.widget as Text;
+          final lastLine = link.data!.split('\n').last;
+          expect(lastLine.trim().contains(' '), isTrue,
+              reason: 'orphan word in sign-up link: "${link.data}"');
+        }
+        await _shot(t, 'login_$tag');
+        await t.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+        await t.pump(const Duration(milliseconds: 300));
+        final g = find.byKey(const Key('auth_guest_button'));
+        final r = t.getRect(g);
+        // ignore: avoid_print
+        print('LOGIN $tag scrolled guest ${r.left.toStringAsFixed(0)},${r.top.toStringAsFixed(0)} ${r.width.toStringAsFixed(0)}x${r.height.toStringAsFixed(0)}');
+        await _shot(t, 'login_${tag}_bottom');
+      });
+    }
+
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
   for (final w in _widths) {
@@ -1066,3 +1121,21 @@ void main() {
 }
 
 void _ignore(int _) {}
+
+class _FakeAuth implements AuthActions {
+  @override
+  Future<void> signInEmail(String email, String password) async {}
+  @override
+  Future<void> registerEmail(
+      {required String name,
+      required String email,
+      required String password}) async {}
+  @override
+  Future<bool> signInGoogle() async => true;
+  @override
+  Future<bool> signInApple() async => true;
+  @override
+  Future<bool> signInGuest() async => true;
+  @override
+  Future<bool> sendPasswordReset(String email) async => true;
+}
