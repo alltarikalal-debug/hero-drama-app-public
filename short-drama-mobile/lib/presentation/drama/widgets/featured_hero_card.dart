@@ -108,6 +108,11 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
     });
   }
 
+  /// Where the card is between its rest pose and mid-cycle: 0 at rest, 1 at
+  /// the far end of the breath. Both the dust and any other amplitude that
+  /// should vanish at rest hang off this rather than off [_c].
+  double get _motion => 0.5 - 0.5 * math.cos(_c.value * 2 * math.pi);
+
   /// Where the card sits relative to the screen, from its own painted box.
   void _checkOnScreen() {
     if (!mounted) return;
@@ -203,10 +208,13 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
                   builder: (_, __) => CustomPaint(
                     painter: _HeroMotes(
                       t: (_c.value * 2) % 1.0,
-                      // Dust lives only while the card is alive: it ramps in and back out so
-                      // the resting frame carries no motes at all.
-                      fade: math.min(1.0, _c.value * 6) *
-                          math.min(1.0, (1 - _c.value) * 6),
+                      // Dust is tied to the motion, not to the controller's
+                      // value: the controller rests at 1.0, so a value-based
+                      // fade is at full strength on a card that is standing
+                      // still. This is 0 whenever the figure is at its rest
+                      // pose, so the resting card is the card it was before it
+                      // ever moved.
+                      fade: math.min(1.0, _motion * 3),
                       back: true),
                   ),
                 ),
@@ -260,10 +268,13 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
                   builder: (_, __) => CustomPaint(
                     painter: _HeroMotes(
                       t: (_c.value * 2) % 1.0,
-                      // Dust lives only while the card is alive: it ramps in and back out so
-                      // the resting frame carries no motes at all.
-                      fade: math.min(1.0, _c.value * 6) *
-                          math.min(1.0, (1 - _c.value) * 6),
+                      // Dust is tied to the motion, not to the controller's
+                      // value: the controller rests at 1.0, so a value-based
+                      // fade is at full strength on a card that is standing
+                      // still. This is 0 whenever the figure is at its rest
+                      // pose, so the resting card is the card it was before it
+                      // ever moved.
+                      fade: math.min(1.0, _motion * 3),
                       back: false),
                   ),
                 ),

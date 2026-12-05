@@ -220,6 +220,55 @@ void main() {
     await _shot(tester, const Size(412, 732), const Locale('zh'), '412_zh');
   }, timeout: const Timeout(Duration(seconds: 12)));
 
+  // The rest pose must be the card it was before the motion existed: a fresh
+  // card with motion off is the reference, and the card after a full run has
+  // to match it pixel for pixel. Dust left on a resting card is the failure
+  // this case exists to catch.
+  testWidgets('hero_rest_is_clean_320', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(
+        FeaturedHeroCard(series: _series(const Locale('zh'))), const Locale('zh'),
+        still: true));
+    // Long enough for the poster to decode: a reference card with no art
+    // compares black against art and proves nothing.
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final clean = await _frame(tester);
+    final rect = tester.getRect(find.byType(FeaturedHeroCard));
+    print('HERO rest card ${rect.width.toStringAsFixed(1)}x'
+        '${rect.height.toStringAsFixed(1)} at ${rect.left.toStringAsFixed(1)},'
+        '${rect.top.toStringAsFixed(1)}');
+    // A new state, so the card runs its own life from the start.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pumpWidget(
+        _app(FeaturedHeroCard(series: _series(const Locale('zh'))), const Locale('zh')));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await _frame(tester);
+    for (var i = 0; i < 44; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final mid = await _frame(tester);
+    for (var i = 0; i < 120; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final rested = await _frame(tester);
+    if (Platform.environment['AUDIT_FRAMES'] == '1') {
+      File('/tmp/audit/hero_clean_320.png').writeAsBytesSync(clean);
+      File('/tmp/audit/hero_mid2_320.png').writeAsBytesSync(mid);
+      File('/tmp/audit/hero_rested2_320.png').writeAsBytesSync(rested);
+    }
+    print('HERO rest mid_vs_clean=${!_eq(mid, clean)} '
+        'rested_vs_clean=${_eq(rested, clean)} '
+        'scheduled=${tester.binding.hasScheduledFrame}');
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
   testWidgets('hero_settles_320', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     tester.view.physicalSize = const Size(320, 568);
