@@ -145,13 +145,16 @@ class _CoinHistoryScreenState extends State<CoinHistoryScreen> {
         child: Text(l10n.coinHistoryEmpty),
       );
     }
-    // At 320 the date and the balance have to share one line, and the year is
-    // the part that does not earn its width: a transaction from this year reads
-    // "Jan 1, 2:00 AM", and only an older one carries its year. The Wrap below
+    // The date and the balance share one line at 320, and the row's job decides
+    // what earns its width: a coin ledger answers "what was this and how much",
+    // and the time of day almost never is the question. So the date carries no
+    // time, and it drops its year for a transaction from this year. At 320 that
+    // is about 45dp for the date against 137.8dp for "Jan 1, 2026 2:00 AM",
+    // which is what used to push the balance onto a second line. The Wrap below
     // stays as the fallback for a long date in another locale.
     final now = DateTime.now();
-    final dateFmt = DateFormat.yMMMd().add_jm();
-    final thisYearFmt = DateFormat.MMMd().add_jm();
+    final dateFmt = DateFormat.yMMMd();
+    final thisYearFmt = DateFormat.MMMd();
     return ListView.separated(
       itemCount: _items.length + (_hasMore ? 1 : 0),
       separatorBuilder: (_, __) => const Divider(height: 1),
