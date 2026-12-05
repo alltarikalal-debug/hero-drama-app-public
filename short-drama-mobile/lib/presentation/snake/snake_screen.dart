@@ -21,6 +21,23 @@ import 'snake_sfx.dart';
 ///
 /// v2: analog joystick, floating score text, levels with stone pillars,
 /// reward lanterns (power / slow / trap), synthesised sound and particle effects.
+/// Height taken by everything on the screen except the board while the ready
+/// bar is showing (measured, see test 'snake grid fits the box').
+const double kSnakeChrome = 327;
+const int kSnakeMinRows = 12;
+const int kSnakeMaxRows = 23;
+
+/// Rows for the 17-column grid on a screen of this size: as many square cells
+/// of the width-bound size as fit the height, between [kSnakeMinRows] and
+/// [kSnakeMaxRows]. Below the minimum the cell shrinks instead.
+int snakeRowsFor(double screenW, double screenH, double safeTop) {
+  final w = (screenW - 26).clamp(0.0, 520.0);
+  final h = (screenH - safeTop - kSnakeChrome).clamp(0.0, 680.0);
+  final cell = w / 17;
+  if (cell <= 0) return kSnakeMaxRows;
+  return (h / cell).floor().clamp(kSnakeMinRows, kSnakeMaxRows);
+}
+
 /// Tap target of the close and pause buttons (the drawn face stays 46 dp).
 const double kSnakeBtnHit = 56;
 
@@ -51,7 +68,7 @@ Color _panel(Color classic, double dark) {
 }
 
 class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStateMixin {
-  late final SnakeEngine _e = SnakeEngine(seed: widget.seed);
+  late final SnakeEngine _e;
   final SnakeFx _fx = SnakeFx();
   late final Ticker _ticker;
   _Phase _phase = _Phase.ready;
@@ -74,6 +91,19 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
   @override
   void initState() {
     super.initState();
+    // The grid is variable BY DESIGN: 17 columns, and as many rows as the
+    // screen can show with cells as wide as the screen allows (see
+    // [snakeRowsFor]). A short phone therefore plays a shorter lap than a tall
+    // one. If Snake ever gets a leaderboard or an arena match, the grid must
+    // become fixed and the board letterbox instead, or scores are not
+    // comparable across devices.
+    final mq = context.getInheritedWidgetOfExactType<MediaQuery>()?.data;
+    _e = SnakeEngine(
+      seed: widget.seed,
+      rows: mq == null
+          ? 23
+          : snakeRowsFor(mq.size.width, mq.size.height, mq.padding.top),
+    );
     // A ticker that setStates every frame makes pumpAndSettle time out; tests
     // switch it off and drive the clock with pump(Duration).
     _ticker = createTicker(_onTick);
@@ -317,8 +347,9 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
               const SizedBox(height: 8),
             ],
             Expanded(
-              child: Center(
-                // A phone-sized playfield, centred. On a tablet the board used
+              child: Align(
+                alignment: Alignment.topCenter,
+                // A phone-sized playfield. On a tablet the board used
                 // to stretch to the whole screen and the sprites stayed cell
                 // sized, so the field read as empty.
                 child: ConstrainedBox(
@@ -373,14 +404,6 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                 duration: const Duration(milliseconds: 200),
                 opacity: _phase == _Phase.over ? 0.3 : 1,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-              // The instruction is one line across the screen. In the 68 px
-              // column beside the joystick it wrapped to three ragged lines.
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(zt('滑动屏幕或用摇杆控制方向', 'Swipe the board or use the joystick'),
-                    maxLines: 1, style: const TextStyle(color: Colors.white60, fontSize: 12)),
-              ),
-              const SizedBox(height: 2),
               SizedBox(
                 height: 118,
                 child: Row(children: [
@@ -460,7 +483,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
     final l10n = AppLocalizations.of(context) ??
         lookupAppLocalizations(const Locale('en'));
     return Container(
-        padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+        padding: const EdgeInsets.fromLTRB(10, 0, 4, 0),
         decoration: BoxDecoration(
           color: const Color(0x990B0205),
           borderRadius: BorderRadius.circular(12),
