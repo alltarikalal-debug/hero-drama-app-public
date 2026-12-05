@@ -458,7 +458,64 @@ class _MissionTile extends StatelessWidget {
         isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
     final subColor = textColor.withValues(alpha: 0.55);
     final def = status.def;
+
     final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    // Above 1.3 the coin count and the Claim chip stop sharing the row
+    // with the text: they sit as one right-aligned block under it, so the
+    // description gets the card's full width instead of wrapping inside a
+    // 147dp column.
+    final largeText = MediaQuery.textScalerOf(context).scale(1.0) > 1.3;
+    final rewardBlock = Column(
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CoinGlyph(size: 14),
+            SizedBox(width: 1.w),
+            Text(
+              '+${def.coins}',
+              style: TextStyle(
+                color: textColor,
+                fontSize: 9.5.sp,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 0.7.h),
+        if (status.claimed)
+          const Icon(Icons.check_circle, color: AppTheme.success, size: 20)
+        else
+          SizedBox(
+            height: 3.4.h,
+            child: ElevatedButton(
+              onPressed: status.claimable && !busy ? onClaim : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor:
+                    textColor.withValues(alpha: 0.12),
+                padding: EdgeInsets.symmetric(horizontal: 3.w),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: Text(
+                l10n.rewardClaim,
+                // The claim label is two Chinese characters under zh.
+                // A bare TextStyle here names no fallback, so the label
+                // was painted by whatever face the platform happened to
+                // pick; naming the app's own fallback list makes the
+                // glyphs a property of the app, not of the device.
+                style: TextStyle(
+                    fontSize: 9.sp,
+                    fontWeight: FontWeight.w800,
+                    fontFamilyFallback: AppType.fallback),
+              ),
+            ),
+          ),
+      ],
+    );
 
     return Container(
       margin: EdgeInsets.only(bottom: 1.2.h),
@@ -540,61 +597,18 @@ class _MissionTile extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (largeText) ...[
+                  SizedBox(height: 0.7.h),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: rewardBlock,
+                  ),
+                ],
               ],
             ),
           ),
           SizedBox(width: 3.w),
-          Column(
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CoinGlyph(size: 14),
-                  SizedBox(width: 1.w),
-                  Text(
-                    '+${def.coins}',
-                    style: TextStyle(
-                      color: textColor,
-                      fontSize: 9.5.sp,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 0.7.h),
-              if (status.claimed)
-                const Icon(Icons.check_circle, color: AppTheme.success, size: 20)
-              else
-                SizedBox(
-                  height: 3.4.h,
-                  child: ElevatedButton(
-                    onPressed: status.claimable && !busy ? onClaim : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: accent,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor:
-                          textColor.withValues(alpha: 0.12),
-                      padding: EdgeInsets.symmetric(horizontal: 3.w),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    child: Text(
-                      l10n.rewardClaim,
-                      // The claim label is two Chinese characters under zh.
-                      // A bare TextStyle here names no fallback, so the label
-                      // was painted by whatever face the platform happened to
-                      // pick; naming the app's own fallback list makes the
-                      // glyphs a property of the app, not of the device.
-                      style: TextStyle(
-                          fontSize: 9.sp,
-                          fontWeight: FontWeight.w800,
-                          fontFamilyFallback: AppType.fallback),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          if (!largeText) rewardBlock,
         ],
       ),
     );
