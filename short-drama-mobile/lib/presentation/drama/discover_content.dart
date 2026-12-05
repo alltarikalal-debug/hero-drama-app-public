@@ -10,7 +10,6 @@ import '../character/widgets/character_companion.dart';
 import '../character/widgets/pack_character.dart';
 import '../../services/character/pack_characters.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/app_export.dart';
@@ -28,6 +27,7 @@ import 'drama_navigation.dart';
 import 'widgets/discover_filter_tabs.dart';
 import 'widgets/drama_section.dart';
 import 'widgets/featured_hero_card.dart';
+import 'widgets/genre_filter_chips.dart';
 import 'widgets/genre_grid.dart';
 import 'widgets/ranking_list_tile.dart';
 import 'widgets/series_poster_card.dart';
@@ -37,9 +37,6 @@ import '../../widgets/bubble_keepout.dart';
 import '../missions/missions_entry_card.dart';
 import 'package:provider/provider.dart' as prov;
 import '../../services/character/character_service.dart';
-
-/// Genre chip selected on the Popular feed (null = All).
-final discoverGenreChipProvider = StateProvider<String?>((_) => null);
 
 class DiscoverContent extends ConsumerWidget {
   const DiscoverContent({super.key});
@@ -135,7 +132,7 @@ class DiscoverContent extends ConsumerWidget {
             const BubbleKeepOutZone(child: _PlayNow()),
             const BubbleKeepOutZone(child: _ArenaEntry()),
             const BubbleKeepOutZone(child: MissionsEntryCard()),
-            const BubbleKeepOutZone(child: _GenreChips()),
+            const BubbleKeepOutZone(child: GenreFilterChips()),
             const BubbleKeepOutZone(child: SponsorStrip()),
             if (ref.watch(discoverGenreChipProvider) != null)
               BubbleKeepOutZone(
@@ -657,62 +654,6 @@ class _FeaturedPagerState extends State<_FeaturedPager> {
         ),
         SizedBox(height: 2.h),
       ],
-    );
-  }
-}
-
-/// Horizontal genre filter chips (All + every genre from the server/library).
-class _GenreChips extends ConsumerWidget {
-  const _GenreChips();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final genres = ref.watch(dramaGenresProvider).asData?.value ?? const [];
-    final sel = ref.watch(discoverGenreChipProvider);
-    if (genres.isEmpty) return const SizedBox.shrink();
-    // Contrast floor: an explicit label style. Without it the label colour came
-    // from the theme default and measured 2.4:1 on the chip fill.
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final chipLabel = TextStyle(
-      color: isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight,
-      fontSize: 11.sp,
-      fontWeight: FontWeight.w600,
-    );
-    final chipLabelSelected = TextStyle(
-      color: isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight,
-      fontSize: 11.sp,
-      fontWeight: FontWeight.w800,
-    );
-    return SizedBox(
-      height: 5.h,
-      child: ListView(
-        key: const Key('genre_chips'),
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: 4.w),
-        children: [
-          Padding(
-            padding: EdgeInsets.only(right: 2.w),
-            child: ChoiceChip(
-              label: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).discoverGenreAll),
-              labelStyle: sel == null ? chipLabelSelected : chipLabel,
-              selected: sel == null,
-              onSelected: (_) =>
-                  ref.read(discoverGenreChipProvider.notifier).state = null,
-            ),
-          ),
-          for (final g in genres)
-            Padding(
-              padding: EdgeInsets.only(right: 2.w),
-              child: ChoiceChip(
-                label: Text(g.name),
-                labelStyle: sel == g.id ? chipLabelSelected : chipLabel,
-                selected: sel == g.id,
-                onSelected: (_) =>
-                    ref.read(discoverGenreChipProvider.notifier).state = g.id,
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

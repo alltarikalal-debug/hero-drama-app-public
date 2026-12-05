@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sizer/sizer.dart';
+
+import '../../../core/app_export.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../providers/drama/drama_providers.dart';
+
+/// Horizontal genre filter chips (All + every genre from the server/library).
+///
+/// This is the Discover filter row, not the pill grid: these are Material
+/// [ChoiceChip]s in one scrolling line, while [GenreChip] is a gradient pill
+/// that hugs its label inside a Wrap. They are deliberately separate widgets.
+class GenreFilterChips extends ConsumerWidget {
+  const GenreFilterChips({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final genres = ref.watch(dramaGenresProvider).asData?.value ?? const [];
+    final sel = ref.watch(discoverGenreChipProvider);
+    if (genres.isEmpty) return const SizedBox.shrink();
+    // Contrast floor: an explicit label style. Without it the label colour came
+    // from the theme default and measured 2.4:1 on the chip fill.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final chipLabel = TextStyle(
+      color: isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight,
+      fontSize: 11.sp,
+      fontWeight: FontWeight.w600,
+    );
+    final chipLabelSelected = TextStyle(
+      color: isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight,
+      fontSize: 11.sp,
+      fontWeight: FontWeight.w800,
+    );
+    return SizedBox(
+      height: 5.h,
+      child: ListView(
+        key: const Key('genre_chips'),
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(horizontal: 4.w),
+        children: [
+          Padding(
+            padding: EdgeInsets.only(right: 2.w),
+            child: ChoiceChip(
+              label: Text((AppLocalizations.of(context) ??
+                      lookupAppLocalizations(const Locale('en')))
+                  .discoverGenreAll),
+              labelStyle: sel == null ? chipLabelSelected : chipLabel,
+              selected: sel == null,
+              onSelected: (_) =>
+                  ref.read(discoverGenreChipProvider.notifier).state = null,
+            ),
+          ),
+          for (final g in genres)
+            Padding(
+              padding: EdgeInsets.only(right: 2.w),
+              child: ChoiceChip(
+                label: Text(g.name),
+                labelStyle: sel == g.id ? chipLabelSelected : chipLabel,
+                selected: sel == g.id,
+                onSelected: (_) =>
+                    ref.read(discoverGenreChipProvider.notifier).state = g.id,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

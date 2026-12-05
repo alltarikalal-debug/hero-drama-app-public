@@ -36,6 +36,9 @@ final homeFeedProvider = FutureProvider<List<HomeSectionModel>>((ref) async {
   return (await _service.fetchHomeSections()).requireValue;
 });
 
+/// Genre chip selected on the Popular feed (null = All).
+final discoverGenreChipProvider = StateProvider<String?>((_) => null);
+
 /// Selected top-filter tab on Discover.
 final discoverFilterProvider =
     StateProvider<DiscoverFilter>((ref) => DiscoverFilter.popular);
