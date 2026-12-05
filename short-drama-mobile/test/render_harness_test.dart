@@ -13,7 +13,6 @@
 //    poster is artwork rather than a broken-image placeholder.
 //
 // Run with: flutter test test/render_harness_test.dart --update-goldens
-import 'dart:io';
 
 import 'package:drama_now/models/drama/genre_model.dart';
 import 'package:drama_now/models/drama/series_model.dart';
@@ -34,6 +33,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
+
+import 'support/render_fonts.dart';
 
 const _widths = [320.0, 412.0, 800.0];
 
@@ -77,64 +78,7 @@ const _brightPoster = DecoratedBox(
   child: SizedBox.expand(),
 );
 
-// ---------------------------------------------------------------- real fonts
-
-Future<void> _loadFont(String family, List<String> paths) async {
-  final loader = FontLoader(family);
-  for (final p in paths) {
-    final bytes = File(p).readAsBytesSync();
-    loader.addFont(Future.value(ByteData.view(bytes.buffer)));
-  }
-  await loader.load();
-}
-
-Future<void> _loadFonts() async {
-  await _loadFont('Inter', [
-    'assets/fonts/Inter-Regular.ttf',
-    'assets/fonts/Inter-Light.ttf',
-    'assets/fonts/Inter-Medium.ttf',
-    'assets/fonts/Inter-SemiBold.ttf',
-    'assets/fonts/Inter-Bold.ttf',
-    'assets/fonts/Inter-ExtraBold.ttf',
-    'assets/fonts/Inter-Black.ttf',
-  ]);
-  await _loadFont('Cinzel', [
-    'assets/fonts/Cinzel-Regular.ttf',
-    'assets/fonts/Cinzel-Bold.ttf',
-  ]);
-  // The app bundles no CJK face (its fallback list names system faces), so the
-  // Chinese frames use a system CJK face as a stand-in, exactly as the audit
-  // frames do. Latin and Chinese are both real words, not boxes.
-  await _loadFont('Noto Sans SC',
-      ['/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf']);
-  // Material icons are a font too: without it every Icon paints as a box.
-  final icons = File(
-      '/home/sandbox/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
-  if (icons.existsSync()) {
-    await _loadFont('MaterialIcons', [icons.path]);
-  }
-}
-
 // ------------------------------------------------------------ poster art
-
-const _posterA =
-    'iVBORw0KGgoAAAANSUhEUgAAADwAAABaCAIAAABrM6JiAAAB00lEQVR42tXCCWsOAACA4fdH7LD7+Da7'
-    'Z5tv932RJIkkSZJEkiRJIkmSJBEza2aYrZlhhm3WHDlz5sqZK2eunLnid7xPD/+GRunyd7Belz8Ddbr8'
-    '7qvT5dfRWl1+9tbq8qOnRpfvB2t0+dZdrcvXripdvnRW6fK5o1KXT+2Vunxsq9Dlw+4KXd63luvyrqVc'
-    'l7fNZbq8aSrV5XVjqS6vGkp0ebmlRJcXm4t1eb6pWJdnG4t0ebqhUJcn6wt1ebyuQJdHawt0ebgmX5cH'
-    'q/N1ub8qqMu9lUFd7q4Yqcud5Xm63F6Wp8utpbm63FySq8uNxTm6XF+Uo8u1hSN0ubogW5cr87N1uTwv'
-    'S5dLc7N0uTgnU5cLszN1OT8rQ5dzMzN0OTsjXZcz09N0OT0tTZdTU1N1OTklVZcTk1N0GZqUosvgxOG6'
-    'HJ+QrMvA+GRd+scl6dI3NkmXY2MCuhwZHdCltz5Rl8O1ibr0VCfocqgyXpcDFfG6dJfF6bK/JE6XrqJY'
-    'XfYVxOrSGYzRpSMvWpf2nGhd9mZH6dKWGaXLnvRIXXalRerSmhKhy87kCF1aAsN02ZEQrktzXLguTTFh'
-    'umyPCtOlMSJUl23hobo0hIbosjUkRPc/7vnuQdNkaqkAAAAASUVORK5CYII=';
-
-const _posterB =
-    'iVBORw0KGgoAAAANSUhEUgAAADwAAABaCAIAAABrM6JiAAABK0lEQVR42u3Oa1KCYACG0fd3lmUiCiII'
-    'Cl5Ky8rKahHAx7X9L8RdMPPMMHMWcLS1UhxtrBSHmU4mKQ40bac4iu0UR/E0xWGm17MMp093ll45GQ40'
-    '7WY4itwMR9E8w2GmQy/H6dOdpZeLHAea9nMcBX6OoyDIcZhpf2lwoOnQ4GgRGhxoOjI48iKDI29lcJjp'
-    '+brAgabjAkduXOBA00mBIycpcORsChxmerYtcaDpXYmj6a7E0XRf4jDT9r7Ekf1U4jDTk+cKB5o+VDiy'
-    'DhWOrGOFw0yPjxWOxi8VDjP9+FrjQNOnGkejU42j0VuNw0w/vNc4fbqz9P1HgwNNnxscDc8NjoafDQ4z'
-    'fffV4PTpztK33y0ONH1pcTS4tDga/LQ4zPTNb4sDTf/941wBZIQ91WtfiY0AAAAASUVORK5CYII=';
 
 // ------------------------------------------------------------------- surface
 
@@ -178,7 +122,7 @@ Future<void> _shot(WidgetTester t, String name) async {
 }
 
 void main() {
-  setUpAll(_loadFonts);
+  setUpAll(loadRenderFonts);
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
   for (final w in _widths) {
