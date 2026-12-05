@@ -33,6 +33,7 @@ import 'package:drama_now/theme/app_theme.dart';
 import 'package:drama_now/widgets/main_tab_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -118,6 +119,29 @@ List<String> outOfBoundsText(WidgetTester t) {
     }
   }
   return bad;
+}
+
+/// How many characters of [full] a Text actually shows once it is laid out.
+///
+/// The title used to grow with the screen while its box stayed fixed, so a
+/// wider card showed less of the same title. This measures what the user sees:
+/// the longest prefix that still fits the box, ellipsis included.
+/// How much of [full] the paragraph actually paints, read from the paragraph
+/// itself.
+///
+/// An earlier version rebuilt a TextPainter from the style it found on the
+/// widget and asked whether the string fit. That answered for a face the
+/// render never used: it reported the same count at every width while the
+/// frames plainly showed "Revenge Is..." at 320 and "Revenge..." at 412. The
+/// RenderParagraph holds the resolved style, the resolved face and the real
+/// line breaks, so its own hit-test is the honest count.
+int visibleChars(WidgetTester t, String full) {
+  final el = find.text(full).evaluate().first;
+  final para = el.renderObject! as RenderParagraph;
+  final size = para.size;
+  final at =
+      para.getPositionForOffset(Offset(size.width - 0.5, size.height - 0.5));
+  return at.offset.clamp(0, full.length);
 }
 
 Widget _scaled(Widget child) => ProviderScope(
@@ -419,6 +443,115 @@ void main() {
   // a 200% system font is most likely to overflow. Snake and match3 are the
   // two that carry prose (the start card's legend and the match3 instruction
   // line), so they are the two that get measured at 200%.
+  testWidgets('poster title never shows less at a wider width', (t) async {
+    const long = "The CEO's Revenge Is a Very Long Series Title Indeed";
+    final shown = <int, int>{};
+    for (final w in const [320.0, 412.0, 800.0]) {
+      await _size(t, w);
+      await t.pumpWidget(ProviderScope(
+        child: Sizer(
+          builder: (_, __, ___) => MaterialApp(
+            theme: _theme(),
+            home: const Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 150,
+                  height: 230,
+                  child: SeriesPosterCard(
+                      series: SeriesModel(
+                          id: 'p1',
+                          slug: 'p1',
+                          title:
+                              "The CEO's Revenge Is a Very Long Series Title Indeed",
+                          coverImageUrl: 'asset:assets/posters/p0012.jpg')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+      shown[w.toInt()] = visibleChars(t, long);
+      // ignore: avoid_print
+      print('TITLECHARS ${w.toInt()} $shown');
+    }
+    expect(shown[412]! >= shown[320]! &&
+            shown[800]! >= shown[412]!,
+        isTrue,
+        reason: 'a wider card must not show less title: $shown');
+  });
+
+  // The same invariant in the width the title actually gets in the app: the
+  // grid hands the card a 30%-of-screen cell, so the cell (and the title box)
+  // widens with the device. The fixed 150 box above does not.
+  testWidgets('poster title in a real grid cell', (t) async {
+    const long = "The CEO's Revenge Is a Very Long Series Title Indeed";
+    final shown = <int, int>{};
+    final boxes = <int, String>{};
+    for (final w in const [320.0, 412.0, 800.0]) {
+      await _size(t, w);
+      await t.pumpWidget(ProviderScope(
+        child: Sizer(
+          builder: (_, __, ___) => MaterialApp(
+            theme: _theme(),
+            home: Scaffold(
+              backgroundColor: const Color(0xFF000000),
+              body: Center(
+                child: SizedBox(
+                  width: 30.0.w,
+                  child: const SeriesPosterCard(
+                      series: SeriesModel(
+                          id: 'p1',
+                          slug: 'p1',
+                          title:
+                              "The CEO's Revenge Is a Very Long Series Title Indeed",
+                          coverImageUrl: 'asset:assets/posters/p0012.jpg')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+      shown[w.toInt()] = visibleChars(t, long);
+      final r = t.getRect(find.text(long));
+      boxes[w.toInt()] = '${r.width.toStringAsFixed(1)}x${r.height.toStringAsFixed(1)}'
+          '@${r.left.toStringAsFixed(1)},${r.top.toStringAsFixed(1)}';
+      // ignore: avoid_print
+      print('CELLCHARS ${w.toInt()} $shown box=$boxes');
+    }
+    expect(shown[412]! >= shown[320]! && shown[800]! >= shown[412]!, isTrue,
+        reason: 'a wider cell must not show less title: $shown');
+  });
+
+  for (final w in _widths) {
+    final px = w.toInt();
+    testWidgets('poster cell $px', (t) async {
+      await _size(t, w);
+      await t.pumpWidget(ProviderScope(
+        child: Sizer(
+          builder: (_, __, ___) => MaterialApp(
+            theme: _theme(),
+            home: Scaffold(
+              backgroundColor: const Color(0xFF000000),
+              body: Center(
+                child: SizedBox(
+                  width: 30.0.w,
+                  child: const SeriesPosterCard(
+                      series: SeriesModel(
+                          id: 'p1',
+                          slug: 'p1',
+                          title:
+                              "The CEO's Revenge Is a Very Long Series Title Indeed",
+                          coverImageUrl: 'asset:assets/posters/p0012.jpg')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await _shot(t, 'poster_cell_$px');
+    });
+  }
+
   for (final w in const [320.0, 800.0]) {
     final px = w.toInt();
     for (final scale in const [1.0, 2.0]) {

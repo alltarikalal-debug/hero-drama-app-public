@@ -130,18 +130,24 @@ class SeriesPosterCard extends StatelessWidget {
               // poster grow with the device while the card stayed 150 dp wide,
               // which is what pushed the text out of the card at 800.
               const SizedBox(height: 8),
-              Text(
-                series.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: textColor,
-                  // .sp is a fraction of the screen, not of the card: at 800 the
-                  // same 150 dp card had a 29 px title. The clamp keeps the card's
-                  // type the size the card can hold at any screen width.
-                  fontSize: (11.sp).clamp(9.0, 14.0),
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
+              // The title's size comes from the box the title is actually
+              // given - not from the screen and not from the poster's width.
+              // With .sp the font grew with the device while the box stayed
+              // put, so a wider card showed LESS of the same title: "Revenge
+              // Is..." at 320, "Revenge..." at 412. Tying the size to the box
+              // keeps the characters per line constant at every width, and the
+              // clamp still bounds it.
+              LayoutBuilder(
+                builder: (context, box) => Text(
+                  series.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: (box.maxWidth * 0.109).clamp(11.5, 16.0),
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                  ),
                 ),
               ),
               if (showMeta) ...[
