@@ -659,9 +659,12 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
       note = l10n.gameRewardKeepPlaying;
     } else {
       final raw = score ~/ r.pointsPerCoin;
+      // "0 points / 15 = 0 coins" is arithmetic, and the line under it already
+      // says what the player got. The equation only earns its place when it
+      // explains a shortfall, so the plain credited case drops it.
       maths = r.coins < raw
           ? l10n.gameRewardMathsLimited(score, r.pointsPerCoin, raw, r.coins)
-          : l10n.gameRewardMaths(score, r.pointsPerCoin, raw);
+          : '';
       note = l10n.gameRewardEarned(r.coins, r.remainingToday, r.dailyCap);
     }
     // Let the crash effects play for a moment, then fade the card in.
@@ -675,7 +678,9 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
           opacity: op,
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(14),
+              // The pill keeps real clearance from the card's gold border:
+              // it used to sit 1-2dp above it and read as clipped.
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 20),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(zt('游戏结束', 'Game over'), style: TextStyle(color: kSnakeGold, fontSize: 22, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 10),
@@ -683,7 +688,11 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                 const SizedBox(height: 4),
                 Text('${zt('第', 'Level ')}${_e.level}${zt('关', '')}', style: const TextStyle(color: Colors.white70, fontSize: 13)),
                 const SizedBox(height: 10),
-                Text(maths, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4)),
+                if (maths.isNotEmpty)
+                  Text(maths,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          color: Colors.white, fontSize: 14, height: 1.4)),
                 if (note.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(note, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.4)),
