@@ -32,6 +32,7 @@ import 'package:drama_now/presentation/auth/login_screen.dart';
 import 'package:drama_now/presentation/drama/widgets/featured_hero_card.dart';
 import 'package:drama_now/presentation/app_lock/widgets/pin_dots.dart';
 import 'package:drama_now/presentation/match3/match3_screen.dart';
+import 'package:drama_now/presentation/drama/widgets/player/caption_sheet.dart';
 import 'package:drama_now/presentation/drama/widgets/player/caption_overlay.dart';
 import 'package:drama_now/presentation/drama/widgets/player/player_rail_button.dart';
 import 'package:drama_now/presentation/missions/missions_screen.dart';
@@ -670,6 +671,89 @@ void main() {
       await _shot(t, 'tabbar_zh_${zw.toInt()}');
     });
   }
+
+  // shortDuration call-site sweep: every place a duration reaches the screen,
+  // measured for wrapping. The audit only ever looked at the missions header.
+  for (final w in const [320.0, 412.0])
+    for (final loc in const ['en', 'zh'])
+      testWidgets('reset label sweep ${w.toInt()} $loc', (t) async {
+        await _size(t, w);
+        if (loc == 'zh') ZT.code = 'zh';
+        await t.pumpWidget(ProviderScope(
+          child: Sizer(
+            builder: (_, __, ___) => MaterialApp(
+              theme: _theme(),
+              locale: Locale(loc),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              builder: (context, child) {
+                ZT.sync(context);
+                return child!;
+              },
+              home: const Scaffold(body: MissionsScreen()),
+            ),
+          ),
+        ));
+        await t.pump(const Duration(milliseconds: 400));
+        for (final e in t.allRenderObjects.whereType<RenderParagraph>()) {
+          final txt = e.text.toPlainText();
+          if (!(txt.contains('Resets in') || txt.contains('后重置'))) continue;
+          final fs = e.text.style?.fontSize ?? 0;
+          final lines = fs == 0 ? 0 : (e.size.height / (fs * 1.2)).round();
+          // ignore: avoid_print
+          print('RESET $w $loc "$txt" w=${e.size.width.toStringAsFixed(1)} '
+              'h=${e.size.height.toStringAsFixed(1)} fs=$fs lines~$lines');
+        }
+      });
+
+  // The caption sheet itself, at both phone width and tablet width: the panel
+  // the owner asked about, not just the pill it produces.
+  for (final w in const [320.0, 800.0])
+    testWidgets('caption sheet ${w.toInt()}', (t) async {
+      t.view.physicalSize = Size(w, w >= 800 ? 900 : 640);
+      t.view.devicePixelRatio = 1.0;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(Sizer(
+        builder: (_, __, ___) => MaterialApp(
+          theme: _theme(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            backgroundColor: Colors.black,
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Color(0xFF121212),
+                  borderRadius:
+                      BorderRadius.vertical(top: Radius.circular(20)),
+                ),
+                child: CaptionSheet(
+                  langs: const ['orig', 'ar', 'en'],
+                  selectedLang: 'en',
+                  selectedSize: 'medium',
+                  selectedBg: 'dark',
+                  langName: (c) => c.toUpperCase(),
+                  onLang: (_) {},
+                  onSize: (_) {},
+                  onBg: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await t.pump(const Duration(milliseconds: 200));
+      for (final e in t.allRenderObjects.whereType<RenderParagraph>()) {
+        final txt = e.text.toPlainText();
+        if (txt.isEmpty) continue;
+        // ignore: avoid_print
+        print('SHEET ${w.toInt()} "$txt" w=${e.size.width.toStringAsFixed(1)} '
+            'h=${e.size.height.toStringAsFixed(1)}');
+      }
+      await _shot(t, 'caption_sheet_${w.toInt()}');
+    });
 
   // Item 37: the caption background, three steps. Rendered over a mid-grey
   // frame because that is where a caption has to hold up: white on a bright

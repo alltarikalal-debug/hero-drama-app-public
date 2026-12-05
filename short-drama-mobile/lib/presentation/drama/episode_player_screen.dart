@@ -54,6 +54,7 @@ import '../../services/thief/thief_runtime.dart';
 import 'widgets/lang_flags.dart';
 import 'widgets/player/auto_next_overlay.dart';
 import 'widgets/player/caption_overlay.dart';
+import 'widgets/player/caption_sheet.dart';
 import 'widgets/player/player_rail_button.dart';
 import 'widgets/player/chapter_progress_bar.dart';
 import 'widgets/player/edge_hud.dart';
@@ -3161,8 +3162,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   void _showCaptionSheet() {
     final langs = _playback?.captionLanguages ?? const <String>[];
     // Order: orig, ar, en first (when present), then the rest as offered.
-    final ordered = <String>[];
     // Only languages that were uploaded for this episode are listed.
+    final ordered = <String>[];
     for (final preferred in const ['orig', 'ar', 'en']) {
       if (langs.contains(preferred)) ordered.add(preferred);
     }
@@ -3176,121 +3177,31 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) {
-        return StatefulBuilder(builder: (ctx, setSheet) {
-          return SafeArea(
-            child: SingleChildScrollView(
-              child: Padding(
-              padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 2.h),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerCaptions,
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w800)),
-                  SizedBox(height: 2.h),
-                  _LangRow(
-                    label: (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).offLabel,
-                    flag: '',
-                    selected: _captionLang == 'off',
-                    onTap: () {
-                      Navigator.of(ctx).pop();
-                      _applyCaptionLang('off');
-                    },
-                  ),
-                  for (final lang in ordered)
-                    _LangRow(
-                      label: lang == 'orig' ? (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerOriginal : _captionLangName(lang),
-                      flag: '',
-                      selected: _captionLang == lang,
-                      onTap: () {
-                        Navigator.of(ctx).pop();
-                        _applyCaptionLang(lang);
-                      },
-                    ),
-                  if (ordered.isEmpty)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 1.h),
-                      child: Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerNoSubtitles,
-                          style: TextStyle(
-                              color: Colors.white60, fontSize: 10.sp)),
-                    ),
-                  SizedBox(height: 1.h),
-                  Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerCaptionSize,
-                      style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 11.sp,
-                          fontWeight: FontWeight.w700)),
-                  SizedBox(height: 1.h),
-                  Row(
-                    children: [
-                      for (final size in const ['small', 'medium', 'large'])
-                        Padding(
-                          padding: EdgeInsets.only(right: 2.w),
-                          child: ChoiceChip(
-                            label: Text(size == 'small'
-                                ? (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).topUpTierSmall
-                                : size == 'medium'
-                                    ? (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).topUpTierMedium
-                                    : (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).topUpTierLarge),
-                            selected: _captionFontSize == size,
-                            onSelected: (_) async {
-                              setSheet(() => _captionFontSize = size);
-                              setState(() => _captionFontSize = size);
-                              try {
-                                final prefs =
-                                    await SharedPreferences.getInstance();
-                                await prefs.setString(
-                                    'caption_font_size', size);
-                              } catch (_) {}
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-                  SizedBox(height: 1.h),
-                  Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerCaptionBackground,
-                      style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 11.sp,
-                          fontWeight: FontWeight.w700)),
-                  SizedBox(height: 1.h),
-                  Row(
-                    children: [
-                      for (final bg in const ['none', 'light', 'dark'])
-                        Padding(
-                          padding: EdgeInsets.only(right: 2.w),
-                          child: ChoiceChip(
-                            label: Text(bg == 'none'
-                                ? (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).captionBgNone
-                                : bg == 'light'
-                                    ? (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).captionBgLight
-                                    : (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).captionBgDark),
-                            selected: _captionBg == bg,
-                            onSelected: (_) async {
-                              setSheet(() => _captionBg = bg);
-                              setState(() => _captionBg = bg);
-                              try {
-                                final prefs =
-                                    await SharedPreferences.getInstance();
-                                await prefs.setString('caption_bg', bg);
-                              } catch (_) {}
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-                  SizedBox(height: 1.h),
-                ],
-              ),
-            ),
-            ),
-          );
-        });
-      },
+      builder: (ctx) => CaptionSheet(
+        langs: ordered,
+        selectedLang: _captionLang,
+        selectedSize: _captionFontSize,
+        selectedBg: _captionBg,
+        langName: _captionLangName,
+        onLang: (lang) {
+          Navigator.of(ctx).pop();
+          _applyCaptionLang(lang);
+        },
+        onSize: (size) async {
+          setState(() => _captionFontSize = size);
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('caption_font_size', size);
+          } catch (_) {}
+        },
+        onBg: (bg) async {
+          setState(() => _captionBg = bg);
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('caption_bg', bg);
+          } catch (_) {}
+        },
+      ),
     );
   }
 
