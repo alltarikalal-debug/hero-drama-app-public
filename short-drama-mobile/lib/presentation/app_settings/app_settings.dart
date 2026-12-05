@@ -745,17 +745,28 @@ class _AppSettingsState extends State<AppSettings>
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-      alignment: Alignment.center,
-      child: _settingsRowLayout(
-        icon: icon,
-        title: title,
-        textColor: textColor,
-        secondaryTextColor: secondaryTextColor,
-        trailing: _compactSettingsSwitch(
-          value: value,
-          onChanged: onChanged,
+    // The whole row is the control, not the 46x28 switch inside it: a switch
+    // alone gives a 60x40 target in a 292dp row, and tapping the label did
+    // nothing. MergeSemantics keeps it one node, so a screen reader reads the
+    // label and its state together instead of announcing a bare switch.
+    return SettingsOpacityTap(
+      focusDebugLabel: 'settings_switch_$title',
+      onTap: () => onChanged(!value),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+        alignment: Alignment.center,
+        child: MergeSemantics(
+          child: _settingsRowLayout(
+            icon: icon,
+            title: title,
+            textColor: textColor,
+            secondaryTextColor: secondaryTextColor,
+            trailing: _compactSettingsSwitch(
+              value: value,
+              onChanged: onChanged,
+            ),
+          ),
         ),
       ),
     );
