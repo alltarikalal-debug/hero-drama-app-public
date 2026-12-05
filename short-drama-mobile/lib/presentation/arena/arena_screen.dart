@@ -450,10 +450,18 @@ class _ArenaScreenState extends State<ArenaScreen>
           end: Alignment.bottomCenter,
           colors: const [
             Color(0x00000000),
+            Color(0x00000000),
             Color(0xFF000000),
             Color(0xFF000000)
           ],
-          stops: [0.0, (28 / r.size.height).clamp(0.0, 0.25), 1.0],
+          // Fully clear for the last 8dp under the strip, then a 28dp ramp:
+          // a row is gone before it is faint, not faint as it disappears.
+          stops: [
+            0.0,
+            (8 / r.size.height).clamp(0.0, 0.08),
+            (36 / r.size.height).clamp(0.0, 0.35),
+            1.0
+          ],
         ).createShader(Offset.zero & r.size),
         blendMode: BlendMode.dstIn,
         child: ListView(
