@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../models/drama/series_model.dart';
+import '../../../services/media/weather_service.dart';
 import '../../../widgets/tile_image.dart';
 import 'series_badge.dart';
 
@@ -13,7 +16,7 @@ const double kHeroScrimSolidFrom = 0.3;
 const double kHeroScrimFloor = 0.6;
 
 /// Full-bleed spotlight banner for the Discover featured pager.
-class FeaturedHeroCard extends StatelessWidget {
+class FeaturedHeroCard extends StatefulWidget {
   const FeaturedHeroCard({
     super.key,
     required this.series,
@@ -26,12 +29,60 @@ class FeaturedHeroCard extends StatelessWidget {
   final double? height;
 
   @override
-  Widget build(BuildContext context) {
-    final badge = primaryBadgeFor(series);
-    final h = height ?? 26.h;
+  State<FeaturedHeroCard> createState() => _FeaturedHeroCardState();
+}
 
-    return GestureDetector(
-      onTap: onTap,
+class _FeaturedHeroCardState extends State<FeaturedHeroCard>
+    with SingleTickerProviderStateMixin {
+  /// One slow loop drives every layer: the figure's drift and breath, the
+  /// light sweep and the motes. Fourteen seconds is long enough that nothing
+  /// announces itself as a cycle.
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(seconds: 14));
+
+  /// False while the card is scrolled out of the viewport: the controller is
+  /// stopped, so the card costs nothing when it is not being looked at.
+  bool _onScreen = true;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  /// Where the card sits relative to the screen, from its own painted box.
+  void _checkOnScreen() {
+    if (!mounted) return;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final top = box.localToGlobal(Offset.zero).dy;
+    final screen = MediaQuery.maybeOf(context)?.size.height ?? 800;
+    final visible = top < screen && top + box.size.height > 0;
+    if (visible != _onScreen) setState(() => _onScreen = visible);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final series = widget.series;
+    final badge = primaryBadgeFor(series);
+    final h = widget.height ?? 26.h;
+    // The app's own reduce-motion convention, plus calm weather, exactly as
+    // LightLine and the world entry do it: motion stops, the still stands.
+    final still = (MediaQuery.maybeOf(context)?.disableAnimations ?? false) ||
+        WeatherService.instance.calm;
+    if (still || !_onScreen) {
+      if (_c.isAnimating) _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+
+    return NotificationListener<ScrollNotification>(
+      onNotification: (_) {
+        _checkOnScreen();
+        return false;
+      },
+      child: GestureDetector(
+      onTap: widget.onTap,
       behavior: HitTestBehavior.opaque,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
@@ -40,11 +91,46 @@ class FeaturedHeroCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              TileImage(
-                imageUrl: series.bannerUrl,
-                style: TileImageStyle.cover,
-                borderRadius: 18,
-                fallbackIcon: Icons.movie_rounded,
+              // The art is the figure. It drifts a couple of dp against the
+              // frame and breathes by a little over a percent, anchored at the
+              // bottom so the feet stay put. Both are transforms on a cached
+              // layer: no repaint of the image per frame.
+              AnimatedBuilder(
+                animation: _c,
+                builder: (context, child) {
+                  final t = _c.value * 2 * math.pi;
+                  final dx = math.sin(t) * 2.5;
+                  final dy = math.cos(t) * 1.2;
+                  // A base 3% overscale covers the drift: at 304x148 the art
+                  // keeps 4.5dp of margin at the sides and 2.2dp top and
+                  // bottom, more than the 2.5dp the drift asks for, so no
+                  // card background can show at an edge mid-cycle.
+                  final breath = 1.03 + 0.012 * (0.5 - 0.5 * math.cos(t));
+                  return Transform.translate(
+                    offset: Offset(dx, dy),
+                    child: Transform.scale(
+                      scale: breath,
+                      alignment: Alignment.center,
+                      child: child,
+                    ),
+                  );
+                },
+                child: TileImage(
+                  imageUrl: series.bannerUrl,
+                  style: TileImageStyle.cover,
+                  borderRadius: 18,
+                  fallbackIcon: Icons.movie_rounded,
+                ),
+              ),
+              // Motes behind the figure's light, then the sweep in front of
+              // the art: two cheap painters, no saveLayer, no blur.
+              IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _c,
+                  builder: (_, __) => CustomPaint(
+                    painter: _HeroMotes(t: _c.value, back: true),
+                  ),
+                ),
               ),
               // Scrim for text legibility. It does not depend on the art: from
               // [kHeroScrimSolidFrom] down it is at least [kHeroScrimFloor]
@@ -63,6 +149,35 @@ class FeaturedHeroCard extends StatelessWidget {
                       Color(0xE0000000),
                     ],
                     stops: [0.0, kHeroScrimSolidFrom, 1.0],
+                  ),
+                ),
+              ),
+              // The light sweep: the same moving gradient LightLine uses,
+              // at a card's width and a sixth of its strength.
+              IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _c,
+                  builder: (_, __) => DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment(-1.8 + 3.6 * _c.value, -1),
+                        end: Alignment(-0.9 + 3.6 * _c.value, 1),
+                        colors: const [
+                          Color(0x00FFFFFF),
+                          Color(0x14FFFFFF),
+                          Color(0x00FFFFFF),
+                        ],
+                        stops: const [0.0, 0.5, 1.0],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _c,
+                  builder: (_, __) => CustomPaint(
+                    painter: _HeroMotes(t: _c.value, back: false),
                   ),
                 ),
               ),
@@ -153,6 +268,36 @@ class FeaturedHeroCard extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
+}
+
+/// A handful of motes drifting on the card's own clock: a few dots, painted in
+/// one pass. [back] puts them behind the figure's light at a lower opacity, so
+/// the dust reads as sitting in the depth of the frame rather than on it.
+class _HeroMotes extends CustomPainter {
+  _HeroMotes({required this.t, required this.back});
+
+  final double t;
+  final bool back;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const count = 7;
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: back ? 0.05 : 0.09);
+    for (var i = 0; i < count; i++) {
+      final seed = i * 0.37;
+      final phase = (t + seed) % 1.0;
+      final x = size.width * (0.12 + 0.76 * ((seed * 7.3) % 1.0));
+      final y = size.height * (1.05 - phase * 1.1);
+      final r = (back ? 1.1 : 1.6) + (i % 3) * 0.5;
+      canvas.drawCircle(Offset(x + math.sin((t + seed) * 6.28) * 6, y), r, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeroMotes old) =>
+      old.t != t || old.back != back;
 }

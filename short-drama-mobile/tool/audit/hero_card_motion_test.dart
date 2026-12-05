@@ -1,0 +1,219 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member
+
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sizer/sizer.dart';
+
+import 'package:drama_now/l10n/app_localizations.dart';
+import 'package:drama_now/models/drama/series_model.dart';
+import 'package:drama_now/presentation/drama/widgets/featured_hero_card.dart';
+import 'package:drama_now/providers/app/locale_provider.dart';
+import 'package:drama_now/providers/app/theme_provider.dart';
+import 'package:drama_now/providers/app/user_provider.dart';
+import 'package:drama_now/services/accessory_service.dart';
+import 'package:drama_now/services/character/character_service.dart';
+import 'package:drama_now/services/media/weather_service.dart';
+import 'package:drama_now/theme/app_theme.dart';
+import 'package:drama_now/widgets/tile_image.dart';
+import '../../test/support/audit_shot.dart';
+
+Future<void> _loadFonts() async {
+  const families = <String, List<String>>{
+    'NotoSansSC': ['test/fixtures/fonts/CjkTestSubset.ttf'],
+    'MaterialIcons': [
+      '/home/sandbox/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'
+    ],
+    'NotoColorEmoji': [
+      '/home/sandbox/flutter/engine/src/flutter/txt/third_party/fonts/NotoColorEmoji.ttf'
+    ],
+    'Inter': [
+      'assets/fonts/Inter-Regular.ttf',
+      'assets/fonts/Inter-Medium.ttf',
+      'assets/fonts/Inter-SemiBold.ttf',
+      'assets/fonts/Inter-Bold.ttf',
+      'assets/fonts/Inter-ExtraBold.ttf',
+      'assets/fonts/Inter-Black.ttf',
+    ],
+  };
+  for (final e in families.entries) {
+    final loader = FontLoader(e.key);
+    for (final f in e.value) {
+      try {
+        final bytes = File(f).readAsBytesSync();
+        loader.addFont(Future.value(ByteData.view(bytes.buffer)));
+      } catch (err) {
+        print('font load failed $f: $err');
+      }
+    }
+    await loader.load();
+  }
+}
+
+SeriesModel _series(Locale locale) => SeriesModel(
+      id: 's1',
+      slug: 'ceo-secret-bride',
+      title: locale.languageCode == 'zh' ? '总裁的秘密新娘' : "The CEO's Secret Bride",
+      heroImageUrl: 'asset:assets/posters/p0001.jpg',
+      genreName: locale.languageCode == 'zh' ? '复仇' : 'Revenge',
+      totalEpisodes: 60,
+      isNew: true,
+      ratingAvg: 9.2,
+    );
+
+Widget _app(Widget child, Locale locale, {bool still = false}) {
+  final base = AppTheme.darkTheme;
+  return ProviderScope(
+    child: MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => UserProvider()),
+        ChangeNotifierProvider(create: (_) => LocaleProvider()),
+        ChangeNotifierProvider(create: (_) => CharacterService()),
+        ChangeNotifierProvider(create: (_) => AccessoryService()),
+      ],
+      child: Sizer(
+        builder: (context, _, __) => MaterialApp(
+          debugShowCheckedModeBanner: false,
+          locale: locale,
+          supportedLocales: const [Locale('en'), Locale('zh')],
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          theme: base.copyWith(
+            textTheme: base.textTheme.apply(
+                fontFamily: 'Inter',
+                fontFamilyFallback: ['NotoSansSC', 'NotoColorEmoji']),
+            primaryTextTheme: base.primaryTextTheme.apply(
+                fontFamily: 'Inter',
+                fontFamilyFallback: ['NotoSansSC', 'NotoColorEmoji']),
+          ),
+          builder: (context, app) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(disableAnimations: still),
+            child: app!,
+          ),
+          home: Scaffold(
+            backgroundColor: const Color(0xFF0E1016),
+            body: SingleChildScrollView(
+              child: Padding(padding: const EdgeInsets.all(8), child: child),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+Future<List<int>> _frame(WidgetTester tester) async {
+  final view = tester.binding.renderViews.first;
+  final layer = view.debugLayer! as OffsetLayer;
+  // Encoding needs a real async gap: inside the fake-async zone the future
+  // never completes and the test sits there until it times out.
+  final out = await tester.runAsync(() async {
+    final image = await layer.toImage(view.paintBounds, pixelRatio: 1);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return bytes!.buffer.asUint8List();
+  });
+  return out!;
+}
+
+void _boxes(WidgetTester tester, String tag) {
+  final card = tester.getRect(find.byType(FeaturedHeroCard));
+  final art = tester.getRect(find.byType(TileImage));
+  print('HERO $tag card ${card.width.toStringAsFixed(1)}x'
+      '${card.height.toStringAsFixed(1)} at ${card.left.toStringAsFixed(1)},'
+      '${card.top.toStringAsFixed(1)}');
+  print('HERO $tag art ${art.width.toStringAsFixed(1)}x'
+      '${art.height.toStringAsFixed(1)} at ${art.left.toStringAsFixed(1)},'
+      '${art.top.toStringAsFixed(1)}  drift dx=${(art.left - card.left).toStringAsFixed(2)} '
+      'dy=${(art.top - card.top).toStringAsFixed(2)}');
+}
+
+Future<void> _shot(WidgetTester tester, Size size, Locale locale, String tag,
+    {bool still = false}) async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(_app(FeaturedHeroCard(series: _series(locale)),
+      locale, still: still));
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  // The first capture after the asset image is asked for comes back before the
+  // art has decoded, so a warm pass is thrown away: without it the "after"
+  // frame differs from the "before" because the picture arrived, not because
+  // anything moved, and the pair proves nothing.
+  await _frame(tester);
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  print('HERO $tag exception=${tester.takeException()} calm=${WeatherService.instance.calm}');
+  final a = await _frame(tester);
+  _boxes(tester, '${tag}_a');
+  if (Platform.environment['AUDIT_FRAMES'] == '1') {
+    File('/tmp/audit/hero_${tag}_a.png').writeAsBytesSync(a);
+  }
+  // A quarter of the 14s loop: a quarter cycle is the largest displacement the
+  // drift produces, so the two frames are the furthest apart they get.
+  await tester.pump(const Duration(milliseconds: 3500));
+  final b = await _frame(tester);
+  _boxes(tester, '${tag}_b');
+  if (Platform.environment['AUDIT_FRAMES'] == '1') {
+    File('/tmp/audit/hero_${tag}_b.png').writeAsBytesSync(b);
+  }
+  var same = a.length == b.length;
+  if (same) {
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) {
+        same = false;
+        break;
+      }
+    }
+  }
+  print('HERO $tag frames_identical=$same (still=$still)');
+  await writeAuditFrame(tester, '/tmp/audit/hero_$tag.png');
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump(const Duration(seconds: 1));
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    await _loadFonts();
+  });
+
+  testWidgets('hero_320_en', (tester) async {
+    await _shot(tester, const Size(320, 568), const Locale('en'), '320_en');
+  }, timeout: const Timeout(Duration(seconds: 12)));
+
+  testWidgets('hero_412_en', (tester) async {
+    await _shot(tester, const Size(412, 732), const Locale('en'), '412_en');
+  }, timeout: const Timeout(Duration(seconds: 12)));
+
+  testWidgets('hero_320_zh', (tester) async {
+    await _shot(tester, const Size(320, 568), const Locale('zh'), '320_zh');
+  }, timeout: const Timeout(Duration(seconds: 12)));
+
+  testWidgets('hero_412_zh', (tester) async {
+    await _shot(tester, const Size(412, 732), const Locale('zh'), '412_zh');
+  }, timeout: const Timeout(Duration(seconds: 12)));
+
+  testWidgets('hero_still_320_en', (tester) async {
+    await _shot(tester, const Size(320, 568), const Locale('en'), 'still_320_en',
+        still: true);
+  }, timeout: const Timeout(Duration(seconds: 12)));
+}
