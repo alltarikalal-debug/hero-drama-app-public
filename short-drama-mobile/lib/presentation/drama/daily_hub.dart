@@ -148,8 +148,19 @@ class _DailyHubCardState extends State<DailyHubCard> {
         if (!_drawn)
           FilledButton(
               key: const Key('fortune_draw'),
+              // The label wraps at large text and the button grows with it.
+              // Disabled, the default foreground is a dark grey on the card's
+              // dark fill, so the label all but disappears; keep it readable.
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 48),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                disabledBackgroundColor: Colors.white.withValues(alpha: 0.12),
+                disabledForegroundColor: Colors.white70,
+              ),
               onPressed: _all.isEmpty ? null : _draw,
-              child: Text(zt('抽签', 'Draw today\'s stick')))
+              child: Text(zt('抽签', 'Draw today\'s stick'),
+                  textAlign: TextAlign.center, softWrap: true))
         else if (_fortune != null) ...[
           Row(children: [
             Image.asset('assets/art/charm_${DateTime.now().day % 8}.webp',
