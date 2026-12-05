@@ -592,15 +592,24 @@ class ShortFeedCard extends StatelessWidget {
                   size: 30,
                 ),
               ),
-              Text(
-                // A bare "0" under the heart read as a broken counter; the
-                // count now says what it counts.
-                l10n.shortsLikeCount(likeCount),
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w600,
-                  shadows: _overlayShadow,
+              SizedBox(
+                // The label needs a width of its own: unconstrained it takes
+                // whatever the word is ("No likes" is twice the width of "0")
+                // and squeezes the caption next to it.
+                width: 15.w,
+                child: Text(
+                  // A bare "0" under the heart read as a broken counter; the
+                  // count now says what it counts.
+                  l10n.shortsLikeCount(likeCount),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  softWrap: true,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                    shadows: _overlayShadow,
+                  ),
                 ),
               ),
               const SizedBox(height: 8),
