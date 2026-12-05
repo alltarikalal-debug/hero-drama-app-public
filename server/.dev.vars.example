@@ -1,0 +1,5 @@
+# Copy to .dev.vars for `wrangler dev`. Never commit real values.
+JWT_SECRET=dev-only-change-me-jwt-secret
+ADMIN_TOKEN=dev-admin-token-change-me
+FIREBASE_AUTH_DEV=1
+# FIREBASE_PROJECT_ID=your-firebase-project-id

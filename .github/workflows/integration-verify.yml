@@ -1,0 +1,93 @@
+name: Integration verify
+# Device-level acceptance: the app has to start on a real Android runtime, which
+# no widget test proves. Runs on the public mirror - the private repo cannot
+# start a job while its billing is unpaid.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main', 'muse/**', 'release/**']
+
+concurrency:
+  group: integration-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    # Debug build: flutter test integration_test compiles app-debug.apk, so this
+    # proves a debug build boots on a real runtime - not the release APK the
+    # owner installs. The acceptance job (acceptance.yml) is the one that builds
+    # and drives a release APK.
+    name: integration_test on an emulator (debug build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+      - name: Pub get
+        working-directory: short-drama-mobile
+        run: flutter pub get
+      - name: KVM and what will be installed
+        run: |
+          if [ -e /dev/kvm ]; then echo "KVM: present"; else echo "KVM: ABSENT - the emulator will run without hardware acceleration"; fi
+          ls -l /dev/kvm 2>/dev/null || true
+          echo "artefact under test: DEBUG build (flutter test integration_test compiles app-debug.apk); this does not test the release APK"
+          echo "commit: $GITHUB_SHA"
+          echo "tree: $(git rev-parse HEAD^{tree})"
+          python3 - <<'PYEOF'
+          import json
+          d = json.load(open('short-drama-mobile/android/app/google-services.json'))
+          k = d['client'][0]['api_key'][0]['current_key']
+          kind = 'PLACEHOLDER (sanitized mirror build)' if 'PLACEHOLDER' in k else 'REAL Firebase config'
+          print('google-services: project', d['project_info']['project_id'], '| key', k[:6] + '...', '|', kind)
+          PYEOF
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # Assertions are on the widget tree, so a headless emulator is enough;
+      # this job captures no frames.
+      - name: Run integration_test
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # The runner executes each line in its own shell, so the cd has to be
+          # on the same line as the test. The pipeline's exit status used to be
+          # tee's, which left the greps as the only real gate; the test's own
+          # status now fails the step, and the greps stay as the content gate
+          # they were: a suite that passes without reaching the boot assertion
+          # is not the evidence this job claims to produce.
+          script: |
+            cd short-drama-mobile && { flutter test integration_test --reporter expanded > /tmp/it.log 2>&1; rc=$?; cat /tmp/it.log; exit $rc; }
+            grep -q "All tests passed" /tmp/it.log
+            grep -q "boots to a live widget tree" /tmp/it.log
+      - name: Artefact that ran
+        if: always()
+        run: |
+          found=0
+          while read -r a; do
+            found=1
+            echo "apk: $a sha256=$(sha256sum "$a" | cut -d' ' -f1) bytes=$(stat -c%s "$a")"
+          done < <(find short-drama-mobile/build -name '*.apk' 2>/dev/null)
+          [ "$found" = "1" ] || echo "no APK under short-drama-mobile/build - the test ran against a debug build the runner made and removed"
+      - name: Name the failing assertions
+        if: failure()
+        run: |
+          {
+            echo '### integration_test: FAIL'
+            echo '```'
+            grep -E '\[E\]|Expected:|Actual:|Test failed|EXCEPTION' /tmp/it.log | tail -40 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::integration_test failed - assertions are listed in the job summary"
+          exit 1
