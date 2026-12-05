@@ -203,7 +203,10 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
                   builder: (_, __) => CustomPaint(
                     painter: _HeroMotes(
                       t: (_c.value * 2) % 1.0,
-                      fade: math.min(1.0, _c.value * 6),
+                      // Dust lives only while the card is alive: it ramps in and back out so
+                      // the resting frame carries no motes at all.
+                      fade: math.min(1.0, _c.value * 6) *
+                          math.min(1.0, (1 - _c.value) * 6),
                       back: true),
                   ),
                 ),
@@ -257,7 +260,10 @@ class _FeaturedHeroCardState extends State<FeaturedHeroCard>
                   builder: (_, __) => CustomPaint(
                     painter: _HeroMotes(
                       t: (_c.value * 2) % 1.0,
-                      fade: math.min(1.0, _c.value * 6),
+                      // Dust lives only while the card is alive: it ramps in and back out so
+                      // the resting frame carries no motes at all.
+                      fade: math.min(1.0, _c.value * 6) *
+                          math.min(1.0, (1 - _c.value) * 6),
                       back: false),
                   ),
                 ),
