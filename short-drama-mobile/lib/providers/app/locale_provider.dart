@@ -10,9 +10,9 @@ class LocaleProvider extends ChangeNotifier {
   Locale? _locale;
 
   /// The language the user picked. It can be any of the languages the picker
-  /// offers; English, Chinese and Arabic change the interface, everything
-  /// else falls back to English text and is kept as the subtitle/dub
-  /// preference.
+  /// offers; English and Chinese change the interface, everything else
+  /// (Arabic included) falls back to English text and is kept as the
+  /// subtitle/dub preference.
   String _preferredLanguage = 'en';
   String get preferredLanguage => _preferredLanguage;
 
@@ -21,6 +21,15 @@ class LocaleProvider extends ChangeNotifier {
   }
 
   Locale? get locale => _locale;
+
+  /// The interface locale for a device language code: the language itself when
+  /// the interface is translated into it, English for everything else. Arabic
+  /// is a subtitle/dub language now, so an Arabic device gets the English
+  /// interface instead of asking for a locale the app does not support.
+  static Locale localeForDeviceLanguage(String languageCode) =>
+      LanguageService.supportedLanguages.containsKey(languageCode)
+          ? Locale(LanguageService.interfaceLanguageFor(languageCode))
+          : const Locale('en');
 
   @override
   void notifyListeners() {
@@ -35,8 +44,9 @@ class LocaleProvider extends ChangeNotifier {
       final savedLocaleCode = prefs.getString(_localeKey);
 
       // A language saved by an older build may no longer be an interface
-      // language. Anything that is not English, Chinese or Arabic falls
-      // through to the device check and then to English.
+      // language. Anything that is not English or Chinese - Arabic, saved by
+      // a build that still translated the UI, included - falls through to the
+      // device check and then to English.
       if (savedLocaleCode != null &&
           LanguageService.supportedLanguages.containsKey(savedLocaleCode)) {
         _preferredLanguage = savedLocaleCode;
@@ -52,7 +62,7 @@ class LocaleProvider extends ChangeNotifier {
       // Check if device language is supported
       if (LanguageService.supportedLanguages.containsKey(languageCode)) {
         _preferredLanguage = languageCode;
-        _locale = Locale(LanguageService.interfaceLanguageFor(languageCode));
+        _locale = localeForDeviceLanguage(languageCode);
         notifyListeners();
         return;
       }
@@ -104,11 +114,10 @@ class LocaleProvider extends ChangeNotifier {
       final deviceLocale = ui.PlatformDispatcher.instance.locale;
       final languageCode = deviceLocale.languageCode;
 
-      if (LanguageService.supportedLanguages.containsKey(languageCode)) {
-        _locale = Locale(languageCode);
-      } else {
-        _locale = const Locale('en');
-      }
+      // Route through the interface mapping, so a device set to Arabic (or any
+      // other subtitle-only language) asks for a locale the app really
+      // supports instead of an untranslated one.
+      _locale = localeForDeviceLanguage(languageCode);
 
       notifyListeners();
     } catch (e) {
