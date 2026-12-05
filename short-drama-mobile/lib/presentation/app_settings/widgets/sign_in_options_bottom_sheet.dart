@@ -289,9 +289,14 @@ class _PillBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The pill grows instead of clipping. Its label is control type, so it
+    // clamps at 1.3 with the other buttons, but it also gets a Flexible slot
+    // and two lines: at 2.0 the label was 58dp wider than the pill's inside
+    // and painted off the right edge of a 320dp sheet.
     return Container(
       width: double.infinity,
-      height: 54,
+      constraints: const BoxConstraints(minHeight: 54),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(28),
@@ -302,12 +307,18 @@ class _PillBody extends StatelessWidget {
         children: [
           SizedBox(width: 24, height: 24, child: Center(child: icon)),
           const SizedBox(width: 10),
-          Text(
-            label,
-            style: GoogleFonts.inter(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: labelColor,
+          Flexible(
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: labelColor,
+                ),
+              ),
             ),
           ),
         ],
