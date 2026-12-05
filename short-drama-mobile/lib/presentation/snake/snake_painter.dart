@@ -97,9 +97,11 @@ class SnakePainter extends CustomPainter {
   }
 
   void _grid(Canvas canvas, double ox, double oy, double cell) {
+    // The grid has to read at every cell size: a 0.6 px line on a 40 px cell is
+    // a faint mesh, which is what a tablet board looked like.
     final p = Paint()
-      ..color = (WorldTheme.accent ?? const Color(0xFFFF8A5C)).withValues(alpha: 0.13)
-      ..strokeWidth = 0.6;
+      ..color = (WorldTheme.accent ?? const Color(0xFFFF8A5C)).withValues(alpha: 0.16)
+      ..strokeWidth = (cell * 0.045).clamp(0.6, 1.6);
     for (var i = 0; i <= engine.cols; i++) {
       canvas.drawLine(Offset(ox + i * cell, oy), Offset(ox + i * cell, oy + engine.rows * cell), p);
     }

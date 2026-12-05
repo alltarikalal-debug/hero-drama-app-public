@@ -391,13 +391,13 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
           Text(zt('消消乐', 'Match-3'), style: const TextStyle(color: kSnakeGold, fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           Row(children: [
-            Expanded(child: _chip(zt('得分', 'SCORE'), '${_e.score}', Colors.white)),
+            Expanded(child: _chip(zt('得分', 'SCORE'), '${_e.score}', Colors.white, compact: _compactChips)),
             const SizedBox(width: 8),
-            Expanded(child: _chip(zt('步数', 'MOVES'), '${_e.moves}', _e.moves <= 5 ? AppTheme.redBright : kSnakeGold)),
+            Expanded(child: _chip(zt('步数', 'MOVES'), '${_e.moves}', _e.moves <= 5 ? AppTheme.redBright : kSnakeGold, compact: _compactChips)),
             const SizedBox(width: 8),
-            Expanded(child: _chip(zt('关卡', 'LEVEL'), '$_level', AppTheme.sky)),
+            Expanded(child: _chip(zt('关卡', 'LEVEL'), '$_level', AppTheme.sky, compact: _compactChips)),
             const SizedBox(width: 8),
-            Expanded(child: _chip(zt('金币', 'COINS'), '${_e.score ~/ ppc}', Colors.white, coin: true)),
+            Expanded(child: _chip(zt('金币', 'COINS'), '${_e.score ~/ ppc}', Colors.white, coin: true, compact: _compactChips)),
           ]),
           const SizedBox(height: 8),
           Row(children: [
@@ -506,9 +506,10 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
           Text(
             (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).match3HowToPlay,
             textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.white38, fontSize: 11),
+            // Three lines, no ellipsis: the rules are the only explanation of
+            // the game and the last one was cut to "swap a special to fi...".
+            maxLines: 3,
+            style: const TextStyle(color: Colors.white38, fontSize: 11, height: 1.25),
           ),
         ]),
       ),
@@ -582,14 +583,24 @@ class _Match3ScreenState extends State<Match3Screen> with SingleTickerProviderSt
     );
   }
 
-  Widget _chip(String l, String v, Color vc, {bool coin = false}) => Container(
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+  /// A 320 dp phone is where four stat cards stop fitting comfortably.
+  bool get _compactChips => MediaQuery.sizeOf(context).width < 360;
+
+  /// Four stat cards on one row at 320 leaves each about 70 dp. Compact keeps
+  /// the row and the height, drops the coin glyph (the gold label carries it),
+  /// and spends the space on a bigger label and number instead of a smaller
+  /// font - all four numbers stay.
+  Widget _chip(String l, String v, Color vc, {bool coin = false, bool compact = false}) => Container(
+        padding: EdgeInsets.fromLTRB(compact ? 7 : 10, 6, compact ? 7 : 10, 6),
         decoration: BoxDecoration(color: const Color(0xFF21090D), borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.white20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l, style: TextStyle(color: coin ? kSnakeGold : Colors.white60, fontSize: 10, fontWeight: FontWeight.w700)),
+          Text(l,
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+              style: TextStyle(color: coin ? kSnakeGold : Colors.white60, fontSize: compact ? 10.5 : 10, fontWeight: FontWeight.w700, letterSpacing: compact ? 0.2 : 0.6)),
           Row(children: [
-            if (coin) ...[const Icon(Icons.monetization_on_rounded, color: kSnakeGold, size: 16), const SizedBox(width: 3)],
-            Flexible(child: Text(v, overflow: TextOverflow.ellipsis, style: TextStyle(color: vc, fontSize: 17, fontWeight: FontWeight.w900))),
+            if (coin && !compact) ...[const Icon(Icons.monetization_on_rounded, color: kSnakeGold, size: 16), const SizedBox(width: 3)],
+            Flexible(child: Text(v, maxLines: 1, overflow: TextOverflow.clip, style: TextStyle(color: vc, fontSize: compact ? 18 : 17, fontWeight: FontWeight.w900))),
           ]),
         ]),
       );
@@ -617,17 +628,27 @@ class _BoardPainter extends CustomPainter {
       for (var c = 0; c < e.cols; c++) {
         final rect = Rect.fromLTWH(c * cw, r * ch, cw, ch).deflate(2);
         final selected = s._sel == (r, c);
+        // The pressed cell reads at 320: a brighter well, a thicker gold ring
+        // and a glow, and the tile itself grows a little under the finger.
+        if (selected) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(rect.inflate(1), const Radius.circular(11)),
+            Paint()
+              ..color = kSnakeGold.withValues(alpha: 0.45)
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+          );
+        }
         final hinted = s._hint != null && (s._hint!.$1 == (r, c) || s._hint!.$2 == (r, c));
         canvas.drawRRect(
           RRect.fromRectAndRadius(rect, const Radius.circular(10)),
-          Paint()..color = selected ? const Color(0xFF5A1A22) : const Color(0xFF2A0C10),
+          Paint()..color = selected ? const Color(0xFF7A2530) : const Color(0xFF2A0C10),
         );
         if (selected) {
           canvas.drawRRect(
             RRect.fromRectAndRadius(rect, const Radius.circular(10)),
             Paint()
               ..style = PaintingStyle.stroke
-              ..strokeWidth = 2
+              ..strokeWidth = 2.6
               ..color = kSnakeGold,
           );
         } else if (hinted) {
@@ -642,7 +663,7 @@ class _BoardPainter extends CustomPainter {
         if (hidden.contains((r, c))) continue;
         final k = s._view[r][c];
         if (k < 0) continue;
-        var tileRect = rect.deflate(rect.width * 0.12);
+        var tileRect = rect.deflate(rect.width * (selected ? 0.09 : 0.12));
         final born = s._spawned[(r, c)];
         if (born != null) {
           final t = ((s._fx.time - born) / 0.35).clamp(0.0, 1.0);

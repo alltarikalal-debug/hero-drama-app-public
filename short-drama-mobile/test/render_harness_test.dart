@@ -14,7 +14,6 @@
 //
 // Run with: flutter test test/render_harness_test.dart --update-goldens
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:drama_now/models/drama/genre_model.dart';
 import 'package:drama_now/models/drama/series_model.dart';
@@ -25,6 +24,9 @@ import 'package:drama_now/presentation/drama/widgets/ranking_list_tile.dart';
 import 'package:drama_now/presentation/drama/widgets/series_poster_card.dart';
 import 'package:drama_now/presentation/drama/widgets/viewer_badges_card.dart';
 import 'package:drama_now/providers/drama/drama_providers.dart';
+import 'package:drama_now/presentation/app_lock/app_lock_screen.dart';
+import 'package:drama_now/presentation/match3/match3_screen.dart';
+import 'package:drama_now/presentation/snake/snake_screen.dart';
 import 'package:drama_now/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -52,13 +54,14 @@ const _short = ShortItem(
   likeCount: 0,
 );
 
-SeriesModel _trial(String id, String title) => SeriesModel(
+SeriesModel _trial(String id, String title, {int poster = 7}) => SeriesModel(
       id: id,
       slug: id,
       title: title,
-      // No cover URL: the test binding has no network stack, so a remote poster
-      // would render as a broken-image box. The card falls back to the app's own
-      // bundled placeholder art, which is real pixels and the same size.
+      // The offline demo library's own artwork, straight out of the asset
+      // bundle: an "asset:" URL is served by Image.asset, so the test never
+      // touches the network and the card shows a real poster.
+      coverImageUrl: 'asset:assets/posters/p${poster.toString().padLeft(4, '0')}.jpg',
       trialSet: true,
     );
 
@@ -150,6 +153,17 @@ Widget _app(Widget child,
   );
 }
 
+/// A whole screen, at its own background, the way the app shows it.
+Widget _screen(Widget child) => Sizer(
+      builder: (_, __, ___) => MaterialApp(
+        theme: AppTheme.darkTheme,
+        // A Scaffold, for the same reason the app has one: it is what gives a
+        // plain Text the theme's text style. Without it every run fell back to
+        // the test font and painted a box.
+        home: Scaffold(body: child),
+      ),
+    );
+
 Future<void> _size(WidgetTester t, double w) async {
   t.view.physicalSize = Size(w, w * 1.7);
   t.view.devicePixelRatio = 1.0;
@@ -231,5 +245,28 @@ void main() {
         await _shot(t, 'trial_$px');
       });
     }
+  }
+
+  for (final w in const [320.0, 800.0]) {
+    final px = w.toInt();
+
+    testWidgets('snake ready $px', (t) async {
+      SnakeScreen.animate = false;
+      await _size(t, w);
+      await t.pumpWidget(ProviderScope(child: _screen(const SnakeScreen())));
+      await _shot(t, 'snake_$px');
+    });
+
+    testWidgets('match3 $px', (t) async {
+      await _size(t, w);
+      await t.pumpWidget(ProviderScope(child: _screen(const Match3Screen())));
+      await _shot(t, 'match3_$px');
+    });
+
+    testWidgets('app lock $px', (t) async {
+      await _size(t, w);
+      await t.pumpWidget(ProviderScope(child: _screen(const AppLockScreen())));
+      await _shot(t, 'lock_$px');
+    });
   }
 }

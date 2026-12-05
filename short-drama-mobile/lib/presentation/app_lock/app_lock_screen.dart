@@ -11,6 +11,8 @@ import '../../services/haptics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/world_theme.dart';
 
+import 'widgets/pin_dots.dart';
+
 Color _cw(Color classic, Color world) =>
     WorldTheme.accent == null ? classic : world;
 
@@ -186,9 +188,13 @@ class _AppLockScreenState extends State<AppLockScreen> {
 
   Widget _pinView() {
     final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    // One centred group: icon, title, dots, keypad and the two text buttons.
+    // With a 2:1 spacer split the icon sat low with half the screen empty above
+    // it on a tablet and "Forgot PIN?" hung off the bottom edge; equal spacers
+    // put the whole group in the middle of whatever height there is.
     return Column(
       children: [
-        const Spacer(flex: 2),
+        const Spacer(),
         const Icon(Icons.lock_rounded, color: Colors.white, size: 44),
         const SizedBox(height: 14),
         Text(
@@ -202,23 +208,14 @@ class _AppLockScreenState extends State<AppLockScreen> {
           style: const TextStyle(color: Colors.white54, fontSize: 13),
         ),
         const SizedBox(height: 22),
-        // PIN dots (buffer length only — never the digits).
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 0; i < 6; i++)
-              Container(
-                width: 13,
-                height: 13,
-                margin: const EdgeInsets.symmetric(horizontal: 5),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: i < _pin.length
-                      ? Colors.white
-                      : Colors.white.withValues(alpha: 0.22),
-                ),
-              ),
-          ],
+        // PIN dots (buffer length only — never the digits). One dot per digit
+        // entered: the gate accepts 4 to 6, so six fixed dots showed a finished
+        // 4-digit PIN as two short. Four faint slots mark the field before the
+        // first key press and give way to the entry as soon as a digit lands.
+        PinDots(
+          count: _pin.length,
+          minSlots: 4,
+          emptyColor: Colors.white.withValues(alpha: 0.22),
         ),
         SizedBox(
           height: 20,

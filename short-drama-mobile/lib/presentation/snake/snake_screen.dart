@@ -263,7 +263,7 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+          padding: const EdgeInsets.fromLTRB(13, 7, 13, 8),
           child: Column(children: [
             Row(children: [
               // With no host callback (pushed as a route rather than hosted
@@ -291,7 +291,13 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
             ]),
             const SizedBox(height: 10),
             Expanded(
-              child: Container(
+              child: Center(
+                // A phone-sized playfield, centred. On a tablet the board used
+                // to stretch to the whole screen and the sprites stayed cell
+                // sized, so the field read as empty.
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520, maxHeight: 680),
+                  child: Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: kSnakeGoldDeep, width: 1.6),
@@ -317,12 +323,14 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                     child: Stack(children: [
                       Positioned.fill(child: CustomPaint(painter: SnakePainter(engine: _e, t: _t, pulse: _pulse, fx: _fx))),
                       if (_e.effect != null) Positioned(right: 8, top: 8, child: _effectChip()),
-                      if (_phase == _Phase.ready) _overlay(zt('滑动或用摇杆开始', 'Swipe or use the joystick to start'), '', legend: true),
+                      if (_phase == _Phase.ready) _readyOverlay(),
                       if (_phase == _Phase.paused) _overlay(zt('已暂停', 'Paused'), zt('点击继续', 'Tap to resume')),
                       if (_phase == _Phase.over) _rewardCard(ppc, cap),
                     ]),
                   );
                 }),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 6),
@@ -333,25 +341,26 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
               child: AnimatedOpacity(
                 duration: const Duration(milliseconds: 200),
                 opacity: _phase == _Phase.over ? 0.3 : 1,
-                child: SizedBox(
-              height: 118,
-              child: Row(children: [
-                Expanded(
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(zt('滑动控制方向', 'Swipe to steer'), style: const TextStyle(color: Colors.white60, fontSize: 12)),
-                    const SizedBox(height: 4),
-                    Text(zt('或用摇杆', 'or use the joystick'), style: const TextStyle(color: Colors.white38, fontSize: 11)),
-                  ]),
-                ),
-                _Joystick(key: const Key('snake_joystick'), accent: accent, reversed: _e.reversed, onDir: _dir),
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerRight,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+              // The instruction is one line across the screen. In the 68 px
+              // column beside the joystick it wrapped to three ragged lines.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(zt('滑动屏幕或用摇杆控制方向', 'Swipe the board or use the joystick'),
+                    maxLines: 1, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+              ),
+              const SizedBox(height: 2),
+              SizedBox(
+                height: 118,
+                child: Row(children: [
+                  Expanded(
                     child: Text('${zt('今日', 'Today')} $_earnedToday / $cap', style: const TextStyle(color: Colors.white60, fontSize: 12)),
                   ),
-                ),
-              ]),
-            ),
+                  _Joystick(key: const Key('snake_joystick'), accent: accent, reversed: _e.reversed, onDir: _dir),
+                  const Expanded(child: SizedBox()),
+                ]),
+              ),
+            ]),
               ),
             ),
             const SizedBox(height: 2),
@@ -401,6 +410,54 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
                   style: const TextStyle(color: Colors.white70, fontSize: 11.5))),
         ]),
       );
+
+  /// The ready state. The start panel used to be a tall opaque block in the
+  /// lower third of the board, so the field the player is about to play on was
+  /// hidden behind it. This is a compact strip pinned to the bottom edge over a
+  /// light scrim: the top of the board, the outer ring and the snake itself stay
+  /// visible, and the legend still reads.
+  Widget _readyOverlay() {
+    final l10n = AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'));
+    return Positioned.fill(
+      child: Container(
+        color: Colors.black.withValues(alpha: 0.26),
+        child: LayoutBuilder(
+          builder: (context, box) => Align(
+          alignment: Alignment.bottomCenter,
+          child: ConstrainedBox(
+            // Never taller than two thirds of the board, and scrolls inside
+            // itself if the legend needs more: the strip must not push the
+            // board out of its own frame on a short phone.
+            constraints: BoxConstraints(maxHeight: box.maxHeight * 0.66),
+            child: Container(
+            margin: const EdgeInsets.all(8),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            decoration: BoxDecoration(
+              color: const Color(0xE80B0205),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: kSnakeGoldDeep.withValues(alpha: 0.55)),
+            ),
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(zt('滑动或用摇杆开始', 'Swipe or use the joystick to start'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 5),
+              _legendRow(kSnakePowerColor, zt('金灯笼: 超级龙 10秒, 分数x2, 撞碎石柱', 'Gold: giant dragon 10s, x2 points, smash pillars')),
+              _legendRow(kSnakeSlowColor, zt('冰灯笼: 减速', 'Ice: slows the dragon')),
+              _legendRow(kSnakeTrapColor, zt('紫灯笼: 陷阱, 更快且方向反转', 'Purple: trap, faster and reversed')),
+              const SizedBox(height: 5),
+              Text(l10n.snakeCoinRateLine(HeroConfig.gamePointsPerCoin, HeroConfig.gameDailyCapCoins),
+                  style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
+              ]),
+            ),
+            ),
+          ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _overlay(String en, String zh, {bool legend = false}) => Positioned.fill(
         child: Container(
@@ -523,10 +580,32 @@ class _SnakeScreenState extends State<SnakeScreen> with SingleTickerProviderStat
     );
   }
 
-  Widget _roundBtn(IconData i, VoidCallback f) => Material(
-        color: _panel(const Color(0xFF2A0C10), 0.85),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0x33FFFFFF))),
-        child: InkWell(onTap: f, borderRadius: BorderRadius.circular(14), child: SizedBox(width: 46, height: 46, child: Icon(i, color: Colors.white))),
+  /// A 46 dp button face inside a 48 dp tap target. The extra 1 dp per side is
+  /// hit area only: the row padding gives it back, so the icon and the button
+  /// face stay exactly where they were (they measured 46x46, 2 dp under the
+  /// minimum).
+  Widget _roundBtn(IconData i, VoidCallback f) => SizedBox(
+        width: 48,
+        height: 48,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: f,
+            borderRadius: BorderRadius.circular(15),
+            child: Center(
+              child: Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: _panel(const Color(0xFF2A0C10), 0.85),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0x33FFFFFF)),
+                ),
+                child: Icon(i, color: Colors.white),
+              ),
+            ),
+          ),
+        ),
       );
 
   Widget _stat(String l, String v, Color vc, {bool coin = false}) => Container(

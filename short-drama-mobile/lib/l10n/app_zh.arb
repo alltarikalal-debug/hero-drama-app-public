@@ -442,7 +442,7 @@
   "gameRewardEarned": "获得：+{coins} 枚金币。今日剩余：{remaining}/{cap}。",
   "snakeCoinRateLine": "每 {points} 分兑换 1 枚金币 · 每日上限 {cap} 枚金币",
   "snakeScoreLine": "得分 {score}",
-  "match3HowToPlay": "点一个方块，再点相邻方块 · 4 连 = 火箭 · 角落 = 炸弹 · 5 连 = 爆竹 · 交换特殊方块即可触发",
+  "match3HowToPlay": "点两个方块交换 · 4 连 = 火箭 · 角落 = 炸弹 · 5 连 = 爆竹 · 交换特殊方块触发",
   "thiefOneMin": "1 分钟",
   "thiefMinutes": "{count} 分钟",
   "thiefComingTitle": "金币大盗要来了",

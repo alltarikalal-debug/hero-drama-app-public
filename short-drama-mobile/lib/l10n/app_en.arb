@@ -1762,7 +1762,7 @@
       }
     }
   },
-  "match3HowToPlay": "Tap a tile, then a neighbour · 4 in a row = rocket · corner = bomb · 5 = firecracker · swap a special to fire it",
+  "match3HowToPlay": "Tap two tiles to swap · 4 in a row = rocket · corner = bomb · 5 = firecracker · swap a special to fire it",
   "@match3HowToPlay": {
     "description": "Added in F18 (UI l10n wiring)"
   },
