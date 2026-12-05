@@ -19,9 +19,17 @@ void main() {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('全部 default',
                 style: TextStyle(fontSize: 26, color: Colors.white)),
+            // The bundled CJK stand-in is a subset with Chinese glyphs only,
+            // so a Latin word in that family alone can never render: it paints
+            // notdef boxes and the frame then carries them. The app's own
+            // fallback list is what a phone does, so the line asks for the same
+            // thing the app does - CJK face first, Inter behind it.
             Text('全部 Noto',
                 style: TextStyle(
-                    fontSize: 26, color: Colors.white, fontFamily: 'Noto Sans SC')),
+                    fontSize: 26,
+                    color: Colors.white,
+                    fontFamily: 'Noto Sans SC',
+                    fontFamilyFallback: ['Inter'])),
             Text('全部 Inter',
                 style: TextStyle(
                     fontSize: 26, color: Colors.white, fontFamily: 'Inter')),
