@@ -416,8 +416,8 @@ class _LoginScreenState extends State<LoginScreen> {
   /// branding guidelines: white surface, #DADCE0 border, 4dp radius, the
   /// full-colour G mark at 18dp and Roboto-medium #3C4043 label.
   Widget _googleButton() {
-    return SizedBox(
-      height: 48,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
       child: Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(4),
@@ -430,7 +430,9 @@ class _LoginScreenState extends State<LoginScreen> {
               border: Border.all(color: const Color(0xFFDADCE0)),
               borderRadius: BorderRadius.circular(4),
             ),
-            child: Row(
+            child: Padding(
+             padding: const EdgeInsets.symmetric(vertical: 6),
+             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Image.asset(
@@ -442,8 +444,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Flexible(
                   child: Text(
                     (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).continueWithGoogle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
@@ -453,6 +454,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ],
+             ),
             ),
           ),
         ),
@@ -546,7 +548,9 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: AppTheme.backgroundDark,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: Column(children: [
+         Expanded(
+          child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(horizontal: 24, vertical: short ? 4 : (compact ? 8 : 32)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -793,21 +797,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 12),
                 ],
               ],
-              if (HeroConfig.loginEnabled('guest')) ...[
-                OutlinedButton(
-                  key: const Key('auth_guest_button'),
-                  onPressed: _busy ? null : () => _social(_actions.signInGuest),
-                  child: Text(l10n.loginContinueAsGuest),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.loginGuestNote,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-              ],
               SizedBox(height: compact ? 16 : 32),
               // Narrow screens: two legal buttons in a plain Row overflowed
               // (they need ~530px at the default button padding), so they wrap.
@@ -849,6 +838,43 @@ class _LoginScreenState extends State<LoginScreen> {
             ],
           ),
         ),
+        ),
+        if (HeroConfig.loginEnabled('guest')) _guestFooter(l10n, theme),
+        ]),
+      ),
+    );
+  }
+
+  /// The guest route is the only way in without an account, so it is pinned
+  /// below the scroll view: reachable at every text scale and screen height,
+  /// whatever the form above it needs. The note is small print and is held at
+  /// 1.2x so the footer cannot grow into the form.
+  Widget _guestFooter(AppLocalizations l10n, ThemeData theme) {
+    final mq = MediaQuery.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 6, 24, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OutlinedButton(
+            key: const Key('auth_guest_button'),
+            onPressed: _busy ? null : () => _social(_actions.signInGuest),
+            child: Text(l10n.loginContinueAsGuest, textAlign: TextAlign.center),
+          ),
+          const SizedBox(height: 6),
+          MediaQuery(
+            data: mq.copyWith(
+                textScaler: mq.textScaler.clamp(maxScaleFactor: 1.2)),
+            child: Text(
+              l10n.loginGuestNote,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppTheme.textSecondary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

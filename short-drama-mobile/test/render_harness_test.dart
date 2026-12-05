@@ -271,6 +271,12 @@ void main() {
           print('LOGIN $tag $k ${r.left.toStringAsFixed(0)},${r.top.toStringAsFixed(0)} '
               '${r.width.toStringAsFixed(0)}x${r.height.toStringAsFixed(0)} screen ${screen.width.toInt()}x${screen.height.toInt()}');
         }
+        // The guest route is pinned below the scroll view: on screen at every
+        // scale, whatever the form needs.
+        final gf = t.getRect(find.byKey(const Key('auth_guest_button')));
+        expect(gf.bottom, lessThanOrEqualTo(screen.height),
+            reason: 'guest footer off screen at $tag: ${gf.bottom}');
+        expect(gf.top, greaterThanOrEqualTo(0));
         if (sc == 1.0) {
           // Audit 24: at 100% the guest button is on the first screen, and the
           // sign-up link is one line, not "Create / one".

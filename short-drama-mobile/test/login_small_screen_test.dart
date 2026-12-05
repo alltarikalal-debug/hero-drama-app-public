@@ -64,6 +64,12 @@ void main() {
           reason: '$key is fully on the first screen (bottom ${rect.bottom})');
     }
 
+    // Audit 24: the only way in without an account is on the first screen.
+    final guest = tester.getRect(find.byKey(const Key('auth_guest_button')));
+    // ignore: avoid_print
+    print('GUEST640 ${guest.top.toStringAsFixed(0)}-${guest.bottom.toStringAsFixed(0)}');
+    expect(guest.bottom, lessThanOrEqualTo(height));
+
     // Every provider is one short scroll below, and nothing overflows.
     for (final key in const [
       'auth_google_button',
