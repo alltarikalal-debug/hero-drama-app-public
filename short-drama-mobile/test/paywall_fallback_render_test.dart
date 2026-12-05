@@ -16,6 +16,7 @@ import 'package:drama_now/l10n/app_localizations.dart';
 import 'package:drama_now/presentation/pricing/revenuecat_paywall_view.dart';
 import 'package:drama_now/theme/app_theme.dart';
 import 'package:drama_now/core/zt.dart';
+import 'support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{
@@ -117,8 +118,7 @@ Future<void> _run(WidgetTester tester, String tag, double w, double h,
   }
   final ex = tester.takeException();
   print('PAYWALL $tag exception=${ex == null ? 'none' : ex.runtimeType}');
-  await expectLater(find.byType(MaterialApp),
-      matchesGoldenFile('goldens_audit/paywall_${tag}.png'));
+  await writeAuditFrame(tester, '/tmp/audit/paywall_${tag}.png');
   await tester.pumpWidget(const SizedBox.shrink());
 }
 

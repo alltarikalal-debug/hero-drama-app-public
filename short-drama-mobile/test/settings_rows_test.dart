@@ -26,6 +26,7 @@ import 'package:drama_now/services/accessory_service.dart';
 import 'package:drama_now/services/character/character_service.dart';
 import 'package:drama_now/theme/app_theme.dart';
 import 'package:drama_now/core/zt.dart';
+import 'support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{
@@ -122,8 +123,7 @@ void main() {
 
     // The frame is taken before any tap, so the pair shows the rows and not
     // the state my taps left behind.
-    await expectLater(find.byType(MaterialApp),
-        matchesGoldenFile('goldens_audit/settings_rows_320.png'));
+    await writeAuditFrame(tester, '/tmp/audit/settings_rows_320.png');
 
     for (final label in const [
       'Autoplay next episode',

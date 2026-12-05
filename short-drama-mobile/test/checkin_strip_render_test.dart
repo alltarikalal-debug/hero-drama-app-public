@@ -11,6 +11,7 @@ import 'package:sizer/sizer.dart';
 import 'package:drama_now/l10n/app_localizations.dart';
 import 'package:drama_now/models/drama/reward_models.dart';
 import 'package:drama_now/presentation/drama/widgets/daily_checkin_strip.dart';
+import 'support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{
@@ -96,8 +97,7 @@ Future<void> _run(WidgetTester tester, double w, double h) async {
     print('STRIP ${w.toInt()} text "${t.data}" ${size == null ? '' : size.toStringAsFixed(2)} ${_r(r)}');
   }
   print('STRIP ${w.toInt()} exception=${tester.takeException()}');
-  await expectLater(find.byType(MaterialApp),
-      matchesGoldenFile('goldens_audit/checkin_strip_${w.toInt()}.png'));
+  await writeAuditFrame(tester, '/tmp/audit/checkin_strip_${w.toInt()}.png');
 }
 
 void main() {

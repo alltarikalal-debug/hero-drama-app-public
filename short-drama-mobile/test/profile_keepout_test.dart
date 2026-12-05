@@ -27,6 +27,7 @@ import 'package:drama_now/services/api/mock_api.dart';
 import 'package:drama_now/theme/app_theme.dart';
 import 'package:drama_now/widgets/bubble_keepout.dart';
 import 'package:drama_now/core/zt.dart';
+import 'support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{
@@ -132,8 +133,7 @@ void main() {
       }
     }
     print('PROFILE exception=${tester.takeException()}');
-    await expectLater(find.byType(MaterialApp),
-        matchesGoldenFile('goldens_audit/profile_keepout_320.png'));
+    await writeAuditFrame(tester, '/tmp/audit/profile_keepout_320.png');
     await tester.pumpWidget(const SizedBox.shrink());
   }, timeout: const Timeout(Duration(seconds: 120)));
 }

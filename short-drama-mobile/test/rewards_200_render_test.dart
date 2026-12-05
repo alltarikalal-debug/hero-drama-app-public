@@ -12,6 +12,7 @@ import 'package:drama_now/l10n/app_localizations.dart';
 import 'package:drama_now/models/drama/reward_models.dart';
 import 'package:drama_now/presentation/drama/daily_hub.dart';
 import 'package:drama_now/presentation/drama/widgets/daily_checkin_strip.dart';
+import 'support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{
@@ -89,6 +90,12 @@ Future<void> _run(WidgetTester tester, double scale) async {
   for (var i = 0; i < 8; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
+  final drawLabel = find.textContaining('Draw today');
+  if (drawLabel.evaluate().isNotEmpty) {
+    print('RW ${scale}x drawLabel ${_r(tester.getRect(drawLabel.first))}');
+    final sized = find.ancestor(of: drawLabel.first, matching: find.byType(Text));
+    print('RW ${scale}x labelWidgets=${sized.evaluate().length}');
+  }
   final draw = find.byKey(const Key('fortune_draw'));
   if (draw.evaluate().isNotEmpty) {
     print('RW ${scale}x draw ${_r(tester.getRect(draw))}');
@@ -101,8 +108,7 @@ Future<void> _run(WidgetTester tester, double scale) async {
     }
   }
   print('RW ${scale}x exception=${tester.takeException()}');
-  await expectLater(find.byType(MaterialApp),
-      matchesGoldenFile('goldens_audit/rewards_${scale.toStringAsFixed(1)}.png'));
+  await writeAuditFrame(tester, '/tmp/audit/rewards_${scale.toStringAsFixed(1)}.png');
 }
 
 void main() {

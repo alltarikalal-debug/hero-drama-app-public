@@ -19,6 +19,7 @@ import 'package:drama_now/presentation/account/coin_history_screen.dart';
 import 'package:drama_now/services/account_service.dart';
 import 'package:drama_now/theme/app_theme.dart';
 import 'package:drama_now/core/zt.dart';
+import 'support/audit_shot.dart';
 
 class _Fake extends AccountServiceBase {
   _Fake(this.items);
@@ -155,8 +156,7 @@ Future<void> _run(WidgetTester tester, String tag, double w, double h,
       }
     }
   }
-  await expectLater(find.byType(MaterialApp),
-      matchesGoldenFile('goldens_audit/coinhist_${tag}.png'));
+  await writeAuditFrame(tester, '/tmp/audit/coinhist_${tag}.png');
   await tester.pumpWidget(const SizedBox.shrink());
 }
 

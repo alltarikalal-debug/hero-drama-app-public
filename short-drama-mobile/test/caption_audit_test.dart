@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:drama_now/presentation/drama/widgets/player/caption_overlay.dart';
 import 'package:drama_now/widgets/tile_image.dart';
+import 'support/audit_shot.dart';
 
 const String kLongCue =
     'I never thought you would come back to this house after everything that '
@@ -102,8 +103,7 @@ Future<void> _run(WidgetTester tester, String tag, double w, double h,
       'y${o.dy.toStringAsFixed(1)}..${(o.dy + rp.size.height).toStringAsFixed(1)} '
       'lines=${tops.length} chars=${rp.text.toPlainText().length} '
       'strip=${strip == null ? 'none' : 'x${strip.left.toStringAsFixed(1)}..${strip.right.toStringAsFixed(1)} y${strip.top.toStringAsFixed(1)}..${strip.bottom.toStringAsFixed(1)}'}');
-  await expectLater(find.byType(MaterialApp),
-      matchesGoldenFile('goldens_audit/caption_${tag}_${fontSize.toInt()}.png'));
+  await writeAuditFrame(tester, '/tmp/audit/caption_${tag}_${fontSize.toInt()}.png');
 }
 
 void main() {

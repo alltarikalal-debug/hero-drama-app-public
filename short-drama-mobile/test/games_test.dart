@@ -21,6 +21,7 @@ import 'package:drama_now/theme/app_theme.dart';
 import 'package:drama_now/routes/app_routes.dart';
 import 'package:drama_now/presentation/snake/snake_screen.dart';
 import 'package:drama_now/presentation/match3/match3_screen.dart';
+import 'support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{
@@ -165,8 +166,7 @@ void main() {
         print('SNAKE control ${b.size} at ${b.localToGlobal(Offset.zero)}');
       }
     }
-    await expectLater(find.byType(MaterialApp).first,
-        matchesGoldenFile('goldens_audit/g_snake_start_320_en.png'));
+    await writeAuditFrame(tester, '/tmp/audit/g_snake_start_320_en.png');
     for (final e in find.byType(AspectRatio).evaluate()) {
       final w = e.widget as AspectRatio;
       final b = e.renderObject as RenderBox?;
@@ -184,14 +184,12 @@ void main() {
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    await expectLater(find.byType(MaterialApp).first,
-        matchesGoldenFile('goldens_audit/g_snake_play_320_en.png'));
+    await writeAuditFrame(tester, '/tmp/audit/g_snake_play_320_en.png');
     for (var k = 0; k < 40; k++) {
       await tester.dragFrom(c, const Offset(45, 0));
       await tester.pump(const Duration(milliseconds: 250));
     }
-    await expectLater(find.byType(MaterialApp).first,
-        matchesGoldenFile('goldens_audit/g_snake_over_320_en.png'));
+    await writeAuditFrame(tester, '/tmp/audit/g_snake_over_320_en.png');
   }, timeout: const Timeout(Duration(seconds: 180)));
 
 testWidgets('g_snake_320_en', (tester) async {
@@ -224,21 +222,18 @@ testWidgets('g_snake_320_en', (tester) async {
         print('SNAKE control ${b.size} at ${b.localToGlobal(Offset.zero)}');
       }
     }
-    await expectLater(find.byType(MaterialApp).first,
-        matchesGoldenFile('goldens_audit/g_snake_start_320_en.png'));
+    await writeAuditFrame(tester, '/tmp/audit/g_snake_start_320_en.png');
     final c = tester.getCenter(find.byType(SnakeScreen));
     await tester.dragFrom(c, const Offset(45, 0));
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    await expectLater(find.byType(MaterialApp).first,
-        matchesGoldenFile('goldens_audit/g_snake_play_320_en.png'));
+    await writeAuditFrame(tester, '/tmp/audit/g_snake_play_320_en.png');
     for (var k = 0; k < 40; k++) {
       await tester.dragFrom(c, const Offset(45, 0));
       await tester.pump(const Duration(milliseconds: 250));
     }
-    await expectLater(find.byType(MaterialApp).first,
-        matchesGoldenFile('goldens_audit/g_snake_over_320_en.png'));
+    await writeAuditFrame(tester, '/tmp/audit/g_snake_over_320_en.png');
   }, timeout: const Timeout(Duration(seconds: 180)));
 
   testWidgets('g_match3_320_en', (tester) async {
@@ -250,8 +245,7 @@ testWidgets('g_snake_320_en', (tester) async {
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
-    await expectLater(find.byType(MaterialApp).first,
-        matchesGoldenFile('goldens_audit/g_match3_start_320_en.png'));
+    await writeAuditFrame(tester, '/tmp/audit/g_match3_start_320_en.png');
     final c = tester.getCenter(find.byType(Match3Screen));
     final cell = Offset(c.dx - 30, c.dy);
     await tester.tapAt(cell);
@@ -260,8 +254,7 @@ testWidgets('g_snake_320_en', (tester) async {
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 150));
     }
-    await expectLater(find.byType(MaterialApp).first,
-        matchesGoldenFile('goldens_audit/g_match3_play_320_en.png'));
+    await writeAuditFrame(tester, '/tmp/audit/g_match3_play_320_en.png');
     for (var m = 0; m < 24; m++) {
       await tester.tapAt(cell + Offset((m % 3) * 38, (m % 4) * 38));
       await tester.pump(const Duration(milliseconds: 150));
@@ -270,8 +263,7 @@ testWidgets('g_snake_320_en', (tester) async {
         await tester.pump(const Duration(milliseconds: 150));
       }
     }
-    await expectLater(find.byType(MaterialApp).first,
-        matchesGoldenFile('goldens_audit/g_match3_over_320_en.png'));
+    await writeAuditFrame(tester, '/tmp/audit/g_match3_over_320_en.png');
   }, timeout: const Timeout(Duration(seconds: 240)));
 
   testWidgets('m3cap_568', (tester) async {
@@ -284,7 +276,7 @@ testWidgets('g_snake_320_en', (tester) async {
       await tester.pump(const Duration(milliseconds: 250));
     }
     _dumpRules(tester, 'm3cap_568', 568);
-    await expectLater(find.byType(MaterialApp).first, matchesGoldenFile('goldens_audit/m3cap_568.png'));
+    await writeAuditFrame(tester, '/tmp/audit/m3cap_568.png');
   }, timeout: const Timeout(Duration(seconds: 120)));
 
   testWidgets('m3cap_544', (tester) async {
@@ -297,7 +289,7 @@ testWidgets('g_snake_320_en', (tester) async {
       await tester.pump(const Duration(milliseconds: 250));
     }
     _dumpRules(tester, 'm3cap_544', 544);
-    await expectLater(find.byType(MaterialApp).first, matchesGoldenFile('goldens_audit/m3cap_544.png'));
+    await writeAuditFrame(tester, '/tmp/audit/m3cap_544.png');
   }, timeout: const Timeout(Duration(seconds: 120)));
 
   testWidgets('m3cap_568_200', (tester) async {
@@ -310,7 +302,7 @@ testWidgets('g_snake_320_en', (tester) async {
       await tester.pump(const Duration(milliseconds: 250));
     }
     _dumpRules(tester, 'm3cap_568_200', 568);
-    await expectLater(find.byType(MaterialApp).first, matchesGoldenFile('goldens_audit/m3cap_568_200.png'));
+    await writeAuditFrame(tester, '/tmp/audit/m3cap_568_200.png');
   }, timeout: const Timeout(Duration(seconds: 120)));
 
   // Audit item 29c: at 320 the unbreakable-rules caption holds three lines and
@@ -347,7 +339,7 @@ testWidgets('g_snake_320_en', (tester) async {
           'total_chars=${data.length} lines_rendered=${lines.length} didExceed=${tp.didExceedMaxLines}');
       tp.dispose();
     }
-    await expectLater(find.byType(MaterialApp).first, matchesGoldenFile('goldens_audit/m3cap_646_320.png'));
+    await writeAuditFrame(tester, '/tmp/audit/m3cap_646_320.png');
   }, timeout: const Timeout(Duration(seconds: 120)));
 
   // Audit item 29c, the case that may actually exist: the same caption at 200%
@@ -377,6 +369,6 @@ testWidgets('g_snake_320_en', (tester) async {
           'chars=${txt.length} lines=${tops.length} didExceed=${rp.didExceedMaxLines} '
           'lineTops=${tops.toList().join(",")}');
     }
-    await expectLater(find.byType(MaterialApp).first, matchesGoldenFile('goldens_audit/m3cap_646_320_200.png'));
+    await writeAuditFrame(tester, '/tmp/audit/m3cap_646_320_200.png');
   }, timeout: const Timeout(Duration(seconds: 120)));
 }

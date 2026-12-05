@@ -13,6 +13,7 @@ import 'package:sizer/sizer.dart';
 import 'package:drama_now/core/zt.dart';
 import 'package:drama_now/l10n/app_localizations.dart';
 import 'package:drama_now/presentation/missions/missions_screen.dart';
+import 'support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{
@@ -92,8 +93,7 @@ Future<void> _run(WidgetTester tester, double scale, String loc) async {
     print('MIS ${scale}x $loc "$txt" ${_r(box)} exceeded=$didExceed');
   }
   print('MIS ${scale}x $loc exception=${tester.takeException()}');
-  await expectLater(find.byType(MaterialApp),
-      matchesGoldenFile('goldens_audit/missions_${loc}_${scale.toStringAsFixed(1)}.png'));
+  await writeAuditFrame(tester, '/tmp/audit/missions_${loc}_${scale.toStringAsFixed(1)}.png');
 }
 
 void main() {

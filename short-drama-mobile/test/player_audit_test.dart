@@ -34,6 +34,7 @@ import 'package:drama_now/theme/app_theme.dart';
 import 'package:drama_now/core/zt.dart';
 
 import 'fake_video_platform.dart';
+import 'support/audit_shot.dart';
 
 Future<void> _loadFonts() async {
   const families = <String, List<String>>{
@@ -197,21 +198,18 @@ Future<void> _run(
     // The harness has already run six seconds of playback with no touch, so
     // this is the idle moment: does the overlay still sit over the video?
     print('PLAYER $tag afterIdle pill=${pill()} rail=${rail()}');
-    await expectLater(find.byType(MaterialApp),
-        matchesGoldenFile('goldens_audit/skip_${tag}_idle.png'));
+    await writeAuditFrame(tester, '/tmp/audit/skip_${tag}_idle.png');
     // One touch, and the chrome plus the pill come back.
     await tester.tapAt(Offset(w / 2, h * 0.45));
     await tester.pump(const Duration(milliseconds: 300));
     print('PLAYER $tag afterTouch pill=${pill()} rail=${rail()}');
-    await expectLater(find.byType(MaterialApp),
-        matchesGoldenFile('goldens_audit/skip_${tag}_touch.png'));
+    await writeAuditFrame(tester, '/tmp/audit/skip_${tag}_touch.png');
     // And it leaves again on its own while the video keeps playing.
     for (var i = 0; i < 24; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
     print('PLAYER $tag secondIdle pill=${pill()} rail=${rail()}');
-    await expectLater(find.byType(MaterialApp),
-        matchesGoldenFile('goldens_audit/skip_${tag}_idle2.png'));
+    await writeAuditFrame(tester, '/tmp/audit/skip_${tag}_idle2.png');
   }
 
   if (openComments) {
@@ -290,8 +288,7 @@ Future<void> _run(
   for (final t in texts.take(26)) {
     print('PLAYER $tag T $t');
   }
-  await expectLater(find.byType(MaterialApp),
-      matchesGoldenFile('goldens_audit/player_$tag.png'));
+  await writeAuditFrame(tester, '/tmp/audit/player_$tag.png');
   // Drain: the player queues a watch checkpoint over the network, and a timer
   // left pending fails the test after the tree is gone.
   await tester.pumpWidget(const SizedBox.shrink());

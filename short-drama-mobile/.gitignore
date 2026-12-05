@@ -101,3 +101,4 @@ android/app/*.keystore
 
 # golden failure artifacts
 test/failures/
+test/goldens_audit/
