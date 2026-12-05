@@ -1,0 +1,93 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:drama_now/presentation/legal/legal_config.dart';
+import 'package:drama_now/presentation/legal/legal_extra.dart';
+import 'package:drama_now/presentation/legal/legal_screens.dart';
+import 'package:drama_now/presentation/legal/legal_texts.dart';
+
+void main() {
+  legalOverrideTests();
+  test('no old email, website is lowercase www.herodramaapp.com', () {
+    LegalConfig.applyRemote(null);
+    final all = [
+      privacyPolicy, termsOfService, subscriptionTerms,
+      for (final p in kExtraLegalPages) ...[p.en, p.zh],
+    ].map(LegalConfig.fill).join('\n');
+    expect(all.contains('herodrama.app'), isFalse);
+    expect(all.contains('WWW.'), isFalse);
+    expect(all.contains('www.herodramaapp.com'), isTrue);
+    expect(all.contains('[SUPPORT EMAIL]'), isTrue);
+    expect(all.contains('[COMPANY NAME]'), isFalse, reason: 'real company details are the default');
+    expect(all.contains('Guangzhou Dabai Xiaohei'), isTrue);
+    expect(all.contains('{'), isFalse, reason: 'unfilled token');
+    expect(all.contains('[Your Jurisdiction]'), isFalse);
+  });
+
+  test('dashboard values replace placeholders', () {
+    LegalConfig.applyRemote({'values': {'company': 'Acme Ltd', 'supportEmail': 'a@b.co'}, 'pages': {}});
+    final t = LegalConfig.fill(privacyPolicy);
+    expect(t.contains('Acme Ltd'), isTrue);
+    expect(t.contains('a@b.co'), isTrue);
+    expect(t.contains('[SUPPORT EMAIL]'), isFalse);
+    LegalConfig.applyRemote(null);
+    expect(LegalConfig.company.contains('Guangzhou Dabai Xiaohei'), isTrue);
+  });
+
+  testWidgets('every legal page renders, with EN/中文 toggle and override', (t) async {
+    LegalConfig.applyRemote({'values': {}, 'pages': {'contact': {'en': 'OVERRIDE EN {WEBSITE}', 'zh': ''}}});
+    for (final p in kExtraLegalPages) {
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(MaterialApp(home: LegalPageScreen(slug: p.slug)));
+      await t.pump();
+      expect(find.byKey(const Key('legal_lang_toggle')), findsOneWidget);
+      await t.tap(find.byKey(const Key('legal_lang_toggle')));
+      await t.pump();
+      expect(find.text('EN'), findsOneWidget, reason: p.slug);
+    }
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(const MaterialApp(home: LegalPageScreen(slug: 'contact')));
+    await t.pump();
+    expect(find.textContaining('OVERRIDE EN www.herodramaapp.com', findRichText: true), findsOneWidget);
+    // This used to assert the privacy policy had NO Chinese toggle, which was
+    // true when it had no Chinese text. The Chinese Privacy Policy and
+    // Subscription terms changed that: all three documents now carry a zh body,
+    // so all three must offer the toggle and must actually switch to Chinese.
+    for (final doc in <Widget>[
+      const TermsOfServiceScreen(),
+      const PrivacyPolicyScreen(),
+      const SubscriptionTermsScreen(),
+    ]) {
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(MaterialApp(home: doc));
+      await t.pump();
+      expect(find.byKey(const Key('legal_lang_toggle')), findsOneWidget,
+          reason: '${doc.runtimeType} must offer 中文');
+      await t.tap(find.byKey(const Key('legal_lang_toggle')));
+      await t.pump();
+      expect(find.text('EN'), findsOneWidget,
+          reason: '${doc.runtimeType} must switch back to EN');
+      expect(find.textContaining(RegExp(r'[\u4e00-\u9fff]'), findRichText: true),
+          findsWidgets,
+          reason: '${doc.runtimeType} must show Chinese, not an English body');
+    }
+    await t.pumpWidget(const MaterialApp(home: LegalHubScreen()));
+    await t.pump();
+    expect(find.text('Age rating & content'), findsOneWidget);
+    LegalConfig.applyRemote(null);
+    await t.pump(const Duration(seconds: 3));
+  });
+}
+
+void legalOverrideTests() {
+  test('dashboard phone, country, domain and seal url override the defaults', () {
+    LegalConfig.applyRemote({'values': {'phone': '+86 1', 'country': 'PRC', 'domain': 'https://Example.com/', 'sealUrl': 'https://x.test/s.png'}, 'pages': {}});
+    expect(LegalConfig.phone, '+86 1');
+    expect(LegalConfig.countryOverride, 'PRC');
+    expect(LegalConfig.siteHost, 'example.com');
+    expect(LegalConfig.fill('{WEBSITE_URL}'), 'https://example.com');
+    expect(LegalConfig.sealUrl, 'https://x.test/s.png');
+    LegalConfig.applyRemote(null);
+    expect(LegalConfig.siteHost, 'www.herodramaapp.com');
+    expect(LegalConfig.sealUrl, '');
+  });
+}
