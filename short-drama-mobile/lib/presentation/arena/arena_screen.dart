@@ -192,7 +192,12 @@ class _ArenaScreenState extends State<ArenaScreen>
                       ),
                     ),
                     const ArenaMuteButton(color: _ink),
-                    const SmartBackButton(color: _ink),
+                    // 4dp of trailing inset: the back control's box was flush
+                    // with the right edge, so its visible box sat 4dp off it.
+                    // Same inset as the chooser's back control.
+                    const Padding(
+                        padding: EdgeInsets.only(right: 4),
+                        child: SmartBackButton(color: _ink)),
                   ]),
                   _tabs(pad),
                   if (_tab == ArenaTab.character) _charChips(pad),
@@ -302,14 +307,21 @@ class _ArenaScreenState extends State<ArenaScreen>
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 4),
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    // A Wrap, not a Row: at 200% the title alone is wider
+                    // than a 320 phone, so the "Compete" chip has to drop to
+                    // the next line instead of pushing the row 53px past the
+                    // right edge. At 100% it still sits on the title's
+                    // baseline, which is the look it had as a Row.
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      spacing: 8,
+                      children: [
                       Text(l10n.arenaTitle,
                           style: TextStyle(
                               fontFamily: 'Cinzel',
                               fontSize: 34,
                               color: _ink,
                               fontWeight: FontWeight.w700)),
-                      const SizedBox(width: 8),
                       Container(
                         margin: const EdgeInsets.only(bottom: 6),
                         padding: const EdgeInsets.all(4),

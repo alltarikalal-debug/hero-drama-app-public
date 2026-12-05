@@ -608,9 +608,13 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    SizedBox(
+                    // A fixed 58 was right at 100% and cut the two-line label
+                    // at 200%: the pinned action has to grow with its own text
+                    // and take its room out of the scroll above it.
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 58),
+                      child: SizedBox(
                       width: double.infinity,
-                      height: 58,
                       child: FilledButton(
                         key: const ValueKey('arena-match-watch'),
                         onPressed: _over
@@ -618,7 +622,8 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                             : _watchNextEpisode,
                         style: FilledButton.styleFrom(
                           backgroundColor: _crimson,
-                          padding: EdgeInsets.zero,
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(26),
                               side: const BorderSide(color: _gold)),
@@ -646,6 +651,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                                       color: _text, fontSize: 10.5)),
                             ]),
                       ),
+                    ),
                     ),
                     const SizedBox(height: 6),
                     Text(
