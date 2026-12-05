@@ -150,61 +150,110 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondaryLight;
     final hasUnread = _notifications.any((n) => n.isUnread);
     final l10n = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    // Above 1.3 the centred title and the "Mark all read" action cannot share
+    // one toolbar row: the action is ~170dp wide at 200% and the title was
+    // squeezed to a 12.8dp sliver. The header becomes two rows there, title
+    // first with the action under it, and the title may wrap rather than clip.
+    final largeText = MediaQuery.textScalerOf(context).scale(1.0) > 1.3;
+    final titleStyle = GoogleFonts.inter(
+      fontSize: 18,
+      fontWeight: FontWeight.w600,
+      color: textColor,
+    );
+    final actionStyle = GoogleFonts.inter(
+      fontSize: 13,
+      fontWeight: FontWeight.w500,
+      color: secondaryTextColor,
+    );
+    final closeButton = HeaderGlassIconButton(
+      isDark: isDark,
+      icon: Icons.close_rounded,
+      onTap: () => Navigator.pop(context),
+    );
+
+    final body = _loading
+        ? const Center(child: CircularProgressIndicator())
+        : _loadError != null
+            ? NetworkStateView(error: _loadError, onRetry: _load)
+            : _notifications.isEmpty
+                ? _buildEmptyState(isDark, textColor, secondaryTextColor)
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: _buildList(isDark, textColor, secondaryTextColor),
+                  );
 
     return Scaffold(
       backgroundColor: bgColor,
-      appBar: AppBar(
-        backgroundColor: bgColor,
-        elevation: 0,
-        leadingWidth: 56,
-        leading: Padding(
-          padding: EdgeInsets.only(left: 4.w),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: HeaderGlassIconButton(
-              isDark: isDark,
-              icon: Icons.close_rounded,
-              onTap: () => Navigator.pop(context),
-            ),
-          ),
-        ),
-        title: Text(
-          l10n.notifications,
-          style: GoogleFonts.inter(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: textColor,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          if (hasUnread)
-            Padding(
-              padding: EdgeInsets.only(right: 4.w),
-              child: TextButton(
-                onPressed: _markAllRead,
-                child: Text(
-                  l10n.notificationsMarkAllRead,
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: secondaryTextColor,
-                  ),
+      appBar: largeText
+          ? null
+          : AppBar(
+              backgroundColor: bgColor,
+              elevation: 0,
+              leadingWidth: 56,
+              leading: Padding(
+                padding: EdgeInsets.only(left: 4.w),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: closeButton,
                 ),
               ),
+              title: Text(l10n.notifications, style: titleStyle),
+              centerTitle: true,
+              actions: [
+                if (hasUnread)
+                  Padding(
+                    padding: EdgeInsets.only(right: 4.w),
+                    child: TextButton(
+                      onPressed: _markAllRead,
+                      child: Text(
+                        l10n.notificationsMarkAllRead,
+                        style: actionStyle,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _loadError != null
-              ? NetworkStateView(error: _loadError, onRetry: _load)
-              : _notifications.isEmpty
-              ? _buildEmptyState(isDark, textColor, secondaryTextColor)
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: _buildList(isDark, textColor, secondaryTextColor),
-                ),
+      body: largeText
+          ? SafeArea(
+              bottom: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+                    child: Row(
+                      children: [
+                        closeButton,
+                        SizedBox(width: 2.w),
+                        Expanded(
+                          child: Text(
+                            l10n.notifications,
+                            style: titleStyle,
+                            maxLines: 2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (hasUnread)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: EdgeInsets.only(right: 4.w),
+                        child: TextButton(
+                          onPressed: _markAllRead,
+                          child: Text(
+                            l10n.notificationsMarkAllRead,
+                            style: actionStyle,
+                          ),
+                        ),
+                      ),
+                    ),
+                  Expanded(child: body),
+                ],
+              ),
+            )
+          : body,
     );
   }
 
