@@ -66,7 +66,8 @@ SeriesModel _trial(String id, String title, {int poster = 7}) => SeriesModel(
       // The offline demo library's own artwork, straight out of the asset
       // bundle: an "asset:" URL is served by Image.asset, so the test never
       // touches the network and the card shows a real poster.
-      coverImageUrl: 'asset:assets/posters/p${poster.toString().padLeft(4, '0')}.jpg',
+      coverImageUrl:
+          'asset:assets/posters/p${poster.toString().padLeft(4, '0')}.jpg',
       trialSet: true,
     );
 
@@ -86,8 +87,7 @@ const _brightPoster = DecoratedBox(
 
 // ------------------------------------------------------------------- surface
 
-Widget _app(Widget child,
-    {required Alignment align, Widget? background}) {
+Widget _app(Widget child, {required Alignment align, Widget? background}) {
   return Sizer(
     builder: (_, __, ___) => MaterialApp(
       theme: _theme(),
@@ -100,7 +100,6 @@ Widget _app(Widget child,
     ),
   );
 }
-
 
 /// The app leaves Chinese to the system's own CJK face, which a test
 /// environment does not have: without this the zh frames draw every Chinese
@@ -246,8 +245,7 @@ void main() {
         child: _screen(const Scaffold(
           body: Align(
             alignment: Alignment.bottomCenter,
-            child: MainTabBar(
-                currentIndex: 0, onTap: _ignore, isDark: true),
+            child: MainTabBar(currentIndex: 0, onTap: _ignore, isDark: true),
           ),
         )),
       ));
@@ -274,9 +272,6 @@ void main() {
     ));
     await _shot(t, 'chips_zh_320');
   });
-}
-
-void _ignore(int _) {
   testWidgets('cjk diagnostic', (t) async {
     await _size(t, 320);
     await t.pumpWidget(Sizer(
@@ -285,7 +280,8 @@ void _ignore(int _) {
         home: const Scaffold(
           body: Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('全部 plain', style: TextStyle(fontSize: 28, color: Colors.white)),
+              Text('全部 plain',
+                  style: TextStyle(fontSize: 28, color: Colors.white)),
               Text('全部 fallback',
                   style: TextStyle(
                       fontSize: 28,
@@ -293,7 +289,9 @@ void _ignore(int _) {
                       fontFamilyFallback: ['Noto Sans SC'])),
               Text('全部 family',
                   style: TextStyle(
-                      fontSize: 28, color: Colors.white, fontFamily: 'Noto Sans SC')),
+                      fontSize: 28,
+                      color: Colors.white,
+                      fontFamily: 'Noto Sans SC')),
             ]),
           ),
         ),
@@ -301,4 +299,41 @@ void _ignore(int _) {
     ));
     await _shot(t, 'cjk_diag');
   });
+
+  for (final w in const [320.0, 412.0, 800.0]) {
+    final px = w.toInt();
+    testWidgets('poster 200% $px', (t) async {
+      await _size(t, w);
+      await t.pumpWidget(ProviderScope(
+        child: Sizer(
+          builder: (_, __, ___) => MaterialApp(
+            theme: _theme(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2.0)),
+              child: child!,
+            ),
+            home: const Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 150,
+                  height: 230,
+                  child: SeriesPosterCard(
+                      series: SeriesModel(
+                          id: 'p1',
+                          slug: 'p1',
+                          title:
+                              'The CEO\'s Revenge Is a Very Long Series Title Indeed',
+                          coverImageUrl: 'asset:assets/posters/p0012.jpg')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await _shot(t, 'poster200_$px');
+    });
+  }
 }
+
+void _ignore(int _) {}

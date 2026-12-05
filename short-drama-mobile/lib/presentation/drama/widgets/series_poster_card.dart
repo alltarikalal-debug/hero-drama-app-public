@@ -41,105 +41,121 @@ class SeriesPosterCard extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
         width: w,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PressTilt(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
-                  width: w,
-                  height: imgH,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      TileImage(
-                        imageUrl: series.posterUrl,
-                        style: TileImageStyle.cover,
-                        borderRadius: 12,
-                        fallbackIcon: Icons.movie_rounded,
-                        isDark: isDark,
-                      ),
-                      // bottom gradient for the view-count chip
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: Container(
-                          height: imgH * 0.4,
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: [Colors.black54, Colors.transparent],
+        child: LayoutBuilder(
+          builder: (context, cell) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // A bounded cell (a grid or a list row) lets the poster give up
+              // height so the title block can grow with the system font: with a
+              // fixed poster the card overflowed its cell by 46 px at 200%. An
+              // unbounded cell (a Wrap) keeps the 4:3 poster.
+              _maybeFlex(
+                cell.hasBoundedHeight,
+                PressTilt(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: w,
+                      height: cell.hasBoundedHeight ? null : imgH,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          TileImage(
+                            imageUrl: series.posterUrl,
+                            style: TileImageStyle.cover,
+                            borderRadius: 12,
+                            fallbackIcon: Icons.movie_rounded,
+                            isDark: isDark,
+                          ),
+                          // bottom gradient for the view-count chip
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: Container(
+                              height: imgH * 0.4,
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.bottomCenter,
+                                  end: Alignment.topCenter,
+                                  colors: [Colors.black54, Colors.transparent],
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                          Positioned(
+                              top: 1.5.w,
+                              left: 1.5.w,
+                              child: PosterLogo(
+                                  size: (w * 0.2).clamp(20.0, 34.0))),
+                          if (badge != null)
+                            Positioned(
+                                top: 1.5.w + (w * 0.2).clamp(20.0, 34.0) + 4,
+                                left: 1.5.w,
+                                child: SeriesBadge(kind: badge)),
+                          Positioned(
+                              right: 1.5.w,
+                              bottom: 1.w,
+                              child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    CountryFlagChip(code: series.country),
+                                    if (series.country != null &&
+                                        series.totalEpisodes > 0)
+                                      const SizedBox(height: 3),
+                                    EpisodeCountChip(
+                                        count: series.totalEpisodes),
+                                  ])),
+                          if (series.dubLanguages.isNotEmpty)
+                            Positioned(
+                              top: 1.5.w,
+                              right: 1.5.w,
+                              child: LangFlags(
+                                  codes: series.dubLanguages, fontSize: 11),
+                            ),
+                        ],
                       ),
-                      Positioned(
-                          top: 1.5.w,
-                          left: 1.5.w,
-                          child: PosterLogo(size: (w * 0.2).clamp(20.0, 34.0))),
-                      if (badge != null)
-                        Positioned(
-                            top: 1.5.w + (w * 0.2).clamp(20.0, 34.0) + 4,
-                            left: 1.5.w,
-                            child: SeriesBadge(kind: badge)),
-                      Positioned(
-                          right: 1.5.w,
-                          bottom: 1.w,
-                          child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                CountryFlagChip(code: series.country),
-                                if (series.country != null &&
-                                    series.totalEpisodes > 0)
-                                  const SizedBox(height: 3),
-                                EpisodeCountChip(count: series.totalEpisodes),
-                              ])),
-                      if (series.dubLanguages.isNotEmpty)
-                        Positioned(
-                          top: 1.5.w,
-                          right: 1.5.w,
-                          child: LangFlags(
-                              codes: series.dubLanguages, fontSize: 11),
-                        ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            SizedBox(height: 0.8.h),
-            Text(
-              series.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: textColor,
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w600,
-                height: 1.2,
-              ),
-            ),
-            if (showMeta) ...[
-              SizedBox(height: 0.2.h),
+              SizedBox(height: 0.8.h),
               Text(
-                series.metaLine.isNotEmpty
-                    ? series.metaLine
-                    : series.episodeLabel,
-                maxLines: 1,
+                series.title,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: textColor.withValues(alpha: 0.55),
-                  fontSize: 9.sp,
+                  color: textColor,
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w600,
+                  height: 1.2,
                 ),
               ),
+              if (showMeta) ...[
+                SizedBox(height: 0.2.h),
+                Text(
+                  series.metaLine.isNotEmpty
+                      ? series.metaLine
+                      : series.episodeLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: textColor.withValues(alpha: 0.55),
+                    fontSize: 9.sp,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
   }
+
+  /// Flexible only where the height is bounded: a Flexible in an unbounded
+  /// Column throws, and the card is used inside Wraps as well as grids.
+  static Widget _maybeFlex(bool bounded, Widget child) =>
+      bounded ? Flexible(fit: FlexFit.loose, child: child) : child;
 }
