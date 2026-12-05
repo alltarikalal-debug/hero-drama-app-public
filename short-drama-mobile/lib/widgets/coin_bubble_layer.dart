@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:provider/provider.dart';
 
@@ -55,16 +56,33 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
   static const double _size = 108;
   static const _browsing = <String>{'/', '/home', '/main-tabs'};
 
+  /// The bubble hangs [_edge] off the right edge and the bob sways it by up to
+  /// [_sway] either way, so its right edge lives between 14 and 42 from the
+  /// edge. The position is that right edge, which is the widget's own measured
+  /// width - the caption is wider than the 108dp ball, and positioning from
+  /// the ball alone put 53dp of the bubble past a 320 screen (audit 6).
+  static const double _edge = 28;
+  static const double _sway = 14;
+
+  /// Width the column actually painted, as of the last layout. The band is
+  /// built from this and not from [_size], because the caption is the widest
+  /// part of the bubble.
+  double _painted = _size;
+
+  /// Widest the column may be drawn: it still has to clear 14dp on the left.
+  static double _maxCol(double w) => math.max(_size, w - 28);
+
   /// The band the coin bubble hangs in: fixed, near the top of the scroll
   /// area, so the poster bubbles (lower half and edges) never spawn in it.
-  /// Width of the sway and the pill are inside the band.
+  /// The sway and the caption's real width are inside the band.
   Rect? _band() {
     final b = _svc.current.value;
     if (b == null || !_gateOpen() || !mounted) return null;
     final scr = MediaQuery.of(context).size;
     final top = MediaQuery.of(context).padding.top + 104;
-    return Rect.fromLTWH(scr.width - _size - 14 - 28, top - 8, _size + 56 + 28,
-        _size + 6 + 26 + 16);
+    final col = math.min(_painted, _maxCol(scr.width));
+    return Rect.fromLTRB(scr.width - col - _edge - _sway, top - 8, scr.width,
+        top - 8 + _size + 6 + 26 + 16);
   }
 
 
@@ -194,8 +212,13 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
     final rim = const Color(0xFFE8B84A);
     final glow = WorldTheme.accent ?? rim;
     final rest = MediaQuery.of(context).padding.top + 104;
-    final left = scr.width - _size - 14;
-    final child = _BubbleBody(rim: rim, glow: glow, size: _size, reward: CoinBubbleConfig.reward);
+    final maxCol = _maxCol(scr.width);
+    final child = _BubbleBody(
+        key: const ValueKey('coin-bubble-ball'),
+        rim: rim,
+        glow: glow,
+        size: _size,
+        reward: CoinBubbleConfig.reward);
     return AnimatedBuilder(
       animation: Listenable.merge([_fall, _bob]),
       child: child,
@@ -207,7 +230,7 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
         final dx = math.sin(t) * 14;
         final dy = math.cos(t) * 5;
         return Positioned(
-          left: left + dx,
+          right: _edge - dx,
           top: top + dy,
           child: Semantics(
             button: true,
@@ -219,15 +242,24 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
               behavior: HitTestBehavior.opaque,
               onTap: () => _open(b),
               child: RepaintBoundary(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    child!,
-                    const SizedBox(height: 6),
-                    _Pill(
-                        text:
-                            (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).coinBubblePill(CoinBubbleConfig.reward)),
-                  ],
+                child: _Measured(
+                  onSize: (s) {
+                    if (s.width != _painted) _painted = s.width;
+                  },
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: maxCol),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        child!,
+                        const SizedBox(height: 6),
+                        _Pill(
+                            key: const ValueKey('coin-bubble-pill'),
+                            text:
+                                (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).coinBubblePill(CoinBubbleConfig.reward)),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -238,9 +270,41 @@ class _CoinBubbleLayerState extends State<CoinBubbleLayer>
   }
 }
 
+/// Reports the size its child laid out at, after the frame, so the keep-out
+/// band can be built from the width the bubble really painted.
+class _Measured extends SingleChildRenderObjectWidget {
+  const _Measured({required this.onSize, super.child});
+  final ValueChanged<Size> onSize;
+
+  @override
+  _MeasuredBox createRenderObject(BuildContext context) =>
+      _MeasuredBox(onSize);
+
+  @override
+  void updateRenderObject(BuildContext context, _MeasuredBox box) =>
+      box.onSize = onSize;
+}
+
+class _MeasuredBox extends RenderProxyBox {
+  _MeasuredBox(this.onSize);
+  ValueChanged<Size> onSize;
+  Size? _reported;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final s = size;
+    if (s == _reported) return;
+    _reported = s;
+    final report = onSize;
+    WidgetsBinding.instance.addPostFrameCallback((_) => report(s));
+  }
+}
+
 class _BubbleBody extends StatelessWidget {
   const _BubbleBody(
-      {required this.rim,
+      {super.key,
+      required this.rim,
       required this.glow,
       required this.size,
       required this.reward});
@@ -303,7 +367,7 @@ class _BubbleBody extends StatelessWidget {
 }
 
 class _Pill extends StatelessWidget {
-  const _Pill({required this.text});
+  const _Pill({super.key, required this.text});
   final String text;
   @override
   Widget build(BuildContext context) {
