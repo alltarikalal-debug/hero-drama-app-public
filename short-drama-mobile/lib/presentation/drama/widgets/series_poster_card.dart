@@ -145,15 +145,40 @@ class SeriesPosterCard extends StatelessWidget {
                   // Revenge Is..." - the setting asks for bigger text, not for
                   // less of the title.
                   final scale = MediaQuery.textScalerOf(context).scale(1.0);
-                  return Text(
-                    series.title,
-                    maxLines: scale >= 1.75 ? 3 : 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                  final lines = scale >= 1.75 ? 3 : 2;
+                  // Merged onto the ambient style, not built from scratch:
+                  // fitTitle measures with this exact TextStyle, and a style
+                  // without the family would be measured in the test font
+                  // (one square per glyph) while the card paints Inter.
+                  final style = DefaultTextStyle.of(context).style.merge(
+                    TextStyle(
                       color: textColor,
                       fontSize: (box.maxWidth * 0.078).clamp(11.5, 16.0),
                       fontWeight: FontWeight.w600,
                       height: 1.2,
+                    ),
+                  );
+                  // The ellipsis is placed here rather than left to the text
+                  // engine, which keeps the space that ended the last word and
+                  // paints it before the dots: "Very Long ..." reads as broken
+                  // on a card this size. The full title stays in Semantics, so
+                  // a screen reader still gets all of it.
+                  final shown = fitTitle(
+                    series.title,
+                    style: style,
+                    maxWidth: box.maxWidth,
+                    maxLines: lines,
+                    scaler: MediaQuery.textScalerOf(context),
+                  );
+                  return Semantics(
+                    label: series.title,
+                    excludeSemantics: true,
+                    child: Text(
+                      shown,
+                      key: posterTitleKey,
+                      maxLines: lines,
+                      overflow: TextOverflow.ellipsis,
+                      style: style,
                     ),
                   );
                 },
@@ -183,4 +208,46 @@ class SeriesPosterCard extends StatelessWidget {
   /// Column throws, and the card is used inside Wraps as well as grids.
   static Widget _maybeFlex(bool bounded, Widget child) =>
       bounded ? Flexible(fit: FlexFit.loose, child: child) : child;
+}
+
+/// Identifies the title paragraph, so a test can read exactly what is painted
+/// instead of re-deriving it.
+const posterTitleKey = ValueKey<String>('poster-title');
+
+/// [full] cut to fit [maxLines] at [maxWidth], with the ellipsis tight against
+/// the last word.
+///
+/// TextOverflow.ellipsis keeps the whitespace that ended the visible line, so
+/// a word-boundary break paints "Very Long ..." - a space, then a floating
+/// ellipsis. Here the prefix is trimmed before the dots are added, and the
+/// string returned is what the card shows.
+String fitTitle(
+  String full, {
+  required TextStyle style,
+  required double maxWidth,
+  required int maxLines,
+  required TextScaler scaler,
+}) {
+  bool fits(String s) {
+    final p = TextPainter(
+      text: TextSpan(text: s, style: style),
+      textDirection: TextDirection.ltr,
+      maxLines: maxLines,
+      textScaler: scaler,
+    )..layout(maxWidth: maxWidth);
+    return !p.didExceedMaxLines;
+  }
+
+  if (fits(full)) return full;
+  var lo = 0;
+  var hi = full.length;
+  while (lo < hi) {
+    final mid = (lo + hi + 1) ~/ 2;
+    if (fits('${full.substring(0, mid).trimRight()}\u2026')) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return '${full.substring(0, lo).trimRight()}\u2026';
 }

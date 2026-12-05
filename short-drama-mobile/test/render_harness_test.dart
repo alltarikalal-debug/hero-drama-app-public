@@ -444,7 +444,6 @@ void main() {
   // two that carry prose (the start card's legend and the match3 instruction
   // line), so they are the two that get measured at 200%.
   testWidgets('poster title never shows less at a wider width', (t) async {
-    const long = "The CEO's Revenge Is a Very Long Series Title Indeed";
     final shown = <int, int>{};
     for (final w in const [320.0, 412.0, 800.0]) {
       await _size(t, w);
@@ -470,9 +469,10 @@ void main() {
           ),
         ),
       ));
-      shown[w.toInt()] = visibleChars(t, long);
+      final txt = t.widget<Text>(find.byKey(posterTitleKey)).data!;
+      shown[w.toInt()] = txt.length;
       // ignore: avoid_print
-      print('TITLECHARS ${w.toInt()} $shown');
+      print('TITLECHARS ${w.toInt()} $shown "$txt"');
     }
     expect(shown[412]! >= shown[320]! &&
             shown[800]! >= shown[412]!,
@@ -480,11 +480,93 @@ void main() {
         reason: 'a wider card must not show less title: $shown');
   });
 
+  testWidgets('poster title: tight ellipsis, full title in Semantics',
+      (t) async {
+    const long = "The CEO's Revenge Is a Very Long Series Title Indeed";
+    await _size(t, 320);
+    await t.pumpWidget(ProviderScope(
+      child: Sizer(
+        builder: (_, __, ___) => MaterialApp(
+          theme: _theme(),
+          home: const Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 96,
+                child: SeriesPosterCard(
+                    series: SeriesModel(
+                        id: 'p1',
+                        slug: 'p1',
+                        title:
+                            "The CEO's Revenge Is a Very Long Series Title Indeed",
+                        coverImageUrl: 'asset:assets/posters/p0012.jpg')),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+    final txt = t.widget<Text>(find.byKey(posterTitleKey)).data!;
+    // ignore: avoid_print
+    print('ELLIPSIS "$txt"');
+    expect(txt.endsWith('\u2026'), isTrue, reason: 'a long title truncates');
+    expect(txt.contains(' \u2026'), isFalse,
+        reason: 'the ellipsis must sit tight against the last word: "$txt"');
+    final sem = t.widget<Semantics>(find
+        .ancestor(of: find.byKey(posterTitleKey), matching: find.byType(Semantics))
+        .first);
+    expect(sem.properties.label, long,
+        reason: 'a screen reader still gets the whole title');
+  });
+
+  // Does the card grow when the title takes a third line, or does the meta get
+  // pushed out? Measured at the real cell width in a fixed 300 dp box.
+  testWidgets('poster card grows a line at 200%', (t) async {
+    for (final scale in const [1.0, 2.0]) {
+      await _size(t, 320);
+      await t.pumpWidget(ProviderScope(
+        child: Sizer(
+          builder: (_, __, ___) => MaterialApp(
+            theme: _theme(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: Scaffold(
+              backgroundColor: const Color(0xFF000000),
+              body: Center(
+                child: SizedBox(
+                  width: 96,
+                  height: 300,
+                  child: const SeriesPosterCard(
+                      series: SeriesModel(
+                          id: 'p1',
+                          slug: 'p1',
+                          title:
+                              "The CEO's Revenge Is a Very Long Series Title Indeed",
+                          coverImageUrl: 'asset:assets/posters/p0012.jpg')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+      final title = t.getRect(find.byKey(posterTitleKey));
+      final meta = t.getRect(find.text('Completed'));
+      final poster = t.getRect(find.byType(ClipRRect).first);
+      final txt = t.widget<Text>(find.byKey(posterTitleKey)).data!;
+      // ignore: avoid_print
+      print('GROW ${scale}x title=${title.height.toStringAsFixed(1)} '
+          'meta=${meta.top.toStringAsFixed(1)}..${meta.bottom.toStringAsFixed(1)} '
+          'poster=${poster.width.toStringAsFixed(1)}x${poster.height.toStringAsFixed(1)} '
+          'chars=${txt.length}');
+    }
+  });
+
   // The same invariant in the width the title actually gets in the app: the
   // grid hands the card a 30%-of-screen cell, so the cell (and the title box)
   // widens with the device. The fixed 150 box above does not.
   testWidgets('poster title in a real grid cell', (t) async {
-    const long = "The CEO's Revenge Is a Very Long Series Title Indeed";
     final shown = <int, int>{};
     final boxes = <int, String>{};
     for (final w in const [320.0, 412.0, 800.0]) {
@@ -511,12 +593,13 @@ void main() {
           ),
         ),
       ));
-      shown[w.toInt()] = visibleChars(t, long);
-      final r = t.getRect(find.text(long));
+      final txt = t.widget<Text>(find.byKey(posterTitleKey)).data!;
+      shown[w.toInt()] = txt.length;
+      final r = t.getRect(find.byKey(posterTitleKey));
       boxes[w.toInt()] = '${r.width.toStringAsFixed(1)}x${r.height.toStringAsFixed(1)}'
           '@${r.left.toStringAsFixed(1)},${r.top.toStringAsFixed(1)}';
       // ignore: avoid_print
-      print('CELLCHARS ${w.toInt()} $shown box=$boxes');
+      print('CELLCHARS ${w.toInt()} $shown box=$boxes "$txt"');
     }
     expect(shown[412]! >= shown[320]! && shown[800]! >= shown[412]!, isTrue,
         reason: 'a wider cell must not show less title: $shown');
