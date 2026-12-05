@@ -18,7 +18,9 @@ import 'package:google_fonts/google_fonts.dart';
 /// fail loudly instead of racing.
 Future<void> loadRenderFonts() async {
   GoogleFonts.config.allowRuntimeFetching = false;
+  const cjkPath = '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf';
   await _load('Inter', const [
+    cjkPath,
     'assets/fonts/Inter-Regular.ttf',
     'assets/fonts/Inter-Light.ttf',
     'assets/fonts/Inter-Medium.ttf',
@@ -34,8 +36,13 @@ Future<void> loadRenderFonts() async {
   // The app bundles no CJK face (its fallback list names system faces), so the
   // Chinese frames use a system CJK face as a stand-in, exactly as the audit
   // frames do. Latin and Chinese are both real words, not boxes.
-  await _load('Noto Sans SC',
-      const ['/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf']);
+  // The CJK stand-in goes into the Inter family as well, in the same load: a
+  // second load of the same family replaces the first, so it has to be one
+  // list. The engine picks the first face in the family that has the glyph, so
+  // Latin stays Inter and a Chinese character falls through to this one, which
+  // is what a phone does with its own CJK face.
+  const cjk = '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf';
+  await _load('Noto Sans SC', const [cjk]);
   // Material icons are a font too: without it every Icon paints as a box.
   const icons =
       '/home/sandbox/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';

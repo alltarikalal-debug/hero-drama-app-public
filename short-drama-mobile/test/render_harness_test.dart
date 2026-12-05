@@ -26,7 +26,11 @@ import 'package:drama_now/providers/drama/drama_providers.dart';
 import 'package:drama_now/presentation/app_lock/app_lock_screen.dart';
 import 'package:drama_now/presentation/match3/match3_screen.dart';
 import 'package:drama_now/presentation/snake/snake_screen.dart';
+import 'package:drama_now/l10n/app_localizations.dart';
+import 'package:drama_now/providers/app/locale_provider.dart';
 import 'package:drama_now/theme/app_theme.dart';
+import 'package:drama_now/widgets/main_tab_bar.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -86,7 +90,7 @@ Widget _app(Widget child,
     {required Alignment align, Widget? background}) {
   return Sizer(
     builder: (_, __, ___) => MaterialApp(
-      theme: AppTheme.darkTheme,
+      theme: _theme(),
       home: Scaffold(
         body: Stack(children: [
           if (background != null) Positioned.fill(child: background),
@@ -97,10 +101,26 @@ Widget _app(Widget child,
   );
 }
 
+
+/// The app leaves Chinese to the system's own CJK face, which a test
+/// environment does not have: without this the zh frames draw every Chinese
+/// character as a box. The family registered in support/render_fonts.dart is
+/// named here as the fallback, the same way a phone supplies one.
+ThemeData _theme() {
+  final t = AppTheme.darkTheme;
+  // The app leaves its body text to the platform's default face, and a test
+  // environment's default face is Ahem, which draws one box per glyph. Naming
+  // the app's own face here is what makes a plain Text render real words.
+  return t.copyWith(
+    textTheme: t.textTheme.apply(fontFamily: 'Inter'),
+    primaryTextTheme: t.primaryTextTheme.apply(fontFamily: 'Inter'),
+  );
+}
+
 /// A whole screen, at its own background, the way the app shows it.
 Widget _screen(Widget child) => Sizer(
       builder: (_, __, ___) => MaterialApp(
-        theme: AppTheme.darkTheme,
+        theme: _theme(),
         // A Scaffold, for the same reason the app has one: it is what gives a
         // plain Text the theme's text style. Without it every run fell back to
         // the test font and painted a box.
@@ -215,4 +235,70 @@ void main() {
       await _shot(t, 'lock_$px');
     });
   }
+
+  for (final w in const [320.0, 800.0]) {
+    final px = w.toInt();
+
+    testWidgets('tab bar $px', (t) async {
+      await _size(t, w);
+      await t.pumpWidget(ChangeNotifierProvider<LocaleProvider>(
+        create: (_) => LocaleProvider(),
+        child: _screen(const Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: MainTabBar(
+                currentIndex: 0, onTap: _ignore, isDark: true),
+          ),
+        )),
+      ));
+      await _shot(t, 'tabbar_$px');
+    });
+  }
+
+  testWidgets('chips zh 320', (t) async {
+    await _size(t, 320);
+    await t.pumpWidget(ProviderScope(
+      overrides: [dramaGenresProvider.overrideWith((ref) async => _genres)],
+      child: Sizer(
+        builder: (_, __, ___) => MaterialApp(
+          theme: _theme(),
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(
+            body: Align(
+                alignment: Alignment.topCenter, child: GenreFilterChips()),
+          ),
+        ),
+      ),
+    ));
+    await _shot(t, 'chips_zh_320');
+  });
+}
+
+void _ignore(int _) {
+  testWidgets('cjk diagnostic', (t) async {
+    await _size(t, 320);
+    await t.pumpWidget(Sizer(
+      builder: (_, __, ___) => MaterialApp(
+        theme: _theme(),
+        home: const Scaffold(
+          body: Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('全部 plain', style: TextStyle(fontSize: 28, color: Colors.white)),
+              Text('全部 fallback',
+                  style: TextStyle(
+                      fontSize: 28,
+                      color: Colors.white,
+                      fontFamilyFallback: ['Noto Sans SC'])),
+              Text('全部 family',
+                  style: TextStyle(
+                      fontSize: 28, color: Colors.white, fontFamily: 'Noto Sans SC')),
+            ]),
+          ),
+        ),
+      ),
+    ));
+    await _shot(t, 'cjk_diag');
+  });
 }

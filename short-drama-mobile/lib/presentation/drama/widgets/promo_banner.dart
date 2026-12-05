@@ -159,6 +159,15 @@ class _PromoBannerState extends ConsumerState<PromoBanner> {
                         ),
                         IconButton(
                           key: const ValueKey('promo-close'),
+                          // An unconstrained IconButton inside this row was
+                          // squeezed to about 16 dp. The glyph stays 20 dp; the
+                          // target is 48.
+                          constraints: const BoxConstraints(
+                              minWidth: 48, minHeight: 48),
+                          padding: EdgeInsets.zero,
+                          tooltip: (AppLocalizations.of(context) ??
+                                  lookupAppLocalizations(const Locale('en')))
+                              .promoAdLabel,
                           icon: const Icon(Icons.close_rounded,
                               color: Colors.white70, size: 20),
                           onPressed: () {

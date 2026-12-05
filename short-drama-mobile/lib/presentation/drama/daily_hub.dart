@@ -149,7 +149,7 @@ class _DailyHubCardState extends State<DailyHubCard> {
           FilledButton(
               key: const Key('fortune_draw'),
               onPressed: _all.isEmpty ? null : _draw,
-              child: Text(zt('抽签  Draw today\'s stick', 'Draw today\'s stick')))
+              child: Text(zt('抽签', 'Draw today\'s stick')))
         else if (_fortune != null) ...[
           Row(children: [
             Image.asset('assets/art/charm_${DateTime.now().day % 8}.webp',

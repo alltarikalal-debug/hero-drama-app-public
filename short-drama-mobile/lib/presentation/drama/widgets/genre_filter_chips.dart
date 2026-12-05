@@ -66,6 +66,11 @@ class GenreFilterChips extends ConsumerWidget {
                     .discoverGenreAll),
                 labelStyle: sel == null ? chipLabelSelected : chipLabel,
                 selected: sel == null,
+                // The tick Material draws on a selected chip took width inside
+                // the chip and squeezed the Chinese label: "全部" rendered as
+                // two clipped bars beside it. The selected state is already
+                // carried by the label weight and colour.
+                showCheckmark: false,
                 onSelected: (_) =>
                     ref.read(discoverGenreChipProvider.notifier).state = null,
               ),
@@ -77,6 +82,7 @@ class GenreFilterChips extends ConsumerWidget {
                   label: Text(g.name),
                   labelStyle: sel == g.id ? chipLabelSelected : chipLabel,
                   selected: sel == g.id,
+                  showCheckmark: false,
                   onSelected: (_) =>
                       ref.read(discoverGenreChipProvider.notifier).state = g.id,
                 ),

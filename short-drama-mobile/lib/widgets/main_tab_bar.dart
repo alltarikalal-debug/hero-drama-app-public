@@ -120,10 +120,14 @@ class MainTabBar extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: selected ? activeColor : inactiveColor,
-                            fontSize: 7.sp,
+                            // Six tabs at 320 leave each label about 53 dp.
+                            // 7.sp is 7.5 px there, unreadable at arm's
+                            // length; the floor keeps the label legible and
+                            // the ellipsis above keeps it to one line.
+                            fontSize: (7.sp).clamp(9.5, 12.0),
                             fontWeight:
                                 selected ? FontWeight.w700 : FontWeight.w500,
-                            letterSpacing: 0.3,
+                            letterSpacing: 0.2,
                           ),
                         ),
                       ],
