@@ -2156,6 +2156,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playerBingeModeSubtitle => '立即播放下一集';
 
   @override
+  String get playerCaptionBackground => '字幕背景';
+
+  @override
+  String get captionBgNone => '无';
+
+  @override
+  String get captionBgLight => '浅色';
+
+  @override
+  String get captionBgDark => '深色';
+
+  @override
   String get playerCaptionSize => '字幕大小';
 
   @override

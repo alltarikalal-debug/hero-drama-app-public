@@ -2221,6 +2221,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get playerBingeModeSubtitle => 'Play the next episode immediately';
 
   @override
+  String get playerCaptionBackground => 'Background';
+
+  @override
+  String get captionBgNone => 'None';
+
+  @override
+  String get captionBgLight => 'Light';
+
+  @override
+  String get captionBgDark => 'Dark';
+
+  @override
   String get playerCaptionSize => 'Caption size';
 
   @override

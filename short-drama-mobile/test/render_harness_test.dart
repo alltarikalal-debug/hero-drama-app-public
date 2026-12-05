@@ -671,6 +671,55 @@ void main() {
     });
   }
 
+  // Item 37: the caption background, three steps. Rendered over a mid-grey
+  // frame because that is where a caption has to hold up: white on a bright
+  // picture is the case that fails.
+  for (final bg in const ['none', 'light', 'dark'])
+    testWidgets('caption background 320 $bg', (t) async {
+      await _size(t, 320);
+      const cue = 'You think you can walk into my house and take what is mine?';
+      await t.pumpWidget(Sizer(
+        builder: (_, __, ___) => MaterialApp(
+          theme: _theme(),
+          home: Scaffold(
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFFBFB4A6), Color(0xFF6E6459)],
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: CaptionOverlay(
+                    key: const Key('pill'),
+                    text: cue,
+                    fontSize: 16,
+                    background: bg,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ));
+      await t.pump(const Duration(milliseconds: 200));
+      final rp = t
+          .renderObject<RenderParagraph>(find.descendant(
+              of: find.byKey(const Key('pill')), matching: find.byType(RichText)))
+          ;
+      // ignore: avoid_print
+      print('CAPBG $bg textColor=${rp.text.style?.color} '
+          'shadow=${rp.text.style?.shadows?.length} '
+          'w=${rp.size.width.toStringAsFixed(1)} h=${rp.size.height.toStringAsFixed(1)}');
+      await _shot(t, 'caption_bg_320_$bg');
+    });
+
   // Item 39: the caption column against the rail. With the chrome up the pill
   // clears the rail; with it hidden the rail is gone and the pill takes the
   // width back. Measured as the pill's own box and its gap to the rail.

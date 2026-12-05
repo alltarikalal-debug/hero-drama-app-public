@@ -313,6 +313,10 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
   List<CaptionCue> _captionCues = const [];
   String _captionFontSize = 'medium';
 
+  /// 'none', 'light' or 'dark': the pill behind a caption cue. Dark is what
+  /// the app shipped with, so it is the default.
+  String _captionBg = 'dark';
+
   // Resume / watched (from existing watch-history service)
   final Set<String> _completedEpisodeIds = {};
   final Map<String, int> _resumeByEpisodeId = {};
@@ -486,6 +490,7 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
         _captionLang = prefs.getString('caption_lang') ??
             (ZT.code == 'ar' ? 'ar' : 'en');
         _captionFontSize = prefs.getString('caption_font_size') ?? 'medium';
+        _captionBg = prefs.getString('caption_bg') ?? 'dark';
       });
     } catch (_) {}
   }
@@ -2357,7 +2362,8 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                         // the caption gets the width back.
                         rightInset: (_controlsVisible && !_locked)
                             ? 3.w + PlayerRailButton.minTarget + 16
-                            : CaptionOverlay.kCaptionRightInsetChromeHidden)),
+                            : CaptionOverlay.kCaptionRightInsetChromeHidden,
+                        background: _captionBg)),
 
               if (_controlsVisible &&
                   !_locked &&
@@ -3239,6 +3245,38 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                                     await SharedPreferences.getInstance();
                                 await prefs.setString(
                                     'caption_font_size', size);
+                              } catch (_) {}
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                  SizedBox(height: 1.h),
+                  Text((AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).playerCaptionBackground,
+                      style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w700)),
+                  SizedBox(height: 1.h),
+                  Row(
+                    children: [
+                      for (final bg in const ['none', 'light', 'dark'])
+                        Padding(
+                          padding: EdgeInsets.only(right: 2.w),
+                          child: ChoiceChip(
+                            label: Text(bg == 'none'
+                                ? (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).captionBgNone
+                                : bg == 'light'
+                                    ? (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).captionBgLight
+                                    : (AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'))).captionBgDark),
+                            selected: _captionBg == bg,
+                            onSelected: (_) async {
+                              setSheet(() => _captionBg = bg);
+                              setState(() => _captionBg = bg);
+                              try {
+                                final prefs =
+                                    await SharedPreferences.getInstance();
+                                await prefs.setString('caption_bg', bg);
                               } catch (_) {}
                             },
                           ),

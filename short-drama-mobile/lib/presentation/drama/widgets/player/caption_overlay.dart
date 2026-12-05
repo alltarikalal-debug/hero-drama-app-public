@@ -87,7 +87,12 @@ class CaptionOverlay extends StatelessWidget {
     required this.text,
     required this.fontSize,
     this.rightInset = kCaptionRightInsetChromeHidden,
+    this.background = 'dark',
   });
+
+  /// 'none', 'light' or 'dark'. The text colour picks itself: white on none
+  /// and dark, black on light.
+  final String background;
 
   /// The rail is only on screen while the player chrome is. When it is, the
   /// caption keeps clear of it; when the chrome hides, the rail goes with it
@@ -105,6 +110,13 @@ class CaptionOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rtl = isArabicScript(text);
+    final onLight = background == 'light';
+    final bgColor = switch (background) {
+      'none' => Colors.transparent,
+      'light' => Colors.white.withValues(alpha: 0.88),
+      _ => Colors.black.withValues(alpha: 0.65),
+    };
+    final fgColor = onLight ? Colors.black : Colors.white;
     return IgnorePointer(
       child: Align(
         alignment: Alignment.bottomCenter,
@@ -120,7 +132,7 @@ class CaptionOverlay extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.65),
+              color: bgColor,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -129,7 +141,15 @@ class CaptionOverlay extends StatelessWidget {
               textAlign: TextAlign.center,
               softWrap: true,
               style: TextStyle(
-                color: Colors.white,
+                color: fgColor,
+                // With no pill behind it the text has to hold itself up
+                // against a bright frame, so it carries its own shadow.
+                shadows: background == 'none'
+                    ? const [
+                        Shadow(color: Colors.black87, blurRadius: 4),
+                        Shadow(color: Colors.black54, blurRadius: 10),
+                      ]
+                    : null,
                 fontSize: fontSize,
                 height: rtl ? 1.6 : 1.3,
                 fontWeight: FontWeight.w600,
