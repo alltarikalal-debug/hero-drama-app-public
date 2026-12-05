@@ -20,6 +20,11 @@ class GenreChip extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
+        // Touch target: the visual lane measured these pills at 38-40dp tall at
+        // 412 wide (Revenge spanned y16-y54), under the 48dp minimum. The pill
+        // keeps hugging its label horizontally - a Wrap child that expands would
+        // take the whole run - so only the height gets a floor.
+        constraints: const BoxConstraints(minHeight: 48),
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -34,13 +39,19 @@ class GenreChip extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.9), width: 1.5)
               : null,
         ),
-        child: Text(
-          genre.name,
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 10.sp,
-            fontWeight: FontWeight.w700,
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              genre.name,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 10.sp,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
         ),
       ),
     );
