@@ -2868,6 +2868,55 @@ class AppLocalizationsZh extends AppLocalizations {
   String get missionsAllDoneToday => '今日全部完成 · 明天再来';
 
   @override
+  String missionsNextLine(String unit, String when, int coins) {
+    return '下一步：$when$unit · +$coins 金币';
+  }
+
+  @override
+  String get missionsWhenToday => '今天';
+
+  @override
+  String get missionsWhenThisWeek => '本周';
+
+  @override
+  String get missionsWhenInTotal => '累计';
+
+  @override
+  String missionsUnitEpisodes(int n) {
+    return '再追 $n 集';
+  }
+
+  @override
+  String missionsUnitMinutes(int n) {
+    return '再看 $n 分钟';
+  }
+
+  @override
+  String missionsUnitSeries(int n) {
+    return '再看 $n 部剧';
+  }
+
+  @override
+  String missionsUnitWorlds(int n) {
+    return '再逛 $n 个世界';
+  }
+
+  @override
+  String missionsUnitPeakHour(int n) {
+    return '黄金时段再追 $n 集';
+  }
+
+  @override
+  String missionsUnitDays(int n) {
+    return '再活跃 $n 天';
+  }
+
+  @override
+  String missionsUnitSeriesFinished(int n) {
+    return '再追完 $n 部剧';
+  }
+
+  @override
   String missionsProgressMin(int progress, int target) {
     return '$progress/$target 分钟';
   }

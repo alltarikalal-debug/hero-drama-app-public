@@ -5188,6 +5188,72 @@ abstract class AppLocalizations {
   /// **'All done today · back tomorrow'**
   String get missionsAllDoneToday;
 
+  /// Missions headline: the next thing to do. Audit 2, Chinese locale
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {unit} {when} · +{coins} coins'**
+  String missionsNextLine(String unit, String when, int coins);
+
+  /// Missions next-up scope
+  ///
+  /// In en, this message translates to:
+  /// **'today'**
+  String get missionsWhenToday;
+
+  /// Missions next-up scope
+  ///
+  /// In en, this message translates to:
+  /// **'this week'**
+  String get missionsWhenThisWeek;
+
+  /// Missions next-up scope
+  ///
+  /// In en, this message translates to:
+  /// **'in total'**
+  String get missionsWhenInTotal;
+
+  /// Missions next-up unit, carries its own count
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 more episode} other{{n} more episodes}}'**
+  String missionsUnitEpisodes(int n);
+
+  /// Missions next-up unit, carries its own count
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 more minute} other{{n} more minutes}}'**
+  String missionsUnitMinutes(int n);
+
+  /// Missions next-up unit, carries its own count
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 more series} other{{n} more series}}'**
+  String missionsUnitSeries(int n);
+
+  /// Missions next-up unit, carries its own count
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 more world} other{{n} more worlds}}'**
+  String missionsUnitWorlds(int n);
+
+  /// Missions next-up unit, carries its own count
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 episode in the peak hour} other{{n} episodes in the peak hour}}'**
+  String missionsUnitPeakHour(int n);
+
+  /// Missions next-up unit, carries its own count
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 more day} other{{n} more days}}'**
+  String missionsUnitDays(int n);
+
+  /// Missions next-up unit, carries its own count
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 more series finished} other{{n} more series finished}}'**
+  String missionsUnitSeriesFinished(int n);
+
   /// Added in F18 (UI l10n wiring)
   ///
   /// In en, this message translates to:

@@ -3922,6 +3922,96 @@
   "@missionsAllDoneToday": {
     "description": "Added in F18 (UI l10n wiring)"
   },
+  "missionsNextLine": "Next: {unit} {when} · +{coins} coins",
+  "@missionsNextLine": {
+    "description": "Missions headline: the next thing to do. Audit 2, Chinese locale",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      },
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsWhenToday": "today",
+  "@missionsWhenToday": {
+    "description": "Missions next-up scope"
+  },
+  "missionsWhenThisWeek": "this week",
+  "@missionsWhenThisWeek": {
+    "description": "Missions next-up scope"
+  },
+  "missionsWhenInTotal": "in total",
+  "@missionsWhenInTotal": {
+    "description": "Missions next-up scope"
+  },
+  "missionsUnitEpisodes": "{n, plural, =1{1 more episode} other{{n} more episodes}}",
+  "@missionsUnitEpisodes": {
+    "description": "Missions next-up unit, carries its own count",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsUnitMinutes": "{n, plural, =1{1 more minute} other{{n} more minutes}}",
+  "@missionsUnitMinutes": {
+    "description": "Missions next-up unit, carries its own count",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsUnitSeries": "{n, plural, =1{1 more series} other{{n} more series}}",
+  "@missionsUnitSeries": {
+    "description": "Missions next-up unit, carries its own count",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsUnitWorlds": "{n, plural, =1{1 more world} other{{n} more worlds}}",
+  "@missionsUnitWorlds": {
+    "description": "Missions next-up unit, carries its own count",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsUnitPeakHour": "{n, plural, =1{1 episode in the peak hour} other{{n} episodes in the peak hour}}",
+  "@missionsUnitPeakHour": {
+    "description": "Missions next-up unit, carries its own count",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsUnitDays": "{n, plural, =1{1 more day} other{{n} more days}}",
+  "@missionsUnitDays": {
+    "description": "Missions next-up unit, carries its own count",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsUnitSeriesFinished": "{n, plural, =1{1 more series finished} other{{n} more series finished}}",
+  "@missionsUnitSeriesFinished": {
+    "description": "Missions next-up unit, carries its own count",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "missionsProgressMin": "{progress}/{target} min",
   "@missionsProgressMin": {
     "description": "Added in F18 (UI l10n wiring)",

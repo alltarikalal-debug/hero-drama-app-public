@@ -32,6 +32,7 @@ import 'package:drama_now/presentation/auth/login_screen.dart';
 import 'package:drama_now/presentation/drama/widgets/featured_hero_card.dart';
 import 'package:drama_now/presentation/app_lock/widgets/pin_dots.dart';
 import 'package:drama_now/presentation/match3/match3_screen.dart';
+import 'package:drama_now/presentation/missions/missions_screen.dart';
 import 'package:drama_now/presentation/snake/snake_screen.dart';
 import 'package:drama_now/l10n/app_localizations.dart';
 import 'package:drama_now/providers/app/locale_provider.dart';
@@ -693,6 +694,30 @@ void main() {
     ));
     await _shot(t, 'chips_zh_320');
   });
+  // Item 2, the Missions banner sentence. In 1.1.10 this frame read "Next: 1
+  // episode in the peak hour today · +8 coins" inside an otherwise Chinese
+  // screen, because the headline was assembled in English in the widget. It
+  // now comes from the ARB, so the same frame is Chinese end to end.
+  testWidgets('missions zh 412', (t) async {
+    await _size(t, 412);
+    await t.pumpWidget(ProviderScope(
+      child: Sizer(
+        builder: (_, __, ___) => MaterialApp(
+          theme: _theme(),
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) {
+            ZT.sync(context);
+            return child!;
+          },
+          home: const MissionsScreen(),
+        ),
+      ),
+    ));
+    await _shot(t, 'missions_zh_412');
+  });
+
   testWidgets('cjk diagnostic', (t) async {
     await _size(t, 320);
     await t.pumpWidget(Sizer(

@@ -2958,6 +2958,97 @@ class AppLocalizationsPt extends AppLocalizations {
   String get missionsAllDoneToday => 'All done today · back tomorrow';
 
   @override
+  String missionsNextLine(String unit, String when, int coins) {
+    return 'Next: $unit $when · +$coins coins';
+  }
+
+  @override
+  String get missionsWhenToday => 'today';
+
+  @override
+  String get missionsWhenThisWeek => 'this week';
+
+  @override
+  String get missionsWhenInTotal => 'in total';
+
+  @override
+  String missionsUnitEpisodes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n more episodes',
+      one: '1 more episode',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String missionsUnitMinutes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n more minutes',
+      one: '1 more minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String missionsUnitSeries(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n more series',
+      one: '1 more series',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String missionsUnitWorlds(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n more worlds',
+      one: '1 more world',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String missionsUnitPeakHour(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n episodes in the peak hour',
+      one: '1 episode in the peak hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String missionsUnitDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n more days',
+      one: '1 more day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String missionsUnitSeriesFinished(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n more series finished',
+      one: '1 more series finished',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String missionsProgressMin(int progress, int target) {
     return '$progress/$target min';
   }

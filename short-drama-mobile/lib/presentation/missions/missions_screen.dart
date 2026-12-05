@@ -79,6 +79,32 @@ String missionDescription(AppLocalizations l10n, MissionDef def) {
   }
 }
 
+/// The next-up headline: what unlocks the next claim, in the player's own
+/// language. Every word of it is localized - the count, the unit, the scope
+/// and the coin figure - because the sentence used to be assembled in English
+/// inside the widget, which left a Chinese Missions screen reading "Next: 1
+/// episode in the peak hour today" (audit 2). A unit carries its own count, so
+/// English pluralizes it and Chinese does not have to.
+String missionNextUpLine(AppLocalizations l10n, MissionStatus status) {
+  final left = status.def.target - status.progress;
+  final n = left < 1 ? 1 : left;
+  final when = switch (status.def.scope) {
+    MissionScope.daily => l10n.missionsWhenToday,
+    MissionScope.weekly => l10n.missionsWhenThisWeek,
+    MissionScope.lifetime => l10n.missionsWhenInTotal,
+  };
+  final unit = switch (status.def.metric) {
+    MissionMetric.episodes => l10n.missionsUnitEpisodes(n),
+    MissionMetric.minutes => l10n.missionsUnitMinutes(n),
+    MissionMetric.distinctSeries => l10n.missionsUnitSeries(n),
+    MissionMetric.distinctWorlds => l10n.missionsUnitWorlds(n),
+    MissionMetric.peakEpisodes => l10n.missionsUnitPeakHour(n),
+    MissionMetric.activeDays => l10n.missionsUnitDays(n),
+    MissionMetric.seriesFinished => l10n.missionsUnitSeriesFinished(n),
+  };
+  return l10n.missionsNextLine(unit, when, status.def.coins);
+}
+
 /// The one missions screen, shared by every world and by Classic.
 ///
 /// Same list, same rules, same rewards everywhere; only the accent changes.
@@ -320,32 +346,13 @@ class _Header extends StatelessWidget {
   /// the balance.
   String _headline(AppLocalizations l10n, MissionBoard board) {
     final next = board.nextUp;
-    if (next != null) return _nextUpLine(next);
+    if (next != null) return missionNextUpLine(l10n, next);
     if (board.claimableCoins > 0) {
       return l10n.missionsCoinsReady(board.claimableCoins);
     }
     return l10n.missionsAllDoneToday;
   }
 
-  String _nextUpLine(MissionStatus status) {
-    final left = status.def.target - status.progress;
-    final n = left < 1 ? 1 : left;
-    final when = switch (status.def.scope) {
-      MissionScope.daily => 'today',
-      MissionScope.weekly => 'this week',
-      MissionScope.lifetime => 'in total',
-    };
-    final unit = switch (status.def.metric) {
-      MissionMetric.episodes => n == 1 ? 'more episode' : 'more episodes',
-      MissionMetric.minutes => 'more minutes',
-      MissionMetric.distinctSeries => 'more series',
-      MissionMetric.distinctWorlds => n == 1 ? 'more world' : 'more worlds',
-      MissionMetric.peakEpisodes => 'episode in the peak hour',
-      MissionMetric.activeDays => n == 1 ? 'more day' : 'more days',
-      MissionMetric.seriesFinished => 'more series finished',
-    };
-    return 'Next: $n $unit $when · +${status.def.coins} coins';
-  }
 }
 
 class _SectionTitle extends StatelessWidget {
