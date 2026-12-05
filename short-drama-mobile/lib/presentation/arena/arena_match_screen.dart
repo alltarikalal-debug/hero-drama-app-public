@@ -531,7 +531,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              _clamp(Text(
                                   '${widget.modeTitle ?? zt('挑战赛', 'Challenge')}'
                                   ' · '
                                   '${zt('第 ${widget.round} 轮', 'Round ${widget.round} of ${HeroConfig.arenaRoundsPerDay}')}',
@@ -539,7 +539,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                                       color: _text,
                                       fontFamily: 'Cinzel',
                                       fontSize: 19,
-                                      fontWeight: FontWeight.w700)),
+                                      fontWeight: FontWeight.w700))),
                               Text(
                                   _over
                                       ? zt('回合结束', 'Round over')
@@ -631,7 +631,7 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                         child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
+                              _clamp(Text(
                                   _over
                                       ? (_settled
                                           ? zt('已结算', 'Settled')
@@ -640,15 +640,15 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
                                   style: const TextStyle(
                                       color: _text,
                                       fontSize: 15,
-                                      fontWeight: FontWeight.w800)),
-                              Text(
+                                      fontWeight: FontWeight.w800))),
+                              _clamp(Text(
                                   _over
                                       ? zt('本回合 $_points 分 · 观看加成 ×${arenaRoundFactor(_outcome).toStringAsFixed(2)}',
                                       'Round $_points · watching ×${arenaRoundFactor(_outcome).toStringAsFixed(2)} today')
                                       : zt('看得越多，战力越高',
                                           'More watching, more power'),
                                   style: const TextStyle(
-                                      color: _text, fontSize: 10.5)),
+                                      color: _text, fontSize: 10.5))),
                             ]),
                       ),
                     ),
@@ -672,6 +672,18 @@ class _ArenaMatchScreenState extends State<ArenaMatchScreen>
   /// The payoff. It used to be a one-row card sitting under the CTA, dismissed
   /// by the same tap that revealed it; this is a full-width overlay that holds
   /// for two seconds before it can be dismissed.
+  /// Display and control type clamps at 1.3. A 34sp Cinzel title at 200% is
+  /// 68sp, which broke "CHALLENGE" into "CHALLEN" and "GE"; a button label
+  /// that doubles makes the pinned panel 166dp tall and eats the fighters.
+  /// Clamping the label of a control is not hiding text: the control still
+  /// reads, and the thing the screen exists to show keeps its room.
+  Widget _clamp(Widget child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(
+                MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.3))),
+        child: child,
+      );
+
   Widget _resultOverlay() {
     final mine = _myPower;
     final theirs = _theirPower;
