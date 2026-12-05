@@ -86,7 +86,18 @@ class CaptionOverlay extends StatelessWidget {
     super.key,
     required this.text,
     required this.fontSize,
+    this.rightInset = kCaptionRightInsetChromeHidden,
   });
+
+  /// The rail is only on screen while the player chrome is. When it is, the
+  /// caption keeps clear of it; when the chrome hides, the rail goes with it
+  /// and the caption takes the width back. A fixed 84 was clearing a rail that
+  /// was not there for most of the episode.
+  static const double kCaptionRightInsetChromeHidden = 16;
+  static const double kCaptionLeftInset = 16;
+  static const double kCaptionBottomInset = 96;
+
+  final double rightInset;
 
   final String text;
   final double fontSize;
@@ -98,8 +109,14 @@ class CaptionOverlay extends StatelessWidget {
       child: Align(
         alignment: Alignment.bottomCenter,
         child: Padding(
-          // Right inset clears the action rail (Like, Comment, Share, Next...).
-          padding: const EdgeInsets.only(bottom: 96, left: 16, right: 84),
+          // The right inset follows the chrome, not the screen: it clears the
+          // action rail while the rail is up and comes back to the left
+          // inset's value when it is not.
+          padding: EdgeInsets.only(
+            bottom: kCaptionBottomInset,
+            left: kCaptionLeftInset,
+            right: rightInset,
+          ),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(

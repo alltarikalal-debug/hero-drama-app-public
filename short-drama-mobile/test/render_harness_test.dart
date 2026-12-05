@@ -32,6 +32,7 @@ import 'package:drama_now/presentation/auth/login_screen.dart';
 import 'package:drama_now/presentation/drama/widgets/featured_hero_card.dart';
 import 'package:drama_now/presentation/app_lock/widgets/pin_dots.dart';
 import 'package:drama_now/presentation/match3/match3_screen.dart';
+import 'package:drama_now/presentation/drama/widgets/player/caption_overlay.dart';
 import 'package:drama_now/presentation/drama/widgets/player/player_rail_button.dart';
 import 'package:drama_now/presentation/missions/missions_screen.dart';
 import 'package:drama_now/presentation/snake/snake_screen.dart';
@@ -669,6 +670,81 @@ void main() {
       await _shot(t, 'tabbar_zh_${zw.toInt()}');
     });
   }
+
+  // Item 39: the caption column against the rail. With the chrome up the pill
+  // clears the rail; with it hidden the rail is gone and the pill takes the
+  // width back. Measured as the pill's own box and its gap to the rail.
+  for (final chrome in const [true, false])
+    testWidgets('caption column 320 ${chrome ? 'chrome' : 'hidden'}', (t) async {
+      await _size(t, 320);
+      const cue = 'You think you can walk into my house and take what is mine?';
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      final items = <(IconData, String)>[
+        (Icons.favorite_border_rounded, '1.2k'),
+        (Icons.chat_bubble_outline_rounded, '86'),
+        (Icons.list_rounded, l10n.detailEpisodes),
+        (Icons.closed_caption_rounded, l10n.playerSubtitlesRail),
+        (Icons.share_rounded, l10n.rewardShare),
+        (Icons.settings_rounded, l10n.settings),
+        (Icons.skip_next_rounded, l10n.playerNext),
+      ];
+      await t.pumpWidget(Sizer(
+        builder: (_, __, ___) => MaterialApp(
+          theme: _theme(),
+          home: Scaffold(
+            backgroundColor: Colors.black,
+            body: Stack(
+              children: [
+                if (chrome)
+                  Positioned(
+                    key: const Key('rail'),
+                    right: 3.w,
+                    bottom: 14.h,
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < items.length; i++) ...[
+                          if (i > 0) SizedBox(height: 1.1.h),
+                          PlayerRailButton(
+                              icon: items[i].$1, label: items[i].$2, onTap: () {}),
+                        ],
+                      ],
+                    ),
+                  ),
+                Positioned.fill(
+                  child: CaptionOverlay(
+                    key: const Key('pill'),
+                    text: cue,
+                    fontSize: 16,
+                    rightInset: chrome
+                        ? 3.w + PlayerRailButton.minTarget + 16
+                        : CaptionOverlay.kCaptionRightInsetChromeHidden,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ));
+      await t.pump(const Duration(milliseconds: 200));
+      final pill = t.renderObject<RenderBox>(find.byKey(const Key('pill')));
+      // The pill is the Container inside the padding: find the Text's box.
+      final textBox = t.renderObject<RenderBox>(find.text(cue));
+      final pillRect = textBox.localToGlobal(Offset.zero) & textBox.size;
+      // ignore: avoid_print
+      print('CAPTION ${chrome ? 'chrome' : 'hidden'} '
+          'textLeft=${pillRect.left.toStringAsFixed(2)} '
+          'textRight=${pillRect.right.toStringAsFixed(2)} '
+          'textWidth=${pillRect.width.toStringAsFixed(2)} '
+          'lines=${(textBox.size.height / 16).round()}');
+      if (chrome) {
+        final railBox = t.renderObject<RenderBox>(find.byKey(const Key('rail')));
+        final railRect = railBox.localToGlobal(Offset.zero) & railBox.size;
+        // ignore: avoid_print
+        print('CAPTION gap to rail left '
+            '${(railRect.left - (pillRect.right + 12)).toStringAsFixed(2)}');
+      }
+      await _shot(t, 'caption_320_${chrome ? 'chrome' : 'hidden'}');
+    });
 
   // Item 38 and 40: the player's right action rail, and the scrubber it has to
   // clear. Seven buttons, eight when the series has dubs, and both bottom

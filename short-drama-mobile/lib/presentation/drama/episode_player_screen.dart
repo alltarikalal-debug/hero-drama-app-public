@@ -2350,7 +2350,14 @@ class _EpisodePlayerScreenState extends ConsumerState<EpisodePlayerScreen>
                     builder: (_, __) => CaptionOverlay(
                         text: caption,
                         fontSize: NightModeService.instance
-                            .scaled(_captionFontSizePx))),
+                            .scaled(_captionFontSizePx),
+                        // While the rail is on screen the caption clears it:
+                        // the rail's own right anchor, its painted width and a
+                        // gutter. With the chrome hidden the rail is gone, so
+                        // the caption gets the width back.
+                        rightInset: (_controlsVisible && !_locked)
+                            ? 3.w + PlayerRailButton.minTarget + 16
+                            : CaptionOverlay.kCaptionRightInsetChromeHidden)),
 
               if (_controlsVisible &&
                   !_locked &&
