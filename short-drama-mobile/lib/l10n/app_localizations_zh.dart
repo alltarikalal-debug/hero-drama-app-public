@@ -2958,7 +2958,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mission_d_worlds2_title => '两个世界';
 
   @override
-  String get mission_d_worlds2_desc => '今天在 2 个不同的世界中各看完一集。';
+  String get mission_d_worlds2_desc => '今天在 2 个世界各看完 1 集';
 
   @override
   String get mission_d_ep3_title => '今晚三集';

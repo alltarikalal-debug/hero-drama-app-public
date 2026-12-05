@@ -5323,7 +5323,7 @@ abstract class AppLocalizations {
   /// Added in F18 (UI l10n wiring)
   ///
   /// In en, this message translates to:
-  /// **'Finish an episode in 2 different worlds today.'**
+  /// **'Finish 1 episode in 2 worlds today.'**
   String get mission_d_worlds2_desc;
 
   /// Added in F18 (UI l10n wiring)

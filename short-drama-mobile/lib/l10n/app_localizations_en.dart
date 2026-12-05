@@ -3092,8 +3092,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mission_d_worlds2_title => 'Two worlds';
 
   @override
-  String get mission_d_worlds2_desc =>
-      'Finish an episode in 2 different worlds today.';
+  String get mission_d_worlds2_desc => 'Finish 1 episode in 2 worlds today.';
 
   @override
   String get mission_d_ep3_title => 'Three tonight';
