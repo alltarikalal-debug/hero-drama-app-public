@@ -47,7 +47,7 @@ jobs:
         working-directory: short-drama-mobile
         run: |
           flutter pub get
-          flutter build apk --release --target-platform android-arm64 --dart-define=API_BASE_URL=${{ github.event.inputs.api_url }} --dart-define=LEGAL_EFFECTIVE_DATE=$(date -u +%F)
+          flutter build apk --release --target-platform android-arm64 --dart-define=API_BASE_URL=${{ github.event.inputs.api_url }} --dart-define=LEGAL_EFFECTIVE_DATE=$(date -u +%F) --dart-define=BUILD_COMMIT=$(git rev-parse --short HEAD)
       - name: Page-align the stored native libraries, then re-sign
         working-directory: short-drama-mobile
         env:
