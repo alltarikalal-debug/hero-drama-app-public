@@ -8,6 +8,10 @@ on:
         description: 'Semicolon separated adb input commands, e.g. "input tap 180 700;input swipe 180 600 180 200 300"'
         required: false
         default: ''
+      apk_artifact:
+        description: 'Artifact name to install when apk_run_id is set. apk.yml uploads hero-drama-apk-<attempt>, so a first attempt is hero-drama-apk-1.'
+        required: false
+        default: 'hero-drama-apk-1'
       apk_run_id:
         description: 'Reuse the x64 APK artifact of this earlier run id (skips the build)'
         required: false
@@ -71,7 +75,9 @@ jobs:
           ls -la build/app/outputs/flutter-apk/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: hero-drama-apk
+          # apk.yml uploads hero-drama-apk-<attempt>; asking for
+          # hero-drama-apk 404s and the walk then has nothing to install.
+          name: ${{ github.event.inputs.apk_artifact }}
           path: short-drama-mobile/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 1
   video:
