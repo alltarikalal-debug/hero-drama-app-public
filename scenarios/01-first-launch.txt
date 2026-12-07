@@ -1,0 +1,48 @@
+# Acceptance scenario 1 - a fresh install, first launch.
+# Items: 1 (consent chain before Home), 10 (session exists before Home), 12 (unused permissions).
+# Run against a build with no app data. Every assertion here is an acceptance
+# criterion, not a description of current behaviour.
+#
+# This scenario asserts launch-level facts only. The taps and the screen flow
+# live in short-drama-mobile/integration_test/onboarding_flow_test.dart,
+# because uiautomator needs the window to go idle and this app never does
+# (repeating animations, video, bubbles): a device-side tree cannot be read
+# reliably, so the app's own log lines are the evidence here and the widget
+# tree is the evidence there. Do not add settle/tap/expect steps back to this
+# file without first showing a dump that is fresh and readable on this app.
+
+note fresh install: no data, no session, no consent record
+clear
+kill
+launch
+
+# Item 1. A fresh install must land on the first-launch screen. The splash
+# logs the routing decision it took and the screen logs that it built, so the
+# Remote Config kill-switch regression that dropped a new user straight onto
+# Home shows up as a missing or different navigate line.
+log_has splash: route step: onboarding completed=false
+log_has splash: navigate to GettingStartedScreen
+log_has onboarding: GettingStartedScreen built
+
+# The splash must be disposed, not merely pushed over: this line is printed
+# 600ms after the push, past the replacement transition, so stillMounted=true
+# here means the splash really is still on the stack.
+log_has splash: post-navigate check GettingStartedScreen: stillMounted=false
+
+surface
+
+# Item 12. Permissions nothing in the app uses must be gone from the manifest.
+# Each of these is merged in by a dependency and stripped with tools:node="remove"
+# in android/app/src/main/AndroidManifest.xml (open_filex alone brings READ_MEDIA_AUDIO).
+perm_absent CAMERA
+perm_absent RECORD_AUDIO
+perm_absent READ_EXTERNAL_STORAGE
+perm_absent WRITE_EXTERNAL_STORAGE
+perm_absent READ_MEDIA_IMAGES
+perm_absent READ_MEDIA_VIDEO
+perm_absent READ_MEDIA_AUDIO
+perm_absent com.sec.android.provider.badge
+perm_absent com.htc.launcher.permission
+# RECEIVE_BOOT_COMPLETED is not asserted absent: the app declares it on purpose so
+# OneSignal can restore notifications after a reboot. It is listed here so the next
+# reader does not read its absence from this list as an oversight.

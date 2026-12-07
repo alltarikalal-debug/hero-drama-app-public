@@ -1,0 +1,4211 @@
+{
+  "@@locale": "en",
+  "appTitle": "HERO DRAMA",
+  "@appTitle": {
+    "description": "The title of the application"
+  },
+  "settings": "Settings",
+  "@settings": {
+    "description": "Settings screen title"
+  },
+  "language": "Language",
+  "@language": {
+    "description": "Language selection label"
+  },
+  "selectLanguage": "Select Language",
+  "@selectLanguage": {
+    "description": "Language selection dialog title"
+  },
+  "languageChanged": "Language changed to {languageName}",
+  "@languageChanged": {
+    "description": "Success message when language is changed",
+    "placeholders": {
+      "languageName": {
+        "type": "String"
+      }
+    }
+  },
+  "failedToChangeLanguage": "Failed to change language: {error}",
+  "@failedToChangeLanguage": {
+    "description": "Error message when language change fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "darkMode": "Dark mode",
+  "@darkMode": {
+    "description": "Switch to dark appearance; settings row label"
+  },
+  "lightMode": "Light mode",
+  "@lightMode": {
+    "description": "Switch to light appearance; settings row label"
+  },
+  "rewardClaimed": "Claimed",
+  "@rewardClaimed": {
+    "description": "Reward task already completed state"
+  },
+  "rewardClaim": "Claim",
+  "@rewardClaim": {
+    "description": "Button to claim a daily check-in reward"
+  },
+  "rewardShare": "Share",
+  "@rewardShare": {
+    "description": "Button to open the share sheet for share rewards"
+  },
+  "settingsProfileUpgradeSubtitle": "Unlimited episodes, ad-free",
+  "@settingsProfileUpgradeSubtitle": {
+    "description": "Profile card subtitle encouraging upgrade"
+  },
+  "settingsProfileProSubtitle": "Unlimited episodes & ad-free unlocked",
+  "@settingsProfileProSubtitle": {
+    "description": "Profile card subtitle for Pro users"
+  },
+  "settingsProfileUpgrade": "Upgrade",
+  "@settingsProfileUpgrade": {
+    "description": "Profile card upgrade button"
+  },
+  "settingsPromoBannerTitle": "Go VIP",
+  "@settingsPromoBannerTitle": {
+    "description": "Settings promo banner headline for free users"
+  },
+  "settingsProBannerTitle": "VIP Member",
+  "@settingsProBannerTitle": {
+    "description": "Settings promo banner headline for Pro users"
+  },
+  "settingsContactUs": "Contact us",
+  "@settingsContactUs": {
+    "description": "Settings social links card header"
+  },
+  "settingsProfileSignIn": "Sign in",
+  "@settingsProfileSignIn": {
+    "description": "Profile card sign-in CTA for guests"
+  },
+  "reminder": "Reminder",
+  "@reminder": {
+    "description": "Notification reminder label"
+  },
+  "notifications": "Notifications",
+  "@notifications": {
+    "description": "Notifications toggle label"
+  },
+  "notificationsEnabled": "Notifications enabled",
+  "@notificationsEnabled": {
+    "description": "Toast when notifications are enabled"
+  },
+  "notificationsDisabledShort": "Disabled",
+  "@notificationsDisabledShort": {
+    "description": "Short label when notifications are disabled"
+  },
+  "notificationSettingsDescription": "Manage your push notification preferences",
+  "@notificationSettingsDescription": {
+    "description": "Subtitle in notification settings bottom sheet"
+  },
+  "pushNotifications": "Push Notifications",
+  "@pushNotifications": {
+    "description": "Label for push notifications toggle"
+  },
+  "rateUs": "Rate Us",
+  "@rateUs": {
+    "description": "Rate us menu item"
+  },
+  "support": "Support",
+  "@support": {
+    "description": "Support menu item"
+  },
+  "restorePurchase": "Restore Purchase",
+  "@restorePurchase": {
+    "description": "Restore purchase menu item"
+  },
+  "termsOfUse": "Terms of Use",
+  "@termsOfUse": {
+    "description": "Terms of use menu item"
+  },
+  "privacyPolicy": "Privacy Policy",
+  "@privacyPolicy": {
+    "description": "Privacy policy menu item"
+  },
+  "ready": "Ready!",
+  "@ready": {
+    "description": "Splash screen ready message"
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "Retry button text"
+  },
+  "continueButton": "Continue",
+  "@continueButton": {
+    "description": "Continue button text"
+  },
+  "minutesAgo": "{minutes}m ago",
+  "@minutesAgo": {
+    "description": "Time ago text for minutes",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{hours}h ago",
+  "@hoursAgo": {
+    "description": "Time ago text for hours",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "daysAgo": "{days}d ago",
+  "@daysAgo": {
+    "description": "Time ago text for days",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "signInSignUp": "Sign In / Sign Up",
+  "@signInSignUp": {
+    "description": "Auth card title"
+  },
+  "continueWithGoogle": "Continue with Google",
+  "@continueWithGoogle": {
+    "description": "Settings sign-in bottom sheet primary button"
+  },
+  "continueWithApple": "Continue with Apple",
+  "@continueWithApple": {
+    "description": "Settings sign-in bottom sheet Apple button"
+  },
+  "continueWithEmail": "Continue with Email",
+  "@continueWithEmail": {
+    "description": "Settings sign-in bottom sheet email button"
+  },
+  "saveYourEditsAndSyncAcrossDevices": "Save your edits and sync across devices",
+  "@saveYourEditsAndSyncAcrossDevices": {
+    "description": "Auth card subtitle"
+  },
+  "userIdCopiedToClipboard": "User ID copied to clipboard",
+  "@userIdCopiedToClipboard": {
+    "description": "Success message when user ID is copied"
+  },
+  "deleteAccount": "Delete Account",
+  "@deleteAccount": {
+    "description": "Delete account button label"
+  },
+  "deleteAccountFailed": "Could not submit account deletion. Please try again.",
+  "@deleteAccountFailed": {
+    "description": "Error message when account deletion fails"
+  },
+  "successfullySignedInWithGoogle": "Successfully signed in with Google",
+  "@successfullySignedInWithGoogle": {
+    "description": "Success message for Google sign in"
+  },
+  "googleSignInCancelledOrFailed": "Google sign-in was cancelled or failed",
+  "@googleSignInCancelledOrFailed": {
+    "description": "Error message for Google sign in failure"
+  },
+  "appleSignInOnlyAvailableOnIOS": "Apple Sign-In is only available on iOS and macOS",
+  "@appleSignInOnlyAvailableOnIOS": {
+    "description": "Error message when Apple sign in is not available"
+  },
+  "successfullySignedInWithApple": "Successfully signed in with Apple",
+  "@successfullySignedInWithApple": {
+    "description": "Success message for Apple sign in"
+  },
+  "appleSignInCancelledOrFailed": "Apple sign-in was cancelled or failed",
+  "@appleSignInCancelledOrFailed": {
+    "description": "Error message for Apple sign in failure"
+  },
+  "emailAuthentication": "Email Authentication",
+  "@emailAuthentication": {
+    "description": "Email auth bottom sheet title"
+  },
+  "signInOrCreateNewAccount": "Sign in or create a new account",
+  "@signInOrCreateNewAccount": {
+    "description": "Email auth bottom sheet subtitle"
+  },
+  "signIn": "Sign In",
+  "@signIn": {
+    "description": "Sign in tab label"
+  },
+  "register": "Register",
+  "@register": {
+    "description": "Register tab label"
+  },
+  "email": "Email",
+  "@email": {
+    "description": "Email field label"
+  },
+  "enterYourEmail": "Enter your email",
+  "@enterYourEmail": {
+    "description": "Email field hint"
+  },
+  "pleaseEnterYourEmail": "Please enter your email",
+  "@pleaseEnterYourEmail": {
+    "description": "Email validation error"
+  },
+  "pleaseEnterValidEmail": "Please enter a valid email",
+  "@pleaseEnterValidEmail": {
+    "description": "Email format validation error"
+  },
+  "password": "Password",
+  "@password": {
+    "description": "Password field label"
+  },
+  "enterYourPassword": "Enter your password",
+  "@enterYourPassword": {
+    "description": "Password field hint"
+  },
+  "pleaseEnterYourPassword": "Please enter your password",
+  "@pleaseEnterYourPassword": {
+    "description": "Password validation error"
+  },
+  "passwordMustBeAtLeast6Characters": "Password must be at least 6 characters",
+  "@passwordMustBeAtLeast6Characters": {
+    "description": "Password length validation error"
+  },
+  "confirmPassword": "Confirm Password",
+  "@confirmPassword": {
+    "description": "Confirm password field label"
+  },
+  "createAPassword": "Create a password",
+  "@createAPassword": {
+    "description": "Password field hint for registration"
+  },
+  "reEnterYourPassword": "Re-enter your password",
+  "@reEnterYourPassword": {
+    "description": "Confirm password field hint for registration"
+  },
+  "pleaseEnterAPassword": "Please enter a password",
+  "@pleaseEnterAPassword": {
+    "description": "Password validation error for registration"
+  },
+  "passwordsDoNotMatch": "Passwords do not match",
+  "@passwordsDoNotMatch": {
+    "description": "Password mismatch validation error"
+  },
+  "forgotPassword": "Forgot Password?",
+  "@forgotPassword": {
+    "description": "Forgot password link text"
+  },
+  "successfullySignedIn": "Successfully signed in",
+  "@successfullySignedIn": {
+    "description": "Success message for email sign in"
+  },
+  "signInFailed": "Sign in failed. Please check your email and password.",
+  "@signInFailed": {
+    "description": "Error message for sign in failure"
+  },
+  "error": "Error: {error}",
+  "@error": {
+    "description": "Generic error message",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "registrationFailed": "Registration failed. Please try again.",
+  "@registrationFailed": {
+    "description": "Error message for registration failure"
+  },
+  "pleaseEnterValidEmailAddress": "Please enter a valid email address",
+  "@pleaseEnterValidEmailAddress": {
+    "description": "Email validation error for password reset"
+  },
+  "passwordResetEmailSent": "Password reset email sent! Please check your inbox.",
+  "@passwordResetEmailSent": {
+    "description": "Success message for password reset email"
+  },
+  "failedToSendPasswordResetEmail": "Failed to send password reset email. Please try again.",
+  "@failedToSendPasswordResetEmail": {
+    "description": "Error message for password reset email failure"
+  },
+  "getStarted": "Get Started",
+  "@getStarted": {
+    "description": "Get started button text"
+  },
+  "byContinuingYouAcceptOur": "By continuing, you accept our ",
+  "@byContinuingYouAcceptOur": {
+    "description": "Terms acceptance text prefix"
+  },
+  "termsOfService": "Terms of Service",
+  "@termsOfService": {
+    "description": "Terms of service link text"
+  },
+  "andAcknowledgeReceiptOfOur": " and acknowledge\nreceipt of our ",
+  "@andAcknowledgeReceiptOfOur": {
+    "description": "Terms acceptance text middle"
+  },
+  "customizeYourExperience": "Customize your experience",
+  "@customizeYourExperience": {
+    "description": "Privacy consent screen title"
+  },
+  "privacyConsentDescription": "We use tracking technologies that either are essential for the app to function correctly or are used to produce aggregated statistics. With your consent, we and our third-party partners will also use tracking technologies to improve the in-app experience, and to provide you with personalized services and targeted advertising. To give your consent, tap Accept All and Continue.",
+  "@privacyConsentDescription": {
+    "description": "Privacy consent screen main description"
+  },
+  "privacyConsentAlternative": "Alternatively, you can customize your privacy settings by tapping Customize Preferences, or by going to Privacy Settings at any time. If you don't want us to use non-technical tracking technologies, tap Refuse.",
+  "@privacyConsentAlternative": {
+    "description": "Privacy consent screen alternative description"
+  },
+  "forMoreInformationAboutHowWeProcess": "For more information about how we process your personal data through tracking technologies, take a look at our ",
+  "@forMoreInformationAboutHowWeProcess": {
+    "description": "Privacy policy link prefix"
+  },
+  "acceptAllAndContinue": "Accept All and Continue",
+  "@acceptAllAndContinue": {
+    "description": "Accept all button text"
+  },
+  "refuse": "Refuse",
+  "@refuse": {
+    "description": "Refuse button text"
+  },
+  "customizePreferences": "Customize Preferences",
+  "@customizePreferences": {
+    "description": "Customize preferences link text"
+  },
+  "userNotAuthenticated": "User not authenticated",
+  "@userNotAuthenticated": {
+    "description": "Error message when user is not authenticated"
+  },
+  "notSignedIn": "Not signed in",
+  "@notSignedIn": {
+    "description": "Text shown when user is not signed in"
+  },
+  "user": "User",
+  "@user": {
+    "description": "Default user display name"
+  },
+  "userId": "User ID",
+  "@userId": {
+    "description": "User ID label"
+  },
+  "signOut": "Sign Out",
+  "@signOut": {
+    "description": "Sign out button text"
+  },
+  "pressAgainToExit": "Press back again to exit",
+  "@pressAgainToExit": {
+    "description": "Android back hint on Create tab before closing the app"
+  },
+  "newReleases": "New Episodes",
+  "@newReleases": {
+    "description": "Section title for newest public dramas on Explore"
+  },
+  "paywallHeadline": "Watch without limits with {appName}",
+  "@paywallHeadline": {
+    "description": "Paywall main headline with app name",
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallSocialProof": "Over 80% of viewers choose this plan",
+  "@paywallSocialProof": {
+    "description": "Social proof pill above annual plan on paywall"
+  },
+  "paywallContinue": "Continue",
+  "@paywallContinue": {
+    "description": "Primary paywall CTA button label"
+  },
+  "paywallPerWeekLabel": "per week",
+  "@paywallPerWeekLabel": {
+    "description": "Second line under weekly price on plan cards"
+  },
+  "paywallWhatAreSongs": "Help?",
+  "@paywallWhatAreSongs": {
+    "description": "Chip that opens Pro help dialog on paywall"
+  },
+  "paywallHelpTitle": "What's in VIP",
+  "@paywallHelpTitle": {
+    "description": "Title for Pro help dialog on paywall"
+  },
+  "paywallHelpGotIt": "Got it",
+  "@paywallHelpGotIt": {
+    "description": "Dismiss button for Pro help dialog"
+  },
+  "paywallPlanYearly": "Yearly",
+  "paywallPlanMonthly": "Monthly",
+  "paywallPlanWeekly": "Weekly",
+  "paywallBillingJustYear": "just {price}/year",
+  "@paywallBillingJustYear": {
+    "description": "Annual plan subtitle on left side of plan card",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallBillingJustMonth": "just {price}/month",
+  "@paywallBillingJustMonth": {
+    "description": "Monthly plan subtitle on left side of plan card",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallSavePercent": "Save {percent}%",
+  "@paywallSavePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "paywallCancelAnytime": "Cancel Anytime, Auto Renewable",
+  "paywallTerms": "Terms of Use",
+  "paywallPrivacy": "Privacy Policy",
+  "paywallRestore": "Restore Purchase",
+  "paywallGotIt": "OK",
+  "paywallNoPackages": "No subscription packages available.",
+  "paywallPurchaseFailed": "Purchase failed",
+  "paywallRestoreSuccess": "Purchases restored. VIP is active.",
+  "paywallRestoreNone": "No active subscription found to restore.",
+  "paywallRestoreFailed": "Restore failed",
+  "paywallClose": "Close",
+  "paywallRetry": "Retry",
+  "cancel": "Cancel",
+  "settingsFaqDialogTitle": "Frequently asked questions",
+  "playerTutorialRow": "Player tutorial",
+  "@playerTutorialRow": {
+    "description": "Settings row that replays the one-time player gesture tutorial"
+  },
+  "playerTutorialReplayHint": "The gesture tutorial will play next time you open the player.",
+  "@playerTutorialReplayHint": {
+    "description": "Toast after tapping the Player tutorial settings row"
+  },
+  "settingsFaqQ1": "What's included in the Free plan?",
+  "settingsFaqA1": "The Free plan lets you browse short dramas, save favorites, and unlock episodes with coins. Upgrade to VIP for unlimited episodes and ad-free watching.",
+  "settingsFaqQ2": "What does VIP include?",
+  "settingsFaqA2": "VIP unlocks unlimited episodes and removes ads from playback.",
+  "settingsFaqQ3": "Can I download episodes to watch offline?",
+  "settingsFaqA3": "No. Episodes are streamed and cannot be downloaded.",
+  "settingsFaqQ4": "Can I watch dramas from anywhere?",
+  "settingsFaqA4": "Yes. Browse short dramas by genre and language, save your favorites, and jump back in anytime.",
+  "settingsFaqQ6": "Can I cancel anytime?",
+  "settingsFaqA6": "Yes. You can cancel your subscription whenever you want. You'll keep VIP access until the end of your current billing period.",
+  "settingsFaqQ7": "Do you offer refunds?",
+  "settingsFaqA7": "If you run into an issue, contact us and we'll help. Refund eligibility can vary depending on usage and billing; we'll review requests case-by-case.",
+  "settingsFaqQ8": "Can I switch plans later?",
+  "settingsFaqA8": "Yes. You can upgrade or downgrade at any time. Changes take effect immediately or at the next billing cycle depending on the plan change.",
+  "settingsFaqQ9": "How does VIP work?",
+  "settingsFaqA9": "VIP unlocks every episode and removes ads while your subscription is active. New episodes appear in your library, and you can resume exactly where you left off.",
+  "settingsFaqQ10": "How do My List and watch history work?",
+  "settingsFaqA10": "Save series to your list, keep your favorites close, and keep your viewing history synced across sessions so you can continue where you stopped.",
+  "settingsFaqQ11": "Do I need VIP to watch?",
+  "settingsFaqA11": "No. You can unlock single episodes with coins, or get VIP for unlimited episodes and ad-free watching.",
+  "splashTagline": "Microdrama",
+  "@splashTagline": {
+    "description": "Splash screen tagline under app name"
+  },
+  "splashInitErrorTitle": "The app didn't start",
+  "splashInitErrorMessage": "Something went wrong while starting HERO DRAMA. Try again. If it keeps happening, email {support} and we will help you.",
+  "@splashInitErrorMessage": {
+    "description": "Startup failure dialog body. {support} is the one support address from LegalConfig.",
+    "placeholders": {
+      "support": {
+        "type": "String"
+      }
+    }
+  },
+  "splashInitErrorRetry": "Try again",
+  "splashInitErrorEmailUs": "Email us",
+  "manageSubscriptions": "Manage Subscriptions",
+  "@manageSubscriptions": {
+    "description": "Settings row to open App Store / Play subscription management"
+  },
+  "settingsPurchasesRestoredSuccess": "Purchases restored successfully",
+  "@settingsPurchasesRestoredSuccess": {
+    "description": "Toast after successful restore from settings"
+  },
+  "settingsRestorePurchasesError": "Error restoring purchases: {error}",
+  "@settingsRestorePurchasesError": {
+    "description": "Toast when restore purchases fails from settings",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotOpenSubscriptionPage": "Could not open subscription page. Please visit your device's app store settings.",
+  "@couldNotOpenSubscriptionPage": {
+    "description": "Error when subscription management URL fails to open"
+  },
+  "couldNotOpenLink": "Could not open link",
+  "@couldNotOpenLink": {
+    "description": "Generic error when a settings URL fails to open"
+  },
+  "topUpTierSmall": "Small",
+  "topUpTierMedium": "Medium",
+  "topUpTierLarge": "Large",
+  "topUpPurchaseSetupFailed": "Purchase setup failed. Please try again.",
+  "forceUpdateTitle": "Update Required",
+  "@forceUpdateTitle": {
+    "description": "Title for mandatory app update dialog"
+  },
+  "forceUpdateMessage": "A new version of the app is available. Please update to continue using the app.",
+  "@forceUpdateMessage": {
+    "description": "Message for mandatory app update dialog"
+  },
+  "optionalUpdateTitle": "Update Available",
+  "@optionalUpdateTitle": {
+    "description": "Title for optional app update dialog"
+  },
+  "optionalUpdateMessage": "A new version is available with improvements and bug fixes. Would you like to update?",
+  "@optionalUpdateMessage": {
+    "description": "Message for optional app update dialog"
+  },
+  "updateNow": "Update Now",
+  "@updateNow": {
+    "description": "Button to open the app store for an update"
+  },
+  "maybeLater": "Maybe Later",
+  "@maybeLater": {
+    "description": "Dismiss optional update dialog"
+  },
+  "subtitleOnlySaved": "{languageName} saved for subtitles and dubbing. The app text stays unchanged.",
+  "@subtitleOnlySaved": {
+    "description": "Shown when the picked language is not an interface language",
+    "placeholders": {
+      "languageName": {
+        "type": "String"
+      }
+    }
+  },
+  "languageSheetHint": "The app text is in {languages}. Other languages are saved for subtitles and dubbing.",
+  "@languageSheetHint": {
+    "description": "Hint under the language picker title. {languages} is filled from LanguageService.interfaceLanguages, so the sentence cannot name a language the picker does not offer.",
+    "placeholders": {
+      "languages": {
+        "type": "String"
+      }
+    }
+  },
+  "gettingStartedHeadline": "Short dramas,\nwatched your way",
+  "@gettingStartedHeadline": {
+    "description": "Headline on the Getting Started (first onboarding) screen"
+  },
+  "loginWelcomeBack": "Welcome back",
+  "@loginWelcomeBack": {
+    "description": "Login screen heading in sign-in mode"
+  },
+  "loginCreateAccount": "Create your account",
+  "@loginCreateAccount": {
+    "description": "Login screen heading in register mode"
+  },
+  "loginNameLabel": "Name",
+  "@loginNameLabel": {
+    "description": "Login register form name field label"
+  },
+  "loginNameHint": "Your name",
+  "@loginNameHint": {
+    "description": "Login register form name field hint"
+  },
+  "loginEnterEmailPassword": "Enter your email and password.",
+  "@loginEnterEmailPassword": {
+    "description": "Login error when email or password is empty"
+  },
+  "loginForgotEmailFirst": "Enter your email first, then tap Forgot password.",
+  "@loginForgotEmailFirst": {
+    "description": "Login snackbar when Forgot password is tapped with an empty email field"
+  },
+  "loginHaveAccount": "Already have an account? Sign in",
+  "@loginHaveAccount": {
+    "description": "Login mode switch link from register to sign-in"
+  },
+  "loginNoAccount": "Don't have an account? Create one",
+  "@loginNoAccount": {
+    "description": "Login mode switch link from sign-in to register"
+  },
+  "loginOrDivider": "or",
+  "@loginOrDivider": {
+    "description": "Divider label between email form and social sign-in options"
+  },
+  "loginContinueAsGuest": "Continue as Guest",
+  "@loginContinueAsGuest": {
+    "description": "Guest sign-in button on the login screen"
+  },
+  "loginGuestNote": "Guest progress is saved on this device — link an account later to keep it.",
+  "@loginGuestNote": {
+    "description": "Note under the guest sign-in button"
+  },
+  "loginAgreePrefix": "I agree to the ",
+  "@loginAgreePrefix": {
+    "description": "Register terms agreement sentence, part before Terms of Service link"
+  },
+  "loginAgreeMiddle": " and ",
+  "@loginAgreeMiddle": {
+    "description": "Register terms agreement sentence, between the two legal links"
+  },
+  "loginAgreeSuffix": " and confirm I am 13 or older.",
+  "@loginAgreeSuffix": {
+    "description": "Register terms agreement sentence, closing part"
+  },
+  "loginSignInFailedGeneric": "Sign-in failed. Please try again.",
+  "@loginSignInFailedGeneric": {
+    "description": "Generic email sign-in failure shown on the login screen"
+  },
+  "loginCreateAccountFailed": "Could not create your account. Please try again.",
+  "@loginCreateAccountFailed": {
+    "description": "Generic registration failure shown on the login screen"
+  },
+  "splashOnboardingResetToast": "Onboarding reset! Restart the app to see onboarding.",
+  "@splashOnboardingResetToast": {
+    "description": "Toast shown after the hidden logo-tap onboarding reset on the splash screen"
+  },
+  "offLabel": "Off",
+  "@offLabel": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "onLabel": "On",
+  "@onLabel": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsAbout": "About",
+  "@settingsAbout": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsAboutVersion": "Version {version} (build {build})\n\nShort dramas, anytime.",
+  "@settingsAboutVersion": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAppLock": "App lock",
+  "@settingsAppLock": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsAppLockOn": "App lock is on",
+  "@settingsAppLockOn": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsAppLockSetup": "Set up app lock",
+  "@settingsAppLockSetup": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsAppLockSetupSubtitle": "Create a PIN to lock the app",
+  "@settingsAppLockSetupSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsAppLockTurnOff": "Turn off app lock",
+  "@settingsAppLockTurnOff": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsAppLockTurnOn": "Turn on app lock",
+  "@settingsAppLockTurnOn": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsAutoplayNextEpisode": "Autoplay next episode",
+  "@settingsAutoplayNextEpisode": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsAutoplaySaveFailed": "Could not save the autoplay setting. Check your connection and try again.",
+  "@settingsAutoplaySaveFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsRateOpenFailed": "Could not open the store. Check your connection and try again, or search for HERO DRAMA in your app store.",
+  "settingsCacheClearFailed": "Could not clear the cache. Close the app, open it again and try once more.",
+  "@settingsCacheClearFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsCacheCleared": "Cache cleared",
+  "@settingsCacheCleared": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsCacheClearedFiles": "Cache cleared ({count} files)",
+  "@settingsCacheClearedFiles": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsClearCache": "Clear cache",
+  "@settingsClearCache": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsContactSupportFailed": "Support email is not available yet. Please try again later.",
+  "@settingsContactSupportFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsContentProtection": "Content protection",
+  "@settingsContentProtection": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsHapticFeedback": "Haptic feedback",
+  "@settingsHapticFeedback": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsKeepScreenOn": "Keep screen on while watching",
+  "@settingsKeepScreenOn": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsPinChange": "Change PIN",
+  "@settingsPinChange": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsPinConfirmSubtitle": "Enter the same PIN again.",
+  "@settingsPinConfirmSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsPinConfirmTitle": "Confirm PIN",
+  "@settingsPinConfirmTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsPinCreateSubtitle": "Choose a 4–6 digit PIN. Biometrics can also unlock when your device offers them.",
+  "@settingsPinCreateSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsPinCreateTitle": "Create app-lock PIN",
+  "@settingsPinCreateTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsPinEnterCurrent": "Enter current PIN",
+  "@settingsPinEnterCurrent": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsPinEnterError": "Enter 4–6 digits",
+  "@settingsPinEnterError": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsPinEnterToRemove": "Enter PIN to remove it",
+  "@settingsPinEnterToRemove": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsPinEnterToTurnOff": "Enter PIN to turn off app lock",
+  "@settingsPinEnterToTurnOff": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsPinHint": "4–6 digits",
+  "@settingsPinHint": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsPinIncorrect": "Incorrect PIN",
+  "@settingsPinIncorrect": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsPinMismatch": "PINs did not match",
+  "@settingsPinMismatch": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsPinRemove": "Remove PIN",
+  "@settingsPinRemove": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsPinSaveFailed": "Could not save the PIN on this device",
+  "@settingsPinSaveFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsProtectionLockedNotice": "Screenshots and screen recording are blocked to protect the content.",
+  "@settingsProtectionLockedNotice": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsProtectionOffDesc": "Screenshots and recording are allowed",
+  "@settingsProtectionOffDesc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsProtectionPlayerOnly": "Player only",
+  "@settingsProtectionPlayerOnly": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsProtectionPlayerOnlyDesc": "Block screenshots/recording in the video player",
+  "@settingsProtectionPlayerOnlyDesc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsProtectionWholeApp": "Whole app",
+  "@settingsProtectionWholeApp": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "settingsProtectionWholeAppDesc": "Block screenshots/recording across the whole app",
+  "@settingsProtectionWholeAppDesc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "arenaNotOpenMessage": "The arena is not open right now.",
+  "@arenaNotOpenMessage": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "backLabel": "Back",
+  "@backLabel": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "a11yClose": "Close",
+  "@a11yClose": {
+    "description": "Screen-reader label for an icon button that closes the screen or sheet"
+  },
+  "a11yIconButton": "Button",
+  "@a11yIconButton": {
+    "description": "Last-resort screen-reader label for an icon-only header button whose icon has no single obvious meaning; call sites pass their own"
+  },
+  "arenaTitle": "Arena",
+  "@arenaTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "arenaTabOverall": "Overall",
+  "@arenaTabOverall": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "arenaTabWeekly": "Weekly",
+  "@arenaTabWeekly": {
+    "description": "The arena ladder tab that ranks the current week."
+  },
+  "arenaTabByCharacter": "Character",
+  "@arenaTabByCharacter": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "arenaPointsValue": "{points} pts",
+  "@arenaPointsValue": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "arenaLevelValue": "Lv. {level}",
+  "@arenaLevelValue": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "arenaBondValue": "Bond {bond}",
+  "@arenaBondValue": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "bond": {
+        "type": "int"
+      }
+    }
+  },
+  "arenaRankedByPointsWeek": "Ranked by points earned this week",
+  "@arenaRankedByPointsWeek": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "arenaRankedByLevelBond": "Ranked by level, then bond",
+  "@arenaRankedByLevelBond": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "arenaViewer": "Viewer",
+  "@arenaViewer": {
+    "description": "Stand-in role for a leaderboard player who has no character"
+  },
+  "arenaYou": "You",
+  "@arenaYou": {
+    "description": "The leaderboard row for the viewer themselves"
+  },
+  "arenaMyRank": "My Rank",
+  "@arenaMyRank": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "arenaStatRank": "Rank",
+  "@arenaStatRank": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "arenaStatLevel": "Level",
+  "@arenaStatLevel": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "arenaStatBond": "Bond",
+  "@arenaStatBond": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "arenaWatchGainToast": "+{gain} power · {views} views this visit",
+  "@arenaWatchGainToast": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "gain": {
+        "type": "int"
+      },
+      "views": {
+        "type": "int"
+      }
+    }
+  },
+  "arenaLiveLabel": "LIVE",
+  "@arenaLiveLabel": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "gameCountingReward": "Counting your reward…",
+  "@gameCountingReward": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "gameRewardNotCredited": "{score} points ÷ {ppc} = {coins} coins (not credited)",
+  "@gameRewardNotCredited": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "ppc": {
+        "type": "int"
+      },
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "gameRewardCreditingUnavailable": "Crediting is unavailable right now. Your score is kept on this device.",
+  "@gameRewardCreditingUnavailable": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "gameRewardLimitUsedUp": "{score} points ÷ {ppc} = {coins} coins, but today's limit is used up ({earned}/{cap}).",
+  "@gameRewardLimitUsedUp": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "ppc": {
+        "type": "int"
+      },
+      "coins": {
+        "type": "int"
+      },
+      "earned": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "gameRewardKeepPlaying": "You can keep playing for fun. The limit resets tomorrow.",
+  "@gameRewardKeepPlaying": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "gameRewardMaths": "{score} points ÷ {ppc} = {raw} coins",
+  "@gameRewardMaths": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "ppc": {
+        "type": "int"
+      },
+      "raw": {
+        "type": "int"
+      }
+    }
+  },
+  "gameRewardMathsLimited": "{score} points ÷ {ppc} = {raw} coins (limit reached, {credited} credited)",
+  "@gameRewardMathsLimited": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "ppc": {
+        "type": "int"
+      },
+      "raw": {
+        "type": "int"
+      },
+      "credited": {
+        "type": "int"
+      }
+    }
+  },
+  "gameRewardEarned": "Earned: +{coins} coins. Left today: {remaining} of {cap}.",
+  "@gameRewardEarned": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      },
+      "remaining": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "snakeCoinRateLine": "1 coin per {points} points · daily limit {cap} coins",
+  "@snakeCoinRateLine": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "snakeScoreLine": "Score {score}",
+  "@snakeScoreLine": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "match3HowToPlay": "Tap two tiles to swap · 4 in a row = rocket · corner = bomb · 5 = firecracker · swap a special to fire it",
+  "@match3HowToPlay": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "thiefOneMin": "1 min",
+  "@thiefOneMin": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "thiefMinutes": "{count} min",
+  "@thiefMinutes": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "thiefComingTitle": "The Coin Thief is coming",
+  "@thiefComingTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "thiefArrivesIn": "He arrives in {mins}. Stay in the app.",
+  "@thiefArrivesIn": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "mins": {
+        "type": "String"
+      }
+    }
+  },
+  "thiefLearningVisitFree": "Learning visit: nothing is taken this time.",
+  "@thiefLearningVisitFree": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "thiefWatchEpisodesKeepCoins": "Watch {needed} episodes to keep your coins.",
+  "@thiefWatchEpisodesKeepCoins": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      }
+    }
+  },
+  "thiefHereTitle": "The Coin Thief is here",
+  "@thiefHereTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "thiefWatchOneProtect": "Watch 1 episode today to protect your coin box.",
+  "@thiefWatchOneProtect": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "thiefWatchManyProtect": "Watch {needed} episodes today to protect your coin box.",
+  "@thiefWatchManyProtect": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      }
+    }
+  },
+  "thiefProgressToday": "{progress} of {needed} today. {remaining} more to go.",
+  "@thiefProgressToday": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "progress": {
+        "type": "int"
+      },
+      "needed": {
+        "type": "int"
+      },
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "thiefStrikesAt": "He strikes at {time} ({left} left).",
+  "@thiefStrikesAt": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "thiefProtectedTitle": "Coin box protected",
+  "@thiefProtectedTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "thiefBeatThief": "You beat the thief: +{amount} coins.",
+  "@thiefBeatThief": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "thiefBackTomorrow": "He is back tomorrow evening.",
+  "@thiefBackTomorrow": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "thiefGotAwayTitle": "The thief got away",
+  "@thiefGotAwayTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "thiefTookCoins": "He took {amount} coins.",
+  "@thiefTookCoins": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "thiefWinTomorrowRefund": "Win tomorrow ({day}) and get {amount} back.",
+  "@thiefWinTomorrowRefund": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "thiefFoundNothingTitle": "The thief found nothing",
+  "@thiefFoundNothingTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "thiefLearningVisitFreePast": "Learning visit: nothing was taken.",
+  "@thiefLearningVisitFreePast": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "thiefNothingToTake": "Nothing to take today.",
+  "@thiefNothingToTake": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "thiefWinMiss": "Win: +{reward} coins. Miss: he takes {percent}%.",
+  "@thiefWinMiss": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "reward": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "thiefWinMissCapped": "Win: +{reward} coins. Miss: he takes {percent}% (max {cap}).",
+  "@thiefWinMissCapped": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "reward": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "thiefCoinLog": "Coin log",
+  "@thiefCoinLog": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "thiefLogTitle": "Coin Thief log",
+  "@thiefLogTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "thiefLogWon": "{coins} coins protected. Balance {balance}.",
+  "@thiefLogWon": {
+    "description": "Thief log line: the viewer defended the box",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      },
+      "balance": {
+        "type": "int"
+      }
+    }
+  },
+  "thiefLogWonRefund": "{coins} coins protected, {refund} won back. Balance {balance}.",
+  "@thiefLogWonRefund": {
+    "description": "Thief log line: defended the box and took back a previous loss",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      },
+      "refund": {
+        "type": "int"
+      },
+      "balance": {
+        "type": "int"
+      }
+    }
+  },
+  "thiefLogRobbed": "The thief took {coins} coins. Balance {balance}.",
+  "@thiefLogRobbed": {
+    "description": "Thief log line: the thief took coins",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      },
+      "balance": {
+        "type": "int"
+      }
+    }
+  },
+  "thiefLogSpared": "The thief found nothing to take. Balance {balance}.",
+  "@thiefLogSpared": {
+    "description": "Thief log line: the thief came and found nothing",
+    "placeholders": {
+      "balance": {
+        "type": "int"
+      }
+    }
+  },
+  "thiefLogEmpty": "No entries yet.",
+  "@thiefLogEmpty": {
+    "description": "Thief log empty state; the sheet shows thiefNothingYet today"
+  },
+  "thiefNothingYet": "Nothing yet.",
+  "@thiefNothingYet": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "thiefBannerLeadWarning": "Coin Thief arrives in",
+  "@thiefBannerLeadWarning": {
+    "description": "Lead phrase in the warning banner; the minutes are drawn in their own slot beside it"
+  },
+  "thiefBannerArrives": "The Coin Thief arrives in {mins}. Stay in the app.",
+  "@thiefBannerArrives": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "mins": {
+        "type": "String"
+      }
+    }
+  },
+  "thiefBannerActiveLead": "Coin Thief: {progress} of {needed} today.",
+  "@thiefBannerActiveLead": {
+    "description": "Banner sentence in the active phase; the strike time is drawn in its own pinned slot",
+    "placeholders": {
+      "progress": {
+        "type": "Object"
+      },
+      "needed": {
+        "type": "Object"
+      }
+    }
+  },
+  "thiefBannerActiveLine": "Coin Thief: {progress} of {needed} today. Strikes at {time}.",
+  "@thiefBannerActiveLine": {
+    "description": "Banner line while the thief is here. The countdown is drawn in its own slot beside this line, so it survives at 320.",
+    "placeholders": {
+      "progress": {
+        "type": "int"
+      },
+      "needed": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "thiefBannerActive": "Coin Thief: {progress} of {needed} today. Strikes at {time} ({left}).",
+  "@thiefBannerActive": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "progress": {
+        "type": "int"
+      },
+      "needed": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "watchpartyRoomCodeCopied": "Room code {code} copied",
+  "@watchpartyRoomCodeCopied": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "watchpartyInviteCompanion": "Invite a companion",
+  "@watchpartyInviteCompanion": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "watchpartyLobbyReady": "Lobby is ready on this device. Real-time sync needs the party server, so friends cannot join yet.",
+  "@watchpartyLobbyReady": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "watchpartyTitle": "Watch party",
+  "@watchpartyTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "watchpartyVideoPlaysHere": "Video plays here — nothing is drawn over it",
+  "@watchpartyVideoPlaysHere": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "watchpartyVideoArea": "Video area (open sky)",
+  "@watchpartyVideoArea": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "watchpartyYou": "You",
+  "@watchpartyYou": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "watchpartyEmptySeat": "Empty",
+  "@watchpartyEmptySeat": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "watchpartyPartyStarted": "Party started",
+  "@watchpartyPartyStarted": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "watchpartyStartTogether": "Start watching together",
+  "@watchpartyStartTogether": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "watchpartyLocalLobbyNote": "Local lobby: the room code and the seats are kept on this device. Real-time sync needs the party server, so friends cannot join from their phones yet. {taken} of 4 seats taken.",
+  "@watchpartyLocalLobbyNote": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      }
+    }
+  },
+  "tabDiscover": "Discover",
+  "@tabDiscover": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "tabShorts": "Shorts",
+  "@tabShorts": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "tabRewards": "Rewards",
+  "@tabRewards": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "tabMyList": "My List",
+  "@tabMyList": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "tabProfile": "Profile",
+  "@tabProfile": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "tabGames": "Games",
+  "@tabGames": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "discoverGenreAll": "All",
+  "@discoverGenreAll": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "discoverBecauseYouWatched": "Because you watched {title}",
+  "@discoverBecauseYouWatched": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "discoverArenaRank": "ARENA  ·  see your rank",
+  "@discoverArenaRank": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "discoverPlayNow": "Play now",
+  "@discoverPlayNow": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "discoverContinueLabel": "Continue: {title} · Ep {episode}",
+  "@discoverContinueLabel": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "episode": {
+        "type": "int"
+      }
+    }
+  },
+  "discoverNothingToPlay": "Nothing to play yet. Pick a drama from Discover.",
+  "@discoverNothingToPlay": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "discoverEpisodesLoadFailed": "Could not load episodes. Check your connection.",
+  "@discoverEpisodesLoadFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "discoverPickedForYou": "Picked for you",
+  "@discoverPickedForYou": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "discoverFilterPopular": "Popular",
+  "@discoverFilterPopular": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "discoverFilterNew": "New",
+  "@discoverFilterNew": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "discoverFilterRanking": "Ranking",
+  "@discoverFilterRanking": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "discoverFilterCategories": "Categories",
+  "@discoverFilterCategories": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailLoadFailed": "Could not load this series",
+  "@detailLoadFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailCompanionMessage": "Pick an episode below. I will watch with you.",
+  "@detailCompanionMessage": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailContinueEpisode": "Continue  ·  EP {episode}",
+  "@detailContinueEpisode": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "episode": {
+        "type": "int"
+      }
+    }
+  },
+  "detailPlayEpisodes": "Play  ·  {count} EP",
+  "@detailPlayEpisodes": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailMyListUpdateFailed": "Could not update My List",
+  "@detailMyListUpdateFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailAddedToMyList": "Added to My List",
+  "@detailAddedToMyList": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailRemovedFromMyList": "Removed from My List",
+  "@detailRemovedFromMyList": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailLike": "Like",
+  "@detailLike": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailFollow": "Follow",
+  "@detailFollow": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailFollowing": "Following",
+  "@detailFollowing": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailFollowUpdateFailed": "Could not update follow",
+  "@detailFollowUpdateFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailFollowingSeries": "Following this series",
+  "@detailFollowingSeries": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailUnfollowed": "Unfollowed",
+  "@detailUnfollowed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailLikeUpdateFailed": "Could not update like",
+  "@detailLikeUpdateFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailShareFailed": "Could not open share",
+  "@detailShareFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailShareText": "Watch \"{title}\" on HERO DRAMA",
+  "@detailShareText": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "detailShowLess": "Show less",
+  "@detailShowLess": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailShowMore": "Show more",
+  "@detailShowMore": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailEpisodes": "Episodes",
+  "@detailEpisodes": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailSeasonsEpisodes": "{seasons} seasons · {episodes} episodes",
+  "@detailSeasonsEpisodes": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "seasons": {
+        "type": "int"
+      },
+      "episodes": {
+        "type": "int"
+      }
+    }
+  },
+  "detailEpisodesCount": "{count} episodes",
+  "@detailEpisodesCount": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailMoreLikeThis": "More Like This",
+  "@detailMoreLikeThis": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "detailCast": "Cast",
+  "@detailCast": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "searchBrowseGenres": "Browse genres",
+  "@searchBrowseGenres": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "searchTryTitle": "Try a title",
+  "@searchTryTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "searchHint": "Search dramas…",
+  "@searchHint": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "searchSurpriseMe": "Surprise me",
+  "@searchSurpriseMe": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "searchRecent": "Recent searches",
+  "@searchRecent": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "searchClear": "Clear",
+  "@searchClear": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "searchFindNextBinge": "Find your next binge",
+  "@searchFindNextBinge": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "searchNoResults": "No results for \"{query}\"",
+  "@searchNoResults": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "shortsLoading": "Loading shorts…",
+  "@shortsLoading": {
+    "description": "Under the spinner while the shorts tab loads its first page"
+  },
+  "shortsUnavailable": "Shorts are unavailable right now",
+  "@shortsUnavailable": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "shortsTrialBody": "Trial mode: the short feed is not loaded. This build carries the trial set only - four series, ten local episodes.",
+  "@shortsTrialBody": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "shortsVipEpisode": "VIP episode",
+  "@shortsVipEpisode": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "shortsLockedEpisode": "Locked episode",
+  "@shortsLockedEpisode": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "shortsEpisodeSeries": "EP {episode} · {title}",
+  "@shortsEpisodeSeries": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "episode": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "shortsUnlockFor": "Unlock for {coins} coins",
+  "@shortsUnlockFor": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "shortsWatchFullEpisode": "Watch full episode",
+  "@shortsWatchFullEpisode": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "shortsEpisodeNumber": "Episode {episode}",
+  "@shortsEpisodeNumber": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "episode": {
+        "type": "int"
+      }
+    }
+  },
+  "shortsCaptionEpisode": "{caption} · Episode {episode}",
+  "@shortsCaptionEpisode": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "caption": {
+        "type": "String"
+      },
+      "episode": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyQuestFinish": "Finish 3 series in \"{genre}\" this week  ({progress}/3)",
+  "@dailyQuestFinish": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "genre": {
+        "type": "String"
+      },
+      "progress": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyQuestXpBonus": "  +60 XP",
+  "@dailyQuestXpBonus": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "dailyPeakHour": "Peak hour today: {start}:00 to {end}:00, watch points x2",
+  "@dailyPeakHour": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "myListRecentlyWatched": "Recently Watched",
+  "@myListRecentlyWatched": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "myListCollection": "My Collection",
+  "@myListCollection": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "myListNothingWatched": "Nothing watched yet",
+  "@myListNothingWatched": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "myListBrowseDramas": "Browse dramas",
+  "@myListBrowseDramas": {
+    "description": "Button under the My List empty states; opens the Discover tab (audit 19)"
+  },
+  "myListStartDramaHint": "Start a drama to see it here",
+  "@myListStartDramaHint": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "myListCollectionEmpty": "Your collection is empty",
+  "@myListCollectionEmpty": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "myListSaveHint": "Tap \"My List\" on any drama to save it",
+  "@myListSaveHint": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "categoryNoDramas": "No dramas here yet",
+  "@categoryNoDramas": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "chestCoins": "+{coins} coins",
+  "@chestCoins": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "chestWatchEpisodes": "Watch {count} episodes",
+  "@chestWatchEpisodes": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coinYourCoins": "Your coins",
+  "@levelNumber": {
+    "description": "A snake/match-3 level, the number as a placeholder so no string is built by concatenation.",
+    "placeholders": {"n": {"type": "int"}}
+  },
+  "levelNumber": "Level {n}",
+  "snakeFestiveLevel": "FESTIVE · Lv {level}",
+  "@snakeFestiveLevel": {
+    "description": "Snake header subtitle: the festive tag and the player level",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "@coinYourCoins": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "checkinTitle": "Daily check-in",
+  "@checkinTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "checkinBonusCoins": "+{coins} Bonus Coins",
+  "@checkinBonusCoins": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "checkinDay": "Day {day}",
+  "@checkinDay": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "episodeCoinsToUnlock": "{duration} · {coins} coins to unlock",
+  "@episodeCoinsToUnlock": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      },
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "featuredWatchNow": "Watch Now",
+  "@featuredWatchNow": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "seriesViewsCount": "{label} views",
+  "@seriesViewsCount": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "posterEpisodeCount": "{count} EP",
+  "@posterEpisodeCount": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "promoAdLabel": "Ad",
+  "@promoAdLabel": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardTaskDone": "Done",
+  "@rewardTaskDone": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "premiumMember": "Premium Member",
+  "@premiumMember": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "premiumUnlockFull": "Unlock the full drama experience",
+  "@premiumUnlockFull": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "premiumPerYear": "{price}/year",
+  "@premiumPerYear": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackRatingSaveFailed": "Could not save your rating. Please sign in and try again.",
+  "@feedbackRatingSaveFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "feedbackRateThisSeries": "Rate this series",
+  "@feedbackRateThisSeries": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "feedbackRatingSummary": "Rating {rating} ({count})",
+  "@feedbackRatingSummary": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "feedbackComments": "Comments",
+  "@feedbackComments": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "feedbackCommentsLoadFailed": "Could not load comments",
+  "@feedbackCommentsLoadFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "feedbackCommentPostFailed": "Could not post your comment. Please sign in and try again.",
+  "@feedbackCommentPostFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "feedbackNoComments": "No comments yet. Be the first.",
+  "@feedbackNoComments": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "feedbackViewer": "Viewer",
+  "@feedbackViewer": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "feedbackWriteComment": "Write a comment",
+  "@feedbackWriteComment": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "sponsorSponsoredBy": "Sponsored by",
+  "@sponsorSponsoredBy": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "streakDay": "day",
+  "@streakDay": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "streakDays": "days",
+  "@streakDays": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "streakLevel": "LEVEL",
+  "@streakLevel": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "streakXpProgress": "{xp} / {next} XP",
+  "@streakXpProgress": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      },
+      "next": {
+        "type": "int"
+      }
+    }
+  },
+  "streakXpToLevel": "{remaining} XP to level {level}",
+  "@streakXpToLevel": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "streakLevelUpReady": "Level up ready!",
+  "@streakLevelUpReady": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "badgesLevel": "Level {level}",
+  "@badgesLevel": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "badgesStats": "{episodes} episodes · {series} series · {minutes} min",
+  "@badgesStats": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "episodes": {
+        "type": "int"
+      },
+      "series": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "badgesMoreToLevel": "{count} more episodes to reach level {level}",
+  "@badgesMoreToLevel": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "badgesLocked": "{title} · Locked",
+  "@badgesLocked": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "badgeFirstEpisode": "First episode",
+  "@badgeFirstEpisode": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "badgeBingeWatcher": "Binge watcher (10 eps)",
+  "@badgeBingeWatcher": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "badgeMarathoner": "Marathoner (50 eps)",
+  "@badgeMarathoner": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "badgeCollector": "Collector (5 in My List)",
+  "@badgeCollector": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "badgeExplorer": "Explorer (5 series)",
+  "@badgeExplorer": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "achievementWarmUp": "Warm-up: 10 min watched",
+  "@achievementWarmUp": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "achievementHooked": "Hooked: 1 hour watched",
+  "@achievementHooked": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "achievementNightOwl": "Night owl: 5 hours watched",
+  "@achievementNightOwl": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "achievementDramaKing": "Drama king: 24 hours watched",
+  "@achievementDramaKing": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "wheelNoSpins": "No spins available right now",
+  "@wheelNoSpins": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "wheelSpinning": "Spinning…",
+  "@wheelSpinning": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "wheelSpinFree": "Spin ({count} free)",
+  "@wheelSpinFree": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wheelSpinCoins": "Spin ({cost} coins)",
+  "wheelShortCoins": "You need {count} more coins for an extra spin",
+  "@wheelShortCoins": {
+    "description": "Shown under a disabled paid-spin button when the balance is short.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@wheelSpinCoins": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "wheelFreeSpinsDaily": "{count} free spins every day",
+  "@wheelFreeSpinsDaily": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bubbleSemanticsLabel": "Bubble {title}",
+  "@bubbleSemanticsLabel": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "bubbleWatchTitle": "Watch {title} ›",
+  "@bubbleWatchTitle": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "coinBubbleFinishToCollect": "Finish the episode to collect {coins} coins",
+  "@coinBubbleFinishToCollect": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "coinBubblePill": "{coins} coins · finish the episode",
+  "@coinBubblePill": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "coinBubbleSemantics": "{coins} coin bubble, collect by finishing this episode",
+  "@coinBubbleSemantics": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "coinBubbleUnavailable": "Episode unavailable right now, try again",
+  "@coinBubbleUnavailable": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "danmakuYouPrefix": "You  ",
+  "@danmakuYouPrefix": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "goVip": "Go VIP",
+  "@goVip": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "imageAdLearnMore": "Learn more",
+  "@imageAdLearnMore": {
+    "description": "Default label on an image ad's button when the creative supplies no CTA of its own"
+  },
+  "imageAdSkipIn": "Skip in {seconds} s",
+  "@imageAdSkipIn": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "musicOff": "Music off",
+  "@musicOff": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "musicOn": "Music on",
+  "@musicOn": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "optionsDescribeSubtitle": "Describe what you want to do",
+  "@optionsDescribeSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "optionsDescriptionHint": "Enter your description...",
+  "@optionsDescriptionHint": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "optionsEnterDescription": "Please enter a description",
+  "@optionsEnterDescription": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "optionsSelectSubtitle": "Select the options you want to apply",
+  "@optionsSelectSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerActivate": "Activate",
+  "@playerActivate": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerActivateVipBanner": "Activate VIP to unlock all episodes",
+  "@playerActivateVipBanner": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerAudioDubbing": "Audio & Dubbing",
+  "@playerAudioDubbing": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerBackgroundAudio": "Background audio",
+  "@playerBackgroundAudio": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerBackgroundAudioSubtitle": "Keep playing when the app is in background",
+  "@playerBackgroundAudioSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerBingeMode": "Binge mode",
+  "@playerBingeMode": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerBingeModeSubtitle": "Play the next episode immediately",
+  "@playerBingeModeSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerCaptionSize": "Caption size",
+  "@playerCaptionSize": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerCaptions": "Captions",
+  "@playerCaptions": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerConnectionBody": "Check your connection and try again.",
+  "@playerConnectionBody": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerContentHiddenRecording": "Content hidden while screen is being recorded",
+  "@playerContentHiddenRecording": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerCouldNotUnlock": "Could not unlock episode",
+  "@playerCouldNotUnlock": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerDub": "Dub",
+  "@playerDub": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerEarnCoins": "Earn coins",
+  "@playerEarnCoins": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerEarnMoreCoinsBody": "Earn more coins with daily check-ins, missions and the lucky wheel, then try again.",
+  "@playerEarnMoreCoinsBody": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerEndOfEpisode": "End of episode",
+  "@playerEndOfEpisode": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerEpisodeNumber": "Episode {number}",
+  "@playerEpisodeNumber": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "playerEpisodeTitleLabel": "EP {number} · {title}",
+  "@playerEpisodeTitleLabel": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "playerEpisodeUnlocked": "Episode unlocked",
+  "@playerEpisodeUnlocked": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerFreeCoinsAds": "Free: coins + ads",
+  "@playerFreeCoinsAds": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerGoToEpisode": "Go to episode {episode}",
+  "@playerGoToEpisode": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "episode": {
+        "type": "int"
+      }
+    }
+  },
+  "playerInsufficientCoinsBody": "You need {shortfall} more coins to unlock this episode (cost: {cost} · your balance: {balance}). Daily check-ins, missions and the lucky wheel all pay out coins.",
+  "@playerInsufficientCoinsBody": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "shortfall": {
+        "type": "Object"
+      },
+      "cost": {
+        "type": "Object"
+      },
+      "balance": {
+        "type": "Object"
+      }
+    }
+  },
+  "rewardsEarnCoinsLine": "Daily check-ins, missions and the lucky wheel all pay out coins.",
+  "@rewardsEarnCoinsLine": {
+    "description": "Rewards screen: where coins come from, under the balance."
+  },
+  "playerLater": "Later",
+  "@playerLater": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerLeaveAnyway": "Leave anyway",
+  "@playerLeaveAnyway": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerLoadFailed": "Couldn't load this episode",
+  "@playerLoadFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerMinutes": "{minutes} min",
+  "@playerMinutes": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "playerNext": "Next",
+  "@playerNext": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerNoEpisodes": "No episodes available",
+  "@playerNoEpisodes": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerNoSubtitles": "No subtitles uploaded for this episode yet.",
+  "@playerNoSubtitles": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerNotEnoughCoinsTitle": "Not enough coins",
+  "@playerNotEnoughCoinsTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerNotNow": "Not now",
+  "@playerNotNow": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerOriginalQuality": "Original quality",
+  "@playerOriginalQuality": {
+    "description": "The top video tier in the quality sheet and the top-bar quality chip. Not the audio word - playerOriginal stays with the dub sheet."
+  },
+  "playerOriginal": "Original",
+  "@playerOriginal": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerPerkBonusCoins": "Bonus coins",
+  "@playerPerkBonusCoins": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerPerkNoAds": "No ads",
+  "@playerPerkNoAds": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerPerkUnlockAll": "Every episode unlocked",
+  "@playerPerkUnlockAll": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerPipNotSupported": "PiP not supported here",
+  "@playerPipNotSupported": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerPlayNext": "Play next",
+  "@playerPlayNext": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerPlaybackSettings": "Playback settings",
+  "@playerPlaybackSettings": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerPurchaseInProgressBody": "An unlock is still being processed. Leaving now may lose its result — wait a moment, or leave anyway.",
+  "@playerPurchaseInProgressBody": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerPurchaseInProgressTitle": "Purchase in progress",
+  "@playerPurchaseInProgressTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerQuality": "Quality",
+  "@playerQuality": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerReplay": "Replay",
+  "@playerReplay": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerRestart": "Restart",
+  "@playerRestart": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerResumeFrom": "Resume from {time}",
+  "@playerResumeFrom": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerScreenLockedHint": "Screen is locked — long-press the lock icon to unlock",
+  "@playerScreenLockedHint": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerScreenshotsDisabled": "Screenshots are disabled for protected content",
+  "@playerScreenshotsDisabled": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerSeeVip": "See VIP",
+  "@playerSeeVip": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerSeriesFinished": "Series finished",
+  "@playerSeriesFinished": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerSignInBody": "You need to sign in before this episode can play.",
+  "@playerSignInBody": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerSignInToWatch": "Sign in to watch",
+  "@playerSignInToWatch": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerSkipIntro": "Skip Intro",
+  "@playerSkipIntro": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerSleepEndLabel": "Sleep: end of episode",
+  "@playerSleepEndLabel": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerSleepRemaining": "Sleep: {time}",
+  "@playerSleepRemaining": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSleepTimer": "Sleep timer",
+  "@playerSleepTimer": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerSleepTimerEndToast": "Sleep timer: end of episode",
+  "@playerSleepTimerEndToast": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerSleepTimerPaused": "Sleep timer: playback paused",
+  "@playerSleepTimerPaused": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerSpeed": "Speed",
+  "@playerSpeed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerSpendCoinsBody": "Spend {coins} coins to unlock this episode, or go VIP for unlimited access.",
+  "@playerSpendCoinsBody": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "playerStay": "Stay",
+  "@playerStay": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerSubtitlesRail": "Subtitles",
+  "@playerSubtitlesRail": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerTotalEpisodes": "Total {total} Episodes",
+  "@playerTotalEpisodes": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "playerUnlockForCoins": "Unlock for {coins}",
+  "@playerUnlockForCoins": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "playerUnlockInOrderBody": "Episode {current} opens after episode {previous}. Unlock episode {previousAgain} first ({coins} coins). VIP unlocks everything at once.",
+  "@playerUnlockInOrderBody": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "current": {
+        "type": "Object"
+      },
+      "previous": {
+        "type": "Object"
+      },
+      "previousAgain": {
+        "type": "Object"
+      },
+      "coins": {
+        "type": "Object"
+      }
+    }
+  },
+  "playerUnlockInOrderTitle": "Unlock in order",
+  "@playerUnlockInOrderTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerUnlockThisEpisode": "Unlock this episode",
+  "@playerUnlockThisEpisode": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerUpNext": "Up next",
+  "@playerUpNext": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerVipSubscribeBody": "Subscribe to VIP to watch this and every episode.",
+  "@playerVipSubscribeBody": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "playerWatch": "Watch",
+  "@playerWatch": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileAccountLinked": "Account linked",
+  "@profileAccountLinked": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileAccountPrivacy": "Account & privacy",
+  "@profileAccountPrivacy": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileAppleLinkFailed": "Apple sign-in cancelled or failed",
+  "@profileAppleLinkFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileAppleOnlyIos": "Apple sign-in is only available on iOS",
+  "@profileAppleOnlyIos": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileArenaCardOff": "Arena card on Home: off",
+  "@profileArenaCardOff": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileArenaCardOn": "Arena card on Home: on",
+  "@profileArenaCardOn": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileChangeWorld": "Change world",
+  "@profileChangeWorld": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileCoins": "Coins",
+  "@profileCoins": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileCollection": "Collection",
+  "@profileCollection": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileCompanionBannerOff": "Companion banner: off",
+  "@profileCompanionBannerOff": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileCompanionBannerOn": "Companion banner: on",
+  "@profileCompanionBannerOn": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileCompanionName": "Companion: {name}",
+  "@profileCompanionName": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "profileEditProfile": "Edit profile",
+  "@profileEditProfile": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileExitWorldClassic": "Exit world (Classic)",
+  "@profileExitWorldClassic": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileFreeMember": "Free member",
+  "@profileFreeMember": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileFreeTrial": "Free trial",
+  "@profileFreeTrial": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileGoogleLinkFailed": "Google sign-in cancelled or failed",
+  "@profileGoogleLinkFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileGuest": "Guest",
+  "@profileGuest": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileGuestAccount": "Guest account",
+  "@profileGuestAccount": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileLegal": "Legal",
+  "@profileLegal": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileLevelProgress": "Level & progress",
+  "@profileLevelProgress": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileLinkAccount": "Link account",
+  "@profileLinkAccount": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileLogout": "Log out",
+  "@profileLogout": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileLogoutBody": "You will need to sign in again to continue.",
+  "@profileLogoutBody": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileLogoutTitle": "Log out?",
+  "@profileLogoutTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileMember": "Member",
+  "@profileMember": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileMyCoins": "My coins ({coins})",
+  "@profileMyCoins": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "profilePurchaseHistory": "Purchase history",
+  "@profilePurchaseHistory": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileRewardsCoins": "Rewards & coins",
+  "@profileRewardsCoins": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileScrapbook": "Scrapbook",
+  "@profileScrapbook": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileSound": "Sound",
+  "@profileSound": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileSubscription": "Subscription",
+  "@profileSubscription": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileSubscriptionsManaged": "Subscriptions are managed in the App Store / Google Play",
+  "@profileSubscriptionsManaged": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileUpgradeSubtitle": "Unlimited episodes, ad-free",
+  "@profileUpgradeSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileVipMember": "VIP MEMBER",
+  "@profileVipMember": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "profileVipUntil": "VIP until {date}",
+  "@profileVipUntil": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardsAdUnavailable": "Ad not available, try again later",
+  "@rewardsAdUnavailable": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsAdCreditFailed": "The coins did not arrive. Try again.",
+  "@rewardsAdCreditFailed": {
+    "description": "Rewarded ad: the viewer watched to the end but the credit call failed"
+  },
+  "rewardsAdFinishToEarn": "Watch the ad to the end to get the coins",
+  "@rewardsAdFinishToEarn": {
+    "description": "Rewarded ad: the user closed the ad before the reward was earned"
+  },
+  "rewardsAlreadyClaimed": "Already claimed",
+  "@rewardsAlreadyClaimed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsAlreadyCompleted": "Already completed",
+  "@rewardsAlreadyCompleted": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsApply": "Apply",
+  "@rewardsApply": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsBonusCoins": "+{coins} bonus coins!",
+  "@rewardsBonusCoins": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsChestNotReady": "Chest not ready yet",
+  "@rewardsChestNotReady": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsClaimCoins": "Claim {coins} coins",
+  "@rewardsClaimCoins": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsCoinsEarned": "+{coins} coins!",
+  "@rewardsCoinsEarned": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsDailyBonusLimit": "Daily bonus limit reached",
+  "@rewardsDailyBonusLimit": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsEnterCode": "Enter code",
+  "@rewardsEnterCode": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsEventBanner": "{name} — rewards ×{multiplier}!",
+  "@rewardsEventBanner": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "multiplier": {
+        "type": "Object"
+      }
+    }
+  },
+  "rewardsHaveFriendCode": "Have a friend's code?",
+  "@rewardsHaveFriendCode": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsInvalidReferral": "Invalid referral code",
+  "@rewardsInvalidReferral": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsInviteFriends": "Invite Friends",
+  "@rewardsInviteFriends": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsInviteFriendsSubtitle": "Share your code, both of you earn coins",
+  "@rewardsInviteFriendsSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsLuckyWheel": "Lucky Wheel",
+  "@rewardsLuckyWheel": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsLuckyWheelSubtitle": "Spin daily for bonus coins",
+  "@rewardsLuckyWheelSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsMinWatchedToday": "{minutes} min watched today",
+  "@rewardsMinWatchedToday": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsNoCoinsToClaim": "No coins to claim yet",
+  "@rewardsNoCoinsToClaim": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsNothingToClaim": "Nothing to claim yet",
+  "@rewardsNothingToClaim": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsReferralBonus": "+{coins} referral bonus coins!",
+  "@rewardsReferralBonus": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsReferralAlreadyApplied": "A referral code is already applied to this account.",
+  "@rewardsReferralAlreadyApplied": {
+    "description": "Shown on the referral card once the account has used a code"
+  },
+  "rewardsReferralCopied": "Referral code copied",
+  "@rewardsReferralCopied": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsReferralWindowClosed": "The 24-hour window to apply a code has closed.",
+  "@rewardsReferralWindowClosed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsReferralWindowOpen": "Codes can be applied within 24 hours of sign-up — until {deadline}.",
+  "@rewardsReferralWindowOpen": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "deadline": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardsSeriesRewards": "Series Rewards",
+  "@rewardsSeriesRewards": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsSeriesRewardsSubtitle": "Keep watching to earn more coins",
+  "@rewardsSeriesRewardsSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsStarterTasks": "Starter tasks",
+  "@rewardsStarterTasks": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsStarterTasksSubtitle": "Complete once for bonus coins",
+  "@rewardsStarterTasksSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsStreakChestMessage": "Keep your streak going to open the chest.",
+  "@rewardsStreakChestMessage": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsStreakRisk": "Your streak ends today — check in below to keep it alive!",
+  "@rewardsStreakRisk": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsTodayProgress": "{claimed}/{cap} today",
+  "@rewardsTodayProgress": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "claimed": {
+        "type": "Object"
+      },
+      "cap": {
+        "type": "Object"
+      }
+    }
+  },
+  "rewardsTreasureChests": "Treasure Chests",
+  "@rewardsTreasureChests": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsTreasureChestsSubtitle": "Watch episodes to unlock chests",
+  "@rewardsTreasureChestsSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsWatchProgress": "{into}/{block} min toward the next +{coins} coins",
+  "@rewardsWatchProgress": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "into": {
+        "type": "Object"
+      },
+      "block": {
+        "type": "Object"
+      },
+      "coins": {
+        "type": "Object"
+      }
+    }
+  },
+  "rewardsWatchTime": "Watch Time Rewards",
+  "@rewardsWatchTime": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsWatchTimeSubtitle": "Earn coins just for watching",
+  "@rewardsWatchTimeSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "rewardsWheelCoins": "+{coins} coins from the wheel!",
+  "@rewardsWheelCoins": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsYourReferralCode": "Your referral code",
+  "@rewardsYourReferralCode": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "tasteQuizChooseWorld": "Choose this world",
+  "@tasteQuizChooseWorld": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "tasteQuizKeepWorld": "Keep my current world",
+  "@tasteQuizKeepWorld": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "worldClassic": "Classic",
+  "@worldClassic": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "worldCup26Badge": "Cup '26",
+  "@worldCup26Badge": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "worldJustWatch": "Just watch",
+  "@worldJustWatch": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "worldJustWatchShort": "Just watch.",
+  "@worldJustWatchShort": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "worldPickerOrPick": "Or pick a companion world",
+  "@worldPickerOrPick": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "worldPureWatching": "The pure watching experience. Just watch.",
+  "@worldPureWatching": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "coinHistoryTitle": "My coins",
+  "@coinHistoryTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "coinBalanceLabel": "Coin balance",
+  "@coinBalanceLabel": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "coinHistoryLoadError": "Could not load your coin history.",
+  "@coinHistoryLoadError": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "coinHistoryEmpty": "No transactions yet.\nEarn coins by watching and completing rewards!",
+  "@coinHistoryEmpty": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "loadMore": "Load more",
+  "@loadMore": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "coinHistoryBalanceLine": "{date} • Balance: {balance}",
+  "@coinHistoryBalanceAmountLine": {
+    "description": "Ledger row meta line when the balance is already formatted for the locale.",
+    "placeholders": {
+      "date": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "coinHistoryBalanceAmountLine": "{date} • Balance: {amount}",
+  "@coinHistoryBalanceLine": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "balance": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteAccountDialogTitle": "Delete account?",
+  "@deleteAccountDialogTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "deleteAccountWarningText": "This permanently deletes your account, coins, watch history and subscription data. This cannot be undone.\n\nType DELETE to confirm.",
+  "@deleteAccountWarningText": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "deleteAccountTypeDelete": "Type DELETE",
+  "@deleteAccountTypeDelete": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "deleteAccountPasswordLabel": "Password (email accounts)",
+  "@deleteAccountPasswordLabel": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "deleteAccountConfirmButton": "Delete account",
+  "@deleteAccountConfirmButton": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "editProfileNameLengthError": "Name must be 1–60 characters.",
+  "@editProfileNameLengthError": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "editProfileSaved": "Profile saved",
+  "@editProfileSaved": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "editProfileSaveError": "Could not save: {error}",
+  "@editProfileSaveError": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "editProfileDisplayName": "Display name",
+  "@editProfileDisplayName": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "editProfileChooseAvatar": "Choose an avatar",
+  "@editProfileChooseAvatar": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "editProfileSignInProvider": "Sign-in provider",
+  "@editProfileSignInProvider": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "appLockIncorrectPin": "Incorrect PIN — try again",
+  "@appLockIncorrectPin": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "appLockLockedTitle": "HERO DRAMA is locked",
+  "@appLockLockedTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "appLockEnterPin": "Enter your PIN to continue",
+  "@appLockEnterPin": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "appLockUseBiometrics": "Use biometrics",
+  "@appLockUseBiometrics": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "appLockForgotPin": "Forgot PIN?",
+  "@appLockForgotPin": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "appLockResetTitle": "Reset app lock?",
+  "@appLockResetTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "appLockResetBody": "This signs you out and removes the app lock. After signing back in you can set a new PIN in Settings.",
+  "@appLockResetBody": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "appLockSignOutReset": "Sign out & reset lock",
+  "@appLockSignOutReset": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundNotAvailable": "Sound is not available",
+  "@soundNotAvailable": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundMusic": "Music",
+  "@soundMusic": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundMusicSubtitle": "Plays while browsing, never during video",
+  "@soundMusicSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundEffects": "Sound effects",
+  "@soundEffects": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundEffectsSubtitle": "Taps, tabs, equip and level-up sounds",
+  "@soundEffectsSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundNightSubtitle": "Larger, calmer subtitles for late evening",
+  "@soundNightSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundCinemaSubtitle": "Open episodes with controls hidden and no flying comments",
+  "@soundCinemaSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundDanmakuSubtitle": "A few preset emoji and phrases drift over the video. No typing, no chat",
+  "@soundDanmakuSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundWeatherEvents": "Weather events",
+  "@soundWeatherEvents": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundWeatherSubtitle": "Rain, clouds and more, your character reacts. Never over video",
+  "@soundWeatherSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundCalmMode": "Calm mode",
+  "@soundCalmMode": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundCalmSubtitle": "Ambient sound only, no animation",
+  "@soundCalmSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundFrequency": "Frequency",
+  "@soundFrequency": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundFreqRare": "Rare",
+  "@soundFreqRare": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundFreqNormal": "Normal",
+  "@soundFreqNormal": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundFreqOften": "Often",
+  "@soundFreqOften": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "soundPreviewKind": "Preview {name}",
+  "@soundPreviewKind": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pleaseConfirmYourPassword": "Please confirm your password",
+  "@pleaseConfirmYourPassword": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "emailAuthTermsAgreement": "By creating an account, you agree to our Terms of Service and Privacy Policy",
+  "@emailAuthTermsAgreement": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "emailAuthAccountCreated": "Account created successfully",
+  "@emailAuthAccountCreated": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "legalHubSubtitle": "Legal documents and information about the app.",
+  "@legalHubSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "legalPrivacySubtitle": "What data we collect and how we use it",
+  "@legalPrivacySubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "legalTermsSubtitle": "The rules for using HERO DRAMA",
+  "@legalTermsSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "legalSubscriptionTitle": "Subscription & Purchases",
+  "@legalSubscriptionTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "legalSubscriptionSubtitle": "Billing, renewal, cancellation and refunds",
+  "@legalSubscriptionSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "legalLicensesTitle": "Licenses & About",
+  "@legalLicensesTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "legalLicensesSubtitle": "Open source licenses and app information",
+  "@legalLicensesSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "legalEffectiveDate": "Effective date: {date}",
+  "@legalEffectiveDate": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "legalVersionLabel": "Version {version}",
+  "@legalVersionLabel": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "legalOpenSourceLicenses": "Open source licenses",
+  "@legalOpenSourceLicenses": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "legalOpenSourceLicensesSubtitle": "Licenses for the open source software used in this app",
+  "@legalOpenSourceLicensesSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "missionsTitle": "Missions",
+  "@missionsTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "missionsLoadFailed": "Missions could not load. Retry",
+  "@missionsLoadFailed": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "sectionToday": "Today",
+  "@sectionToday": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "sectionThisWeek": "This week",
+  "@sectionThisWeek": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "sectionEarlier": "Earlier",
+  "@sectionEarlier": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "missionsResetsIn": "Resets in {label}",
+  "@missionsResetsIn": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "missionsLongGame": "Long game",
+  "@missionsLongGame": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "missionsNeverResets": "Never resets. Pays once.",
+  "@missionsNeverResets": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "missionsCountingNote": "Every mission counts watching only: an episode counts once it has played to its end, and minutes come from time actually played, never from the scrubber.",
+  "@missionsCountingNote": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "missionsCoinsReadyHeader": "{coins} coins ready to claim · today resets in {label}",
+  "@missionsCoinsReadyHeader": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "missionsCoinsEarnedHeader": "{coins} coins from missions today · today resets in {label}",
+  "@missionsCoinsEarnedHeader": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "missionsCoinsReady": "{coins} coins ready to claim",
+  "@missionsCoinsReady": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsAllDoneToday": "All done today · back tomorrow",
+  "@missionsAllDoneToday": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "missionsNextLine": "Next: {unit} {when} · +{coins} coins",
+  "@missionsNextLine": {
+    "description": "Missions headline: the next thing to do. Audit 2, Chinese locale",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      },
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsWhenToday": "today",
+  "@missionsWhenToday": {
+    "description": "Missions next-up scope"
+  },
+  "missionsWhenThisWeek": "this week",
+  "@missionsWhenThisWeek": {
+    "description": "Missions next-up scope"
+  },
+  "missionsWhenInTotal": "in total",
+  "@missionsWhenInTotal": {
+    "description": "Missions next-up scope"
+  },
+  "missionsUnitEpisodes": "{n, plural, =1{1 more episode} other{{n} more episodes}}",
+  "@missionsUnitEpisodes": {
+    "description": "Missions next-up unit, carries its own count",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsUnitMinutes": "{n, plural, =1{1 more minute} other{{n} more minutes}}",
+  "@missionsUnitMinutes": {
+    "description": "Missions next-up unit, carries its own count",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsUnitSeries": "{n, plural, =1{1 more series} other{{n} more series}}",
+  "@missionsUnitSeries": {
+    "description": "Missions next-up unit, carries its own count",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsUnitWorlds": "{n, plural, =1{1 more world} other{{n} more worlds}}",
+  "@missionsUnitWorlds": {
+    "description": "Missions next-up unit, carries its own count",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsUnitPeakHour": "{n, plural, =1{1 episode in the peak hour} other{{n} episodes in the peak hour}}",
+  "@missionsUnitPeakHour": {
+    "description": "Missions next-up unit, carries its own count",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsUnitDays": "{n, plural, =1{1 more day} other{{n} more days}}",
+  "@missionsUnitDays": {
+    "description": "Missions next-up unit, carries its own count",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsUnitSeriesFinished": "{n, plural, =1{1 more series finished} other{{n} more series finished}}",
+  "@missionsUnitSeriesFinished": {
+    "description": "Missions next-up unit, carries its own count",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsProgressMin": "{progress}/{target} min",
+  "@missionsProgressMin": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "progress": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsProgressDays": "{progress}/{target} days",
+  "@missionsProgressDays": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "progress": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsEntryStart": "Watch an episode to start · up to {coins} coins today",
+  "@missionsEntryStart": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsEntryProgressWaiting": "{done} of {total} done today · {coins} coins waiting",
+  "@missionsEntryProgressWaiting": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "missionsEntryProgress": "{done} of {total} done today",
+  "@missionsEntryProgress": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mission_d_peak_title": "Peak hour",
+  "@mission_d_peak_title": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_d_peak_desc": "Finish an episode between 20:00 and 23:00.",
+  "@mission_d_peak_desc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_d_min20_title": "Twenty minutes in",
+  "@mission_d_min20_title": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_d_min20_desc": "Watch 20 minutes today.",
+  "@mission_d_min20_desc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_d_series3_title": "Sampler",
+  "@mission_d_series3_title": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_d_series3_desc": "Finish an episode in 3 different series today.",
+  "@mission_d_series3_desc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_d_worlds2_title": "Two worlds",
+  "@mission_d_worlds2_title": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_d_worlds2_desc": "Finish an episode in 2 different worlds today.",
+  "@mission_d_worlds2_desc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_d_ep3_title": "Three tonight",
+  "@mission_d_ep3_title": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_d_ep3_desc": "Finish 3 episodes today.",
+  "@mission_d_ep3_desc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_w_min180_title": "Three hours",
+  "@mission_w_min180_title": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_w_min180_desc": "Watch 3 hours this week.",
+  "@mission_w_min180_desc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_w_ep15_title": "Fifteen this week",
+  "@mission_w_ep15_title": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_w_ep15_desc": "Finish 15 episodes this week.",
+  "@mission_w_ep15_desc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_w_days5_title": "Five days running",
+  "@mission_w_days5_title": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_w_days5_desc": "Finish an episode on 5 different days this week.",
+  "@mission_w_days5_desc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_w_series2_title": "Two whole series",
+  "@mission_w_series2_title": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_w_series2_desc": "Watch 2 series through to their last episode this week.",
+  "@mission_w_series2_desc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_l_min600_title": "Ten-hour marathon",
+  "@mission_l_min600_title": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_l_min600_desc": "Watch 10 hours in total.",
+  "@mission_l_min600_desc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_l_ep100_title": "Hundred-episode club",
+  "@mission_l_ep100_title": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_l_ep100_desc": "Finish 100 episodes in total.",
+  "@mission_l_ep100_desc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_l_series10_title": "Ten series done",
+  "@mission_l_series10_title": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "mission_l_series10_desc": "Watch 10 series through to their last episode.",
+  "@mission_l_series10_desc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "notificationsScreenTitle": "Alerts",
+  "@notificationsScreenTitle": {
+    "description": "The notifications screen's own bar title. Short on purpose: at 320 and 2.0x the bar has to hold this title, a 48 dp action and the close X. The settings row keeps the longer word."
+  },
+  "notificationsMarkAllRead": "Mark all read",
+  "@notificationsMarkAllRead": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "notificationsEmptyTitle": "No notifications yet",
+  "@notificationsEmptyTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "notificationsEmptyBody": "We'll let you know when something new happens.",
+  "@notificationsEmptyBody": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "notificationsJustNow": "just now",
+  "@notificationsJustNow": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "notificationsYesterday": "yesterday",
+  "@notificationsYesterday": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "notificationsWeeksAgo": "{weeks}w ago",
+  "@notificationsWeeksAgo": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "purchaseHistoryTitle": "Purchase History",
+  "@purchaseHistoryTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "purchaseHistoryLoadError": "Error loading purchase history: {error}",
+  "@purchaseHistoryLoadError": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "purchaseHistoryUnavailable": "Purchase history is unavailable right now. Please try again.",
+  "@purchaseHistoryUnavailable": {
+    "description": "Shown instead of a raw error when the history cannot be loaded."
+  },
+  "purchaseHistoryEmptyTitle": "No Purchase History",
+  "@purchaseHistoryEmptyTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "purchaseHistoryEmptyBody": "Your purchase history will appear here",
+  "@purchaseHistoryEmptyBody": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "purchaseHistoryTxnCopied": "Transaction ID copied",
+  "@purchaseHistoryTxnCopied": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "scrapbookChooseMemory": "Choose a memory",
+  "@scrapbookChooseMemory": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "scrapbookCompanionPoses": "Companion poses",
+  "@scrapbookCompanionPoses": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "scrapbookPosters": "Posters",
+  "@scrapbookPosters": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "scrapbookLeaveEmpty": "Leave the frame empty",
+  "@scrapbookLeaveEmpty": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "scrapbookTapToAdd": "Tap to add",
+  "@scrapbookTapToAdd": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "scrapbookPickSticker": "Pick a sticker, then tap the page",
+  "@scrapbookPickSticker": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "scrapbookTapToPlace": "Tap the page to place it",
+  "@scrapbookTapToPlace": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "scrapbookClearStickers": "Clear stickers",
+  "@scrapbookClearStickers": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "trialStarted": "Trial started on this device.",
+  "@trialStarted": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "trialIntro": "Seven days with the full companion experience, on this device.",
+  "@trialIntro": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "trialActiveOneDay": "Trial active — 1 day left",
+  "@trialActiveOneDay": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "trialActiveDays": "Trial active — {days} days left",
+  "@trialActiveDays": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "trialManageSubscription": "Manage subscription",
+  "@trialManageSubscription": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "trialStart": "Start the 7-day trial",
+  "@trialStart": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "trialSeePlans": "See subscription plans",
+  "@trialSeePlans": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "trialCoversTitle": "What the trial covers",
+  "@trialCoversTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "trialBenefitWorldsTitle": "Every world and companion",
+  "@trialBenefitWorldsTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "trialBenefitWorldsBody": "All five worlds with their night scenes, weather and poses.",
+  "@trialBenefitWorldsBody": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "trialBenefitCinemaTitle": "Cinema mode, danmaku, share cards",
+  "@trialBenefitCinemaTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "trialBenefitCinemaBody": "Watch with the comment layer and export a share card.",
+  "@trialBenefitCinemaBody": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "trialBenefitBondTitle": "Bond diary, watch party, scrapbook",
+  "@trialBenefitBondTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "trialBenefitBondBody": "The companion screens: constellation card, party lobby, album.",
+  "@trialBenefitBondBody": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "trialBillingNote": "The trial window is kept on this device. Billing is not started from this screen: subscription state still comes from Google Play or the App Store.",
+  "@trialBillingNote": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "maintenanceTitle": "We'll be right back",
+  "@maintenanceTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "maintenanceDefaultMessage": "HERO DRAMA is temporarily down for maintenance. Please try again soon!",
+  "@maintenanceDefaultMessage": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "maintenanceStillDown": "Still under maintenance — please try again in a little while.",
+  "@maintenanceStillDown": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "progressMaxLevel": "Max level",
+  "@progressMaxLevel": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "progressXpToLevel": "{xp} / {next} XP to level {level}",
+  "@progressXpToLevel": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      },
+      "next": {
+        "type": "int"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "progressStreak": "Streak",
+  "@progressStreak": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "progressStreakHow": "Open the app on consecutive days. Miss a day and it restarts.",
+  "@progressStreakHow": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "progressOneDay": "1 day",
+  "@progressOneDay": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "progressDays": "{count} days",
+  "@progressDays": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "progressBondWith": "Bond with {name}",
+  "@progressBondWith": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "progressBondHow": "Grows each day you open the app. Unlocks looks at day 3 and 7.",
+  "@progressBondHow": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "progressWatching": "Watching",
+  "@progressWatching": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "progressXpAmount": "{xp} XP",
+  "@progressXpAmount": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      }
+    }
+  },
+  "progressWatchingHow": "Each episode you finish, each series you complete, each daily visit.",
+  "@progressWatchingHow": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "progressAccessories": "Accessories",
+  "@progressAccessories": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "progressAccessoriesHow": "Accessories you buy or gift for your companion.",
+  "@progressAccessoriesHow": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "progressSupportHow": "Store purchases. Optional, never needed to progress.",
+  "@progressSupportHow": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "paywallPurchaseSuccess": "Purchase successful! VIP features unlocked.",
+  "@paywallPurchaseSuccess": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "paywallPurchaseSaveError": "Purchase completed but error saving data: {error}",
+  "@paywallPurchaseSaveError": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "paywallContinueToApp": "Continue to the app",
+  "@paywallContinueToApp": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "discountYearlyProPlan": "YEARLY VIP PLAN",
+  "@discountYearlyProPlan": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "discountNoThanks": "No thanks",
+  "@discountNoThanks": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "discountSpecialOffer": "SPECIAL OFFER",
+  "@discountSpecialOffer": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "discountOffLabel": "{discount} OFF",
+  "@discountOffLabel": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "discount": {
+        "type": "String"
+      }
+    }
+  },
+  "discountClaimOff": "CLAIM {discount} OFF",
+  "@discountClaimOff": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "discount": {
+        "type": "String"
+      }
+    }
+  },
+  "interestPickerTitle": "What do you like?",
+  "@interestPickerTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "interestPickerSkip": "Skip",
+  "@interestPickerSkip": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "interestPickerSubtitle": "Pick a few genres and your shows come first on Discover.",
+  "@interestPickerSubtitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "interestPickerGenres": "Genres",
+  "@interestPickerGenres": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "interestPickerCountry": "Country",
+  "@interestPickerCountry": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "interestPickerContinueWithCount": "Continue with {count}",
+  "@interestPickerContinueWithCount": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "privacySettingsTitle": "Privacy Settings",
+  "@privacySettingsTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "privacySettingsIntro": "With your consent, we and our third-party partners will use the following in-app tracking technologies. You can choose which non-technical tracking technologies we use.",
+  "@privacySettingsIntro": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "privacySettingsTechnical": "Technical",
+  "@privacySettingsTechnical": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "privacySettingsTechnicalDesc": "Essential for the app to function correctly or used only by us to perform aggregated statistical analysis.",
+  "@privacySettingsTechnicalDesc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "privacySettingsAnalytics": "Analytics",
+  "@privacySettingsAnalytics": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "privacySettingsAnalyticsDesc": "Used to track the app's traffic and performance, the most and least popular features, and how you navigate the app. These trackers may be set by us or our third-party partners.",
+  "@privacySettingsAnalyticsDesc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "privacySettingsAnalyticsDetail": "Analytics trackers help us understand how users interact with our app, identify popular features, and improve the overall user experience.",
+  "@privacySettingsAnalyticsDetail": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "privacySettingsProfiling": "Profiling",
+  "@privacySettingsProfiling": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "privacySettingsProfilingDesc": "Used to provide customized services and advertising based on the data you share and your in-app behavior, and to measure the effectiveness of our ads. These trackers may be set by us or our third-party partners.",
+  "@privacySettingsProfilingDesc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "privacySettingsProfilingDetail": "Profiling trackers allow us to personalize your experience and show you relevant content and advertisements based on your interests and behavior.",
+  "@privacySettingsProfilingDetail": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "privacySettingsDenyNonEssential": "Deny Non-Essential",
+  "@privacySettingsDenyNonEssential": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "privacySettingsAcceptAll": "Accept All",
+  "@privacySettingsAcceptAll": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "onboardingLegalPrefix": "By continuing, you agree to our ",
+  "@onboardingLegalPrefix": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "onboardingLegalMiddle": " and confirm you've read our ",
+  "@onboardingLegalMiddle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "onboardingWelcomeTo": "Welcome to {appName}",
+  "@onboardingWelcomeTo": {
+    "description": "Added in F18 (UI l10n wiring)",
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingWelcomeToLabel": "Welcome to",
+  "@onboardingWelcomeToLabel": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "onboardingPageWelcomeDesc": "Thousands of short dramas, ready to binge anytime.",
+  "@onboardingPageWelcomeDesc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "onboardingPageBiteSizedTitle": "Bite-Sized Drama",
+  "@onboardingPageBiteSizedTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "onboardingPageBiteSizedDesc": "Addictive stories told in fast, vertical episodes.",
+  "@onboardingPageBiteSizedDesc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "onboardingPageNeverMissTitle": "Never Miss an Episode",
+  "@onboardingPageNeverMissTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "onboardingPageNeverMissDesc": "Follow your favorites and pick up right where you left off.",
+  "@onboardingPageNeverMissDesc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "onboardingPageEarnTitle": "Earn & Unlock",
+  "@onboardingPageEarnTitle": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "onboardingPageEarnDesc": "Collect daily coins and unlock premium episodes.",
+  "@onboardingPageEarnDesc": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "onboardingHeroThousandsOfDramas": "Thousands of dramas",
+  "@onboardingHeroThousandsOfDramas": {
+    "description": "Added in F18 (UI l10n wiring)"
+  },
+  "welcomeToHeroDrama": "Welcome to HERO DRAMA!",
+  "@welcomeToHeroDrama": {
+    "description": "Privacy consent screen welcome message"
+  },
+  "paywallFeatureUnlockAll": "Unlimited episodes",
+  "paywallFeatureAdFree": "Ad-free watching",
+  "paywallFeatureBonusCoins": "Bonus coins",
+  "guestServerUnreachable": "Could not reach the server. Check your connection and try again.",
+  "@guestServerUnreachable": {
+    "description": "Guest sign-in failure when the server cannot be reached, shown on the login screen"
+  },
+  "guestSignInFailedRetry": "Guest sign-in failed. Please try again.",
+  "@guestSignInFailedRetry": {
+    "description": "Guest sign-in failure in offline mode, shown on the login screen"
+  },
+  "guestSignInFailedConnection": "Guest sign-in failed. Check your connection and try again.",
+  "@guestSignInFailedConnection": {
+    "description": "Guest sign-in failure after an unexpected error, shown on the login screen"
+  },
+  "discoverSearchHint": "Search dramas",
+  "discoverEmpty": "Nothing here yet",
+  "discoverGenreEmpty": "Nothing in this genre yet",
+  "continueWatchingTitle": "Continue watching",
+  "continueWatchingMinLeft": "{minutes} min left",
+  "@continueWatchingMinLeft": {
+    "description": "U4 discovery/search string: continueWatchingMinLeft",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "continueWatchingSecLeft": "{seconds} s left",
+  "@continueWatchingSecLeft": {
+    "description": "U4 discovery/search string: continueWatchingSecLeft",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "sortCatalogue": "Catalogue",
+  "sortMostWatched": "Most watched",
+  "sortNewest": "Newest",
+  "sortShortest": "Shortest",
+  "shortsLikeCount": "{count, plural, =0{No likes} =1{1 like} other{{count} likes}}",
+  "@shortsLikeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "myListRemoveFromHistoryTitle": "Remove from history?",
+  "@myListRemoveFromHistoryTitle": {
+    "description": "Dialog title: remove one series from the watch history"
+  },
+  "myListRemoveFromHistoryBody": "“{title}” and its watch progress will be removed from your history.",
+  "@myListRemoveFromHistoryBody": {
+    "description": "Dialog body: names the series being removed from the watch history",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "myListRemoveConfirm": "Remove",
+  "@myListRemoveConfirm": {
+    "description": "Button: confirm removing one series from the watch history"
+  },
+  "myListRemoveFailed": "Could not remove — check your connection",
+  "@myListRemoveFailed": {
+    "description": "Toast when removing a series from the watch history fails"
+  },
+  "myListClearHistoryTitle": "Clear watch history?",
+  "@myListClearHistoryTitle": {
+    "description": "Dialog title: clear the whole watch history"
+  },
+  "myListClearHistoryBody": "Everything in Recently Watched will be removed, including resume positions. This cannot be undone.",
+  "@myListClearHistoryBody": {
+    "description": "Dialog body: warns that clearing the watch history also removes resume positions"
+  },
+  "myListClearAll": "Clear all",
+  "@myListClearAll": {
+    "description": "Button and link: clear the whole watch history"
+  },
+  "myListHistoryCleared": "Watch history cleared",
+  "@myListHistoryCleared": {
+    "description": "Toast when the watch history was cleared"
+  },
+  "myListClearFailed": "Could not clear — check your connection",
+  "@myListClearFailed": {
+    "description": "Toast when clearing the watch history fails"
+  },
+  "appLockBiometricReason": "Unlock HERO DRAMA",
+  "@appLockBiometricReason": {
+    "description": "Text the operating system shows in the biometric prompt when unlocking the app"
+  },
+  "appLockSignInCancelled": "Sign-in was cancelled or failed",
+  "@appLockSignInCancelled": {
+    "description": "Error under the sign-in buttons when linking a guest account did not go through"
+  },
+  "appLockGuestSignOutWarning": "You are browsing as a guest. Your My List, watch history, progress and coins are stored on this guest account only — if you sign out now they are lost for good, because a guest account cannot be signed back into.\n\nLink an account first to keep everything.",
+  "@appLockGuestSignOutWarning": {
+    "description": "Warning shown to a guest account before it signs out and resets the app lock"
+  },
+  "appLockLinkWithGoogle": "Link an account with Google",
+  "@appLockLinkWithGoogle": {
+    "description": "Button: link the guest account to a Google account"
+  },
+  "appLockLinkWithApple": "Link an account with Apple",
+  "@appLockLinkWithApple": {
+    "description": "Button: link the guest account to an Apple account"
+  },
+  "appLockSignOutResetAnyway": "Sign out & reset lock anyway",
+  "@appLockSignOutResetAnyway": {
+    "description": "Button: sign out of the guest account even though its data will be lost"
+  },
+  "seriesStatusCompleted": "Completed",
+  "@seriesStatusCompleted": {
+    "description": "Status word for a series that has finished airing, shown where an episode count would go"
+  },
+  "seriesStatusOngoing": "Ongoing",
+  "@seriesStatusOngoing": {
+    "description": "Status word for a series that is still airing, shown where an episode count would go"
+  },
+  "@settingsGuestLogoutTitle": {
+    "description": "Settings dialog title: a guest account is about to log out and lose its data"
+  },
+  "@settingsGuestLogoutBody": {
+    "description": "Settings dialog body: what a guest loses by logging out"
+  },
+  "@settingsGuestLogoutHint": {
+    "description": "Settings dialog second paragraph: the way to keep the guest data"
+  },
+  "@settingsGuestLogoutAnyway": {
+    "description": "Settings dialog button: log out even though the guest data will be lost"
+  },
+  "@settingsGuestLogoutLink": {
+    "description": "Settings dialog primary button: link an account instead of logging out"
+  },
+  "playerBuffering": "Buffering…",
+  "@playerBuffering": {
+    "description": "Player overlay: the stream is loading"
+  },
+  "discoverLoadMoreRetry": "Could not load more — retry",
+  "@discoverLoadMoreRetry": {
+    "description": "Discover list footer: loading more failed, tapping retries"
+  },
+  "seriesBadgeNew": "NEW",
+  "@seriesBadgeNew": {
+    "description": "Corner badge on a poster: a new series"
+  },
+  "seriesBadgeHot": "HOT",
+  "@seriesBadgeHot": {
+    "description": "Corner badge on a poster: a trending series"
+  },
+  "seriesBadgeExclusive": "EXCLUSIVE",
+  "@seriesBadgeExclusive": {
+    "description": "Corner badge on a poster: exclusive to the app"
+  },
+  "seriesBadgeDubbed": "DUBBED",
+  "@seriesBadgeDubbed": {
+    "description": "Corner badge on a poster: has a dub"
+  },
+  "loading": "Loading",
+  "@loading": {
+    "description": "Screen-reader label for the app's spinner: announces that content is loading"
+  },
+  "authErrorInvalidEmail": "That email address does not look right.",
+  "@authErrorInvalidEmail": {
+    "description": "Auth error shown to the viewer"
+  },
+  "authErrorUserDisabled": "This account has been disabled.",
+  "@authErrorUserDisabled": {
+    "description": "Auth error shown to the viewer"
+  },
+  "authErrorUserNotFound": "No account found for this email.",
+  "@authErrorUserNotFound": {
+    "description": "Auth error shown to the viewer"
+  },
+  "authErrorWrongPassword": "Incorrect email or password.",
+  "@authErrorWrongPassword": {
+    "description": "Auth error shown to the viewer"
+  },
+  "authErrorEmailInUse": "An account already exists for this email.",
+  "@authErrorEmailInUse": {
+    "description": "Auth error shown to the viewer"
+  },
+  "authErrorWeakPassword": "That password is too short or too simple.",
+  "@authErrorWeakPassword": {
+    "description": "Auth error shown to the viewer"
+  },
+  "authErrorTooManyRequests": "Too many attempts. Try again in a little while.",
+  "@authErrorTooManyRequests": {
+    "description": "Auth error shown to the viewer"
+  },
+  "authErrorNetwork": "No connection. Check your network and try again.",
+  "@authErrorNetwork": {
+    "description": "Auth error shown to the viewer"
+  },
+  "authErrorRecentLogin": "Please sign in again to continue.",
+  "@authErrorRecentLogin": {
+    "description": "Auth error shown to the viewer"
+  },
+  "authErrorGeneric": "Sign-in did not work. Try again, or continue as Guest.",
+  "@authErrorGeneric": {
+    "description": "Auth error shown to the viewer"
+  },
+  "authErrorGoogleFailed": "Google sign-in did not work. Continue as Guest meanwhile.",
+  "@authErrorGoogleFailed": {
+    "description": "Auth error shown to the viewer"
+  },
+  "authErrorGoogleNotSetUp": "Google sign-in is not available in this build. Continue as Guest meanwhile.",
+  "@authErrorGoogleNotSetUp": {
+    "description": "Auth error shown to the viewer"
+  },
+  "authErrorGoogleMisconfigured": "Google sign-in is not available right now. Continue as Guest meanwhile.",
+  "@authErrorGoogleMisconfigured": {
+    "description": "Auth error shown to the viewer"
+  },
+  "authErrorAppleUnavailable": "Apple sign-in is not available on this device. Use Google or continue as Guest.",
+  "@authErrorAppleUnavailable": {
+    "description": "Auth error shown to the viewer"
+  },
+  "authErrorAppleFailed": "Apple sign-in did not work. Try Google, or continue as Guest.",
+  "@authErrorAppleFailed": {
+    "description": "Auth error shown to the viewer"
+  }
+}

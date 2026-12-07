@@ -1,0 +1,11 @@
+{
+  "_comment": "Deliberate exceptions to scripts/check-structure.mjs. One entry per path, each with the reason it is allowed and the lane that removes it. An entry that matches nothing is itself a failure, so this file cannot rot.",
+  "exceptions": [
+    {
+      "rule": "R3 no-b64-in-app",
+      "path": "short-drama-mobile/test/fixtures/test_font.ttf.b64",
+      "reason": "Live test fixture: flutter_test_config reads it to render real fonts. Test data, not an asset, and the only .b64 the map allows inside the app package.",
+      "owner": "app"
+    }
+  ]
+}
