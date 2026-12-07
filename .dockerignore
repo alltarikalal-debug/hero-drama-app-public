@@ -1,0 +1,26 @@
+# Build context for the API image is the repo root (see render.yaml), because
+# the image serves the app's posters and has to be able to reach
+# short-drama-mobile/assets/posters. The Dockerfile copies backend/ and those
+# posters and nothing else; the entries below keep the context from carrying
+# the rest of the app, the git history and the scratch directories.
+.git
+.github
+agent-workspace
+review
+scenarios
+docs
+short-drama-mobile/android
+short-drama-mobile/ios
+short-drama-mobile/web
+short-drama-mobile/macos
+short-drama-mobile/linux
+short-drama-mobile/windows
+short-drama-mobile/build
+short-drama-mobile/.dart_tool
+short-drama-mobile/lib
+short-drama-mobile/test
+short-drama-mobile/integration_test
+short-drama-mobile/scripts
+short-drama-mobile/docs
+short-drama-mobile/assets/*
+!short-drama-mobile/assets/posters

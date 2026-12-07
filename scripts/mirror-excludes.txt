@@ -1,0 +1,35 @@
+# Paths that exist in the private tree and must not appear in the public mirror.
+#
+# One list, two readers: scripts/sync-public-mirror.sh deletes these paths from
+# the mirror, and scripts/check-structure.mjs (R11) skips them when it compares
+# docs/PROJECT_MAP.md against the tree. An exclusion that lived in only one of
+# the two made R11 fail on every mirror branch for a path the mirror is right to
+# not have, and a gate that fails forever is a gate people learn to ignore.
+#
+# Format: one repository-relative path per line. Blank lines and lines starting
+# with '#' are ignored. No globs: a directory removes the whole subtree.
+
+# Holds the secret scan patterns; CI does not need it and publishing it would
+# publish what the scan looks for.
+scripts/sync-public-mirror.sh
+
+# Muse's workspace: internal design docs and art.
+agent-workspace
+
+# The legacy server tree is not part of the app build.
+server
+
+# Deploys the server, not the app.
+.github/workflows/deploy-api.yml
+
+# Local SQLite data.
+backend/data/app.db
+backend/data/app.db-wal
+backend/data/app.db-shm
+
+# Signing material.
+short-drama-mobile/android/key.properties
+short-drama-mobile/android/app/hero-release.jks
+
+# Art held out of the pack decode, not for the build; b64 text trips the scan.
+short-drama-mobile/art_transport
