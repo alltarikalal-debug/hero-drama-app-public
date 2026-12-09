@@ -1,0 +1,278 @@
+name: Flutter verify
+# The fast gate. Everything here is cheap enough to run on every change: the
+# structure check, the wiring check, flutter analyze, the test shards and the
+# 200% text survey. The slow work (emulators, device screens, the signed AAB)
+# is deliberately NOT here; it lives in integration-verify.yml, device-screens.yml
+# and aab.yml, on dispatch and on a nightly schedule. A gate that costs twenty
+# minutes on every push is a gate people learn to ignore, and this one has to be
+# the red mark that means "do not merge".
+#
+# Runs on the public mirror, not on the private repo: every job on the private
+# repo fails before its first step with a billing annotation ("recent account
+# payments have failed or your spending limit needs to be increased"), so a run
+# there proves nothing and a red mark there trains people to ignore red. Push the
+# branch to the mirror to get a real result.
+on:
+  workflow_dispatch:
+  # A pull request runs the fast gate by itself. Before this, the only way the
+  # gate ran was a person remembering to push a branch and read a page.
+  pull_request:
+    branches: ['main']
+  push:
+    # Every branch that can carry a change worth verifying. The cap branch went
+    # quiet because it was not listed, and a verify job that only runs on
+    # branches someone remembered is a job that reports nothing. structure/** is
+    # the structure and docs lane, which had no automatic gate at all.
+    branches: ['main', 'muse/**', 'cap/**', 'release/**', 'wip/**', 'structure/**', 'app-*', 'backend/**']
+
+concurrency:
+  group: flutter-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  structure:
+    name: structure gate
+    # The private repository cannot start a job at all: every run there dies before its
+    # first step with a billing annotation, so a red mark on a private branch means nothing.
+    # This job runs where it can actually run, and skips quietly where it cannot.
+    if: github.repository == 'alltarikalal-debug/hero-drama-app-public'
+    # docs/PROJECT_MAP.md is the authority on where things live, and this job is
+    # how that stays true: check-structure.mjs parses the map and asserts it
+    # against the tree (root entries, lib/ layout, feature list of record), then
+    # checks the rules the map states, dead Dart files, presentation importing
+    # the API client, undeclared asset folders, unused dependencies, tracked
+    # build or test output, and relative doc links that no longer resolve.
+    # check-wiring.mjs is the older gate (app config keys vs backend defaults vs
+    # dashboard, API version vs pubspec, app endpoints vs routes): it has existed
+    # since the first backend and had never run in CI, so this job is also the
+    # first time it runs automatically.
+    # Both are plain node scripts with no dependencies, so the job is seconds.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Node present
+        run: node --version
+      - name: Structure (map vs tree, dead files, layers, assets, deps, doc links)
+        run: node scripts/check-structure.mjs
+      - name: Wiring (config keys, API version, app endpoints vs routes)
+        run: node scripts/check-wiring.mjs
+      # The backend suite boots the real server on a temp database and needs node:sqlite
+      # (22.5+). Node 22 is pinned here rather than inherited from the runner image, and the
+      # probe fails the job instead of skipping: a check that skips is a check that is off.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Backend suite (real server, temp database)
+        run: |
+          node -e "require('node:sqlite')" || { echo "::error::node $(node -v) has no node:sqlite (needs 22.5+)"; exit 1; }
+          node backend/test/run-tests.mjs
+
+  analyze:
+    name: analyze
+    # The private repository cannot start a job at all: every run there dies before its
+    # first step with a billing annotation, so a red mark on a private branch means nothing.
+    # This job runs where it can actually run, and skips quietly where it cannot.
+    if: github.repository == 'alltarikalal-debug/hero-drama-app-public'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Pub get and analyze
+        working-directory: short-drama-mobile
+        run: |
+          flutter pub get
+          flutter analyze
+
+  suite:
+    name: full suite (shard ${{ matrix.shard }} of 2)
+    # The private repository cannot start a job at all: every run there dies before its
+    # first step with a billing annotation, so a red mark on a private branch means nothing.
+    # This job runs where it can actually run, and skips quietly where it cannot.
+    if: github.repository == 'alltarikalal-debug/hero-drama-app-public'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # flutter test --shard-index is 0-based
+        shard: [0, 1]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Pub get
+        working-directory: short-drama-mobile
+        run: flutter pub get
+      - name: Test
+        working-directory: short-drama-mobile
+        run: |
+          set -o pipefail
+          # The 200% survey is tagged out here on purpose. It runs in the survey
+          # job, one size per process; inside a shard it would measure a size
+          # after another size had already mounted, and read low. The count in
+          # the log's last line drops by the survey's four cases, which is how
+          # you can tell this exclusion is actually in force.
+          echo 'excluding tag survey from this shard'
+          # Same pipeline as apk.yml: the json reporter is one event per line, so
+          # concurrency cannot reorder it, and scripts/test-report.mjs prints the
+          # name, expected, actual and stack of every failure. `expanded` printed
+          # them too, but interleaved between the two concurrent tests, which is
+          # how a failure line gets separated from the test it belongs to. The raw
+          # json is kept for anything the summary does not show.
+          flutter test --total-shards 2 --shard-index ${{ matrix.shard }} --exclude-tags survey --reporter=json 2>/dev/null | tee /tmp/suite.json | node ../scripts/test-report.mjs | tee /tmp/suite.log
+          echo "shard ${{ matrix.shard }} ran: $(tail -1 /tmp/suite.log)"
+      - name: Upload the golden failures
+        if: failure()
+        # A golden that fails here cannot be regenerated anywhere else: the
+        # image the comparator wrote is the only record of what the screen now
+        # paints, and without it a golden change has to be re-rendered by hand.
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: golden-failures-shard-${{ matrix.shard }}
+          path: short-drama-mobile/test/failures/
+          if-no-files-found: warn
+
+      - name: Upload the frames a render test wrote
+        # A fix that moves pixels is shown as a picture, not only as numbers.
+        # The test writes them itself (test/frames/, gitignored) so there is no
+        # golden to re-pin and nothing to commit; a shard that wrote none
+        # uploads nothing instead of failing.
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: frames-shard-${{ matrix.shard }}
+          path: short-drama-mobile/test/frames/
+          if-no-files-found: ignore
+      - name: Name the failing tests
+        if: failure()
+        # The names used to go only to $GITHUB_STEP_SUMMARY, which the API does
+        # not expose and the log endpoint does not carry, so a red shard told
+        # the reader nothing. The same names now go to stdout, which is in the
+        # job log, and a missing log is said out loud instead of printing an
+        # empty list.
+        run: |
+          LOG=/tmp/suite.log
+          if [ ! -s "$LOG" ]; then
+            echo "::error::full suite shard ${{ matrix.shard }} of 2 failed and there is no log at $LOG - the Test step died before it wrote one, so there are no test names to read. The Test step above is the evidence."
+            exit 1
+          fi
+          LAST=$(tail -1 "$LOG")
+          NAMES=$(grep -E '\+[0-9]+ -[0-9]+: ' "$LOG" | tail -20 || true)
+          DETAIL=$(grep -E '\[E\]|Expected:|Actual:|Test failed' "$LOG" | tail -40 || true)
+          {
+            echo "### Full suite, shard ${{ matrix.shard }} of 2: FAIL"
+            echo
+            echo "Last line: \`$LAST\`"
+            echo
+            echo 'Failing tests:'
+            echo '```'
+            printf '%s\n' "$NAMES"
+            printf '%s\n' "$DETAIL"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::full suite shard ${{ matrix.shard }} of 2 FAILED. Last line: $LAST"
+          echo '----- failing tests -----'
+          printf '%s\n' "$NAMES"
+          echo '----- assertions -----'
+          printf '%s\n' "$DETAIL"
+          echo '-------------------------'
+          exit 1
+      - name: Summary on success
+        if: success()
+        run: |
+          {
+            echo "### Full suite, shard ${{ matrix.shard }} of 2: PASS"
+            echo '```'
+            tail -1 /tmp/suite.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  survey:
+    name: 200% text survey (four sizes)
+    # The private repository cannot start a job at all: every run there dies before its
+    # first step with a billing annotation, so a red mark on a private branch means nothing.
+    # This job runs where it can actually run, and skips quietly where it cannot.
+    if: github.repository == 'alltarikalal-debug/hero-drama-app-public'
+    # A gate, not a report. Any screen that overflows at 200% text fails this
+    # job, and the synthetic fixture is asserted on every run, so an instrument
+    # that stops seeing overflows fails instead of passing quietly.
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Pub get
+        working-directory: short-drama-mobile
+        run: flutter pub get
+      - name: 200% text survey, 320x640 alone in its own process
+        id: survey_320x640
+        working-directory: short-drama-mobile
+        # One size per process. Two sizes in one process made the second one
+        # read low: a first mount carries state the next mount inherits, and on
+        # 8017e00 360x640 measured force update 57.0 px alone and clean when
+        # 320x640 had already run.
+        continue-on-error: true
+        run: flutter test test/text_scale_survey_test.dart --plain-name '320x640' --reporter expanded
+      - name: 200% text survey, 320x568 alone in its own process
+        id: survey_320x568
+        working-directory: short-drama-mobile
+        # One size per process. Two sizes in one process made the second one
+        # read low: a first mount carries state the next mount inherits, and on
+        # 8017e00 360x640 measured force update 57.0 px alone and clean when
+        # 320x640 had already run.
+        continue-on-error: true
+        run: flutter test test/text_scale_survey_test.dart --plain-name '320x568' --reporter expanded
+      - name: 200% text survey, 360x640 alone in its own process
+        id: survey_360x640
+        working-directory: short-drama-mobile
+        # One size per process. Two sizes in one process made the second one
+        # read low: a first mount carries state the next mount inherits, and on
+        # 8017e00 360x640 measured force update 57.0 px alone and clean when
+        # 320x640 had already run.
+        continue-on-error: true
+        run: flutter test test/text_scale_survey_test.dart --plain-name '360x640' --reporter expanded
+      - name: 200% text survey, 412x915 alone in its own process
+        id: survey_412x915
+        working-directory: short-drama-mobile
+        # One size per process. Two sizes in one process made the second one
+        # read low: a first mount carries state the next mount inherits, and on
+        # 8017e00 360x640 measured force update 57.0 px alone and clean when
+        # 320x640 had already run.
+        continue-on-error: true
+        run: flutter test test/text_scale_survey_test.dart --plain-name '412x915' --reporter expanded
+
+      - name: The survey registers the family names google_fonts asks for
+        id: survey_fonts
+        working-directory: short-drama-mobile
+        # This lives in the survey file, so --plain-name on the four sizes would
+        # never run it. A guard that has never run is not a guard: it is the
+        # test that catches google_fonts changing its family convention, and the
+        # four size steps would go back to measuring a fallback face silently.
+        continue-on-error: true
+        run: flutter test test/text_scale_survey_test.dart --plain-name 'family names google_fonts asks for' --reporter expanded
+
+      - name: Fail if any size overflowed
+        # Four numbers in one place, and the job is still red if any of them is.
+        # A job that stopped at the first red would give one number and hide
+        # three, which is the opposite of what this job is for.
+        run: |
+          failed=''
+          if [ '${{ steps.survey_fonts.outcome }}' != 'success' ]; then
+            echo "::error::the font-family guard did not pass"
+            exit 1
+          fi
+          for s in 320x640 320x568 360x640 412x915; do
+            case "$s" in
+              320x640) o='${{ steps.survey_320x640.outcome }}' ;;
+              320x568) o='${{ steps.survey_320x568.outcome }}' ;;
+              360x640) o='${{ steps.survey_360x640.outcome }}' ;;
+              412x915) o='${{ steps.survey_412x915.outcome }}' ;;
+            esac
+            echo "$s: $o"
+            if [ "$o" != 'success' ]; then failed="$failed $s"; fi
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::200% text survey failed at:$failed"
+            exit 1
+          fi

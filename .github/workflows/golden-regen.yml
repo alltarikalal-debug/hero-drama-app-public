@@ -1,0 +1,89 @@
+name: Golden sweep and regeneration
+# Two jobs, neither a gate, neither commits anything.
+#
+# sweep: runs the whole render harness and prints, for every golden frame, the
+# survey's two questions asked of the frame as rendered (a Latin word on more
+# than one line, text ink outside the clip the user looks through) with the text
+# scale the frame was rendered at. It reads; it does not judge. The report is
+# the list of goldens that encode a broken word or a clipped label.
+#
+# regen: re-renders exactly the two named tests with --update-goldens and
+# uploads the old and new PNGs side by side. --update-goldens is never run on
+# anything else, and the result is looked at before any golden is committed.
+on:
+  # A new workflow file is not dispatchable until it is on the default branch,
+  # which this lane never touches. A push to scratch/golden-** runs it instead,
+  # with the inputs' defaults, and regen runs on a push.
+  push:
+    branches: ['scratch/golden-**']
+  workflow_dispatch:
+    inputs:
+      names:
+        description: 'regen only: the test names, separated by |, each matched exactly'
+        required: false
+        default: 'poster cell 320 at 200%|poster long genre label at 200% in the 320 cell'
+      regen:
+        description: 'true to run the regen job'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Render every frame and report
+        working-directory: short-drama-mobile
+        continue-on-error: true
+        run: |
+          flutter pub get
+          flutter test test/render_harness_test.dart --reporter=expanded 2>&1 | tee /tmp/sweep.log
+      - name: The list
+        run: |
+          grep -E 'GOLDEN (WORD|INK|FRAME)' /tmp/sweep.log | sed 's/^[0-9T:.Z-]* //' | sort -u
+          echo "frames: $(grep -c 'GOLDEN FRAME' /tmp/sweep.log)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: golden-sweep
+          path: /tmp/sweep.log
+          retention-days: 3
+
+  regen:
+    if: ${{ github.event_name == 'push' || github.event.inputs.regen == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Keep the old frames, regenerate the named ones
+        working-directory: short-drama-mobile
+        env:
+          NAMES: ${{ github.event.inputs.names || 'poster cell 320 at 200%|poster long genre label at 200% in the 320 cell' }}
+        run: |
+          flutter pub get
+          mkdir -p /tmp/old /tmp/new
+          cp test/goldens/visual/*.png /tmp/old/
+          IFS='|' read -ra N <<< "$NAMES"
+          for n in "${N[@]}"; do
+            echo "regenerating: $n"
+            flutter test test/render_harness_test.dart \
+              --plain-name "$n" --update-goldens || true
+          done
+          git status --short test/goldens
+          for f in $(git status --short test/goldens | awk '{print $2}'); do
+            b=$(basename "$f")
+            cp "../$f" "/tmp/new/$b" 2>/dev/null || cp "$f" "/tmp/new/$b"
+          done
+          ls -la /tmp/new
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: golden-regen
+          path: |
+            /tmp/old
+            /tmp/new
+          retention-days: 3

@@ -1,0 +1,14 @@
+node_modules/
+
+# Local env — real values live in the deploy platform, never in git.
+.env
+
+# Runtime database files — the seed of record is data/library.json (tracked);
+# the SQLite DB is created at runtime and must never be committed.
+data/*.db
+data/*.db-wal
+data/*.db-shm
+
+# Test-run output. Written by test/run-tests*.mjs on every run. The run in CI
+# is the record; the file on disk is scratch.
+test/*RUN*.txt
