@@ -1,0 +1,290 @@
+{
+  "coinBalance": 30,
+  "claimedToday": false,
+  "currentDay": 1,
+  "days": [
+    {
+      "dayIndex": 1,
+      "coins": 10,
+      "claimed": false,
+      "isToday": true
+    },
+    {
+      "dayIndex": 2,
+      "coins": 20,
+      "claimed": false,
+      "isToday": false
+    },
+    {
+      "dayIndex": 3,
+      "coins": 15,
+      "claimed": false,
+      "isToday": false
+    },
+    {
+      "dayIndex": 4,
+      "coins": 15,
+      "claimed": false,
+      "isToday": false
+    },
+    {
+      "dayIndex": 5,
+      "coins": 20,
+      "claimed": false,
+      "isToday": false
+    },
+    {
+      "dayIndex": 6,
+      "coins": 10,
+      "claimed": false,
+      "isToday": false
+    },
+    {
+      "dayIndex": 7,
+      "coins": 30,
+      "claimed": false,
+      "isToday": false
+    }
+  ],
+  "tasks": [
+    {
+      "slug": "connect_email",
+      "title": "Connect your email",
+      "description": "Link an email to secure your account",
+      "coins": 5,
+      "actionType": "connect_email",
+      "sortOrder": 1,
+      "completed": false,
+      "progress": 0,
+      "target": 1,
+      "eligible": true,
+      "titleZh": "绑定邮箱",
+      "descriptionZh": "绑定邮箱，保护你的账号"
+    },
+    {
+      "slug": "rate_app",
+      "title": "Rate HERO DRAMA",
+      "description": "Leave a rating in the store",
+      "coins": 5,
+      "actionType": "rate_app",
+      "sortOrder": 2,
+      "completed": false,
+      "progress": 0,
+      "target": 1,
+      "eligible": true,
+      "titleZh": "给 HERO DRAMA 评分",
+      "descriptionZh": "去应用商店留个评分"
+    },
+    {
+      "slug": "invite_friend",
+      "title": "Invite a friend",
+      "description": "Share HERO DRAMA with a friend",
+      "coins": 10,
+      "actionType": "invite_friend",
+      "sortOrder": 3,
+      "completed": false,
+      "progress": 0,
+      "target": 1,
+      "eligible": true,
+      "titleZh": "邀请好友",
+      "descriptionZh": "把 HERO DRAMA 分享给好友"
+    },
+    {
+      "slug": "enable_notifications",
+      "title": "Turn on notifications",
+      "description": "Never miss a new episode",
+      "coins": 5,
+      "actionType": "enable_notifications",
+      "sortOrder": 4,
+      "completed": false,
+      "progress": 0,
+      "target": 1,
+      "eligible": true,
+      "titleZh": "开启通知",
+      "descriptionZh": "新集上线不再错过"
+    },
+    {
+      "slug": "series_watch_3",
+      "title": "Watch 3 dramas",
+      "description": "Start 3 different series",
+      "coins": 15,
+      "actionType": "watch_episodes",
+      "sortOrder": 10,
+      "completed": false,
+      "progress": 0,
+      "target": 3,
+      "eligible": false,
+      "titleZh": "看 3 部剧",
+      "descriptionZh": "开始看 3 部不同的剧"
+    },
+    {
+      "slug": "series_watch_10",
+      "title": "Watch 10 dramas",
+      "description": "Start 10 different series",
+      "coins": 40,
+      "actionType": "watch_episodes",
+      "sortOrder": 11,
+      "completed": false,
+      "progress": 0,
+      "target": 10,
+      "eligible": false,
+      "titleZh": "看 10 部剧",
+      "descriptionZh": "开始看 10 部不同的剧"
+    },
+    {
+      "slug": "series_watch_25",
+      "title": "Watch 25 dramas",
+      "description": "Start 25 different series",
+      "coins": 100,
+      "actionType": "watch_episodes",
+      "sortOrder": 12,
+      "completed": false,
+      "progress": 0,
+      "target": 25,
+      "eligible": false,
+      "titleZh": "看 25 部剧",
+      "descriptionZh": "开始看 25 部不同的剧"
+    },
+    {
+      "slug": "series_collect_5",
+      "title": "Collect 5 dramas",
+      "description": "Add 5 series to My List",
+      "coins": 20,
+      "actionType": "collect_series",
+      "sortOrder": 13,
+      "completed": false,
+      "progress": 0,
+      "target": 5,
+      "eligible": false,
+      "titleZh": "收藏 5 部剧",
+      "descriptionZh": "把 5 部剧加入我的列表"
+    }
+  ],
+  "graceAvailable": false,
+  "streakAtRisk": false,
+  "daysSinceLastClaim": null,
+  "wheel": {
+    "enabled": true,
+    "spinsLeft": 3,
+    "freeSpinsPerDay": 3,
+    "segments": [
+      2,
+      5,
+      10,
+      15,
+      20,
+      30,
+      50,
+      0
+    ],
+    "extraSpinCost": 20
+  },
+  "chests": [
+    {
+      "id": "chest_3",
+      "threshold": 3,
+      "coins": 15,
+      "claimed": false,
+      "unlocked": false
+    },
+    {
+      "id": "chest_7",
+      "threshold": 7,
+      "coins": 10,
+      "claimed": false,
+      "unlocked": false
+    },
+    {
+      "id": "chest_12",
+      "threshold": 12,
+      "coins": 20,
+      "claimed": false,
+      "unlocked": false
+    },
+    {
+      "id": "chest_20",
+      "threshold": 20,
+      "coins": 40,
+      "claimed": false,
+      "unlocked": false
+    }
+  ],
+  "watchTime": {
+    "enabled": true,
+    "minutesToday": 0,
+    "coinsPerBlock": 10,
+    "blockMinutes": 10,
+    "claimableCoins": 0,
+    "claimedCoinsToday": 0,
+    "dailyCapCoins": 100
+  },
+  "missions": [
+    {
+      "slug": "watch_3_episodes",
+      "title": "Watch 3 episodes",
+      "description": "Watch 3 different episodes today",
+      "coins": 20,
+      "progress": 0,
+      "target": 3,
+      "completed": false,
+      "claimed": false,
+      "titleZh": "看 3 集",
+      "descriptionZh": "今天看完 3 集不同的剧"
+    },
+    {
+      "slug": "watch_15_minutes",
+      "title": "Watch 15 minutes",
+      "description": "Watch for 15 minutes today",
+      "coins": 5,
+      "progress": 0,
+      "target": 15,
+      "completed": false,
+      "claimed": false,
+      "titleZh": "观看 15 分钟",
+      "descriptionZh": "今天观看满 15 分钟"
+    },
+    {
+      "slug": "like_3_series",
+      "title": "Like 3 series",
+      "description": "Like 3 series today",
+      "coins": 5,
+      "progress": 0,
+      "target": 3,
+      "completed": false,
+      "claimed": false,
+      "titleZh": "点赞 3 部剧",
+      "descriptionZh": "今天给 3 部剧点赞"
+    },
+    {
+      "slug": "share_1_series",
+      "title": "Share a series",
+      "description": "Share a series today",
+      "coins": 5,
+      "progress": 0,
+      "target": 1,
+      "completed": false,
+      "claimed": false,
+      "titleZh": "分享 1 部剧",
+      "descriptionZh": "今天分享 1 部剧"
+    },
+    {
+      "slug": "daily_checkin",
+      "title": "Daily check-in",
+      "description": "Check in today",
+      "coins": 10,
+      "progress": 0,
+      "target": 1,
+      "completed": false,
+      "claimed": false,
+      "titleZh": "每日签到",
+      "descriptionZh": "今天签到"
+    }
+  ],
+  "currentStreak": 0,
+  "xp": 0,
+  "level": 1,
+  "nextLevelXp": 100,
+  "activeEvent": null,
+  "referralCode": "HD0A3E29CE0C",
+  "hasReferred": false
+}
