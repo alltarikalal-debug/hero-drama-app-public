@@ -1,0 +1,126 @@
+{
+ "version": 1,
+ "slots": [
+  "head",
+  "ear",
+  "neck",
+  "hand",
+  "back"
+ ],
+ "catalog": [
+  {
+   "id": "hairpin",
+   "slot": "head",
+   "name": "Jade Hairpin",
+   "coins": 300,
+   "z": 50
+  },
+  {
+   "id": "crown",
+   "slot": "head",
+   "name": "Phoenix Crown",
+   "coins": 900,
+   "z": 55
+  },
+  {
+   "id": "earrings",
+   "slot": "ear",
+   "name": "Pearl Earrings",
+   "coins": 250,
+   "z": 40
+  },
+  {
+   "id": "necklace",
+   "slot": "neck",
+   "name": "Gold Necklace",
+   "coins": 400,
+   "z": 45
+  },
+  {
+   "id": "weapon",
+   "slot": "hand",
+   "name": "War Blade",
+   "coins": 700,
+   "z": 60
+  },
+  {
+   "id": "cape",
+   "slot": "back",
+   "name": "Battle Cape",
+   "coins": 800,
+   "z": 5
+  }
+ ],
+ "anchors": {
+  "_default": {
+   "hairpin": {
+    "x": 0.58,
+    "y": 0.075,
+    "h": 0.1
+   },
+   "crown": {
+    "x": 0.5,
+    "y": 0.05,
+    "h": 0.07
+   },
+   "earrings": {
+    "x": 0.5,
+    "y": 0.16,
+    "h": 0.07
+   },
+   "necklace": {
+    "x": 0.5,
+    "y": 0.3,
+    "h": 0.12
+   },
+   "weapon": {
+    "x": 0.2,
+    "y": 0.55,
+    "h": 0.45
+   },
+   "cape": {
+    "x": 0.5,
+    "y": 0.61,
+    "h": 0.78
+   }
+  },
+  "huoling": {},
+  "shenyue": {},
+  "fengyu": {},
+  "xuelian": {},
+  "jinlei": {},
+  "blaze": {
+   "crown": {
+    "x": 0.518,
+    "y": 0.113,
+    "h": 0.034
+   },
+   "earrings": {
+    "x": 0.52,
+    "y": 0.218,
+    "h": 0.078
+   },
+   "hairpin": {
+    "x": 0.522,
+    "y": 0.09,
+    "h": 0.124
+   },
+   "necklace": {
+    "x": 0.521,
+    "y": 0.322,
+    "h": 0.215
+   },
+   "weapon": {
+    "x": 0.277,
+    "y": 0.646,
+    "h": 0.404
+   },
+   "cape": {
+    "x": 0.5,
+    "y": 0.518,
+    "h": 0.669
+   }
+  }
+ },
+ "note": "Anchors per item (fraction of the character image box: x,y = visual center, h = height). Per-character overrides by item id. Layer order: cape and weapon behind body, jewelry and headpieces above. Item art at assets/accessories/<characterId>/<itemId>.webp. Coins are a local stub until payment is wired."
+}
