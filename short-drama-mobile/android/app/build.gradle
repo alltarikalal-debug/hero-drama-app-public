@@ -1,0 +1,171 @@
+plugins {
+    id "com.android.application"
+    id "kotlin-android"
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id "dev.flutter.flutter-gradle-plugin"
+    // Firebase plugins
+    id "com.google.gms.google-services"
+    id "com.google.firebase.crashlytics"
+}
+
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
+// Signing policy (scoped after the T1 review of the first version of this
+// guard, which blocked EVERY release task without key.properties and so
+// broke .github/workflows/emulator.yml — the project's only runtime QA
+// pipeline, which builds a release APK with no keystore at all):
+//  * Store builds can NEVER be debug-signed. A store build is an app-bundle
+//    build (the bundle*Release task family driven by `flutter build
+//    appbundle` and .github/workflows/aab.yml). If any such task is
+//    requested while android/key.properties (the upload key) is missing, the
+//    build aborts with a clear error — no fallback, no exceptions.
+//  * QA release-APK builds MAY use the debug key, but never silently. When
+//    a non-bundle release task runs without key.properties, the build prints
+//    the loud warning banner below and the release build type (further down)
+//    uses the debug signing config — visibly, and only on a path that can
+//    never produce a store artifact. The signed pipelines (apk.yml, aab.yml)
+//    install key.properties from repository secrets before building.
+// Debug and other non-release builds are unaffected.
+gradle.taskGraph.whenReady { taskGraph ->
+    // Names as Gradle reports them, and the lowercased set the tests below use.
+    def rawTaskNames = taskGraph.allTasks.collect { it.name }
+    def taskNames = rawTaskNames.collect { it.toLowerCase() }
+    // A store build is the app's own bundle task: bundleRelease, or a flavoured
+    // bundle<Variant>Release. Matching on a substring caught AGP's per-variant
+    // library tasks (bundleLibCompileToJarRelease, bundleLibRuntimeToJarRelease),
+    // which run for a plain release APK too, so every QA release APK build was
+    // refused as a store bundle - including the one emulator.yml documents as
+    // allowed. The tests below run on the lowercased names, which is why the
+    // shape test is lowercase too: a "Release" suffix would never match here.
+    def storeBundleRequested = taskNames.any { it.startsWith("bundle") && it.endsWith("release") && !it.contains("lib") }
+    // One line, always printed: which bundle tasks Gradle asked for and what the
+    // guard resolved them to. A guard that fails silently is worse than the bug
+    // it was added for, so the decision is in the build log either way.
+    println "bundle guard: storeBundleRequested=${storeBundleRequested} bundleTasks=${rawTaskNames.findAll { it.toLowerCase().contains('bundle') && !it.toLowerCase().contains('lib') }} (library bundle tasks filtered out of this list)" 
+    def releaseTaskRequested = taskNames.any { it.contains("release") }
+    if (storeBundleRequested && !keystorePropertiesFile.exists()) {
+        throw new GradleException(
+                "Store bundle build requested but android/key.properties was not found. " +
+                "Refusing to build an app bundle without the upload key: a bundle must " +
+                "never fall back to the debug key (Play Console rejects debug-signed bundles). " +
+                "Create android/key.properties for the upload keystore (see docs/store/signing.md); " +
+                "in CI the aab.yml workflow installs it from repository secrets.")
+    }
+    if (releaseTaskRequested && !keystorePropertiesFile.exists()) {
+        def warning = "\n" +
+                "======================================================================\n" +
+                "WARNING: release build WITHOUT android/key.properties -- the release\n" +
+                "APK will be signed with the DEBUG key. This is allowed ONLY for\n" +
+                "QA / emulator runs (e.g. .github/workflows/emulator.yml). Such an\n" +
+                "APK must NEVER be shipped to a store. Store bundles (appbundle)\n" +
+                "are blocked outright without the upload key; the signed pipelines\n" +
+                "(apk.yml, aab.yml) install key.properties from repository secrets.\n" +
+                "======================================================================"
+        println warning
+        logger.error(warning)
+    }
+}
+
+android {
+    namespace = "com.shortdrama.watch"
+    compileSdk = 36
+    ndkVersion = flutter.ndkVersion
+
+    compileOptions {
+        coreLibraryDesugaringEnabled true
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_11
+    }
+
+    // ABI pruning at packaging time. ndk.abiFilters below only filters what the
+    // app module builds; plugin AARs (dartjni, datastore_shared_counter) ship
+    // their own .so files for every ABI they support, and the release APK came
+    // out carrying lib/armeabi-v7a and lib/x86_64 plugin stubs even with
+    // --target-platform android-arm64 (build 48515421671, read out of the
+    // produced APK). A .so for an ABI the phone cannot run is pure download
+    // weight, so the ABIs nobody asked for are excluded from the package too.
+    packagingOptions {
+        def wanted = (System.getenv("HD_ABIS") ?: "arm64-v8a").split(",").collect { it.trim() }
+        ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"].findAll { !wanted.contains(it) }.each { abi ->
+            exclude "lib/${abi}/**"
+        }
+    }
+
+    defaultConfig {
+        applicationId = "com.shortdrama.watch"
+        minSdkVersion = flutter.minSdkVersion  // Firebase requires minimum SDK 21
+        targetSdk = 36
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+        // AdMob app id: same single input as Dart (--dart-define=ADMOB_APP_ID_ANDROID=...).
+        // Falls back to Google's TEST app id until the owner supplies the account.
+        def adsDefines = [:]
+        if (project.hasProperty('dart-defines')) {
+            project.property('dart-defines').split(',').each {
+                def kv = new String(it.decodeBase64()).split('=', 2)
+                if (kv.length == 2) adsDefines[kv[0]] = kv[1]
+            }
+        }
+        resValue "string", "admob_app_id",
+                (adsDefines['ADMOB_APP_ID_ANDROID'] ?: "ca-app-pub-3940256099942544~3347511713")
+        multiDexEnabled true
+        // Default is the Redmi 10C (Snapdragon 680, arm64). HD_ABIS lets the
+        // emulator workflow build the same release APK for x86_64 so the real
+        // app can be run and recorded on a real Android runtime.
+        ndk {
+            // HD_SPLIT builds let Gradle/Flutter own the ABI split; setting
+            // abiFilters at the same time is a hard Gradle error.
+            if (System.getenv("HD_SPLIT") == null) {
+                abiFilters(*((System.getenv("HD_ABIS") ?: "arm64-v8a").split(",")))
+            }
+        }
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                keyAlias keystoreProperties["keyAlias"]
+                keyPassword keystoreProperties["keyPassword"]
+                storeFile file(keystoreProperties["storeFile"])
+                storePassword keystoreProperties["storePassword"]
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles(
+                    getDefaultProguardFile("proguard-android-optimize.txt"),
+                    "proguard-rules.pro"
+            )
+            // With key.properties present: always the upload-key release
+            // config. Without it, only a QA release APK can be running —
+            // store bundle tasks are aborted by the task-graph guard above —
+            // and it signs with the debug key, announced by the guard's loud
+            // warning banner. Never a silent fallback.
+            signingConfig = keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+}
+
+flutter {
+    source '../..'
+}
+
+dependencies {
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
+    implementation "androidx.multidex:multidex:2.0.1"
+    implementation 'com.google.android.material:material:1.9.0'
+    // Provides enableEdgeToEdge() for Android 15 (SDK 35) edge-to-edge support
+    implementation 'androidx.activity:activity-ktx:1.9.3'
+}
