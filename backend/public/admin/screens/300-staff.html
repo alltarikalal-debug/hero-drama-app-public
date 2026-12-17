@@ -1,0 +1,54 @@
+    <!-- WS1: staff, roles, 2FA and the audit trail -->
+    <section id="sec-staff" class="hidden">
+      <h2>Staff &amp; Access</h2>
+      <div id="staffLegacyNote" class="note hidden" style="margin-bottom:14px">
+        You are signed in with the shared admin token, which has no name behind it. Sign out and sign in as a staff member
+        so the audit trail records who did what.
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:10px">
+          <strong style="font-size:16px">People who can open this dashboard</strong>
+          <div class="spacer"></div>
+          <span class="muted small" id="staffCount"></span>
+          <button class="btn secondary small" id="staffReload">Refresh</button>
+        </div>
+        <p class="muted small" style="margin:0 0 12px">
+          Every sign-in needs a password and a 6-digit code from an authenticator app. <strong>owner</strong> manages staff,
+          <strong>admin</strong> runs the dashboard and reads the audit trail, <strong>editor</strong> runs the dashboard.
+        </p>
+        <div id="staffPermNote" class="note hidden" style="margin-bottom:12px"></div>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>2FA</th><th>Last sign-in</th><th>Status</th><th></th></tr></thead>
+          <tbody id="staffRows"></tbody>
+        </table></div>
+      </div>
+
+      <div class="card" id="staffCreateCard">
+        <h3 style="margin-top:0">Add a staff member</h3>
+        <div class="form-grid">
+          <div><label for="staffNewName">Name</label><input id="staffNewName" placeholder="Full name" autocomplete="off"></div>
+          <div><label for="staffNewEmail">Email</label><input id="staffNewEmail" type="email" placeholder="name@example.com" autocomplete="off"></div>
+          <div><label for="staffNewRole">Role</label>
+            <select id="staffNewRole">
+              <option value="editor">editor — runs the dashboard</option>
+              <option value="admin">admin — runs the dashboard, reads the audit trail</option>
+              <option value="owner">owner — also manages staff</option>
+            </select></div>
+          <div><label for="staffNewPassword">Password (leave empty to generate)</label><input id="staffNewPassword" type="password" placeholder="At least 10 characters" autocomplete="new-password"></div>
+        </div>
+        <div class="row" style="margin-top:12px"><button class="btn" id="staffCreateBtn">Create staff member</button></div>
+        <div id="staffCreateResult" class="note hidden" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:10px">
+          <strong style="font-size:16px">Audit trail</strong>
+          <div class="spacer"></div>
+          <span class="muted small">Newest first, 100 rows</span>
+        </div>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Target</th><th>Result</th></tr></thead>
+          <tbody id="staffAuditRows"></tbody>
+        </table></div>
+      </div>
+    </section>

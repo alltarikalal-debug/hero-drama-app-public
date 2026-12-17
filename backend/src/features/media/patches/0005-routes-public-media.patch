@@ -1,0 +1,17 @@
+diff --git a/backend/src/routes.js b/backend/src/routes.js
+index a098de9e..e838577f 100644
+--- a/backend/src/routes.js
++++ b/backend/src/routes.js
+@@ -1080,7 +1080,11 @@ async function handle(req, res, url, body) {
+   const PUBLIC_POST = ['/auth/register', '/auth/login', '/auth/password/forgot', '/auth/password/reset', '/auth/email/verify', '/auth/email/verify/resend'];
+   const PUBLIC = req.method === 'GET' && ['/categories', '/discover', '/for-you', '/search', '/home', '/shorts', '/sponsors', '/legal', '/image-ads', '/locales', '/countries', '/faqs', '/footer-links'].includes(p) || (req.method === 'GET' && /^\/genres\/[^/]+\/series$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+\/episodes$/.test(p))
+     || (req.method === 'GET' && /^\/pages\/[^/]+$/.test(p))
+-    || (req.method === 'GET' && /^\/series\/[^/]+\/translations$/.test(p));
++    || (req.method === 'GET' && /^\/series\/[^/]+\/translations$/.test(p))
++    // WS2: the media file route serves posters, thumbnails, logos and CMS images
++    // to a client that has no token yet (a home screen renders before sign-in).
++    // Video is refused inside the route itself; playback signs its own URLs.
++    || (req.method === 'GET' && /^\/media\/file\/.+$/.test(p));
+   const PUBLIC_FINAL = PUBLIC || (req.method === 'POST' && PUBLIC_POST.includes(p));
+   let user = PUBLIC_FINAL ? await optionalAuth(req) : await requireAuth(req, res);
+   if (!PUBLIC_FINAL && !user) return;

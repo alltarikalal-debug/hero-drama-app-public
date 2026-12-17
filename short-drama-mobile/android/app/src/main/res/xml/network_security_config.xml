@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cleartext HTTP stays off for every real host. The three exceptions are the
+  loopback addresses: the HLS ladder proof serves a fixture API and a real
+  ffmpeg ladder on the runner and reaches them through `adb reverse`, which
+  arrives on the device's own loopback. Nothing outside the device can be
+  reached in cleartext, and no production host is listed here.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false"/>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

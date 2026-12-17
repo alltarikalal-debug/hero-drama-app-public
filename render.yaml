@@ -1,0 +1,53 @@
+services:
+  - type: web
+    name: hero-drama-api
+    runtime: docker
+    # The API serves the app's posters, so the build context has to reach
+    # short-drama-mobile/assets/posters; the Dockerfile copies only backend/ and
+    # those assets into the image.
+    dockerContext: .
+    dockerfilePath: ./backend/Dockerfile
+    plan: free
+    healthCheckPath: /health
+    # Persistent disk so the SQLite database survives restarts/redeploys.
+    # NOTE: Render only attaches persistent disks on PAID service plans.
+    # While the service stays on the free plan this disk is NOT attached and
+    # /var/data remains ordinary ephemeral container storage — the plan must
+    # be raised (e.g. to starter) in the Render dashboard for the database to
+    # actually persist. DB_PATH below already points at the mount path, and
+    # backend/src/db.js creates the directory at boot, so the service runs
+    # correctly either way; only durability changes.
+    disk:
+      name: hero-drama-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: FIREBASE_PROJECT_ID
+        value: short-drama-c8029
+      - key: DB_PATH
+        value: /var/data/app.db
+      # Purchases and push are OFF until these are set: without the webhook secret no
+      # purchase is recorded and no VIP is granted, and without the OneSignal pair every
+      # broadcast fails. `sync: false` means "set this in the Render dashboard"; the values
+      # are secrets, so they are never written here.
+      - key: REVENUECAT_WEBHOOK_SECRET
+        sync: false
+      - key: ONESIGNAL_APP_ID
+        sync: false
+      - key: ONESIGNAL_API_KEY
+        sync: false
+      - key: ONESIGNAL_API_URL
+        value: https://api.onesignal.com/notifications
+      # Absolute URLs for posters and push images. Render sets RENDER_EXTERNAL_URL
+      # automatically, so this only matters on another host.
+      - key: PUBLIC_BASE_URL
+        sync: false
+      # Dashboard preview sign-in stays off on a deployed server.
+      - key: PREVIEW_AUTH_ENABLED
+        value: '0'
