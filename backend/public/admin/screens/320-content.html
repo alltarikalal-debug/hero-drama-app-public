@@ -1,0 +1,69 @@
+
+    <!-- CONTENT & CMS: publishing windows, SEO, translations (WS3) -->
+    <section id="sec-content" class="hidden">
+      <h2>Content &amp; CMS</h2>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:10px">
+          <div style="flex:1"><label for="ct_q">Find a series</label><input id="ct_q" placeholder="Title, slug or Arabic title"></div>
+          <button class="btn secondary" type="button" id="ct_reload" style="align-self:end">Refresh</button>
+        </div>
+        <p class="small muted">A series reaches the app only when it is active, its publish time has passed and its unpublish time has not. Times are shown in your own timezone; the server stores UTC.</p>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th></th><th>Series</th><th>State</th><th>Publishes</th><th>Hides</th><th>SEO</th><th></th></tr></thead>
+          <tbody id="ct_rows"></tbody>
+        </table></div>
+      </div>
+
+      <div class="card">
+        <h3 id="ct_editorTitle" style="margin-top:0">Publishing &amp; SEO</h3>
+        <p class="small muted" id="ct_editorHint">Pick a series above to edit when it goes live and how it looks in search results.</p>
+        <form id="ct_form">
+          <input type="hidden" id="ct_id">
+          <div class="form-grid">
+            <div class="check"><input type="checkbox" id="ct_isActive"><label for="ct_isActive">Active (uncheck to pull it from the app now)</label></div>
+            <div><label>Publish at (empty = live now)</label><input id="ct_publishedAt" type="datetime-local"></div>
+            <div><label>Hide at (empty = never)</label><input id="ct_unpublishedAt" type="datetime-local"></div>
+            <div class="wide small muted" id="ct_stateLine"></div>
+            <div class="wide"><hr style="border:0;border-top:1px solid var(--border);margin:6px 0 2px"></div>
+            <div class="wide"><label>SEO title (empty = the series title)</label><input id="ct_seoTitle" maxlength="255"></div>
+            <div class="wide"><label>SEO description</label><textarea id="ct_seoDescription" rows="2"></textarea></div>
+            <div class="wide"><label>SEO keywords (comma separated)</label><input id="ct_seoKeywords"></div>
+            <div><label>Social image URL</label><input id="ct_seoImageUrl"></div>
+            <div><label>Canonical URL</label><input id="ct_seoCanonical"></div>
+            <div class="check"><input type="checkbox" id="ct_seoNoindex"><label for="ct_seoNoindex">Hide from search engines (noindex)</label></div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" type="submit" id="ct_save">Save</button>
+            <span class="small" id="ct_msg"></span>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Translations</h3>
+        <p class="small muted">Arabic and English come from the series' own title fields (Series screen). Everything here adds a further language; a missing row falls back to Arabic, then English, then the original title.</p>
+        <div class="form-grid">
+          <div><label>Language</label><select id="ct_trLocale"></select></div>
+          <div><label>Title</label><input id="ct_trTitle" dir="auto"></div>
+          <div class="wide"><label>Synopsis</label><textarea id="ct_trSynopsis" rows="2" dir="auto"></textarea></div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" type="button" id="ct_trSave">Save translation</button>
+          <span class="small" id="ct_trMsg"></span>
+        </div>
+        <div class="row" style="margin-top:14px"><strong class="small">Saved translations</strong></div>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Language</th><th>Field</th><th>Text</th><th></th></tr></thead>
+          <tbody id="ct_trRows"><tr><td colspan="4" class="muted">No series selected.</td></tr></tbody>
+        </table></div>
+        <p class="small muted" id="ct_trPreview" style="margin-top:10px"></p>
+        <div class="row" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px">
+          <div style="width:90px"><label for="ct_langCode">Add language</label><input id="ct_langCode" placeholder="fr" maxlength="10"></div>
+          <div style="width:180px"><label for="ct_langName">Name</label><input id="ct_langName" placeholder="Français"></div>
+          <div style="width:100px"><label for="ct_langDir">Direction</label><select id="ct_langDir"><option value="ltr">ltr</option><option value="rtl">rtl</option></select></div>
+          <button class="btn secondary" type="button" id="ct_langAdd" style="align-self:end">Add</button>
+          <span class="small" id="ct_langMsg"></span>
+        </div>
+      </div>
+    </section>

@@ -1,0 +1,6 @@
+# Tags used by the suite. The 200% text survey is tagged because it must not
+# run inside the sharded suite: it measures one size per process, and a second
+# size in the same process inherits the first one's state.
+tags:
+  survey:
+    description: The 200% text survey, run one size per process in its own job.

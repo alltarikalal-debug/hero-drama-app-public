@@ -1,0 +1,172 @@
+// ignore_for_file: depend_on_referenced_packages
+// AUDIT (1.1.15, mirror 9cab318): what each settings row actually opens.
+//
+// Evidence for the settings/account audit: mount the real AppSettings screen,
+// tap a row, and record the route the app pushed. No screenshots needed for
+// the question "does this row open the document it names".
+import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sizer/sizer.dart';
+
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:drama_now/l10n/app_localizations.dart';
+import 'package:drama_now/presentation/legal/legal_config.dart';
+import 'package:drama_now/services/paywall_preload_service.dart';
+import 'package:drama_now/presentation/app_settings/app_settings.dart';
+import 'package:drama_now/providers/app/locale_provider.dart';
+import 'package:drama_now/providers/app/theme_provider.dart';
+import 'package:drama_now/providers/app/user_provider.dart';
+import 'package:drama_now/theme/app_theme.dart';
+
+class RouteLog extends NavigatorObserver {
+  final List<String> pushed = [];
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    final n = route.settings.name;
+    if (n != null) pushed.add(n);
+    super.didPush(route, previousRoute);
+  }
+}
+
+Future<RouteLog> pumpSettings(WidgetTester tester) async {
+  SharedPreferences.setMockInitialValues({});
+  SizerUtil.setScreenSize(
+    BoxConstraints.tightFor(width: 320, height: 640),
+    Orientation.portrait,
+  );
+  tester.view.physicalSize = const Size(320, 640);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  final log = RouteLog();
+  await tester.pumpWidget(MultiProvider(
+    providers: [
+      ChangeNotifierProvider<UserProvider>(create: (_) => UserProvider()),
+      ChangeNotifierProvider<LocaleProvider>(create: (_) => LocaleProvider()),
+      ChangeNotifierProvider<ThemeProvider>(create: (_) => ThemeProvider()),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.darkTheme,
+      navigatorObservers: [log],
+      onGenerateRoute: (s) => MaterialPageRoute<void>(
+        settings: s,
+        builder: (_) => Scaffold(body: Text('ROUTE ${s.name}')),
+      ),
+      home: const AppSettings(),
+    ),
+  ));
+  await tester.pump(const Duration(milliseconds: 300));
+  tester.takeException();
+  return log;
+}
+
+Future<void> tapRow(WidgetTester tester, String label) async {
+  final f = find.text(label);
+  await tester.scrollUntilVisible(f, 120,
+      scrollable: find.byType(Scrollable).first);
+  await tester.pump(const Duration(milliseconds: 200));
+  await tester.tap(f.first, warnIfMissed: false);
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
+class _NoTemp extends Fake
+    with MockPlatformInterfaceMixin
+    implements PathProviderPlatform {
+  @override
+  Future<String?> getTemporaryPath() async =>
+      throw PlatformException(code: 'denied');
+}
+
+final l10n = lookupAppLocalizations(const Locale('en'));
+
+Future<void> flush(WidgetTester t) async {
+  for (var i = 0; i < 6; i++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> tapAndFlush(WidgetTester t, String label) async {
+  final f = find.text(label);
+  await t.scrollUntilVisible(f, 120, scrollable: find.byType(Scrollable).first);
+  await t.pump(const Duration(milliseconds: 200));
+  await t.tap(f.first, warnIfMissed: false);
+  await flush(t);
+}
+
+void main() {
+  tearDown(() {
+    PaywallPreloadService.instance.debugHasKeyOverride = null;
+    PaywallPreloadService.instance.debugHasOfferingOverride = null;
+  });
+
+  testWidgets('Content protection is a status row: no chevron, no tap, notice shown', (t) async {
+    final log = await pumpSettings(t);
+    final row = find.byKey(const ValueKey('content-protection-status'));
+    await t.scrollUntilVisible(row, 120, scrollable: find.byType(Scrollable).first);
+    expect(row, findsOneWidget);
+    expect(find.descendant(of: row, matching: find.byIcon(Icons.chevron_right_rounded)), findsNothing);
+    expect(find.descendant(of: row, matching: find.text(l10n.settingsProtectionWholeApp)), findsOneWidget);
+    expect(find.descendant(of: row, matching: find.text(l10n.settingsProtectionLockedNotice)), findsOneWidget);
+    await t.tap(row, warnIfMissed: false);
+    await flush(t);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(log.pushed.where((n) => n != '/'), isEmpty);
+  });
+
+  testWidgets('Restore purchase is absent when RevenueCat has no key', (t) async {
+    PaywallPreloadService.instance.debugHasKeyOverride = false;
+    await pumpSettings(t);
+    await t.scrollUntilVisible(find.text(l10n.manageSubscriptions), 120, scrollable: find.byType(Scrollable).first);
+    expect(find.text(l10n.restorePurchase), findsNothing);
+  });
+
+  testWidgets('Restore purchase is present when RevenueCat is configured', (t) async {
+    PaywallPreloadService.instance.debugHasKeyOverride = true;
+    await pumpSettings(t);
+    await t.scrollUntilVisible(find.text(l10n.restorePurchase), 120, scrollable: find.byType(Scrollable).first);
+    expect(find.text(l10n.restorePurchase), findsOneWidget);
+  });
+
+  testWidgets('Support with no real address says so instead of opening a dead one', (t) async {
+    LegalConfig.supportEmail = 'www.herodramaapp.com';
+    await pumpSettings(t);
+    await tapAndFlush(t, l10n.support);
+    expect(find.text(l10n.settingsContactSupportFailed), findsOneWidget);
+    expect(l10n.settingsContactSupportFailed.contains('@'), isFalse);
+  });
+
+  testWidgets('Rate us: failure gives feedback that says what to do', (t) async {
+    await pumpSettings(t);
+    await tapAndFlush(t, l10n.rateUs);
+    expect(find.text(l10n.settingsRateOpenFailed), findsOneWidget);
+  });
+
+  testWidgets('Clear cache: failure gives feedback that says what to do', (t) async {
+    final saved = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = _NoTemp();
+    addTearDown(() => PathProviderPlatform.instance = saved);
+    await pumpSettings(t);
+    await tapAndFlush(t, l10n.settingsClearCache);
+    expect(find.text(l10n.settingsCacheClearFailed), findsOneWidget);
+  });
+
+  testWidgets('Manage subscriptions: failure gives feedback', (t) async {
+    await pumpSettings(t);
+    await tapAndFlush(t, l10n.manageSubscriptions);
+    expect(find.text(l10n.couldNotOpenSubscriptionPage), findsOneWidget);
+  });
+
+  testWidgets('About opens a dialog with the version even when package info is unreadable', (t) async {
+    await pumpSettings(t);
+    await tapAndFlush(t, l10n.settingsAbout);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.textContaining('1.1.'), findsWidgets);
+  });
+}
