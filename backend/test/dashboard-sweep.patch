@@ -1,0 +1,14 @@
+diff --git a/backend/package.json b/backend/package.json
+index 6276e66a..57428f21 100644
+--- a/backend/package.json
++++ b/backend/package.json
+@@ -7,7 +7,8 @@
+   "scripts": {
+     "dev": "node --watch src/server.js",
+     "start": "node src/server.js",
+-    "test": "node test/run-tests.mjs && node test/stream-app-contract.mjs",
++    "test": "node test/run-tests.mjs && node test/stream-app-contract.mjs && node test/dashboard-sweep.mjs",
++    "test:dashboard": "node test/dashboard-sweep.mjs",
+     "test:contract": "node test/stream-app-contract.mjs",
+     "test:mysql": "node test/mysql-smoke.mjs"
+   },

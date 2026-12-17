@@ -1,0 +1,236 @@
+name: Signed AAB (Google Play)
+# Builds the Google Play upload bundle with Tarik's OWN upload key.
+# The key never lives in the repo: it is decoded from repository secrets.
+#
+# Required repository secrets (Settings > Secrets and variables > Actions):
+#   ANDROID_KEYSTORE_BASE64    base64 of the upload keystore (.jks), one line
+#   ANDROID_KEYSTORE_PASSWORD  store password
+#   ANDROID_KEY_ALIAS          key alias inside the keystore
+#   ANDROID_KEY_PASSWORD       key password
+#   GOOGLE_SERVICES_JSON       the real google-services.json (raw JSON or base64).
+#                              Without it the bundle ships the placeholder file
+#                              in the repo and Firebase is dead in the store build.
+#
+# See docs/store/signing.md. This workflow only runs when someone dispatches it.
+on:
+  # Nightly, so a broken store bundle is found by the schedule and not by a
+  # submission. The signing secrets exist on the mirror; see docs/store/signing.md.
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'versionName (empty = pubspec version)'
+        required: false
+        default: ''
+      version_code:
+        description: 'versionCode (empty = pubspec build number)'
+        required: false
+        default: ''
+      api_url:
+        description: 'API base URL baked into the app. Never leave it empty: an empty URL makes the app run on bundled mock data.'
+        required: false
+        default: 'https://www.herodramaapp.com'
+permissions:
+  contents: read
+env:
+  # A Play bundle must not be pinned to one ABI. HD_SPLIT stops build.gradle
+  # from setting abiFilters, so Flutter ships arm64-v8a + armeabi-v7a + x86_64
+  # and Play splits per device.
+  HD_SPLIT: '1'
+jobs:
+  # The private repository cannot start a job (billing); this runs on the mirror.
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+
+      - name: Require the upload-key secrets
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KSP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -z "$KS" ] && missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -z "$KSP" ] && missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -z "$KA" ] && missing="$missing ANDROID_KEY_ALIAS"
+          [ -z "$KP" ] && missing="$missing ANDROID_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing"
+            echo "Add them under Settings > Secrets and variables > Actions (docs/store/signing.md)."
+            echo "Refusing to build: a debug-signed or repo-signed bundle cannot be uploaded to Google Play."
+            exit 1
+          fi
+
+      - name: Refuse to build a bundle that would run offline
+        env:
+          URL: ${{ github.event.inputs.api_url }}
+        run: |
+          set -euo pipefail
+          if [ -z "${URL:-}" ]; then
+            echo "::error::api_url is empty. An empty API_BASE_URL compiles the app into offline mock mode (bundled sample data, no server), which must never reach a store."
+            exit 1
+          fi
+          case "$URL" in
+            http://*|https://*) ;;
+            *) echo "::error::api_url must start with http:// or https://"; exit 1 ;;
+          esac
+          echo "API_BASE_URL=$URL" >> "$GITHUB_ENV"
+          echo "Baking API base URL: $URL"
+
+      - name: Install the upload key from secrets
+        working-directory: short-drama-mobile/android
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KSP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          # build.gradle resolves storeFile relative to android/app/
+          printf '%s' "$KS" | base64 -d > app/upload-keystore.jks
+          cat > key.properties <<EOF
+          storePassword=$KSP
+          keyPassword=$KP
+          keyAlias=$KA
+          storeFile=upload-keystore.jks
+          EOF
+          ls -l app/upload-keystore.jks
+
+      - name: Materialize google-services.json from secrets
+        working-directory: short-drama-mobile/android/app
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GS:-}" ]; then
+            echo "::error::GOOGLE_SERVICES_JSON is not set. The bundle would ship the placeholder Firebase config from the repo (project 000000000000), so sign-in, analytics and crash reporting would be dead in the store build. Add the real google-services.json as a repository secret."
+            exit 1
+          fi
+          printf '%s' "$GS" > /tmp/gs.raw
+          if python3 -c "import json;json.load(open('/tmp/gs.raw'))" 2>/dev/null; then
+            cp /tmp/gs.raw google-services.json
+          else
+            base64 -d /tmp/gs.raw > google-services.json
+          fi
+          python3 -c "import json;d=json.load(open('google-services.json'));print('firebase project:',d['project_info']['project_id'],'| app id:',d['client'][0]['client_info']['mobilesdk_app_id'],'| package:',d['client'][0]['client_info']['android_client_info']['package_name'])"
+
+      - name: Install the NDK the build pins, before Gradle does it mid-build
+        # Same failure the APK build hit on 17 December: android/app/build.gradle
+        # sets ndkVersion = flutter.ndkVersion, the runner image does not carry
+        # that NDK, and Gradle calls sdkmanager to fetch it during configuration.
+        # A dropped download there fails the build with a message that names
+        # sdkmanager and nothing else. Installing it here, verified, means Gradle
+        # finds it; a broken download fails in this step with the real reason.
+        env:
+          NDK_VERSION: '28.2.13676358'
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SM" ] || { echo "::error::no sdkmanager at $SM"; exit 1; }
+          if [ -f "$SDK/ndk/$NDK_VERSION/source.properties" ]; then
+            echo "NDK $NDK_VERSION already on the image"; exit 0
+          fi
+          for attempt in 1 2 3; do
+            echo "installing NDK $NDK_VERSION (attempt $attempt)"
+            # No `set -o pipefail` and no reliance on the pipeline's status:
+            # `yes | sdkmanager` returns non-zero from `yes` itself with
+            # "Broken pipe" the moment sdkmanager exits, so a successful install
+            # still looked like a failure (run 50134190477). The installed
+            # directory is the thing to check, and it is checked here.
+            ( yes | "$SM" --install "ndk;$NDK_VERSION" ) > /tmp/ndk.log 2>&1 || true
+            if [ -f "$SDK/ndk/$NDK_VERSION/source.properties" ]; then
+              echo "NDK $NDK_VERSION installed and verified"
+              exit 0
+            fi
+            echo "attempt $attempt failed:"; tail -20 /tmp/ndk.log
+            rm -rf "$SDK/ndk/$NDK_VERSION"
+            sleep 10
+          done
+          echo "::error::could not install NDK $NDK_VERSION after three attempts. The failure is the download itself, not the app."
+          exit 1
+
+      - name: Build the release bundle
+        working-directory: short-drama-mobile
+        run: |
+          flutter pub get
+          ARGS="--dart-define=API_BASE_URL=$API_BASE_URL"
+          [ -n "${{ github.event.inputs.version_name }}" ] && ARGS="$ARGS --build-name=${{ github.event.inputs.version_name }}"
+          [ -n "${{ github.event.inputs.version_code }}" ] && ARGS="$ARGS --build-number=${{ github.event.inputs.version_code }}"
+          echo "building with: $ARGS"
+          flutter build appbundle --release $ARGS
+          ls -la build/app/outputs/bundle/release/
+          grep -E '^version:' pubspec.yaml
+
+      - name: Prove the API URL is inside the bundle
+        working-directory: short-drama-mobile
+        run: |
+          set -euo pipefail
+          AAB=build/app/outputs/bundle/release/app-release.aab
+          rm -rf /tmp/aab && mkdir -p /tmp/aab
+          unzip -q "$AAB" -d /tmp/aab
+          HOST=$(printf '%s' "$API_BASE_URL" | sed -E 's#^https?://##; s#/.*$##')
+          echo "looking for $HOST in the compiled Dart snapshot"
+          found=0
+          while IFS= read -r so; do
+            if grep -a -q -- "$HOST" "$so"; then echo "  found in $so"; found=1; fi
+          done < <(find /tmp/aab -name 'libapp.so')
+          if [ "$found" != 1 ]; then
+            echo "::error::API_BASE_URL host ($HOST) is not in any libapp.so. This bundle would run in offline mock mode."
+            exit 1
+          fi
+          echo "OK: $HOST is baked into the bundle."
+
+      - name: 16 KB page size check on every native library
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob, subprocess, sys
+          bad, checked = [], 0
+          for so in sorted(glob.glob('/tmp/aab/**/*.so', recursive=True)):
+              out = subprocess.run(['readelf', '-lW', so], capture_output=True, text=True).stdout
+              aligns = []
+              for line in out.splitlines():
+                  p = line.split()
+                  if p and p[0] == 'LOAD':
+                      try:
+                          aligns.append(int(p[-1], 16))
+                      except ValueError:
+                          pass
+              checked += 1
+              if not aligns or min(aligns) < 16384:
+                  bad.append((so, [hex(a) for a in aligns]))
+          print('native libraries checked:', checked)
+          for so, aligns in bad:
+              print('  NOT 16 KB aligned:', so, aligns)
+          if bad:
+              print('::error::Google Play requires 16 KB page size support for apps targeting Android 15+. The libraries above load at 4 KB alignment.')
+              sys.exit(1)
+          print('OK: every native library is 16 KB aligned.')
+          PY
+
+      - name: Prove which key signed it
+        working-directory: short-drama-mobile
+        run: |
+          AAB=build/app/outputs/bundle/release/app-release.aab
+          jarsigner -verify -verbose -certs "$AAB" > jarsigner.txt || true
+          echo "---- certificate SHA-256 (must match Play Console > App integrity) ----"
+          keytool -printcert -jarfile "$AAB" | grep -E 'Owner|Issuer|SHA256|Valid' || true
+          echo "---- NOT debug-signed check ----"
+          if grep -qi "CN=Android Debug" jarsigner.txt; then
+            echo "::error::Bundle is signed with the DEBUG key. Fix the secrets."
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: play-aab
+          path: |
+            short-drama-mobile/build/app/outputs/bundle/release/app-release.aab
+            short-drama-mobile/jarsigner.txt
+          retention-days: 14
