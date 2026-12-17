@@ -1,0 +1,10 @@
+
+    <!-- TRANSACTIONS -->
+    <section id="sec-transactions" class="hidden">
+      <h2>Coin Transactions</h2>
+      <div class="card">
+        <div class="row" style="margin-bottom:10px"><select id="txType" style="max-width:220px"><option value="">All types</option></select><button class="btn secondary" id="txReload">Reload</button><span class="muted small" id="txTotal"></span></div>
+        <div style="overflow-x:auto"><table><thead><tr><th>When</th><th>User</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Ref</th></tr></thead><tbody id="txRows"></tbody></table></div>
+        <div class="row" style="margin-top:10px"><button class="btn secondary small" id="txPrev">← Prev</button><span class="small muted" id="txPage"></span><button class="btn secondary small" id="txNext">Next →</button></div>
+      </div>
+    </section>

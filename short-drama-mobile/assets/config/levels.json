@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "weights": {"purchaseCoinSpent": 0.5, "purchaseUsd": 40, "accessoryGiftValue": 0.8, "episodeWatched": 6, "seriesFinished": 60, "dailyVisit": 10},
+  "curve": {"base": 100, "growth": 1.35, "maxLevel": 99},
+  "note": "XP = sum(weight*count). Level n needs base*growth^(n-1) cumulative XP. Later overridable from AppConfigService/dashboard."
+}
