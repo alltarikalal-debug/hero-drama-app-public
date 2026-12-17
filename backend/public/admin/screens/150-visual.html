@@ -1,0 +1,21 @@
+
+    <!-- VISUAL & THEME -->
+    <section id="sec-visual" class="hidden">
+      <h2>Visual &amp; Theme</h2>
+      <div class="card" style="max-width:640px">
+        <form id="visualForm" style="display:grid;gap:16px">
+          <div><label>Default Theme Preset (1–7)</label><div class="row" id="themeSwatches"></div></div>
+          <div class="check" style="padding:0"><input type="checkbox" id="vt_confetti"><label for="vt_confetti"><strong>Confetti</strong> — celebrate coin wins &amp; rewards</label></div>
+          <div class="check" style="padding:0"><input type="checkbox" id="vt_haptics"><label for="vt_haptics"><strong>Haptics</strong> — vibration feedback in the player</label></div>
+          <div><label>Accent Color Override (empty = theme default)</label>
+            <div class="row"><input id="vt_accent_text" placeholder="#RRGGBB" style="max-width:200px"><input id="vt_accent_color" type="color" style="width:56px;height:38px;padding:2px"></div></div>
+          <div class="form-grid">
+            <div><label>Auto-Next Countdown (seconds)</label><input id="vt_auto_next" type="number" min="0"></div>
+            <div><label>Skip-Intro Window (seconds)</label><input id="vt_skip_window" type="number" min="0"></div>
+            <div><label>Skip-Intro To (seconds)</label><input id="vt_skip_to" type="number" min="0"></div>
+          </div>
+          <div><button class="btn" type="submit">Save Visual Settings</button></div>
+          <div id="visualResult" class="small"></div>
+        </form>
+      </div>
+    </section>

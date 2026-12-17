@@ -1,0 +1,48 @@
+{
+ "genres": [
+  {
+   "id": "genre-revenge",
+   "slug": "revenge",
+   "name": "Revenge",
+   "description": "Sweet payback, served cold",
+   "iconUrl": null,
+   "colorHex": "#B71C1C",
+   "sortOrder": 1,
+   "nameZh": "复仇",
+   "descriptionZh": "复仇爽剧，快意恩仇"
+  },
+  {
+   "id": "genre-suspense",
+   "slug": "suspense",
+   "name": "Suspense",
+   "description": "Twists you will not see coming",
+   "iconUrl": null,
+   "colorHex": "#37474F",
+   "sortOrder": 2,
+   "nameZh": "悬疑",
+   "descriptionZh": "反转不断，猜不到结局"
+  },
+  {
+   "id": "genre-kids",
+   "slug": "kids-family",
+   "name": "Kids / Family",
+   "description": "Family-friendly stories",
+   "iconUrl": null,
+   "colorHex": "#F9A825",
+   "sortOrder": 3,
+   "nameZh": "亲子",
+   "descriptionZh": "合家欢故事，全家一起看"
+  },
+  {
+   "id": "genre-werewolf",
+   "slug": "werewolf",
+   "name": "Werewolf",
+   "description": "Fated mates and full moons",
+   "iconUrl": null,
+   "colorHex": "#4E342E",
+   "sortOrder": 4,
+   "nameZh": "狼人",
+   "descriptionZh": "命定伴侣，月圆之约"
+  }
+ ]
+}

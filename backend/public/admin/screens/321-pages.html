@@ -1,0 +1,59 @@
+
+    <!-- PAGES & FOOTER (WS3) -->
+    <section id="sec-pages" class="hidden">
+      <h2>Pages &amp; footer</h2>
+
+      <div class="card">
+        <h3 id="pg_formTitle" style="margin-top:0">New page</h3>
+        <p class="small muted">Pages answer at <code>GET /api/v1/pages/&lt;slug&gt;</code> and are what the site and the store listings read (privacy, terms, blog, about). A page can exist once per language.</p>
+        <form id="pg_form"><input type="hidden" id="pg_id">
+          <div class="form-grid">
+            <div><label>Slug *</label><input id="pg_slug" required placeholder="privacy-policy"></div>
+            <div><label>Language</label><select id="pg_locale"></select></div>
+            <div class="wide"><label>Title *</label><input id="pg_title" required dir="auto"></div>
+            <div class="wide"><label>Body</label><textarea id="pg_body" rows="10" dir="auto"></textarea></div>
+            <div><label>Sort order</label><input id="pg_sortOrder" type="number" value="0"></div>
+            <div class="check"><input type="checkbox" id="pg_isActive" checked><label for="pg_isActive">Published (visible to the app)</label></div>
+            <div class="wide"><hr style="border:0;border-top:1px solid var(--border);margin:6px 0 2px"></div>
+            <div class="wide"><label>SEO title</label><input id="pg_seoTitle" maxlength="255"></div>
+            <div class="wide"><label>SEO description</label><textarea id="pg_seoDescription" rows="2"></textarea></div>
+            <div class="wide"><label>SEO keywords (comma separated)</label><input id="pg_seoKeywords"></div>
+            <div><label>Social image URL</label><input id="pg_seoImageUrl"></div>
+            <div><label>Canonical URL</label><input id="pg_seoCanonical"></div>
+            <div class="check"><input type="checkbox" id="pg_seoNoindex"><label for="pg_seoNoindex">noindex</label></div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" type="submit">Save page</button>
+            <button class="btn secondary" type="button" id="pg_reset">Clear</button>
+            <span class="small" id="pg_msg"></span>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Slug</th><th>Language</th><th>Title</th><th>State</th><th>Order</th><th></th></tr></thead>
+          <tbody id="pg_rows"></tbody>
+        </table></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Footer links</h3>
+        <p class="small muted">The links under the site footer, answered by <code>GET /api/v1/footer-links</code>.</p>
+        <form id="fl_form">
+          <div class="form-grid">
+            <div><label>Label *</label><input id="fl_label" required></div>
+            <div><label>URL *</label><input id="fl_url" required placeholder="/pages/privacy-policy or https://..."></div>
+            <div><label>Group</label><input id="fl_section" placeholder="site"></div>
+            <div><label>Language</label><select id="fl_locale"></select></div>
+            <div><label>Sort order</label><input id="fl_sortOrder" type="number" value="0"></div>
+            <div class="check"><input type="checkbox" id="fl_isActive" checked><label for="fl_isActive">Shown</label></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Add link</button><span class="small" id="fl_msg"></span></div>
+        </form>
+        <div style="overflow-x:auto;margin-top:14px"><table>
+          <thead><tr><th>Label</th><th>URL</th><th>Group</th><th>Lang</th><th>Order</th><th>State</th><th></th></tr></thead>
+          <tbody id="fl_rows"></tbody>
+        </table></div>
+      </div>
+    </section>

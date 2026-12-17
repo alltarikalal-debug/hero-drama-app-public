@@ -1,0 +1,47 @@
+
+    <!-- ACCOUNTS & EMAIL (WS4) -->
+    <section id="sec-accounts" class="hidden">
+      <h2>Accounts &amp; Email</h2>
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;flex-wrap:wrap">
+          <input id="acctSearch" placeholder="Search by email / name / id…" style="max-width:300px">
+          <select id="acctFilter" style="max-width:190px">
+            <option value="all">All accounts</option>
+            <option value="password">Password sign-in</option>
+            <option value="firebase">Firebase sign-in</option>
+            <option value="verified">Email verified</option>
+            <option value="unverified">Email not verified</option>
+            <option value="guests">Guests</option>
+          </select>
+          <button class="btn secondary" id="acctReload">Reload</button>
+          <span class="muted small" id="acctCount"></span>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Account</th><th>Sign-in</th><th>Email</th><th>Coins</th><th>Created</th><th></th></tr></thead>
+            <tbody id="acctRows"></tbody>
+          </table>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn secondary small" id="acctMore">Load more</button></div>
+      </div>
+
+      <div class="card hidden" id="acctDetailCard">
+        <h3 style="margin-top:0" id="acctDetailTitle">Account</h3>
+        <div id="acctDetail"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:10px">
+          <h3 style="margin:0">Recent mail</h3><div class="spacer"></div>
+          <span class="muted small" id="mailSummary"></span>
+          <button class="btn secondary small" id="mailReload">Refresh</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>When</th><th>To</th><th>Template</th><th>Lang</th><th>Status</th><th>Detail</th></tr></thead>
+            <tbody id="mailRows"></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="mailNote" style="margin-bottom:0"></p>
+      </div>
+    </section>
