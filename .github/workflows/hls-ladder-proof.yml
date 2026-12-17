@@ -1,0 +1,301 @@
+name: HLS ladder proof
+# Proves the player against a real transcoded ladder, on a real Android runtime,
+# without the owner's server: ffmpeg builds a three-rung ladder on the runner, a
+# fixture API serves a playback payload that points at it, and the emulator
+# reaches both over `adb reverse`.
+#
+# Four cells, each of which can fail:
+#   fast      ladder, unshaped          -> the app must open HLS and climb
+#   weak      ladder, shaped to 500kbps   -> the app must open HLS and stay on 360p
+#   rollback  no `hls` key at all       -> the app must open the MP4, never the ladder
+#   dub       `?lang` with a ladder too -> the app must open the dub MP4, never the ladder
+#
+# The manifest must never be requested in the rollback and dub cells; the
+# fixture server logs every media request, so that is checked from the server
+# side rather than from what the player says about itself.
+on:
+  # Dispatch only. Actions are refused on the private repository (failed
+  # payments since 2 December), so every build in this project runs on the
+  # public mirror: this workflow is dispatched on mirror/merged after the
+  # gatekeeper merges and publishes. Nothing here may be dispatched from the
+  # private repo, and there is deliberately no push trigger.
+  workflow_dispatch:
+    inputs:
+      cells:
+        description: 'Comma separated cells to run (fast,weak,rollback,dub). Empty = all four.'
+        required: false
+        default: ''
+      gpu:
+        description: 'Emulator GPU backend'
+        required: false
+        default: 'swiftshader_indirect'
+concurrency:
+  group: hls-ladder-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Materialize google-services.json
+        working-directory: short-drama-mobile/android/app
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GS" ]; then
+            if printf '%s' "$GS" | grep -q '^{'; then
+              printf '%s' "$GS" > google-services.json
+            else
+              printf '%s' "$GS" | base64 -d > google-services.json
+            fi
+            python3 -c "import json;d=json.load(open('google-services.json'));print('firebase project:',d['project_info']['project_id'])"
+          elif [ -f google-services.json ]; then
+            echo "GOOGLE_SERVICES_JSON not set; using the google-services.json on disk"
+          else
+            echo "::error::no google-services.json and no GOOGLE_SERVICES_JSON secret: Gradle cannot run the google-services plugin."
+            exit 1
+          fi
+      # The app talks to 10.0.2.2, the emulator's alias for the runner's own
+      # loopback, over the emulated NIC. It used 127.0.0.1 through adb reverse
+      # first, and run 50109696102 measured what that path costs: 8.36 MB of
+      # ladder in 30 s, 2.23 Mbps, which is below the 2.4 Mbps the 720p rung
+      # declares. The fast cell could not have climbed on that path whatever
+      # ExoPlayer wanted, so the cell was measuring adb, not the player.
+      - name: Build the two QA APKs (base, and one with a dub preselected)
+        working-directory: short-drama-mobile
+        env:
+          HD_ABIS: x86_64
+        run: |
+          flutter pub get
+          COMMON="--release --target-platform android-x64 \
+            --dart-define=API_BASE_URL=http://10.0.2.2:8080 \
+            --dart-define=QA_CAPTURE=true \
+            --dart-define=QA_START_SCREEN=player \
+            --dart-define=QA_SKIP_CONSENT=true \
+            --dart-define=QA_SKIP_ONBOARDING=true"
+          flutter build apk $COMMON --dart-define=QA_PLAYBACK_LANG=
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/app-ladder.apk
+          flutter build apk $COMMON --dart-define=QA_PLAYBACK_LANG=en
+          mkdir -p /tmp/dub
+          # The same file name in both artifacts: a cell must not have to know
+          # which build it is. Run 50109696102's dub cell went red because its
+          # artifact held app-ladder-dub.apk while the guard looked for
+          # app-ladder.apk, so nothing was installed and nothing was proven.
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/dub/app-ladder.apk
+          ls -la /tmp/app-ladder.apk /tmp/dub/app-ladder.apk
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: hero-drama-apk-ladder
+          path: /tmp/app-ladder.apk
+          retention-days: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: hero-drama-apk-ladder-dub
+          path: /tmp/dub/app-ladder.apk
+          retention-days: 1
+
+  ladder:
+    needs: apk
+    timeout-minutes: 40
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cell: fast,     mode: hls,          rate: 0,   expect_kind: hls, apk: hero-drama-apk-ladder }
+          - { cell: weak,     mode: hls,          rate: 500,  expect_kind: hls, apk: hero-drama-apk-ladder }
+          - { cell: rollback, mode: no-hls,       rate: 0,   expect_kind: mp4, apk: hero-drama-apk-ladder }
+          - { cell: dub,      mode: dub-with-hls, rate: 0,   expect_kind: mp4, apk: hero-drama-apk-ladder-dub }
+    steps:
+      - name: Skip cells that were not asked for
+        id: want
+        env:
+          CELLS: ${{ github.event.inputs.cells }}
+          CELL: ${{ matrix.cell }}
+        run: |
+          if [ -z "$CELLS" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          case ",$CELLS," in *",$CELL,"*) echo "run=yes" >> "$GITHUB_OUTPUT";; *) echo "run=no" >> "$GITHUB_OUTPUT";; esac
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.want.outputs.run == 'yes'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: steps.want.outputs.run == 'yes'
+        with:
+          name: ${{ matrix.apk }}
+          path: /tmp/apk
+      - name: Build a real ladder with ffmpeg
+        if: steps.want.outputs.run == 'yes'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          ffmpeg -version | head -1
+          bash scripts/make_hls_ladder.sh /tmp/fixture/ladder /tmp/fixture/media
+      - name: Start the fixture API and media server
+        if: steps.want.outputs.run == 'yes'
+        env:
+          MODE: ${{ matrix.mode }}
+          RATE: ${{ matrix.rate }}
+        run: |
+          python3 scripts/hls_fixture_server.py \
+            --port 8080 --root /tmp/fixture/ladder --media /tmp/fixture/media \
+            --mode "$MODE" --rate-kbps "$RATE" > /tmp/fixture/server.log 2>&1 &
+          sleep 2
+          # Only /for-you is probed. A probe of the manifest lands in the
+          # server log and makes the rollback and dub cells fail for a ladder
+          # request the app never made - exactly what happened in run
+          # 50109696102, where the rollback cell opened the mp4 correctly and
+          # was failed by this curl.
+          curl -s -o /dev/null -w "fixture /for-you: %{http_code}\n" http://127.0.0.1:8080/api/v1/for-you
+          test -s /tmp/fixture/ladder/master.m3u8 && echo "ladder on disk: $(grep -c EXT-X-STREAM-INF /tmp/fixture/ladder/master.m3u8) rungs"
+          cat /tmp/fixture/server.log
+      - name: Enable KVM
+        if: steps.want.outputs.run == 'yes'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # Its own step, so the check can be multi-line: the emulator action runs
+      # its `script` input as one shell command, and a multi-line value there
+      # reaches sh as its first line only. On 17 December that is exactly what
+      # happened - `sh -c if [ ! -s ... ]; then` with no `fi` - so all four
+      # cells died on a syntax error one second after boot and measured nothing.
+      - name: Verify the APK arrived
+        id: apk-guard
+        if: steps.want.outputs.run == 'yes'
+        run: |
+          if [ ! -s /tmp/apk/app-ladder.apk ]; then
+            echo "::error::the APK artifact did not arrive at /tmp/apk/app-ladder.apk, so this cell cannot install anything."
+            exit 1
+          fi
+          ls -l /tmp/apk/app-ladder.apk
+      - name: Run the cell on the emulator
+        # Not when the APK guard failed: a cell with nothing to install has no
+        # evidence to give, and running it anyway buries the real error.
+        if: steps.want.outputs.run == 'yes' && steps.apk-guard.outcome == 'success'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        env:
+          APK: /tmp/apk/app-ladder.apk
+          CELL: ${{ matrix.cell }}
+          PORT: '8080'
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: false
+          emulator-options: -no-window -gpu ${{ github.event.inputs.gpu }} -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/hls_ladder_run.sh
+      - name: Read the proof out of the log
+        if: steps.want.outputs.run == 'yes' && always()
+        env:
+          EXPECT_KIND: ${{ matrix.expect_kind }}
+          CELL: ${{ matrix.cell }}
+          MODE: ${{ matrix.mode }}
+        run: |
+          echo "=== qa_player lines"
+          cat qa_player.txt 2>/dev/null || echo "(none)"
+          echo "=== fixture server log"
+          cp /tmp/fixture/server.log server.log 2>/dev/null || true
+          cat server.log 2>/dev/null || true
+
+          if [ ! -s qa_player.txt ]; then
+            echo "::error::no qa_player line in logcat. The player never reported which stream it opened, so this cell proves nothing."
+            exit 1
+          fi
+          OPEN=$(grep -a 'qa_player: open' qa_player.txt | head -1 || true)
+          echo "open line: $OPEN"
+          if [ -z "$OPEN" ]; then
+            echo "::error::the player logged no 'open' line: it never chose a URL."
+            exit 1
+          fi
+          if ! printf '%s' "$OPEN" | grep -q "kind=$EXPECT_KIND"; then
+            echo "::error::expected the player to open kind=$EXPECT_KIND and it opened: $OPEN"
+            exit 1
+          fi
+
+          SIZES=$(grep -a 'qa_player: size=' qa_player.txt | sed -n 's/.*size=\([0-9]*x[0-9]*\).*at_ms=\([0-9]*\).*/\1@\2ms/p' | tr '\n' ' ')
+          echo "rung timeline (resolution@ms since player build): ${SIZES:-none}"
+          if [ -z "$SIZES" ]; then
+            echo "::error::no decoded-size line: the player opened a stream but never showed a frame, so there is no rung to report."
+            exit 1
+          fi
+          FIRST=$(echo $SIZES | awk '{print $1}' | sed 's/@.*//')
+          LAST=$(echo $SIZES | awk '{print $NF}' | sed 's/@.*//')
+          echo "first frame: $FIRST"
+          echo "settled on:  $LAST"
+
+          if [ "$EXPECT_KIND" = "hls" ]; then
+            if ! grep -qa '/ladder/' /tmp/fixture/server.log; then
+              echo "::error::the player opened the manifest but the server never served a ladder object. The stream did not come from the ladder."
+              exit 1
+            fi
+            echo "ladder bytes served:"
+            grep -a 'MEDIA /ladder/' /tmp/fixture/server.log | awk '{s+=$3} END {print "  total " s " bytes over " NR " objects"}'
+          else
+            if grep -qa '/ladder/' /tmp/fixture/server.log; then
+              echo "::error::this cell must never touch the ladder, and the server served:"
+              grep -a '/ladder/' /tmp/fixture/server.log | head -5
+              exit 1
+            fi
+            echo "no ladder object was requested: correct for $CELL"
+          fi
+
+          # Delivered rate over the ladder objects, from the server's own
+          # timestamps. A cell that did not upshift can then say whether the
+          # link could have carried the higher rung at all.
+          RATE=$(grep -a 'MEDIA /ladder/' /tmp/fixture/server.log | awk '
+            {b+=$3; if (n==0) t0=$4; n++; tl=$4}
+            END {if (n>1 && tl>t0) printf "%.2f Mbps over %d objects, %.1fs", (b*8/1e6)/(tl-t0), n, tl-t0; else print "unmeasured"}')
+          echo "delivered ladder rate: $RATE"
+
+          case "$CELL" in
+            weak)
+              if [ "$LAST" != "640x360" ]; then
+                echo "::error::a link shaped to 500kbps carries the 360p rung (0.38Mbps) and not the 480p one (0.64Mbps) or the 720p one (1.16Mbps), yet the player settled on $LAST. Either the shaping is not reaching the stream or the rung reporting is wrong."
+                exit 1
+              fi
+              echo "weak link stayed on the 360p rung, as the ladder says it must"
+              ;;
+            fast)
+              H=${LAST#*x}
+              if [ "$H" -lt 720 ]; then
+                echo "::error::on an unshaped link the player settled on $LAST and never climbed to the top rung (1280x720) inside the run window. Delivered ladder rate: $RATE."
+                exit 1
+              fi
+              echo "fast link reached $LAST"
+              ;;
+          esac
+      - name: The app process did not die during the run
+        if: steps.want.outputs.run == 'yes' && always()
+        run: |
+          PKG=com.shortdrama.watch
+          if [ ! -s logcat.txt ]; then
+            echo "::error::no logcat.txt, so a process death cannot be ruled out."
+            exit 1
+          fi
+          : > app-death.txt
+          grep -nE "Fatal signal [0-9]+\(SIG|>>> $PKG <<<|Process $PKG.*exited due to signal|Process $PKG.*has died|ANR in $PKG" logcat.txt >> app-death.txt || true
+          if [ -s app-death.txt ]; then
+            cat app-death.txt
+            echo "::error::the app process died during this run; the frames and the timeline do not count."
+            exit 1
+          fi
+          echo "no app death"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.want.outputs.run == 'yes' && always()
+        with:
+          name: hls-ladder-${{ matrix.cell }}
+          path: |
+            shot_*.png
+            qa_player.txt
+            logcat.txt
+            run_log.txt
+            app-death.txt
+            server.log
+          retention-days: 3
