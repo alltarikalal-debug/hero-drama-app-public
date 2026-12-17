@@ -1,0 +1,18 @@
+diff --git a/backend/src/mediaUrl.js b/backend/src/mediaUrl.js
+new file mode 100644
+index 00000000..0a60ef75
+--- /dev/null
++++ b/backend/src/mediaUrl.js
+@@ -0,0 +1,12 @@
++'use strict';
++/**
++ * The documented mediaUrl path (WS0 owns src/mediaUrl.js in the design; WS2 owns
++ * the implementation). This file exists so a consumer outside the media stream
++ * imports a stable path and never builds a media URL itself:
++ *
++ *   const { mediaUrl } = require('./mediaUrl');
++ *   coverImageUrl: mediaUrl(asset) || row.coverImageUrl
++ *
++ * Everything it exports lives in src/features/media/mediaUrl.js.
++ */
++module.exports = require('./features/media/mediaUrl');

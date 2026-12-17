@@ -1,0 +1,19 @@
+
+    <!-- CAPTIONS & TRANSLATION -->
+    <section id="sec-captions" class="hidden">
+      <h2>Captions &amp; Translation</h2>
+      <div class="card">
+        <h3 style="margin-top:0">Captions policy</h3>
+        <div class="note" style="margin-bottom:14px">Captions are uploaded files only. There is no speech-to-text and no machine translation: a track exists only after someone uploads a subtitle file for that episode in its Subtitles panel. Nothing is generated, so nothing can be invented.</div>
+        <form id="capForm" style="display:grid;gap:12px">
+          <div><label>Languages to show in the per-episode track grid (comma-separated codes)</label><input id="cap_langs" placeholder="ar, en"></div>
+          <div class="check" style="padding:0"><input type="checkbox" id="cap_enabled"><label for="cap_enabled">Captions enabled</label></div>
+          <div><button class="btn" type="submit">Save Caption Settings</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="row"><h3 style="margin:0">Episode Captions</h3><span class="spacer"></span><button class="btn secondary small" id="capReload">Refresh</button></div>
+        <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Series</th><th>#</th><th>Episode</th><th>Tracks</th></tr></thead><tbody id="capRows"></tbody></table></div>
+        <div class="note" style="margin-top:10px">A track shows here only after it is uploaded. Upload, check and choose the live version in the Subtitles panel on the episode.</div>
+      </div>
+    </section>
