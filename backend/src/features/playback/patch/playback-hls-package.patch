@@ -1,0 +1,9 @@
+diff --git a/backend/package.json b/backend/package.json
+index b083233..d172f27 100644
+--- a/backend/package.json
++++ b/backend/package.json
+@@ -1 +1 @@
+-{"engines":{"node":">=22"},"name":"dramanow-backend","private":true,"scripts":{"dev":"node --watch src/server.js","start":"node src/server.js"},"type":"commonjs","version":"1.0.0"}
+\ No newline at end of file
++{"engines":{"node":">=22"},"name":"dramanow-backend","private":true,"scripts":{"dev":"node --watch src/server.js","start":"node src/server.js","hls:worker":"node scripts/hls-worker.mjs"},"type":"commonjs","version":"1.0.0"}
+\ No newline at end of file

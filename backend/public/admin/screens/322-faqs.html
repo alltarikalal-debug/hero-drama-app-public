@@ -1,0 +1,30 @@
+
+    <!-- FAQ (WS3) -->
+    <section id="sec-faqs" class="hidden">
+      <h2>Questions &amp; answers</h2>
+      <div class="card">
+        <h3 id="fq_formTitle" style="margin-top:0">New question</h3>
+        <p class="small muted">Answered by <code>GET /api/v1/faqs</code> in the order you set here.</p>
+        <form id="fq_form"><input type="hidden" id="fq_id">
+          <div class="form-grid">
+            <div><label>Language</label><select id="fq_locale"></select></div>
+            <div><label>Sort order</label><input id="fq_sortOrder" type="number" value="0"></div>
+            <div class="check"><input type="checkbox" id="fq_isActive" checked><label for="fq_isActive">Shown in the app</label></div>
+            <div class="wide"><label>Question *</label><input id="fq_q" required dir="auto"></div>
+            <div class="wide"><label>Answer *</label><textarea id="fq_a" rows="4" required dir="auto"></textarea></div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" type="submit">Save</button>
+            <button class="btn secondary" type="button" id="fq_reset">Clear</button>
+            <span class="small" id="fq_msg"></span>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:10px"><div style="flex:1"><label for="fq_filter">Show language</label><select id="fq_filter"></select></div></div>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Order</th><th>Language</th><th>Question</th><th>Answer</th><th>State</th><th></th></tr></thead>
+          <tbody id="fq_rows"></tbody>
+        </table></div>
+      </div>
+    </section>

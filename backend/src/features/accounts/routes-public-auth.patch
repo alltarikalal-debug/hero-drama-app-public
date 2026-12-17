@@ -1,0 +1,23 @@
+diff --git a/backend/src/routes.js b/backend/src/routes.js
+index f419847c..141c6b67 100644
+--- a/backend/src/routes.js
++++ b/backend/src/routes.js
+@@ -1062,11 +1062,16 @@ async function handle(req, res, url, body) {
+     return ok(res, { tokens, user: userJson(user) });
+   }
+   // all routes below need auth except public catalog GETs (still accept optional auth)
++  // WS4 (accounts): these six POSTs exist so a person can create a session in
++  // the first place, so they cannot require one. The list is exact paths, not a
++  // prefix: /auth/relink and the rest still require a token.
++  const PUBLIC_POST = ['/auth/register', '/auth/login', '/auth/password/forgot', '/auth/password/reset', '/auth/email/verify', '/auth/email/verify/resend'];
+   const PUBLIC = req.method === 'GET' && ['/categories', '/discover', '/for-you', '/search', '/home', '/shorts', '/sponsors', '/legal', '/image-ads', '/locales', '/countries', '/faqs', '/footer-links'].includes(p) || (req.method === 'GET' && /^\/genres\/[^/]+\/series$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+\/episodes$/.test(p))
+     || (req.method === 'GET' && /^\/pages\/[^/]+$/.test(p))
+     || (req.method === 'GET' && /^\/series\/[^/]+\/translations$/.test(p));
+-  let user = PUBLIC ? await optionalAuth(req) : await requireAuth(req, res);
+-  if (!PUBLIC && !user) return;
++  const PUBLIC_FINAL = PUBLIC || (req.method === 'POST' && PUBLIC_POST.includes(p));
++  let user = PUBLIC_FINAL ? await optionalAuth(req) : await requireAuth(req, res);
++  if (!PUBLIC_FINAL && !user) return;
+   if (req.method === 'POST' && p === '/auth/relink') {
+     // Nuclear audit: an object here reached the SQLite binder and threw a 500
+     // (node:sqlite reads a plain object as a named-parameter bag). A wrong-typed id is

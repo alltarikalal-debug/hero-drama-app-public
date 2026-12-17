@@ -1,0 +1,34 @@
+name: Analyze only
+# A scratch lane for the code lane's own mistakes.
+#
+# Dart is written without a local Flutter SDK here, so a test can be wrong in a
+# way only the compiler sees: a matcher that does not exist, a method called on
+# the wrong render type. Both of those reached a pushed gate ref and cost a full
+# round. This workflow exists so the same mistake costs two minutes: push to a
+# scratch/** branch, dispatch here, and the compiler answers before anything
+# reaches a ref a gate reads.
+#
+# It runs analyze and nothing else: no suite, no survey, no emulators, no
+# artifacts. It is never a gate, and no gate ever reads a scratch ref.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['scratch/**']
+
+concurrency:
+  group: analyze-only-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: analyze (scratch)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+      - name: Pub get and analyze
+        working-directory: short-drama-mobile
+        run: |
+          flutter pub get
+          flutter analyze
