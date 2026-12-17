@@ -1,0 +1,21 @@
+{
+  "engines": {
+    "node": ">=22"
+  },
+  "name": "dramanow-backend",
+  "private": true,
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node test/run-tests.mjs && node test/stream-app-contract.mjs && node test/dashboard-sweep.mjs",
+    "test:contract": "node test/stream-app-contract.mjs",
+    "test:mysql": "node test/mysql-smoke.mjs",
+    "test:dashboard": "node test/dashboard-sweep.mjs"
+  },
+  "type": "commonjs",
+  "version": "1.0.0",
+  "dependencies": {
+    "mysql2": "^3.27.0",
+    "sharp": "^0.35.6"
+  }
+}
