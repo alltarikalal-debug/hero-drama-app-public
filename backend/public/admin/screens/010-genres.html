@@ -1,0 +1,20 @@
+
+    <!-- GENRES -->
+    <section id="sec-genres" class="hidden">
+      <h2>Genres</h2>
+      <div class="card">
+        <h3 id="genreFormTitle" style="margin-top:0">New Genre</h3>
+        <form id="genreForm"><input type="hidden" id="g_id">
+          <div class="form-grid">
+            <div><label>Name *</label><input id="g_name" required></div>
+            <div><label>Slug *</label><input id="g_slug" required placeholder="romance"></div>
+            <div><label>Sort Order</label><input id="g_sortOrder" type="number" value="0"></div>
+            <div><label>Color Hex</label><input id="g_colorHex" placeholder="#e91e63"></div>
+            <div class="wide"><label>Icon URL</label><input id="g_iconUrl"></div>
+            <div class="wide full"><label>Description</label><textarea id="g_description" rows="2"></textarea></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save Genre</button><button class="btn secondary" type="button" id="genreReset">Clear</button></div>
+        </form>
+      </div>
+      <div class="card"><div style="overflow-x:auto"><table><thead><tr><th></th><th>Name</th><th>Slug</th><th>Sort</th><th>Color</th><th></th></tr></thead><tbody id="genreRows"></tbody></table></div></div>
+    </section>

@@ -1,0 +1,103 @@
+// A star rating needs people behind it.
+//
+// The meta row printed "★ 4.5" whenever ratingAvg was above zero, without ever
+// looking at ratingCount. An average with no ratings behind it is not a number
+// anyone gave: it reads as social proof that does not exist. The row now needs
+// both fields, and this file pins the pair in both directions - no star at
+// count 0, star at count 3 - so the zero below is a zero the detector has
+// proven it can see.
+//
+// Measured against the live API on 2026-12-18: all 113 series come back with
+// ratingCount 0 and ratingAvg 0, so today the star is hidden everywhere by the
+// first branch. The second case is the one that keeps this test honest.
+import 'package:drama_now/l10n/app_localizations.dart';
+import 'package:drama_now/models/drama/series_model.dart';
+import 'package:drama_now/presentation/drama/series_detail_screen.dart';
+import 'package:drama_now/providers/drama/drama_providers.dart';
+import 'package:drama_now/services/character/character_service.dart';
+import 'package:drama_now/services/drama/drama_service.dart';
+import 'package:drama_now/theme/app_theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:sizer/sizer.dart';
+
+import 'support/render_fonts.dart';
+
+void main() {
+  Future<CharacterService> service() async {
+    late CharacterService chars;
+    await Future<void>.delayed(Duration.zero);
+    chars = CharacterService();
+    await chars.ready;
+    return chars;
+  }
+
+  Future<void> mount(WidgetTester t, {required double avg, required int count}) async {
+    await loadRenderFonts();
+    t.view.physicalSize = const Size(320, 640);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.reset);
+    final chars = await t.runAsync(service);
+    final s = SeriesModel.fromJson({
+      'id': 's',
+      'slug': 's',
+      'title': "I Returned with the Wolf King's Twins",
+      'totalEpisodes': 3,
+      'releaseYear': 2026,
+      'ratingAvg': avg,
+      'ratingCount': count,
+    });
+    await t.pumpWidget(ProviderScope(
+      overrides: [
+        seriesDetailProvider('s')
+            .overrideWith((ref) async => SeriesDetailData(series: s)),
+      ],
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider<CharacterService>.value(value: chars!),
+        ],
+        child: Sizer(
+          builder: (context, orientation, deviceType) => MediaQuery(
+            data: MediaQueryData(
+                size: const Size(320, 640), textScaler: TextScaler.linear(1.0)),
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              darkTheme: AppTheme.darkTheme,
+              themeMode: ThemeMode.dark,
+              locale: const Locale('en'),
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: SeriesDetailScreen(seriesId: 's', initial: s),
+            ),
+          ),
+        ),
+      ),
+    ));
+    for (var i = 0; i < 12; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(t.takeException(), isNull);
+  }
+
+  testWidgets('an average with no ratings behind it prints no star',
+      (t) async {
+    await mount(t, avg: 4.5, count: 0);
+    expect(find.textContaining('★'), findsNothing,
+        reason: 'the meta row printed a rating for a series nobody rated: '
+            'ratingAvg 4.5 with ratingCount 0');
+  });
+
+  testWidgets('a rated series still prints its star', (t) async {
+    await mount(t, avg: 4.5, count: 3);
+    expect(find.textContaining('★ 4.5'), findsOneWidget,
+        reason: 'the count gate must not hide a rating that exists: '
+            'ratingAvg 4.5 with ratingCount 3 printed no star');
+  });
+}

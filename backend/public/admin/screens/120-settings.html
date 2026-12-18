@@ -1,0 +1,53 @@
+
+    <!-- APP SETTINGS -->
+    <section id="sec-settings" class="hidden">
+      <h2>App Settings</h2>
+      <div class="card" style="max-width:640px">
+        <h3 style="margin-top:0">HERO DRAMA watermark on videos</h3>
+        <div class="check" style="padding:0"><input type="checkbox" id="wm_on"><label for="wm_on"><strong>Show the H logo, top-left of the player</strong></label></div>
+        <div class="form-grid" style="margin-top:10px">
+          <div><label>Opacity % (5-100)</label><input id="wm_op" type="number" min="5" max="100"></div>
+          <div><label>Size % of screen width (4-40)</label><input id="wm_size" type="number" min="4" max="40"></div>
+        </div>
+        <p class="muted small">Drawn by the app over the video (not burned into the files). Saved by the single Save button at the bottom of this page, together with the settings below it.</p>
+      </div>
+      <div class="card" style="max-width:640px">
+        <h3 style="margin-top:0">Interstitial ad (Google AdMob)</h3>
+        <div style="display:grid;gap:12px">
+          <div class="check" style="padding:0"><input type="checkbox" id="ia_on"><label for="ia_on"><strong>Show one interstitial ad between episodes</strong></label></div>
+          <div class="form-grid">
+            <div><label>After every N episode changes</label><input id="ia_every" type="number" min="1"></div>
+            <div><label>Minimum seconds between ads</label><input id="ia_gap" type="number" min="0"></div>
+            <div><label>Android ad unit ID (empty = Google TEST ad)</label><input id="ia_android" placeholder="ca-app-pub-XXXX/YYYY"></div>
+            <div><label>iOS ad unit ID (empty = Google TEST ad)</label><input id="ia_ios" placeholder="ca-app-pub-XXXX/YYYY"></div>
+          </div>
+          <p class="muted small">Until real unit IDs are entered, Google test ads show (no revenue). The AdMob <em>app</em> ID is set when the app is built.</p>
+        </div>
+      </div>
+      <div class="card" style="max-width:640px">
+        <h3 style="margin-top:0">Push notifications (OneSignal)</h3>
+        <div class="form-grid">
+          <div><label>OneSignal App ID</label><input id="os_app"></div>
+          <div><label>OneSignal REST API key</label><input id="os_key" type="password" autocomplete="off"></div>
+        </div>
+        <p class="muted small">Needed to send real phone notifications from the Notifications page. Without them, messages still reach each user's in-app inbox.</p>
+      </div>
+      <div class="card" style="max-width:640px">
+        <form id="appSettingsForm" style="display:grid;gap:16px">
+          <div class="check" style="padding:0"><input type="checkbox" id="set_maintenance"><label for="set_maintenance"><strong>Maintenance Mode</strong> — all app API calls return 503 (admin stays up)</label></div>
+          <div><label>Maintenance Message</label><input id="set_maintenance_message" placeholder="The sentence users read while the app is down"><p class="muted small">Empty falls back to the built-in sentence.</p></div>
+          <div class="check" style="padding:0"><input type="checkbox" id="set_shorts"><label for="set_shorts"><strong>Shorts Enabled</strong> — the Shorts tab and GET /shorts (off returns an empty feed)</label></div>
+          <div class="form-grid">
+            <div><label>Ad session lifetime (seconds)</label><input id="set_ad_ttl" type="number" min="60" max="3600"></div>
+            <div><label>Min watch before claim (seconds)</label><input id="set_ad_min" type="number" min="0" max="120"></div>
+          </div>
+          <div class="check" style="padding:0"><input type="checkbox" id="set_ads"><label for="set_ads"><strong>Ads Enabled</strong> — rewarded-ad coin claims</label></div>
+          <div><label>Premium Playback Mode</label><select id="set_premium">
+            <option value="disabled">disabled — premium gating off</option>
+            <option value="premium_content">premium_content — VIP-only content requires VIP</option>
+            <option value="all_playback">all_playback — ALL playback requires VIP</option></select></div>
+          <div><button class="btn" type="submit">Save all settings on this page</button></div>
+          <div id="settingsResult" class="small"></div>
+        </form>
+      </div>
+    </section>
