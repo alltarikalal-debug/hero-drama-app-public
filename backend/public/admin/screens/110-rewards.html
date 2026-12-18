@@ -1,0 +1,54 @@
+
+    <!-- REWARDS & ECONOMY -->
+    <section id="sec-rewards" class="hidden">
+      <h2>Rewards &amp; Economy</h2>
+      <div class="card" style="max-width:760px">
+        <h3 style="margin-top:0">Free episodes &amp; loyalty bonus</h3>
+        <div class="form-grid">
+          <div><label>First N episodes free (every series)</label><input id="fe_free" type="number" min="0"></div>
+          <div><label>Watch-coin bonus % per streak day</label><input id="fe_streak" type="number" min="0"></div>
+          <div><label>Streak bonus cap %</label><input id="fe_cap" type="number" min="0"></div>
+          <div><label>Bonus % per level above 1</label><input id="fe_level" type="number" min="0"></div>
+        </div>
+        <p class="muted small">Episodes after the free ones unlock with coins (price in Economy Settings below) or VIP. The loyalty bonus raises watch-time coin rewards for users who check in daily and level up by watching more.</p>
+        <button class="btn" type="button" id="fe_save">Save</button>
+      </div>
+      <div class="card" style="max-width:760px">
+        <h3 style="margin-top:0">Economy Settings</h3>
+        <form id="ecoForm" style="display:grid;gap:12px">
+          <div class="form-grid">
+            <div><label>Welcome Coin Bonus</label><input id="eco_welcome" type="number" min="0"></div>
+            <div><label>Episode Unlock Coin Cost (default)</label><input id="eco_unlock" type="number" min="0"></div>
+            <div><label>Rewarded-Ad Amount</label><input id="eco_adAmount" type="number" min="0"></div>
+            <div><label>Rewarded-Ad Daily Cap</label><input id="eco_adCap" type="number" min="0"></div>
+            <div><label>Weekly Offer Discount (%)</label><input id="eco_offerDiscount" type="number" min="1" max="90"></div>
+          </div>
+          <div><label>Daily Check-in Amounts (7 days)</label>
+            <div class="row" id="ecoCheckin"></div>
+          </div>
+          <div class="form-grid">
+            <div><label>Check-in Level Bonus (per level)</label><input id="eco_checkin_level" type="number" min="0"></div>
+            <div><label>Check-in Streak Bonus (per streak day)</label><input id="eco_checkin_streak" type="number" min="0"></div>
+            <div><label>Check-in Streak Bonus Cap</label><input id="eco_checkin_streakcap" type="number" min="0"></div>
+          </div>
+          <div><button class="btn" type="submit">Save Economy Settings</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <h3 id="taskFormTitle" style="margin-top:0">New Reward Task</h3>
+        <form id="taskForm"><input type="hidden" id="t_origSlug">
+          <div class="form-grid">
+            <div><label>Slug *</label><input id="t_slug" required placeholder="connect_email"></div>
+            <div><label>Title *</label><input id="t_title" required></div>
+            <div><label>Coins</label><input id="t_coins" type="number" value="0"></div>
+            <div><label>Action Type</label><input id="t_actionType" placeholder="watch_episodes"></div>
+            <div><label>Target</label><input id="t_target" type="number" value="1"></div>
+            <div><label>Sort Order</label><input id="t_sortOrder" type="number" value="0"></div>
+            <div class="wide"><label>Description</label><input id="t_description"></div>
+            <div class="check"><input type="checkbox" id="t_active" checked><label for="t_active">Active</label></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save Task</button><button class="btn secondary" type="button" id="taskReset">Clear</button></div>
+        </form>
+      </div>
+      <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Slug</th><th>Title</th><th>Coins</th><th>Action</th><th>Target</th><th>Sort</th><th>Active</th><th></th></tr></thead><tbody id="taskRows"></tbody></table></div></div>
+    </section>

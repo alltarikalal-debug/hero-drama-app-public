@@ -1,0 +1,11 @@
+{
+  "name": "Hero Drama preview",
+  "short_name": "Preview",
+  "start_url": "/admin/preview/",
+  "display": "standalone",
+  "background_color": "#0A0509",
+  "theme_color": "#0A0509",
+  "description": "The admin dashboard's live preview of the app",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false
+}

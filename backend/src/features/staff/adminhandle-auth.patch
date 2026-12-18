@@ -1,0 +1,13 @@
+--- a/backend/src/routes.js
++++ b/backend/src/routes.js
+@@ -3069,7 +3069,9 @@
+   return null;
+ }
+ async function adminHandle(req, res, url, body) {
+-  if (!adminTokenMatches(req.headers['x-admin-token'])) return err(res, 401, 'UNAUTHORIZED', 'Invalid X-Admin-Token');
++  // WS1: a staff session replaces the shared token; the token stays accepted only
++  // while the transition switch allows it (features/staff/session.js).
++  if (!(await require('./features/staff/session').authorizeAdminRequest(req, url))) return err(res, 401, 'UNAUTHORIZED', 'Invalid X-Admin-Token');
+   const p = url.pathname.replace(/^\/api\/v1\/admin/, ''); let m;
+   // Settings and wiring are key/value bags rather than table rows: each key is a
+   // setting name and its value is whatever that setting stores (an array of

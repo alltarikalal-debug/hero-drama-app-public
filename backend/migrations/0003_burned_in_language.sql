@@ -1,0 +1,17 @@
+-- Burned-in dialogue per series, measured frame by frame on 18 December 2026.
+--
+-- Some episodes carry a subtitle burned into the picture itself. No caption
+-- track can remove it, so the player has to know about it: the caption band is
+-- raised clear of the burned strip, and when the burned line is English the
+-- English track is not what the player opens with.
+--
+-- NULL  = no burned-in dialogue (49 of the 63 live series on 18 Dec).
+-- 'en'  = burned English dialogue.
+-- 'tr'  = burned Turkish dialogue.
+-- 'ru'  = burned Russian dialogue.
+--
+-- Only languages confirmed by looking at the frames are stored; a sign, a date
+-- card, a flashback marker, a debts counter, document text and promo banners are
+-- NOT dialogue and stay NULL. The measurement and its method are in
+-- docs/BURNED-IN.md.
+ALTER TABLE `series` ADD COLUMN `burnedInLanguage` VARCHAR(8) NULL;
