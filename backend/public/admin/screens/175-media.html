@@ -1,0 +1,136 @@
+    <!-- MEDIA LIBRARY (WS2) -->
+    <section id="sec-media" class="hidden">
+      <style>
+        /* Scoped to this screen: the library table needs room for a full path and
+           three actions, and the shell's main column is narrow when its preview
+           dock is open. The card scrolls horizontally instead of squeezing. */
+        #sec-media #mdTable { min-width: 780px; }
+        #sec-media .md-name { min-width: 150px; }
+        /* The row actions hold three words, and "Delete" is the one label that
+           must never arrive clipped: a destructive button reading "Del" is a
+           misread waiting to happen. So the buttons refuse to shrink, the cell
+           keeps a floor of its own, and anything that still does not fit goes
+           into the wrapper's horizontal scroll rather than into the labels. */
+        #sec-media .md-actions { white-space: nowrap; min-width: 214px; }
+        #sec-media .md-actions .row { gap: 6px; }
+        #sec-media .md-actions .btn { flex: 0 0 auto; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+        #sec-media #mdStats { display: flex; flex-wrap: wrap; gap: 6px; }
+        #sec-media .md-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        #sec-media .md-toolbar .spacer { flex: 1 1 auto; }
+      </style>
+      <h2>Media Library</h2>
+
+      <!-- storage + CDN -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <strong>Storage &amp; delivery</strong>
+          <span class="small muted" id="mdStorageHint"></span>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label for="mdProvider">Storage provider</label>
+            <select id="mdProvider">
+              <option value="r2">Cloudflare R2 / S3-compatible</option>
+              <option value="local">This server (local disk)</option>
+            </select>
+          </div>
+          <div>
+            <label for="mdCdn">CDN / delivery network</label>
+            <select id="mdCdn">
+              <option value="origin">Origin (bucket public URL)</option>
+              <option value="cloudflare">Cloudflare</option>
+              <option value="bunny">Bunny</option>
+              <option value="cloudfront">CloudFront</option>
+              <option value="custom">Custom base URL</option>
+            </select>
+          </div>
+          <div class="wide">
+            <label for="mdCdnUrl">Custom CDN base URL</label>
+            <input id="mdCdnUrl" placeholder="https://media.example.com" autocomplete="off">
+          </div>
+          <div>
+            <label for="mdMaxKb">Max image size (KB)</label>
+            <input id="mdMaxKb" type="number" min="16" max="4096" step="1">
+          </div>
+          <div>
+            <label for="mdQuality">WebP quality</label>
+            <input id="mdQuality" type="number" min="1" max="100" step="1">
+          </div>
+          <div class="wide">
+            <label for="mdVariants">Derivative widths (JSON)</label>
+            <input id="mdVariants" placeholder='{"thumb":320,"card":720,"hero":1600}' autocomplete="off">
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="mdSaveStorage">Save storage settings</button>
+          <button class="btn secondary" id="mdHealth">Run health check</button>
+          <span class="spacer"></span>
+          <span class="small muted" id="mdSavedNote"></span>
+        </div>
+        <div id="mdHealthOut" class="hidden" style="margin-top:12px"></div>
+      </div>
+
+      <!-- upload -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <strong>Upload</strong>
+          <span class="small muted">The original filename is kept exactly; the bucket key is the full path.</span>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label for="mdDir">Folder in the bucket</label>
+            <input id="mdDir" placeholder="posters" autocomplete="off">
+          </div>
+          <div class="wide">
+            <label for="mdFiles">Files</label>
+            <input id="mdFiles" type="file" multiple>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="mdUpload">Upload selected</button>
+          <span class="spacer"></span>
+          <span class="small muted">Images get three WebP sizes and a blurhash. Video uploads straight to the bucket.</span>
+        </div>
+        <div id="mdUploadLog" class="small" style="margin-top:10px"></div>
+      </div>
+
+      <!-- library -->
+      <div class="card">
+        <div class="row md-toolbar" style="margin-bottom:10px">
+          <input id="mdSearch" placeholder="Search name or path" style="max-width:280px" autocomplete="off">
+          <select id="mdKind" style="max-width:170px">
+            <option value="">All kinds</option>
+            <option value="image">Images</option>
+            <option value="video">Video</option>
+            <option value="document">Documents</option>
+            <option value="other">Other</option>
+          </select>
+          <button class="btn secondary" id="mdReload">Reload</button>
+          <span class="spacer"></span>
+          <button class="btn secondary" id="mdImportPreview">Import from bucket…</button>
+        </div>
+        <div id="mdStats" class="row small muted" style="margin-bottom:8px"></div>
+        <div style="overflow-x:auto">
+          <table id="mdTable">
+            <thead><tr>
+              <th></th><th>File</th><th>Size</th><th>Where it lives</th><th>Derivatives</th><th>Added</th><th></th>
+            </tr></thead>
+            <tbody id="mdRows"></tbody>
+          </table>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn secondary small" id="mdPrev">← Prev</button>
+          <span class="small muted" id="mdPage"></span>
+          <button class="btn secondary small" id="mdNext">Next →</button>
+        </div>
+      </div>
+
+      <!-- detail -->
+      <div class="card hidden" id="mdDetail">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <strong id="mdDetailTitle">File</strong>
+          <button class="btn secondary small" id="mdDetailClose">Close</button>
+        </div>
+        <div id="mdDetailBody"></div>
+      </div>
+    </section>

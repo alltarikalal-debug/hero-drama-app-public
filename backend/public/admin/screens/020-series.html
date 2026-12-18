@@ -1,0 +1,43 @@
+
+    <!-- SERIES -->
+    <section id="sec-series" class="hidden">
+      <h2>Series</h2>
+      <div class="card">
+        <h3 id="seriesFormTitle" style="margin-top:0">New Series</h3>
+        <form id="seriesForm"><input type="hidden" id="s_id">
+          <div class="form-grid">
+            <div><label>Title *</label><input id="s_title" required></div>
+            <div><label>Slug *</label><input id="s_slug" required placeholder="my-series"></div>
+            <div><label>Genre</label><select id="s_genreId"><option value="">— none —</option></select></div>
+            <div><label>Tagline</label><input id="s_tagline"></div>
+            <div><label>Arabic title</label><input id="s_titleAr" dir="rtl"></div>
+            <div><label>English title</label><input id="s_titleEn"></div>
+            <div class="wide"><label>Synopsis</label><textarea id="s_synopsis" rows="3"></textarea></div>
+            <div class="wide"><label>Arabic synopsis</label><textarea id="s_synopsisAr" rows="2" dir="rtl"></textarea></div>
+            <div class="wide"><label>English synopsis</label><textarea id="s_synopsisEn" rows="2"></textarea></div>
+            <div class="wide muted small" id="s_sourceLinks"></div>
+            <div class="wide"><label>Cover Image URL</label><input id="s_coverImageUrl"></div>
+            <div class="wide"><label>Hero Image URL</label><input id="s_heroImageUrl"></div>
+            <div class="wide"><label>Trailer URL</label><input id="s_trailerUrl"></div>
+            <div><label>Release Year</label><input id="s_releaseYear" type="number"></div>
+            <div><label>Total Episodes</label><input id="s_totalEpisodes" type="number" value="0"><div class="muted small" id="s_totalEpisodes_hint"></div></div>
+            <div><label>Total Seasons</label><input id="s_totalSeasons" type="number" value="1"></div>
+            <div><label>Language</label><input id="s_language" value="en"></div>
+            <div><label>Rating Avg</label><input id="s_ratingAvg" type="number" step="0.1" min="0" max="10"></div>
+            <div><label>Rank Score</label><input id="s_rankScore" type="number" step="0.01"></div>
+            <div><label>Sort Order</label><input id="s_sortOrder" type="number" value="0"></div>
+            <div class="wide"><label>Tags (comma separated)</label><input id="s_tags" placeholder="romance, ceo, revenge"></div>
+            <div class="wide"><label>Dub Languages (comma separated)</label><input id="s_dubLanguages" placeholder="es, ar"></div>
+            <div class="check"><input type="checkbox" id="s_isVipOnly"><label for="s_isVipOnly">VIP Only</label></div>
+            <div class="check"><input type="checkbox" id="s_isExclusive"><label for="s_isExclusive">Exclusive</label></div>
+            <div class="check"><input type="checkbox" id="s_isNew"><label for="s_isNew">New</label></div>
+            <div class="check"><input type="checkbox" id="s_isHot"><label for="s_isHot">Hot</label></div>
+            <div class="check"><input type="checkbox" id="s_isCompleted"><label for="s_isCompleted">Completed</label></div>
+            <div class="check"><input type="checkbox" id="s_isFeatured"><label for="s_isFeatured">Featured</label></div>
+            <div class="check"><input type="checkbox" id="s_isDubbed"><label for="s_isDubbed">Dubbed</label></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save Series</button><button class="btn secondary" type="button" id="seriesReset">Clear</button></div>
+        </form>
+      </div>
+      <div class="card"><div style="overflow-x:auto"><table><thead><tr><th></th><th>Title</th><th>Genre</th><th>Year</th><th>Eps</th><th>Views</th><th>Flags</th><th></th></tr></thead><tbody id="seriesRows"></tbody></table></div></div>
+    </section>
