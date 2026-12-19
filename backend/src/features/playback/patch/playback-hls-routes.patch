@@ -1,0 +1,50 @@
+diff --git a/backend/src/routes.js b/backend/src/routes.js
+index c2f79db..9552916 100644
+--- a/backend/src/routes.js
++++ b/backend/src/routes.js
+@@ -7,6 +7,12 @@ const THUMBS_DIR = path.join(path.dirname(DB_PATH), 'thumbs');
+ const auth = require('./auth');
+ const settings = require('./settings');
+ const captions = require('./captions');
++const { createPlaybackHls } = require('./features/playback/hls');
++// HLS playback: additive fields on GET /episodes/:id/playback plus the signed
++// manifest/segment endpoint. Construction is inert — it opens no storage
++// connection and starts no work until it is asked for something — so an
++// install with no transcodes behaves exactly as it did before.
++const playbackHls = createPlaybackHls({ get, all, run });
+ const searchRank = require('./search_rank');
+ // Runtime economy values come from the settings store (admin-editable);
+ // these helpers read live on every call so PATCH /admin/settings applies instantly.
+@@ -726,6 +732,12 @@ async function handle(req, res, url, body) {
+     if (!valid) return err(res, 403, 'INVALID_SIGNATURE', 'Playback token is invalid or expired');
+     return ok(res, { valid: true, episodeId, userId, exp });
+   }
++  // ---------- SIGNED HLS MANIFEST + SEGMENTS ----------
++  // Public on purpose, exactly like /playback/verify above and like the MP4
++  // files behind a CDN: the per-viewer signature on the URL IS the credential,
++  // and a player fetching a segment does not carry a bearer token. Registered
++  // before the auth gate so segment requests are not rejected for lacking one.
++  if (req.method === 'GET' && p.startsWith('/playback/hls/')) return playbackHls.handle(req, res, url);
+   // ---------- CN OAUTH (WeChat / QQ / Weibo / Douyin) ----------
+   // Wired, NOT verified against the real providers. Needs, per provider, env
+   // OAUTH_<WECHAT|QQ|WEIBO|DOUYIN>_SECRET (and the public app id from the dashboard
+@@ -1317,6 +1329,11 @@ async function handle(req, res, url, body) {
+       if (real.length) qualities = real;
+     } catch { /* keep default ladder */ }
+     const out = { videoUrl: resolvedUrl, qualities, captionLanguages: captions.readyLanguages(e.id), blurSegments: parseBlur(e.blurSegments) };
++    // HLS is additive: the key appears only when a transcode has been
++    // published for this episode. When it is absent the client keeps playing
++    // `videoUrl` exactly as today. Nothing is transcoded on this request.
++    const hls = playbackHls.payloadFor(e, user);
++    if (hls) out.hls = hls;
+     if (playbackSecret()) {
+       const ttl = parseInt(process.env.PLAYBACK_URL_TTL_SECONDS || '3600', 10) || 3600;
+       const exp = Math.floor(Date.now() / 1000) + ttl;
+@@ -2398,6 +2415,7 @@ function adminTokenMatches(provided) {
+ function adminHandle(req, res, url, body) {
+   if (!adminTokenMatches(req.headers['x-admin-token'])) return err(res, 401, 'UNAUTHORIZED', 'Invalid X-Admin-Token');
+   const p = url.pathname.replace(/^\/api\/v1\/admin/, ''); let m;
++  if (p.startsWith('/playback/hls')) return playbackHls.adminHandle(req, res, url, body);
+   if (req.method === 'GET' && p === '/stats') {
+     const views = get('SELECT COALESCE(SUM(viewCount),0) v FROM series').v + get('SELECT COALESCE(SUM(viewCount),0) v FROM episodes').v;
+     const granted = get("SELECT COALESCE(SUM(amount),0) v FROM coin_transactions WHERE amount>0").v;
