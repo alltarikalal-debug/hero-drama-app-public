@@ -1,0 +1,98 @@
+name: Admin preview (Flutter web)
+# Builds the app as Flutter web and publishes it where the dashboard dock reads
+# it: backend/public/admin/preview, with BUILD_INFO.json (commit, builtAt,
+# appVersion, mode) and without the offline media, so the preview is backed by
+# the server instead of carrying tens of megabytes of assets it will never read.
+#
+# Not part of the fast gate: a web build is minutes, and nothing else in the
+# pipeline waits on it. It runs on the pushes that build the app and can be
+# dispatched by hand; until it has run for a commit, the dock is telling the
+# truth when it says the preview is not built.
+#
+# The build itself lives in short-drama-mobile/scripts/build-admin-preview.sh,
+# which the code lane owns.
+#
+# It uploads the built folder as an artifact and stops there. There is no deploy
+# for it to publish to yet, so there is no publish step: pointing one at nothing
+# would read as a preview that is live when nothing serves it. The preflight step below fails with a plain sentence when that script is
+# not in the branch, because "no such file" on line 4 of a shell step is how a
+# missing dependency reads as a broken workflow.
+on:
+  # On the same push that builds the app, not dispatch only: a preview that
+  # exists only when someone remembers to click it is a preview of nothing, and
+  # both artefacts coming from the same commit is what makes the dock's panel
+  # trustworthy. The mirror is where this repository can start a job at all.
+  push:
+    branches: [mirror/merged, wip/integration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: build the web preview
+    # The private repository cannot start a job at all (billing); this runs on
+    # the mirror, like every other workflow here.
+    if: github.repository == 'alltarikalal-debug/hero-drama-app-public'
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '3.47.9', channel: stable }
+
+      - name: Preflight
+        # One sentence the reader can act on, instead of a shell error four lines
+        # into a build that took two minutes to reach.
+        #
+        # The script is inside the app directory, not at the repo root: this
+        # workflow looked for scripts/build-admin-preview.sh and failed its own
+        # preflight on every run, blaming the branch for a path typo.
+        run: |
+          S=short-drama-mobile/scripts/build-admin-preview.sh
+          if [ ! -f "$S" ]; then
+            echo "::error::$S is not in this branch. The preview job builds nothing without it; the code lane owns that script."
+            exit 1
+          fi
+          echo "commit: $GITHUB_SHA"
+          echo "tree: $(git rev-parse HEAD^{tree})"
+
+      - name: Build
+        # The script does the work: web build, BUILD_INFO.json, offline media
+        # dropped. Its own exit status is the step's, so a build that fails is a
+        # red step and not a green one with an empty folder.
+        run: bash short-drama-mobile/scripts/build-admin-preview.sh
+
+      - name: Say what was built
+        # The four facts that make an artifact identifiable later, read from the
+        # file the dock itself reads rather than restated by hand.
+        run: |
+          F=backend/public/admin/preview/BUILD_INFO.json
+          if [ -f "$F" ]; then
+            cat "$F"
+            {
+              echo '### Admin preview built'
+              echo '```json'
+              cat "$F"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::$F is missing: the preview was built but cannot say what it is, and the dock reads that file to label it."
+            exit 1
+          fi
+          echo "size: $(du -sh backend/public/admin/preview | cut -f1)"
+
+      - name: Upload the preview
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: admin-preview-${{ github.sha }}
+          path: backend/public/admin/preview
+          # A job that uploads nothing must fail: an empty artifact reads like a
+          # successful build to everyone who downloads it.
+          if-no-files-found: error
+          retention-days: 14

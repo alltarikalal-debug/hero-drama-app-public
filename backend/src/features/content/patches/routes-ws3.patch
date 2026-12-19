@@ -1,0 +1,191 @@
+diff --git a/backend/src/routes.js b/backend/src/routes.js
+index 24dbd45e..a6937256 100644
+--- a/backend/src/routes.js
++++ b/backend/src/routes.js
+@@ -7,6 +7,10 @@ const path = require('node:path');
+ const auth = require('./auth');
+ const settings = require('./settings');
+ const captions = require('./captions');
++// WS3: publication windows and SEO live in the content feature module, so the
++// catalogue queries below read the rule from ONE place instead of repeating it.
++const { publishSql, publishState } = require('./features/content/publish');
++const { parseSeo } = require('./features/content/seo');
+ const searchRank = require('./search_rank');
+ const heroDefaults = require('./hero_defaults');
+ const { HERO_BOUNDS } = require('./hero_bounds');
+@@ -374,7 +378,7 @@ async function rankedIds() {
+   const stamp = await catalogueStamp();
+   const fresh = rankIdCache.order && rankIdCache.stamp === stamp && (Date.now() - rankIdCache.at) < CATALOGUE_CACHE_TTL_MS;
+   if (!fresh) {
+-    rankIdCache.order = (await all(`SELECT id FROM series WHERE ${PLAYABLE_SQL} ORDER BY rankScore DESC`)).map((r) => r.id);
++    rankIdCache.order = (await all(`SELECT id FROM series WHERE ${PLAYABLE_SQL} AND ${publishSql('series')} ORDER BY rankScore DESC`)).map((r) => r.id);
+     rankIdCache.stamp = stamp;
+     rankIdCache.at = Date.now();
+   }
+@@ -420,7 +424,9 @@ async function seriesJson(s, ctx) {
+     isCompleted: !!s.isCompleted, isDubbed: !!s.isDubbed, viewCount: s.viewCount, likeCount: s.likeCount, ratingAvg: s.ratingAvg, ratingCount: s.ratingCount,
+     rankScore: s.rankScore, isFeatured: !!s.isFeatured, sortOrder: s.sortOrder, tags: await J(s.tags), srtSubtitleCount: s.srtSubtitleCount || 0,
+     playableEpisodeCount: playable, hasPlayableEpisodes: playable > 0, episodeCount: ctx && ctx.episodeCounts ? (ctx.episodeCounts.get(s.id) || 0) : (await get('SELECT COUNT(*) c FROM episodes WHERE seriesId=?', s.id)).c,
+-    titleAr: s.titleAr || null, titleEn: s.titleEn || null, titleZh: s.titleZh || null, synopsisAr: s.synopsisAr || null, synopsisEn: s.synopsisEn || null, synopsisZh: s.synopsisZh || null, country: s.country || null };
++    titleAr: s.titleAr || null, titleEn: s.titleEn || null, titleZh: s.titleZh || null, synopsisAr: s.synopsisAr || null, synopsisEn: s.synopsisEn || null, synopsisZh: s.synopsisZh || null, country: s.country || null,
++    // WS3: additive keys only — every existing key keeps its name and type.
++    seo: parseSeo(s), publishing: publishState(s) };
+ }
+ 
+ // ---- App 1.1 dashboard settings (hero_json) ----
+@@ -590,7 +596,7 @@ async function recordOrder(
+  * gets the plain trending order (the pre-round-4 behaviour).
+  */
+ async function forYouSeries(user, max = 10) {
+-  const trending = async () => await all(`SELECT * FROM series WHERE ${PLAYABLE_SQL} ORDER BY rankScore DESC, viewCount DESC LIMIT ?`, max);
++  const trending = async () => await all(`SELECT * FROM series WHERE ${PLAYABLE_SQL} AND ${publishSql('series')} ORDER BY rankScore DESC, viewCount DESC LIMIT ?`, max);
+   if (!user) return await trending();
+   const affinity = new Map(); // genreId -> weight
+   const bump = (genreId, w) => { if (genreId) affinity.set(genreId, (affinity.get(genreId) || 0) + w); };
+@@ -604,7 +610,7 @@ async function forYouSeries(user, max = 10) {
+   if (!affinity.size) return await trending();
+   const completed = new Set((await all(`SELECT ep.seriesId sid FROM episode_progress ep WHERE ep.userId=? AND ep.completed=1
+       GROUP BY ep.seriesId HAVING COUNT(DISTINCT ep.episodeId) >= (SELECT COUNT(*) FROM episodes e WHERE e.seriesId=ep.seriesId)`, user.id)).map((r) => r.sid));
+-  return (await all(`SELECT * FROM series WHERE ${PLAYABLE_SQL}`))
++  return (await all(`SELECT * FROM series WHERE ${PLAYABLE_SQL} AND ${publishSql('series')}`))
+     .filter((s) => !completed.has(s.id))
+     .sort((a, b) => ((affinity.get(b.genreId) || 0) - (affinity.get(a.genreId) || 0))
+       || (b.rankScore - a.rankScore) || (b.viewCount - a.viewCount))
+@@ -1056,7 +1062,9 @@ async function handle(req, res, url, body) {
+     return ok(res, { tokens, user: userJson(user) });
+   }
+   // all routes below need auth except public catalog GETs (still accept optional auth)
+-  const PUBLIC = req.method === 'GET' && ['/categories', '/discover', '/for-you', '/search', '/home', '/shorts', '/sponsors', '/legal', '/image-ads'].includes(p) || (req.method === 'GET' && /^\/genres\/[^/]+\/series$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+\/episodes$/.test(p));
++  const PUBLIC = req.method === 'GET' && ['/categories', '/discover', '/for-you', '/search', '/home', '/shorts', '/sponsors', '/legal', '/image-ads', '/locales', '/countries', '/faqs', '/footer-links'].includes(p) || (req.method === 'GET' && /^\/genres\/[^/]+\/series$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+$/.test(p)) || (req.method === 'GET' && /^\/series\/[^/]+\/episodes$/.test(p))
++    || (req.method === 'GET' && /^\/pages\/[^/]+$/.test(p))
++    || (req.method === 'GET' && /^\/series\/[^/]+\/translations$/.test(p));
+   let user = PUBLIC ? await optionalAuth(req) : await requireAuth(req, res);
+   if (!PUBLIC && !user) return;
+   if (req.method === 'POST' && p === '/auth/relink') {
+@@ -1312,8 +1320,8 @@ async function handle(req, res, url, body) {
+     // Wiring (C1): the catalogue is far bigger than one page, so the list must
+     // page. total/limit/offset/hasMore let a client walk it and stop.
+     const gOffset = pageOffset(q);
+-    const gTotal = Number(((await get(`SELECT COUNT(*) AS c FROM series WHERE genreId=? AND ${PLAYABLE_SQL}`, gid)) || {}).c) || 0;
+-    const gRows = await all(`SELECT * FROM series WHERE genreId=? AND ${PLAYABLE_SQL} ORDER BY ${gOrder} LIMIT ? OFFSET ?`, gid, limit, gOffset);
++    const gTotal = Number(((await get(`SELECT COUNT(*) AS c FROM series WHERE genreId=? AND ${PLAYABLE_SQL} AND ${publishSql('series')}`, gid)) || {}).c) || 0;
++    const gRows = await all(`SELECT * FROM series WHERE genreId=? AND ${PLAYABLE_SQL} AND ${publishSql('series')} ORDER BY ${gOrder} LIMIT ? OFFSET ?`, gid, limit, gOffset);
+     return ok(res, { series: await Promise.all(gRows.map(seriesJson)), total: gTotal, limit, offset: gOffset, hasMore: gOffset + gRows.length < gTotal });
+   }
+   if (req.method === 'GET' && p === '/discover') {
+@@ -1322,8 +1330,8 @@ async function handle(req, res, url, body) {
+     // Wiring (C1): paging for the same reason as the genre list above; the
+     // total counts playable series so hasMore cannot promise unplayable rows.
+     const dOffset = pageOffset(q);
+-    const dTotal = Number(((await get(`SELECT COUNT(*) AS c FROM series WHERE ${PLAYABLE_SQL}`)) || {}).c) || 0;
+-    const rows = await all(`SELECT * FROM series WHERE ${PLAYABLE_SQL} ORDER BY ${order} LIMIT ? OFFSET ?`, limit, dOffset);
++    const dTotal = Number(((await get(`SELECT COUNT(*) AS c FROM series WHERE ${PLAYABLE_SQL} AND ${publishSql('series')}`)) || {}).c) || 0;
++    const rows = await all(`SELECT * FROM series WHERE ${PLAYABLE_SQL} AND ${publishSql('series')} ORDER BY ${order} LIMIT ? OFFSET ?`, limit, dOffset);
+     const page = { total: dTotal, limit, offset: dOffset, hasMore: dOffset + rows.length < dTotal };
+     if (f !== 'ranking') return ok(res, { ...page, series: await Promise.all(rows.map(seriesJson)) });
+     // Ranking responses gain rankDelta vs the stored daily snapshot
+@@ -1381,8 +1389,8 @@ async function handle(req, res, url, body) {
+             ? 'viewCount DESC'
+             : 'rankScore DESC';
+       const offsetB = Math.max(parseInt(q.get('offset') || '0', 10) || 0, 0);
+-      const totalB = (await get(`SELECT COUNT(*) c FROM series WHERE ${PLAYABLE_SQL}`)).c;
+-      const rowsB = await all(`SELECT * FROM series WHERE ${PLAYABLE_SQL} ORDER BY ${orderB} LIMIT ? OFFSET ?`, limit, offsetB);
++      const totalB = (await get(`SELECT COUNT(*) c FROM series WHERE ${PLAYABLE_SQL} AND ${publishSql('series')}`)).c;
++      const rowsB = await all(`SELECT * FROM series WHERE ${PLAYABLE_SQL} AND ${publishSql('series')} ORDER BY ${orderB} LIMIT ? OFFSET ?`, limit, offsetB);
+       return ok(res, { series: await Promise.all(rowsB.map(seriesJson)), sort: sortB, sorts: allowedB, suggestions: [], total: totalB, hasMore: offsetB + rowsB.length < totalB, candidatesCapped: false });
+     }
+     const term = '%' + likeEscape(rawQ) + '%';
+@@ -1394,7 +1402,7 @@ async function handle(req, res, url, body) {
+     // catalogue. A truly empty q keeps the browse behaviour below.
+     const junkQuery = rawQ.length > 0 && !needle && !pq;
+     const byId = new Map();
+-    const likeRows = junkQuery ? [] : await all(`SELECT * FROM series WHERE (title LIKE ? OR titleAr LIKE ? OR titleEn LIKE ? OR titleZh LIKE ? OR synopsis LIKE ? OR synopsisAr LIKE ? OR synopsisZh LIKE ? OR tags LIKE ?) AND ${PLAYABLE_SQL} LIMIT ?`, term, term, term, term, term, term, term, term, SEARCH_LIKE_CAP + 1);
++    const likeRows = junkQuery ? [] : await all(`SELECT * FROM series WHERE (title LIKE ? OR titleAr LIKE ? OR titleEn LIKE ? OR titleZh LIKE ? OR synopsis LIKE ? OR synopsisAr LIKE ? OR synopsisZh LIKE ? OR tags LIKE ?) AND ${PLAYABLE_SQL} AND ${publishSql('series')} LIMIT ?`, term, term, term, term, term, term, term, term, SEARCH_LIKE_CAP + 1);
+     // C5: ask for one row past the cap, so "the cap was reached" means rows
+     // were really left out. It used to be `length >= cap`, which calls an
+     // exact-cap result capped and, at catalogue scale, makes every query look
+@@ -1450,7 +1458,7 @@ async function handle(req, res, url, body) {
+     // Only these need hydrating, and only for the page that is returned.
+     const lightIds = new Set();
+     if (needle && (pq || searchRank.fuzzyBudget(needle) > 0)) {
+-      const light = await all(`SELECT ${SEARCH_LIGHT_COLS} FROM series WHERE ${PLAYABLE_SQL} LIMIT ?`, SEARCH_LIGHT_CAP + 1);
++      const light = await all(`SELECT ${SEARCH_LIGHT_COLS} FROM series WHERE ${PLAYABLE_SQL} AND ${publishSql('series')} LIMIT ?`, SEARCH_LIGHT_CAP + 1);
+       // Same one-past-the-cap probe as the LIKE pass: a scan that covered the
+       // whole catalogue is complete, not capped, even when the catalogue is
+       // exactly the cap size.
+@@ -1517,7 +1525,7 @@ async function handle(req, res, url, body) {
+     // as a fuzzy candidate). Otherwise a query that only reaches the fuzzy pass
+     // would report the 200-candidate pool as its total. Still a floor.
+     const candidatesCapped = likeCapped || lightCapped || fuzzyCapped;
+-    const likeTotal = async () => junkQuery ? 0 : (await get(`SELECT COUNT(*) c FROM series WHERE (title LIKE ? OR titleAr LIKE ? OR titleEn LIKE ? OR titleZh LIKE ? OR synopsis LIKE ? OR synopsisAr LIKE ? OR synopsisZh LIKE ? OR tags LIKE ?) AND ${PLAYABLE_SQL}`, term, term, term, term, term, term, term, term)).c;
++    const likeTotal = async () => junkQuery ? 0 : (await get(`SELECT COUNT(*) c FROM series WHERE (title LIKE ? OR titleAr LIKE ? OR titleEn LIKE ? OR titleZh LIKE ? OR synopsis LIKE ? OR synopsisAr LIKE ? OR synopsisZh LIKE ? OR tags LIKE ?) AND ${PLAYABLE_SQL} AND ${publishSql('series')}`, term, term, term, term, term, term, term, term)).c;
+     const total = candidatesCapped
+       ? Math.max(await likeTotal(), ranked.length, fuzzyHitTotal + likeRows.length)
+       : ranked.length;
+@@ -1536,7 +1544,7 @@ async function handle(req, res, url, body) {
+       const need = page.filter((s) => lightIds.has(s.id));
+       if (need.length) {
+         const marks = need.map(() => '?').join(',');
+-        const full = new Map((await all(`SELECT * FROM series WHERE id IN (${marks}) AND ${PLAYABLE_SQL}`, ...need.map((s) => s.id))).map((r) => [r.id, r]));
++        const full = new Map((await all(`SELECT * FROM series WHERE id IN (${marks}) AND ${PLAYABLE_SQL} AND ${publishSql('series')}`, ...need.map((s) => s.id))).map((r) => [r.id, r]));
+         for (let i = 0; i < page.length; i++) {
+           const f = full.get(page[i].id);
+           if (f) page[i] = f;
+@@ -1557,7 +1565,7 @@ async function handle(req, res, url, body) {
+       subtitle: s.subtitle,
+       sectionType: s.sectionType,
+       sortOrder: s.sortOrder,
+-      series: (await all("SELECT sr.* FROM home_section_items i JOIN series sr ON sr.id=i.seriesId WHERE i.sectionId=? AND EXISTS (SELECT 1 FROM episodes pe WHERE pe.seriesId = sr.id AND pe.videoUrl IS NOT NULL AND TRIM(pe.videoUrl) <> '') ORDER BY i.sortOrder", s.id)).map(seriesJson)
++      series: (await all(`SELECT sr.* FROM home_section_items i JOIN series sr ON sr.id=i.seriesId WHERE i.sectionId=? AND EXISTS (SELECT 1 FROM episodes pe WHERE pe.seriesId = sr.id AND pe.videoUrl IS NOT NULL AND TRIM(pe.videoUrl) <> '') AND ${publishSql('sr')} ORDER BY i.sortOrder`, s.id)).map(seriesJson)
+     }))));
+     // Round 4: the "For You" section is COMPUTED per user (forYouSeries),
+     // never stored in home_section_items. A seeded 'for_you' row gets its
+@@ -1597,6 +1605,7 @@ async function handle(req, res, url, body) {
+     const rows = await all(`SELECT e.*, sr.title sTitle, sr.coverImageUrl sCover, sr.likeCount sLikes, sr.isVipOnly sVip
+       FROM episodes e JOIN series sr ON sr.id=e.seriesId
+       WHERE (e.videoUrl IS NOT NULL AND TRIM(e.videoUrl) <> '' OR EXISTS (SELECT 1 FROM episode_dubs pd WHERE pd.episodeId = e.id AND pd.videoUrl IS NOT NULL AND TRIM(pd.videoUrl) <> ''))
++        AND ${publishSql('sr')}
+       ORDER BY sr.rankScore DESC, e.viewCount DESC, e.id ASC LIMIT ? OFFSET ?`, limit + 1, offset);
+     const hasMore = rows.length > limit;
+     const page = hasMore ? rows.slice(0, limit) : rows;
+@@ -1617,10 +1626,10 @@ async function handle(req, res, url, body) {
+   }
+   if (req.method === 'GET' && (m = /^\/series\/([^/]+)$/.exec(p))) {
+     const s = await get('SELECT * FROM series WHERE id=? OR slug=?', decodeURIComponent(m[1]), decodeURIComponent(m[1]));
+-    if (!s) return err(res, 404, 'NOT_FOUND', 'Series not found');
++    if (!s || !publishState(s).visible) return err(res, 404, 'NOT_FOUND', 'Series not found');
+     const cast = (await all('SELECT c.*, p.slug pslug, p.name pname, p.gender pgender, p.imageUrl pimg FROM cast_members c JOIN persons p ON p.id=c.personId WHERE c.seriesId=? ORDER BY c.sortOrder', s.id))
+       .map((c) => ({ id: c.id, characterName: c.characterName, sortOrder: c.sortOrder, personId: c.personId, person: { id: c.personId, slug: c.pslug, name: c.pname, gender: c.pgender, imageUrl: c.pimg }, personSlug: c.pslug, personName: c.pname, personGender: c.pgender, personImageUrl: c.pimg }));
+-    const related = await Promise.all((await all(`SELECT * FROM series WHERE genreId=? AND id!=? AND ${PLAYABLE_SQL} ORDER BY rankScore DESC LIMIT 6`, s.genreId, s.id)).map(seriesJson));
++    const related = await Promise.all((await all(`SELECT * FROM series WHERE genreId=? AND id!=? AND ${PLAYABLE_SQL} AND ${publishSql('series')} ORDER BY rankScore DESC LIMIT 6`, s.genreId, s.id)).map(seriesJson));
+     const us = user ? await get('SELECT * FROM user_series WHERE userId=? AND seriesId=?', user.id, s.id) : null;
+     const hist = user ? await get('SELECT * FROM watch_history WHERE userId=? AND seriesId=?', user.id, s.id) : null;
+     // SIM-C Bug 5: a COMPLETED final episode is not a useful resume point
+@@ -1646,7 +1655,7 @@ async function handle(req, res, url, body) {
+   }
+   if (req.method === 'GET' && (m = /^\/series\/([^/]+)\/episodes$/.exec(p))) {
+     const s = await get('SELECT * FROM series WHERE id=? OR slug=?', decodeURIComponent(m[1]), decodeURIComponent(m[1]));
+-    if (!s) return err(res, 404, 'NOT_FOUND', 'Series not found');
++    if (!s || !publishState(s).visible) return err(res, 404, 'NOT_FOUND', 'Series not found');
+     return ok(res, { episodes: await Promise.all(
+       await Promise.all((await all('SELECT * FROM episodes WHERE seriesId=? ORDER BY episodeNumber', s.id)).map(async e => await episodeJson(e, user, s)))
+     ) });
+@@ -1655,6 +1664,7 @@ async function handle(req, res, url, body) {
+     const e = await get('SELECT * FROM episodes WHERE id=?', decodeURIComponent(m[1]));
+     if (!e) return err(res, 404, 'NOT_FOUND', 'Episode not found');
+     const s = await get('SELECT * FROM series WHERE id=?', e.seriesId);
++    if (!s || !publishState(s).visible) return err(res, 404, 'NOT_FOUND', 'Series not found');
+     // REPAIR (C1): playability is checked BEFORE every entitlement gate —
+     // an episode with nothing to stream (no hosted videoUrl and no dub)
+     // answers an honest 404 instead of hiding behind the pay gates, where
+@@ -2543,8 +2553,8 @@ async function handle(req, res, url, body) {
+   // past the first page could never reach the rest.
+   if (req.method === 'GET' && p === '/me/library/my-list') {
+     const mlOffset = pageOffset(q);
+-    const mlTotal = (await get(`SELECT COUNT(*) c FROM user_series u JOIN series sr ON sr.id=u.seriesId WHERE u.userId=? AND u.favorite=1 AND ${playableSqlFor('sr.id')}`, user.id)).c;
+-    const mlRows = await all(`SELECT sr.* FROM user_series u JOIN series sr ON sr.id=u.seriesId WHERE u.userId=? AND u.favorite=1 AND ${playableSqlFor('sr.id')} ORDER BY sr.sortOrder, sr.id LIMIT ? OFFSET ?`, user.id, limit, mlOffset);
++    const mlTotal = (await get(`SELECT COUNT(*) c FROM user_series u JOIN series sr ON sr.id=u.seriesId WHERE u.userId=? AND u.favorite=1 AND ${playableSqlFor('sr.id')} AND ${publishSql('sr')}`, user.id)).c;
++    const mlRows = await all(`SELECT sr.* FROM user_series u JOIN series sr ON sr.id=u.seriesId WHERE u.userId=? AND u.favorite=1 AND ${playableSqlFor('sr.id')} AND ${publishSql('sr')} ORDER BY sr.sortOrder, sr.id LIMIT ? OFFSET ?`, user.id, limit, mlOffset);
+     return ok(res, { series: await Promise.all(mlRows.map(seriesJson)), total: mlTotal, limit, offset: mlOffset, hasMore: mlOffset + mlRows.length < mlTotal });
+   }
+   const histJson = async h => { const s = await get('SELECT * FROM series WHERE id=?', h.seriesId); return s ? { series: await seriesJson(s), episodeId: h.episodeId, episodeNumber: h.episodeNumber, positionSeconds: h.positionSeconds, durationSeconds: h.durationSeconds, completed: !!h.completed, watchedAt: h.watchedAt } : null; };

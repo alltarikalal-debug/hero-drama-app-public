@@ -1,0 +1,11 @@
+
+    <!-- FEATURE FLAGS -->
+    <section id="sec-flags" class="hidden">
+      <h2>Feature Flags</h2>
+      <p class="muted small" style="margin-top:-8px">Toggles save immediately via App Settings.</p>
+      <div class="card" style="max-width:760px"><h3 style="margin-top:0">Player</h3><div id="flagsPlayer"></div></div>
+      <div class="card" style="max-width:760px"><h3 style="margin-top:0">Experience (weather, danmaku, daily hub)</h3><div id="flagsExp"></div>
+        <div class="form-grid" style="margin-top:10px"><div><label>Seconds between flying comments (min 4)</label><input id="exp_gap" type="number" min="4" value="9"></div><div><label>Peak hour start (0 = automatic 19-22, or 1-23)</label><input id="exp_peak" type="number" min="0" max="23" value="0"></div><div><label>Featured series of the day (series id, 0 = none)</label><input id="exp_feat" type="number" min="0" value="0"></div><div><label>Watcher character reacts at seconds (e.g. 20,60). Shown only at pause or end panel, never over playing video</label><input id="exp_watch" value=""></div></div>
+        <div class="row" style="margin-top:10px"><button class="btn" type="button" id="exp_save">Save these two numbers</button></div></div>
+      <div class="card" style="max-width:760px"><h3 style="margin-top:0">Economy &amp; Captions</h3><div id="flagsEconomy"></div></div>
+    </section>

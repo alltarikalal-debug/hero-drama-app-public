@@ -1,0 +1,27 @@
+
+    <!-- HOME SECTIONS -->
+    <section id="sec-home" class="hidden">
+      <h2>Home Sections</h2>
+      <div class="card">
+        <h3 id="homeFormTitle" style="margin-top:0">New Home Section</h3>
+        <form id="homeForm"><input type="hidden" id="h_id">
+          <div class="form-grid">
+            <div><label>Title *</label><input id="h_title" required></div>
+            <div><label>Slug *</label><input id="h_slug" required placeholder="featured"></div>
+            <div><label>Subtitle</label><input id="h_subtitle"></div>
+            <div><label>Section Type *</label><select id="h_sectionType">
+              <option value="featured_hero">featured_hero</option><option value="series_carousel">series_carousel</option>
+              <option value="ranking_list">ranking_list</option><option value="new_releases">new_releases</option>
+              <option value="hot_grid">hot_grid</option><option value="vertical_grid">vertical_grid</option>
+              <option value="genre_grid">genre_grid</option></select></div>
+            <div><label>Sort Order</label><input id="h_sortOrder" type="number" value="0"></div>
+          </div>
+          <div style="margin-top:14px"><label>Series (in display order)</label>
+            <div id="homePicked"></div>
+            <div class="row"><select id="homeAddPick" style="max-width:420px"></select><button class="btn secondary small" type="button" id="homeAddBtn">Add series</button></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save Section</button><button class="btn secondary" type="button" id="homeReset">Clear</button></div>
+        </form>
+      </div>
+      <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Title</th><th>Slug</th><th>Type</th><th>Sort</th><th>Series</th><th></th></tr></thead><tbody id="homeRows"></tbody></table></div></div>
+    </section>

@@ -1,0 +1,169 @@
+
+    <!-- EPISODES -->
+    <section id="sec-episodes" class="hidden">
+      <h2>Episodes</h2>
+      <div class="card"><label>Series</label><div class="row"><select id="epSeriesPick" style="max-width:420px"></select><button class="btn secondary" id="epReload">Reload</button></div></div>
+      <div class="card">
+        <h3 id="epFormTitle" style="margin-top:0">New Episode</h3>
+        <form id="epForm"><input type="hidden" id="e_id">
+          <div class="form-grid">
+            <div><label>Episode Number *</label><input id="e_episodeNumber" type="number" required value="1"></div>
+            <div><label>Season Number</label><input id="e_seasonNumber" type="number" value="1"></div>
+            <div><label>Title</label><input id="e_title"></div>
+            <div><label>Duration (seconds)</label><input id="e_durationSeconds" type="number"></div>
+            <div class="wide"><label>Description</label><textarea id="e_description" rows="2"></textarea></div>
+            <div class="wide"><label>Video URL (server-side; an .m3u8 HLS link gives automatic adaptive quality)</label><input id="e_videoUrl"></div>
+            <div class="wide"><label>Quality files (optional, one per line: <code>1080p, https://...</code> also 720p, 480p, 360p). Viewers then get a quality picker.</label><textarea id="e_qualityUrls" rows="3"></textarea></div>
+            <div class="wide"><label>Episode picture (upload a frame from the episode or an attractive image; shown to viewers in the app)</label>
+              <div class="row"><input type="file" id="e_thumbFile" accept="image/jpeg,image/png,image/webp" style="max-width:340px"><img id="e_thumbPreview" class="thumb hidden" alt="preview" style="width:60px;height:80px"></div>
+              <label style="margin-top:8px">...or Thumbnail URL</label><input id="e_thumbnailUrl"></div>
+            <div><label>Coin Cost</label><input id="e_coinCost" type="number" value="0"></div>
+            <div><label>Sort Order</label><input id="e_sortOrder" type="number"></div>
+            <div class="check"><input type="checkbox" id="e_isFree"><label for="e_isFree">Free</label></div>
+            <div class="check"><input type="checkbox" id="e_isVipOnly"><label for="e_isVipOnly">VIP Only</label></div>
+          </div>
+          <div style="margin-top:14px"><label>Dub Tracks</label><div id="dubRows"></div>
+          <button class="btn secondary small" type="button" id="addDub">+ Add dub track</button></div>
+          <div style="margin-top:14px"><label>Blur segments (hide part of the video from second X to second Y)</label>
+          <div class="note" style="margin-bottom:6px">Full frame by default. Set a region (percent of the frame) to blur only that area, for example a logo or a subtitle line. The app blurs the video in these time ranges.</div>
+          <div id="blurRows"></div>
+          <button class="btn secondary small" type="button" id="addBlur">+ Add blur segment</button></div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save Episode</button><button class="btn secondary" type="button" id="epReset">Clear</button></div>
+        </form>
+      </div>
+      <div class="card"><div class="table-scroll"><table><thead><tr><th>#</th><th>Title</th><th>Duration</th><th>Access</th><th>Coins</th><th>Views</th><th>Dubs</th><th></th></tr></thead><tbody id="epRows"></tbody></table></div></div>
+      <div class="card">
+        <h3 style="margin-top:0">Subtitles for one episode</h3>
+        <div class="note" style="margin-bottom:10px">Upload the subtitle file for one episode. .srt, .vtt and .ass are accepted, UTF-8 only. Every file is checked before it is stored: you see the cue count, the first and last timecode and the duration, and the English track's cue count next to it. Nothing is replaced automatically. A new file is kept as another version, and you choose which version the player uses.</div>
+        <div class="row">
+          <select id="subEpisode" style="max-width:320px"></select>
+          <select id="subLang" style="max-width:180px">
+            <option value="zh">Chinese (zh)</option><option value="en">English (en)</option>
+            <option value="ar">Arabic (ar)</option><option value="fr">French (fr)</option>
+            <option value="es">Spanish (es)</option><option value="tr">Turkish (tr)</option>
+            <option value="de">German (de)</option><option value="pt">Portuguese (pt)</option>
+            <option value="ru">Russian (ru)</option><option value="id">Indonesian (id)</option>
+            <option value="ja">Japanese (ja)</option><option value="ko">Korean (ko)</option>
+            <option value="hi">Hindi (hi)</option><option value="ur">Urdu (ur)</option>
+            <option value="fa">Persian (fa)</option><option value="it">Italian (it)</option>
+          </select>
+          <input type="file" id="subFileOne" accept=".srt,.vtt,.ass">
+          <div class="check" style="padding:0"><input type="checkbox" id="subMakeLive"><label for="subMakeLive">make it live now</label></div>
+          <button class="btn" id="subUploadOne" type="button">Upload and check</button>
+        </div>
+        <div id="subOneResult" class="small" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:16px"><h4 style="margin:0">Versions for this episode</h4><span class="spacer"></span><button class="btn secondary small" id="subVersionsReload" type="button">Refresh</button></div>
+        <div id="subEnNote" class="small muted" style="margin:6px 0"></div>
+        <div style="overflow-x:auto"><table><thead><tr><th>Language</th><th>Source</th><th>File</th><th>Cues</th><th>vs English</th><th>First</th><th>Last</th><th>Duration</th><th>Live</th><th></th></tr></thead><tbody id="subVersionRows"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Subtitles for a whole series at once</h3>
+        <div class="note" style="margin-bottom:10px">For a season drop: upload many files and the episode number and language come from each file name (examples: <code>12.ar.srt</code>, <code>ep12_en.vtt</code>). Each file is checked and reported separately, and files for a language that already has a live track are kept as versions instead of replacing it. The default language below is used only for files that do not name one.</div>
+        <div class="row"><select id="subDefLang" style="max-width:160px"><option value="ar">Arabic (ar)</option><option value="en">English (en)</option><option value="zh">Chinese (zh)</option></select>
+        <input type="file" id="subFiles" multiple accept=".srt,.vtt,.ass"><button class="btn" id="subUpload" type="button">Upload subtitles</button></div>
+        <div id="subResult" class="small muted" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Bulk import episode links — selected series</h3>
+        <div class="note" style="margin-bottom:10px">One episode per line: <code>episodeNumber, videoUrl</code> (direct video link, https). Existing episodes get their link updated. Episodes 1-3 are free, the rest cost 10 coins (change them afterwards in the table above).</div>
+        <textarea id="bulkLinks" rows="5" placeholder="1, https://.../ep1.mp4&#10;2, https://.../ep2.mp4"></textarea>
+        <div class="row" style="margin-top:8px"><button class="btn" id="bulkImport" type="button">Import episodes</button><span id="bulkResult" class="small muted"></span></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Cast — <span id="castSeriesName" class="muted">pick a series above</span></h3>
+        <form id="castForm"><input type="hidden" id="c_id">
+          <div class="form-grid">
+            <div><label>Actor Name *</label><input id="c_name"></div>
+            <div><label>Character Name</label><input id="c_characterName"></div>
+            <div><label>Sort Order</label><input id="c_sortOrder" type="number" value="0"></div>
+            <div class="wide"><label>Photo URL</label><input id="c_photoUrl"></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save Cast Member</button><button class="btn secondary" type="button" id="castReset">Clear</button></div>
+        </form>
+        <div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th></th><th>Actor</th><th>Character</th><th>Sort</th><th></th></tr></thead><tbody id="castRows"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- SUBTITLE EDITOR (one episode, one language track) -->
+    <style>
+      .subed{width:min(1180px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;gap:12px;padding:16px}
+      .subed-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+      .subed-head h3{margin:0}
+      .subed-body{display:grid;grid-template-columns:minmax(280px,44%) 1fr;gap:14px;min-height:0;flex:1}
+      @media(max-width:900px){.subed-body{grid-template-columns:1fr}}
+      .subed-stage{position:relative;background:#000;border:1px solid var(--border);border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:180px}
+      .subed-stage video{width:100%;max-height:46vh;display:block;background:#000}
+      .subed-overlay{position:absolute;left:0;right:0;bottom:15%;text-align:center;pointer-events:none;padding:0 8%;
+        font-size:clamp(13px,2.1vw,22px);line-height:1.35;color:#fff;text-shadow:0 2px 6px #000,0 0 2px #000;font-weight:600;direction:rtl}
+      .subed-overlay.empty{opacity:0}
+      /* No player chrome at all when there is nothing the browser can play:
+         a dead <video> reads as "this episode has no file". */
+      .subed-nopreview{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+        text-align:center;padding:18px;font-size:13px;line-height:1.55;color:var(--muted)}
+      .subed-stage.no-preview video{display:none}
+      .subed-stage.no-preview .subed-overlay{display:none}
+      .subed-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+      .subed-time{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);min-width:86px}
+      .subed-cues{overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--panel2);padding:6px;max-height:52vh}
+      .subed-cue{display:grid;grid-template-columns:24px 104px 104px 1fr auto;gap:6px;align-items:start;padding:6px;border-radius:8px}
+      .subed-cue:hover{background:rgba(255,255,255,.03)}
+      .subed-cue.active{background:rgba(233,30,99,.14);box-shadow:inset 0 0 0 1px rgba(233,30,99,.5)}
+      .subed-cue .n{color:var(--muted);font-size:12px;padding-top:8px;text-align:right}
+      .subed-cue input,.subed-cue textarea{font-size:11px;padding:6px 5px}
+      .subed-cue input.mono{font-variant-numeric:tabular-nums}
+      .subed-cue textarea{resize:vertical;min-height:34px;direction:rtl}
+      .subed-cue textarea.ltr{direction:ltr}
+      .subed-cue .mini{display:flex;flex-direction:column;gap:4px}
+      .subed-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--border);padding-top:10px}
+      .subed-msg{font-size:12px;color:var(--muted)}
+      .subed-badge{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+      .subed-badge.live{border-color:var(--ok);color:var(--ok)}
+    </style>
+    <div id="subEditor" class="dlg-back hidden">
+      <div class="dlg subed" role="dialog" aria-modal="true" aria-labelledby="subEdTitle">
+        <div class="subed-head">
+          <h3 id="subEdTitle">Subtitles</h3>
+          <span id="subEdMeta" class="small muted"></span>
+          <span id="subEdState" class="subed-badge"></span>
+          <span class="spacer"></span>
+          <button class="btn secondary small" type="button" id="subEdClose">Close</button>
+        </div>
+        <div class="subed-body">
+          <div>
+            <div class="subed-stage">
+              <video id="subEdVideo" controls preload="metadata" playsinline></video>
+              <div id="subEdNoPreview" class="subed-nopreview hidden"></div>
+              <div id="subEdOverlay" class="subed-overlay empty"></div>
+            </div>
+            <div class="subed-tools">
+              <button class="btn secondary small" type="button" id="subEdPlay">Play / pause</button>
+              <span class="subed-time" id="subEdTime">0:00.000</span>
+              <span class="spacer"></span>
+              <span class="small muted">Shift all</span>
+              <button class="btn secondary small" type="button" data-shift="-500">-0.5s</button>
+              <button class="btn secondary small" type="button" data-shift="-100">-0.1s</button>
+              <button class="btn secondary small" type="button" data-shift="100">+0.1s</button>
+              <button class="btn secondary small" type="button" data-shift="500">+0.5s</button>
+            </div>
+            <div class="subed-msg" id="subEdVideoNote"></div>
+          </div>
+          <div>
+            <div class="subed-tools">
+              <input type="file" id="subEdImport" accept=".srt,.vtt,.ass" style="max-width:220px">
+              <button class="btn secondary small" type="button" id="subEdImportBtn">Import as a new version</button>
+              <span class="spacer"></span>
+              <button class="btn secondary small" type="button" id="subEdExportSrt">Export SRT</button>
+              <button class="btn secondary small" type="button" id="subEdExportVtt">Export VTT</button>
+            </div>
+            <div class="subed-tools">
+              <button class="btn secondary small" type="button" id="subEdAddCue">+ Cue at the playhead</button>
+              <span class="spacer"></span>
+              <button class="btn secondary small" type="button" id="subEdPublish">Publish</button>
+              <button class="btn" type="button" id="subEdSave">Save cues</button>
+            </div>
+            <div class="subed-cues" id="subEdCues"></div>
+            <div class="subed-msg" id="subEdMsg"></div>
+          </div>
+        </div>
+      </div>
+    </div>

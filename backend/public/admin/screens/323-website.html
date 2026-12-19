@@ -1,0 +1,26 @@
+    <!-- Public website copy (WS-WEB) -->
+    <section id="sec-website" class="hidden">
+      <h2>Website</h2>
+      <div class="card">
+        <p class="small muted">The public site reads these values on every request. Save here and the page changes; there is no deploy.</p>
+        <div class="form-grid">
+          <div><label for="ws_locale">Language</label><select id="ws_locale"><option value="zh">中文</option><option value="en">English</option></select></div>
+          <div><label for="ws_company">Company</label><input id="ws_company" dir="auto"></div>
+          <div class="wide"><label for="ws_l1">Headline line 1</label><input id="ws_l1" dir="auto"></div>
+          <div class="wide"><label for="ws_l2">Headline line 2</label><input id="ws_l2" dir="auto"></div>
+          <div class="wide"><label for="ws_l3">Headline line 3</label><input id="ws_l3" dir="auto"></div>
+          <div class="wide"><label for="ws_l4">Headline line 4</label><input id="ws_l4" dir="auto"></div>
+          <div class="wide"><label for="ws_lede">Intro line</label><textarea id="ws_lede" rows="2" dir="auto"></textarea></div>
+          <div><label for="ws_ios">App Store link</label><input id="ws_ios" placeholder="https://apps.apple.com/..."></div>
+          <div><label for="ws_android">Google Play link</label><input id="ws_android" placeholder="https://play.google.com/store/apps/..."></div>
+          <div><label for="ws_facebook">Facebook</label><input id="ws_facebook" placeholder="https://www.facebook.com/..."></div>
+          <div><label for="ws_instagram">Instagram</label><input id="ws_instagram" placeholder="https://www.instagram.com/..."></div>
+          <div><label for="ws_phone">Phone</label><input id="ws_phone"></div>
+          <div><label for="ws_location">Location</label><input id="ws_location" dir="auto"></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" type="button" id="ws_save">Save website</button>
+          <span class="small" id="ws_msg"></span>
+        </div>
+      </div>
+    </section>
